@@ -1,0 +1,247 @@
+// Rebuild the static language pages after changing copy or the application version.
+// Run node scripts/site.cjs from the repository root. GitHub Pages serves docs/ directly.
+const fs = require('node:fs')
+const path = require('node:path')
+const { releaseTag } = require('../src/updates.cjs')
+const version = releaseTag(require('../package.json').version)
+const docs = path.join(__dirname, '../docs')
+const site = 'https://tohrumeow.github.io/osu-wave/'
+const repo = 'https://github.com/tohrumeow/osu-wave'
+const author = 'https://osu.ppy.sh/users/12764986'
+const telegram = 'https://t.me/osuwave'
+const langNames = { en:'English', ru:'Русский', ja:'日本語' }
+const page = lang => lang === 'en' ? '' : lang + '/'
+const contents = {
+  en: {
+    title: 'osu!wave – Free osu! music player for Windows',
+    description: 'Listen to your osu!stable and osu!lazer beatmaps without opening the game. A free Windows music player with collections, storyboards and Discord Rich Presence.',
+    language:'Language', nav:'Main navigation', features:'Features', faq:'FAQ', releases:'Releases',
+    headline:['Your osu! music,','on repeat'],
+    intro:'Play the beatmaps you already have in osu!stable and osu!lazer without opening the game.',
+    download:'Download for Windows', source:'View on GitHub', note:'Free and open source',
+    demo:'Beatmap preview',prev:'Previous track',next:'Next track',play:'Play preview',pause:'Pause',seek:'Seek',map:'Open beatmap on osu!',
+    error:'Preview unavailable. Open the map on osu! or try the next track.',
+    explore:'Inside osu!wave', zoom:'Enlarge screenshot', close:'Close', guide:'Read the guide',
+    views:[
+      ['Library','Browse your osu! collections, find a song by artist or mapper, and build your own playlists. New beatmaps appear as you import them.'],
+      ['Mini player','Keep the cover on your desktop. Move your cursor away to hide the controls, or pick your own theme and caption position.'],
+      ['Taskbar capsule','Skip a song, pause or adjust the volume beside the Windows system tray. The capsule hides when you go fullscreen.'],
+      ['Storyboards','Switch from cover art to a synced storyboard on supported beatmaps. Explore osu! World Cup pools by year, round and mod.']
+    ],
+    faqTitle:'Common questions',
+    questions:[
+      ['How do I get started?', 'Download osu-wave.exe for Windows x64 and open it. The portable app unpacks on first launch and looks for your installed beatmaps. The current build is unsigned.'],
+      ['What if my beatmaps are missing?', 'Click the folder icon in the top left. For osu!stable, select the Songs folder. For osu!lazer, select the folder containing client.realm and files. You can also import an .osz archive.'],
+      ['Can I listen offline?', 'Yes. Local songs play in full without signing in. The website plays short previews from osu! when you press play. The download contains the player only.'],
+      ['Can I use DT, HT or Nightcore?', 'Yes. Pick DT for 1.5× playback, HT for 0.75×, or NC for 1.5× with a higher pitch and optional drums. You can also assign shortcuts in Settings.'],
+      ['How do I show a song on Discord?', 'Open the Discord desktop app. In osu!wave, go to Settings → Appearance and enable “Show current track in Discord”. Your song, artist, speed mod and public cover appear while you listen. Pausing clears the activity.']
+    ],
+    footer:'An unofficial osu! music player by', privacy:'Privacy', credits:'Music and artwork belong to their creators.'
+  },
+  ru: {
+    title:'osu!wave — бесплатный музыкальный плеер для osu! на Windows',
+    description:'Слушайте музыку из карт osu!stable и osu!lazer без запуска игры. Бесплатный плеер для Windows с коллекциями, сторибордами и статусом в Discord.',
+    language:'Язык',nav:'Навигация',features:'Возможности',faq:'Вопросы',releases:'Версии',
+    headline:['Музыка из osu!', 'на повторе'],
+    intro:'Слушай треки из скачанных карт osu!stable и osu!lazer без запуска игры.',
+    download:'Скачать для Windows',source:'Код на GitHub',note:'Бесплатно, с открытым кодом',
+    demo:'Превью карты',prev:'Предыдущий трек',next:'Следующий трек',play:'Слушать превью',pause:'Пауза',seek:'Перемотка',map:'Открыть карту на osu!',
+    error:'Превью недоступно. Открой карту на osu! или выбери другой трек.',
+    explore:'Как устроен osu!wave',zoom:'Увеличить скриншот',close:'Закрыть',guide:'Инструкция',
+    views:[
+      ['Библиотека','Открывай коллекции из игры, ищи треки по исполнителю или мапперу и собирай плейлисты. Новые карты добавляются автоматически.'],
+      ['Мини-плеер','Оставь обложку на рабочем столе. Кнопки плавно исчезнут, когда уберёшь курсор. Тему и положение подписи выбираешь ты.'],
+      ['Капсула','Переключай треки и меняй громкость прямо на панели задач Windows. В полноэкранном режиме капсула скрывается.'],
+      ['Сториборды','Если у карты есть сториборд, переключись с обложки на анимацию в такт музыке. Плейлисты osu! World Cup можно выбирать по году, этапу и моду.']
+    ],
+    faqTitle:'Частые вопросы',
+    questions:[
+      ['Как начать слушать?', 'Скачай osu-wave.exe для Windows x64 и открой его. При первом запуске плеер распакуется и найдёт установленные карты. У этой сборки пока нет цифровой подписи.'],
+      ['Что делать, если карты не появились?', 'Нажми на папку слева вверху. Для osu!stable выбери папку Songs, для osu!lazer — папку с client.realm и files. Можно также импортировать отдельный архив .osz.'],
+      ['Можно слушать без интернета?', 'Да. Скачанные треки играют целиком без входа в аккаунт. На сайте по нажатию на Play звучат короткие фрагменты с серверов osu!. В установочном файле музыки нет.'],
+      ['Есть ли DT, HT и Nightcore?', 'DT ускоряет трек до 1,5×, HT замедляет до 0,75×. NC увеличивает скорость до 1,5× и поднимает тон. Ударные в NC и горячие клавиши можно настроить отдельно.'],
+      ['Как показать трек в Discord?', 'Открой настольный Discord. В osu!wave включи «Настройки → Оформление → Показывать трек в Discord». В активности появятся название, исполнитель, мод и доступная обложка с osu!. На паузе статус исчезает.']
+    ],
+    footer:'Неофициальный плеер для osu! от',privacy:'Конфиденциальность',credits:'Права на музыку и иллюстрации принадлежат их авторам.'
+  },
+  ja: {
+    title:'osu!wave – Windows 向け無料 osu! 音楽プレイヤー',
+    description:'ゲームを起動せずに osu!stable と osu!lazer のビートマップを再生。コレクション、ストーリーボード、Discord のアクティビティ表示に対応。',
+    language:'言語',nav:'ナビゲーション',features:'機能',faq:'よくある質問',releases:'リリース',
+    headline:['osu! の音楽を','何度でも'],
+    intro:'ゲームを開かずに、osu!stable と osu!lazer に保存したビートマップの曲を楽しめます。',
+    download:'Windows 版をダウンロード',source:'GitHub で見る',note:'無料・オープンソース',
+    demo:'ビートマップの試聴',prev:'前の曲',next:'次の曲',play:'試聴する',pause:'一時停止',seek:'再生位置',map:'osu! でビートマップを開く',
+    error:'試聴できません。osu! でマップを開くか、次の曲を選んでください。',
+    explore:'osu!wave の機能',zoom:'画像を拡大',close:'閉じる',guide:'使い方（英語）',
+    views:[
+      ['ライブラリ','ゲーム内のコレクションを開いたり、アーティストやマッパーで曲を検索したりできます。追加したマップは自動で反映されます。'],
+      ['ミニプレイヤー','デスクトップにカバーを表示。カーソルを外すとボタンが消えます。テーマや曲名の位置も変更できます。'],
+      ['タスクバーカプセル','Windows の通知領域の隣で曲の切り替え、一時停止、音量調整ができます。全画面表示中はカプセルが隠れます。'],
+      ['ストーリーボード','対応マップでは音楽に合わせてストーリーボードを再生できます。osu! World Cup の曲を年、ラウンド、MOD で絞り込むこともできます。']
+    ],
+    faqTitle:'よくある質問',
+    questions:[
+      ['どうやって使い始めますか？','Windows x64 用の osu-wave.exe をダウンロードして開きます。初回起動時に展開し、インストール済みのマップを検出します。現在のビルドは未署名です。'],
+      ['マップが表示されない場合は？','左上のフォルダーアイコンから、osu!stable なら Songs、osu!lazer なら client.realm と files があるフォルダーを指定してください。.osz ファイルも読み込めます。'],
+      ['オフラインでも聴けますか？','はい。ローカルの楽曲はログインなしでフル再生できます。このサイトでは再生ボタンを押すと osu! の試聴音源が流れます。アプリに楽曲は含まれません。'],
+      ['DT、HT、Nightcore に対応していますか？','DT は 1.5 倍速、HT は 0.75 倍速です。NC は 1.5 倍速で音程も上がります。ドラムやショートカットは設定で変更できます。'],
+      ['再生中の曲を Discord に表示するには？','Discord デスクトップ版を開き、osu!wave の「設定 → 外観 → Discord に再生中の曲を表示」を有効にします。曲名、アーティスト、MOD、公開カバーが表示され、一時停止で消えます。']
+    ],
+    footer:'非公式 osu! 音楽プレイヤー　制作',privacy:'プライバシー（英語）',credits:'楽曲とイラストの権利は各制作者に帰属します。'
+  }
+}
+
+const icons = {
+  telegram:'M3 11.1 20.6 4Q22 3.5 21.7 5L18.6 20Q18.4 21.3 17.2 20.5L9 14.4 3 12.5Q1.5 11.9 3 11.1ZM9 14.4 16.3 8.6M9 14.4 10 19.5 12.7 17.2',
+  globe:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2C6 8 6 16 12 22C18 16 18 8 12 2Z',
+  down:'M6 9L12 15L18 9', external:'M6 18 18 6M7 6H18V17',plus:'M4 12H20M12 4V20',
+  windows:'M1 1H11.2V11.2H1ZM12.8 1H23V11.2H12.8ZM1 12.8H11.2V23H1ZM12.8 12.8H23V23H12.8Z',
+  play:'M6 4.2Q6 2.4 7.7 3.3L21 11Q22.7 12 21 13L7.7 20.7Q6 21.6 6 19.8Z',
+  pause:'M5 4Q5 3 6 3H9Q10 3 10 4V20Q10 21 9 21H6Q5 21 5 20ZM14 4Q14 3 15 3H18Q19 3 19 4V20Q19 21 18 21H15Q14 21 14 20Z',
+  next:'M4 5Q4 3.8 5 4.5L16 11.5V5Q16 4 17 4H19Q20 4 20 5V19Q20 20 19 20H17Q16 20 16 19V12.5L5 19.5Q4 20.2 4 19Z',
+  library:'M4 4V20M9 4V20M14 4L20 20',mini:'M2 6Q2 4 4 4H20Q22 4 22 6V18Q22 20 20 20H4Q2 20 2 18ZM12 11H18V16H12Z',
+  capsule:'M7 6.5H17A5.5 5.5 0 0 1 17 17.5H7A5.5 5.5 0 0 1 7 6.5ZM8.5 12A1.5 1.5 0 1 1 5.5 12A1.5 1.5 0 1 1 8.5 12M13 10.5V13.5M16.5 10.5V13.5',
+  movie:'M3 4H21V20H3ZM7 4V20M17 4V20M3 9H7M3 15H7M17 9H21M17 15H21',
+  expand:'M9 4H4V9M20 9V4H15M15 20H20V15M4 15V20H9',close:'M6 6L18 18M6 18L18 6'
+}
+const icon = name => `<svg class="icon ${name}" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[name]}"/></svg>`
+const locales = Object.keys(contents)
+const url = lang => site+page(lang)
+const download = repo+'/releases/latest/download/osu-wave.exe'
+const localeLinks = [...locales,'x-default'].map(l=>`<link rel="alternate" hreflang="${l}" href="${url(l==='x-default'?'en':l)}">`).join('\n')
+const views = [['library','library'],['mini','mini-hd'],['capsule','capsule-hd'],['movie','owc']]
+for(const [lang,t] of Object.entries(contents)){
+  const root = lang==='en'?'./':'../'
+  const readme = lang==='ru'?repo+'/blob/main/README.ru.md':repo+'#readme'
+  const privacy = lang==='ru'?readme+'#данные-и-подключения':repo+'#profile-and-privacy'
+  const schema = {
+    '@context':'https://schema.org','@type':'SoftwareApplication',name:'osu!wave',
+    operatingSystem:'Windows x64',applicationCategory:'MultimediaApplication',
+    description:t.description,url:url(lang),inLanguage:lang,
+    downloadUrl:download,image:site+'library.png',
+    offers:{'@type':'Offer',price:'0',priceCurrency:'USD'},
+    author:{'@type':'Person',name:'tohrumeow',url:author}
+  }
+  const html = `<!doctype html>
+<html lang="${lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${t.title}</title>
+<meta name="description" content="${t.description}">
+<link rel="canonical" href="${url(lang)}">
+${localeLinks}
+<meta name="theme-color" content="#111013">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="osu!wave">
+<meta property="og:url" content="${url(lang)}">
+<meta property="og:title" content="${t.title}">
+<meta property="og:description" content="${t.description}">
+<meta property="og:image" content="${site}library.png">
+<meta property="og:image:alt" content="osu!wave · ${t.views[0][0]}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="${root}site/wave.svg">
+<link rel="preload" href="${root}site/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="${root}site/style.css">
+<script type="application/ld+json">${JSON.stringify(schema)}</script>
+<script defer src="${root}site/preview.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap mast">
+    <a class="brand" href="#top"><img src="${root}site/wave.svg" width="38" height="38" alt="">osu!wave</a>
+    <nav aria-label="${t.nav}">
+      <a href="#features">${t.features}</a>
+      <a href="#faq">${t.faq}</a>
+      <a href="${repo}/releases">${t.releases}${icon('external')}</a>
+    </nav>
+    <a class="tg" href="${telegram}" aria-label="Telegram">${icon('telegram')}<span>Telegram</span></a>
+    <details class="lang">
+      <summary aria-label="${t.language}">${icon('globe')}${lang.toUpperCase()}${icon('down')}</summary>
+      <div>${locales.map(l=>`<a lang="${l}" hreflang="${l}" href="${root}${page(l)}"${lang===l?' aria-current="page"':''}>${langNames[l]}</a>`).join('')}</div>
+    </details>
+  </div>
+</header>
+<main id="top">
+  <section class="hero">
+    <canvas id="dots" aria-hidden="true"></canvas>
+    <div class="wrap intro">
+      <div class="copy">
+        <h1>${t.headline[0]}<br>${t.headline[1]}<span>${lang==='ja'?'。':'.'}</span></h1>
+        <p>${t.intro}</p>
+        <div class="actions">
+          <a class="download" href="${download}">${icon('windows')}${t.download}</a>
+          <a class="github" href="${repo}"><img width="21" height="21" src="${root}site/github.svg" alt="">${t.source}</a>
+        </div>
+        <div class="meta"><a href="${repo}/releases/latest">${version}</a><i></i>Windows x64<i></i>${t.note}</div>
+      </div>
+      <div class="player" aria-label="${t.demo}" role="group">
+        <div class="jacket">
+          <div class="vinyl" aria-hidden="true"><div class="label"></div></div>
+          <a class="sleeve" id="sleeve" href="https://osu.ppy.sh/beatmapsets/2665984" aria-label="${t.map}" title="${t.map}" target="_blank" rel="noopener noreferrer">
+            <img id="art" width="300" height="300" alt="" src="https://assets.ppy.sh/beatmaps/2665984/covers/list@2x.jpg">
+          </a>
+        </div>
+        <div class="transport">
+          <div class="song" aria-live="polite">
+            <strong id="track">A Capriccio in Blue</strong><span id="artist">BilliumMoto &amp; Silentroom</span>
+          </div>
+          <div class="buttons">
+            <button id="prev" aria-label="${t.prev}">${icon('next')}</button>
+            <button id="play" aria-label="${t.play}" data-play="${t.play}" data-pause="${t.pause}">${icon('play')}${icon('pause')}</button>
+            <button id="next" aria-label="${t.next}">${icon('next')}</button>
+          </div>
+        </div>
+        <div class="progress">
+          <div id="waveform" aria-hidden="true"></div>
+          <input id="seek" type="range" min="0" max="10" value="0" step="0.05" aria-label="${t.seek}">
+        </div>
+        <div class="times"><span id="time">0:00</span><span id="end">0:10</span></div>
+        <p id="error" role="status" hidden>${t.error}</p>
+        <audio id="audio" preload="none"></audio>
+      </div>
+    </div>
+  </section>
+  <section id="features" class="wrap explore">
+    <div class="section-top"><h2>${t.explore}</h2><a href="${readme}">${t.guide}${icon('external')}</a></div>
+    <div class="showcase">
+      <div class="view-list">
+        ${t.views.map(([title,text],i)=>`<div class="view">
+          <button aria-controls="description-${i}" aria-expanded="${i===0}">${icon(views[i][0])}${title}</button>
+          <p id="description-${i}"${i?' hidden':''}>${text}</p>
+        </div>`).join('\n        ')}
+      </div>
+      <button class="screen" aria-label="${t.zoom}">
+        ${views.map(([name,file],i)=>`<img class="shot ${name}" loading="lazy" src="${root}${file}.png" alt="${t.views[i][0]}"${i?' hidden':''}>`).join('\n        ')}
+        ${icon('expand')}
+      </button>
+    </div>
+  </section>
+  <section id="faq" class="wrap faq">
+    <h2>${t.faqTitle}</h2>
+    <div class="questions">
+      ${t.questions.map(([q,a])=>`<details><summary>${q}${icon('plus')}</summary><p>${a}</p></details>`).join('\n      ')}
+    </div>
+  </section>
+</main>
+<footer>
+  <div class="wrap bottom">
+    <div><p>${t.footer} <a href="${author}">tohrumeow</a></p><p>${t.credits}</p></div>
+    <div class="links"><a href="${privacy}">${t.privacy}</a><a href="${telegram}">Telegram</a><a href="${repo}">GitHub</a></div>
+  </div>
+</footer>
+<dialog id="lightbox" aria-label="${t.zoom}"><button aria-label="${t.close}">${icon('close')}</button><div></div></dialog>
+</body>
+</html>
+`
+  const dir=path.join(docs,page(lang))
+  fs.mkdirSync(dir,{recursive:true})
+  fs.writeFileSync(path.join(dir,'index.html'),html)
+}
+fs.writeFileSync(path.join(docs,'sitemap.xml'),`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${locales.map(lang=>`  <url><loc>${url(lang)}</loc></url>`).join('\n')}
+</urlset>
+`)

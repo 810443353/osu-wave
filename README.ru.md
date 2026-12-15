@@ -1,8 +1,12 @@
 ![osu!wave · Music from your osu! beatmaps · Created by tohrumeow](docs/banner.svg)
 
-**[Скачать для Windows x64](https://github.com/tohrumeow/osu-wave/releases/latest/download/osu-wave.exe)**　·　[Все версии](https://github.com/tohrumeow/osu-wave/releases)　·　[English](README.md) · **Русский**　·　[Автор — tohrumeow](https://osu.ppy.sh/users/12764986)　·　**[Telegram ↗](https://t.me/osuwave)**
+**[Скачать для Windows x64](https://github.com/tohrumeow/osu-wave/releases/latest/download/osu-wave.exe)** · [Сайт](https://tohrumeow.github.io/osu-wave/ru/) · [Все версии](https://github.com/tohrumeow/osu-wave/releases) · [English](README.md) · **Русский** · [Автор — tohrumeow](https://osu.ppy.sh/users/12764986) · [Telegram](https://t.me/osuwave)
 
-**osu!wave** собирает музыку из osu!stable и osu!lazer в одну библиотеку. Слушайте полные треки из скачанных карт, собирайте плейлисты и смотрите сториборды без запуска игры. Вход в аккаунт необязателен.
+# osu!wave — бесплатный музыкальный плеер для osu! на Windows
+
+Слушайте музыку из карт **osu!stable** и **osu!lazer** без запуска игры. Открывайте свои коллекции, собирайте плейлисты и смотрите сториборды в мини-плеере. Скачанные треки играют без интернета и входа в аккаунт.
+
+[Послушать превью на сайте](https://tohrumeow.github.io/osu-wave/ru/) · [Настроить статус в Discord](#статус-в-discord)
 
 ![Библиотека и кнопки выбора режима](docs/library.png)
 

@@ -1,8 +1,12 @@
 ![osu!wave · Music from your osu! beatmaps · Created by tohrumeow](docs/banner.svg)
 
-**English** · [Русский](README.ru.md)　 |　 **[Download for Windows x64](https://github.com/tohrumeow/osu-wave/releases/latest/download/osu-wave.exe)** · [All releases](https://github.com/tohrumeow/osu-wave/releases) · [By tohrumeow](https://osu.ppy.sh/users/12764986)　·　**[Telegram ↗](https://t.me/osuwave)**
+**English** · [Русский](README.ru.md)　 |　 **[Download for Windows x64](https://github.com/tohrumeow/osu-wave/releases/latest/download/osu-wave.exe)** · [Website](https://tohrumeow.github.io/osu-wave/) · [All releases](https://github.com/tohrumeow/osu-wave/releases) · [By tohrumeow](https://osu.ppy.sh/users/12764986) · [Telegram](https://t.me/osuwave)
 
-**osu!wave** plays music from your osu!stable and osu!lazer beatmaps without opening the game. Your library, playlists and listening history stay on your PC. You can listen without an account.
+# osu!wave — a free osu! music player for Windows
+
+Play songs from your **osu!stable** and **osu!lazer** beatmaps without opening the game. Listen offline, browse your in-game collections, or watch a storyboard in the mini player. Your playlists and listening history stay on your PC. No account is required.
+
+[Try the beatmap previews](https://tohrumeow.github.io/osu-wave/) · [Set up Discord Rich Presence](#discord-rich-presence)
 
 ![The library with a local beatmap, playback controls and the top toolbar](docs/library.png)
 
@@ -130,6 +134,12 @@ npm run portable
 ```
 
 The portable binary is written to `dist/portable/osu-wave.exe`. Use `npm run pack` for the unpacked app.
+
+## Website
+
+GitHub Pages publishes `docs/` from `main`. After changing the app version or the translations in `scripts/site.cjs`, run `node scripts/site.cjs` and commit the regenerated pages and sitemap. The Windows download button always points to the latest release.
+
+The demo loads public cover art from `assets.ppy.sh` and plays short previews from `b.ppy.sh` on demand. Click a sleeve to visit the original beatmap. The site uses the same Manrope font and cursors as the player.
 
 ## Credits
 

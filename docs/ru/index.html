@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>osu!wave — бесплатный музыкальный плеер для osu! на Windows</title>
+<meta name="description" content="Слушайте музыку из карт osu!stable и osu!lazer без запуска игры. Бесплатный плеер для Windows с коллекциями, сторибордами и статусом в Discord.">
+<link rel="canonical" href="https://tohrumeow.github.io/osu-wave/ru/">
+<link rel="alternate" hreflang="en" href="https://tohrumeow.github.io/osu-wave/">
+<link rel="alternate" hreflang="ru" href="https://tohrumeow.github.io/osu-wave/ru/">
+<link rel="alternate" hreflang="ja" href="https://tohrumeow.github.io/osu-wave/ja/">
+<link rel="alternate" hreflang="x-default" href="https://tohrumeow.github.io/osu-wave/">
+<meta name="theme-color" content="#111013">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="osu!wave">
+<meta property="og:url" content="https://tohrumeow.github.io/osu-wave/ru/">
+<meta property="og:title" content="osu!wave — бесплатный музыкальный плеер для osu! на Windows">
+<meta property="og:description" content="Слушайте музыку из карт osu!stable и osu!lazer без запуска игры. Бесплатный плеер для Windows с коллекциями, сторибордами и статусом в Discord.">
+<meta property="og:image" content="https://tohrumeow.github.io/osu-wave/library.png">
+<meta property="og:image:alt" content="osu!wave · Библиотека">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../site/wave.svg">
+<link rel="preload" href="../site/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../site/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"osu!wave","operatingSystem":"Windows x64","applicationCategory":"MultimediaApplication","description":"Слушайте музыку из карт osu!stable и osu!lazer без запуска игры. Бесплатный плеер для Windows с коллекциями, сторибордами и статусом в Discord.","url":"https://tohrumeow.github.io/osu-wave/ru/","inLanguage":"ru","downloadUrl":"https://github.com/tohrumeow/osu-wave/releases/latest/download/osu-wave.exe","image":"https://tohrumeow.github.io/osu-wave/library.png","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"tohrumeow","url":"https://osu.ppy.sh/users/12764986"}}</script>
+<script defer src="../site/preview.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap mast">
+    <a class="brand" href="#top"><img src="../site/wave.svg" width="38" height="38" alt="">osu!wave</a>
+    <nav aria-label="Навигация">
+      <a href="#features">Возможности</a>
+      <a href="#faq">Вопросы</a>
+      <a href="https://github.com/tohrumeow/osu-wave/releases">Версии<svg class="icon external" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6H18V17"/></svg></a>
+    </nav>
+    <a class="tg" href="https://t.me/osuwave" aria-label="Telegram"><svg class="icon telegram" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.1 20.6 4Q22 3.5 21.7 5L18.6 20Q18.4 21.3 17.2 20.5L9 14.4 3 12.5Q1.5 11.9 3 11.1ZM9 14.4 16.3 8.6M9 14.4 10 19.5 12.7 17.2"/></svg><span>Telegram</span></a>
+    <details class="lang">
+      <summary aria-label="Язык"><svg class="icon globe" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2C6 8 6 16 12 22C18 16 18 8 12 2Z"/></svg>RU<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></summary>
+      <div><a lang="en" hreflang="en" href="../">English</a><a lang="ru" hreflang="ru" href="../ru/" aria-current="page">Русский</a><a lang="ja" hreflang="ja" href="../ja/">日本語</a></div>
+    </details>
+  </div>
+</header>
+<main id="top">
+  <section class="hero">
+    <canvas id="dots" aria-hidden="true"></canvas>
+    <div class="wrap intro">
+      <div class="copy">
+        <h1>Музыка из osu!<br>на повторе<span>.</span></h1>
+        <p>Слушай треки из скачанных карт osu!stable и osu!lazer без запуска игры.</p>
+        <div class="actions">
+          <a class="download" href="https://github.com/tohrumeow/osu-wave/releases/latest/download/osu-wave.exe"><svg class="icon windows" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 1H11.2V11.2H1ZM12.8 1H23V11.2H12.8ZM1 12.8H11.2V23H1ZM12.8 12.8H23V23H12.8Z"/></svg>Скачать для Windows</a>
+          <a class="github" href="https://github.com/tohrumeow/osu-wave"><img width="21" height="21" src="../site/github.svg" alt="">Код на GitHub</a>
+        </div>
+        <div class="meta"><a href="https://github.com/tohrumeow/osu-wave/releases/latest">v1.02</a><i></i>Windows x64<i></i>Бесплатно, с открытым кодом</div>
+      </div>
+      <div class="player" aria-label="Превью карты" role="group">
+        <div class="jacket">
+          <div class="vinyl" aria-hidden="true"><div class="label"></div></div>
+          <a class="sleeve" id="sleeve" href="https://osu.ppy.sh/beatmapsets/2665984" aria-label="Открыть карту на osu!" title="Открыть карту на osu!" target="_blank" rel="noopener noreferrer">
+            <img id="art" width="300" height="300" alt="" src="https://assets.ppy.sh/beatmaps/2665984/covers/list@2x.jpg">
+          </a>
+        </div>
+        <div class="transport">
+          <div class="song" aria-live="polite">
+            <strong id="track">A Capriccio in Blue</strong><span id="artist">BilliumMoto &amp; Silentroom</span>
+          </div>
+          <div class="buttons">
+            <button id="prev" aria-label="Предыдущий трек"><svg class="icon next" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5Q4 3.8 5 4.5L16 11.5V5Q16 4 17 4H19Q20 4 20 5V19Q20 20 19 20H17Q16 20 16 19V12.5L5 19.5Q4 20.2 4 19Z"/></svg></button>
+            <button id="play" aria-label="Слушать превью" data-play="Слушать превью" data-pause="Пауза"><svg class="icon play" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.2Q6 2.4 7.7 3.3L21 11Q22.7 12 21 13L7.7 20.7Q6 21.6 6 19.8Z"/></svg><svg class="icon pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4Q5 3 6 3H9Q10 3 10 4V20Q10 21 9 21H6Q5 21 5 20ZM14 4Q14 3 15 3H18Q19 3 19 4V20Q19 21 18 21H15Q14 21 14 20Z"/></svg></button>
+            <button id="next" aria-label="Следующий трек"><svg class="icon next" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5Q4 3.8 5 4.5L16 11.5V5Q16 4 17 4H19Q20 4 20 5V19Q20 20 19 20H17Q16 20 16 19V12.5L5 19.5Q4 20.2 4 19Z"/></svg></button>
+          </div>
+        </div>
+        <div class="progress">
+          <div id="waveform" aria-hidden="true"></div>
+          <input id="seek" type="range" min="0" max="10" value="0" step="0.05" aria-label="Перемотка">
+        </div>
+        <div class="times"><span id="time">0:00</span><span id="end">0:10</span></div>
+        <p id="error" role="status" hidden>Превью недоступно. Открой карту на osu! или выбери другой трек.</p>
+        <audio id="audio" preload="none"></audio>
+      </div>
+    </div>
+  </section>
+  <section id="features" class="wrap explore">
+    <div class="section-top"><h2>Как устроен osu!wave</h2><a href="https://github.com/tohrumeow/osu-wave/blob/main/README.ru.md">Инструкция<svg class="icon external" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6H18V17"/></svg></a></div>
+    <div class="showcase">
+      <div class="view-list">
+        <div class="view">
+          <button aria-controls="description-0" aria-expanded="true"><svg class="icon library" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4V20M9 4V20M14 4L20 20"/></svg>Библиотека</button>
+          <p id="description-0">Открывай коллекции из игры, ищи треки по исполнителю или мапперу и собирай плейлисты. Новые карты добавляются автоматически.</p>
+        </div>
+        <div class="view">
+          <button aria-controls="description-1" aria-expanded="false"><svg class="icon mini" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6Q2 4 4 4H20Q22 4 22 6V18Q22 20 20 20H4Q2 20 2 18ZM12 11H18V16H12Z"/></svg>Мини-плеер</button>
+          <p id="description-1" hidden>Оставь обложку на рабочем столе. Кнопки плавно исчезнут, когда уберёшь курсор. Тему и положение подписи выбираешь ты.</p>
+        </div>
+        <div class="view">
+          <button aria-controls="description-2" aria-expanded="false"><svg class="icon capsule" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6.5H17A5.5 5.5 0 0 1 17 17.5H7A5.5 5.5 0 0 1 7 6.5ZM8.5 12A1.5 1.5 0 1 1 5.5 12A1.5 1.5 0 1 1 8.5 12M13 10.5V13.5M16.5 10.5V13.5"/></svg>Капсула</button>
+          <p id="description-2" hidden>Переключай треки и меняй громкость прямо на панели задач Windows. В полноэкранном режиме капсула скрывается.</p>
+        </div>
+        <div class="view">
+          <button aria-controls="description-3" aria-expanded="false"><svg class="icon movie" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4H21V20H3ZM7 4V20M17 4V20M3 9H7M3 15H7M17 9H21M17 15H21"/></svg>Сториборды</button>
+          <p id="description-3" hidden>Если у карты есть сториборд, переключись с обложки на анимацию в такт музыке. Плейлисты osu! World Cup можно выбирать по году, этапу и моду.</p>
+        </div>
+      </div>
+      <button class="screen" aria-label="Увеличить скриншот">
+        <img class="shot library" loading="lazy" src="../library.png" alt="Библиотека">
+        <img class="shot mini" loading="lazy" src="../mini-hd.png" alt="Мини-плеер" hidden>
+        <img class="shot capsule" loading="lazy" src="../capsule-hd.png" alt="Капсула" hidden>
+        <img class="shot movie" loading="lazy" src="../owc.png" alt="Сториборды" hidden>
+        <svg class="icon expand" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4V9M20 9V4H15M15 20H20V15M4 15V20H9"/></svg>
+      </button>
+    </div>
+  </section>
+  <section id="faq" class="wrap faq">
+    <h2>Частые вопросы</h2>
+    <div class="questions">
+      <details><summary>Как начать слушать?<svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M12 4V20"/></svg></summary><p>Скачай osu-wave.exe для Windows x64 и открой его. При первом запуске плеер распакуется и найдёт установленные карты. У этой сборки пока нет цифровой подписи.</p></details>
+      <details><summary>Что делать, если карты не появились?<svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M12 4V20"/></svg></summary><p>Нажми на папку слева вверху. Для osu!stable выбери папку Songs, для osu!lazer — папку с client.realm и files. Можно также импортировать отдельный архив .osz.</p></details>
+      <details><summary>Можно слушать без интернета?<svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M12 4V20"/></svg></summary><p>Да. Скачанные треки играют целиком без входа в аккаунт. На сайте по нажатию на Play звучат короткие фрагменты с серверов osu!. В установочном файле музыки нет.</p></details>
+      <details><summary>Есть ли DT, HT и Nightcore?<svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M12 4V20"/></svg></summary><p>DT ускоряет трек до 1,5×, HT замедляет до 0,75×. NC увеличивает скорость до 1,5× и поднимает тон. Ударные в NC и горячие клавиши можно настроить отдельно.</p></details>
+      <details><summary>Как показать трек в Discord?<svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M12 4V20"/></svg></summary><p>Открой настольный Discord. В osu!wave включи «Настройки → Оформление → Показывать трек в Discord». В активности появятся название, исполнитель, мод и доступная обложка с osu!. На паузе статус исчезает.</p></details>
+    </div>
+  </section>
+</main>
+<footer>
+  <div class="wrap bottom">
+    <div><p>Неофициальный плеер для osu! от <a href="https://osu.ppy.sh/users/12764986">tohrumeow</a></p><p>Права на музыку и иллюстрации принадлежат их авторам.</p></div>
+    <div class="links"><a href="https://github.com/tohrumeow/osu-wave/blob/main/README.ru.md#данные-и-подключения">Конфиденциальность</a><a href="https://t.me/osuwave">Telegram</a><a href="https://github.com/tohrumeow/osu-wave">GitHub</a></div>
+  </div>
+</footer>
+<dialog id="lightbox" aria-label="Увеличить скриншот"><button aria-label="Закрыть"><svg class="icon close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M6 18L18 6"/></svg></button><div></div></dialog>
+</body>
+</html>
