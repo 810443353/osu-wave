@@ -311,7 +311,11 @@ ipcMain.handle('preview',async(_,id)=>{
   }
 })
 ipcMain.on('status',status)
-ipcMain.on('window',(_,cmd)=>{
+ipcMain.on('window',(event,cmd)=>{
+  if(cmd==='telegram' && event.sender===win?.webContents){
+    const url='https://t.me/osuwave'
+    shell.openExternal(url).catch(()=>dialog.showErrorBox('Telegram · @osuwave',url))
+  }
   if(cmd==='mini')mode(view==='mini'?'full':'mini')
   if(cmd==='bar'||cmd==='full')mode(cmd)
   if(cmd==='hide')win.hide()

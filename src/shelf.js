@@ -191,6 +191,7 @@ const shelf=(()=>{
     render()
   }
   function init(){
+    $('home').onclick=()=>navigate('Все')
     document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>navigate(b.dataset.page))
     document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{
       if(group()!=='Все')return navigate(b.dataset.filter)
