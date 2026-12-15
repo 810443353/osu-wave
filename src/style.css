@@ -160,7 +160,7 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:11px;height:11px;m
 #mods svg{width:16px;height:16px;stroke-width:2.1}
 .volume{min-width:0;gap:6px;--slider:#e1dee5}
 .volume input{width:clamp(78px,10vw,148px)}
-#expand,#dismiss,#miniSpeed,#barFromMini{display:none}
+#expand,#dismiss,#miniSpeed,#barFromMini,#miniSound,#miniVolume{display:none}
 @media(max-width:980px){
   #bar{font-size:0;gap:0}
   main{grid-template-columns:50% 50%}
@@ -263,10 +263,14 @@ select{height:34px;padding:0 6px;background:var(--base);cursor:var(--aim)}
 .sample-controls .active,.sample-speed.active{color:var(--mini-accent)}
 .sample-controls span:nth-child(5){position:absolute;right:69px;bottom:12px}
 .sample-controls span:nth-child(5) svg{width:18px}
-.sample-controls span:last-child{margin-left:auto}
+.sample-controls span:nth-child(6){margin-left:auto}
+.sample-controls i,#controls #miniSound{position:absolute;left:92px;bottom:12px;width:34px;height:36px;align-items:center;justify-content:center}
+.sample-controls i{display:flex}
+.sample-controls i svg,#controls #miniSound svg{width:19px;height:19px}
+.sample-controls span:first-child{transform:translateX(-6px)}
 .sample-controls span:nth-child(3){border:3px solid white;border-radius:50%;width:40px;height:40px}
 .sample-controls span svg{width:22px;height:22px}
-.sample-speed,#miniSpeed{position:absolute;align-items:center;justify-content:center;left:70px;bottom:17px;min-width:32px;height:26px;font-size:12px;font-weight:1000;color:white;background:#ffffff18;border-radius:7px;transform:skewX(-9deg)}
+.sample-speed,#miniSpeed{position:absolute;align-items:center;justify-content:center;left:48px;bottom:17px;min-width:32px;height:26px;font-size:12px;font-weight:1000;color:white;background:#ffffff18;border-radius:7px;transform:skewX(-9deg)}
 .sample-speed{display:flex}
 .sample-controls:after{content:'';position:absolute;inset:auto 0 0;height:4px;background:linear-gradient(to right,var(--mini-accent) 34%,#ffffff38 34%)}
 @media(max-width:600px){
@@ -291,7 +295,11 @@ select{height:34px;padding:0 6px;background:var(--base);cursor:var(--aim)}
   #controls .active,#miniSpeed.active{color:var(--mini-accent)}
   #controls #play{width:40px;height:40px;border:3px solid white;background:transparent;box-shadow:none;color:white}
   #controls :is(#prev,#next,#play) svg,#controls svg{height:22px;width:22px}
-  #expand,#dismiss,#miniSpeed{display:flex}
+  #expand,#dismiss,#miniSpeed,#miniSound{display:flex}
+  #shuffle{position:relative;right:6px}
+  #miniVolume{display:block;position:absolute;left:11px;bottom:14px;width:78px;height:32px;--slider:var(--mini-accent)}
+  #controls #miniSound[aria-expanded=true]{color:var(--mini-accent)}
+  #player:has(#miniSound[aria-expanded=true]) :is(#shuffle,#miniSpeed){visibility:hidden}
   #controls #barFromMini{display:flex;position:absolute;right:69px;bottom:12px}
   #controls #barFromMini svg{width:18px}
   #dismiss{position:absolute;right:1px;top:0;color:white;opacity:.78;filter:drop-shadow(0 1px 2px #070709c0)}

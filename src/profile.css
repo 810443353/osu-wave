@@ -100,10 +100,10 @@ nav{justify-content:flex-start;gap:clamp(23px,3vw,60px)}
   #player :is(#controls,#miniSpeed,#dismiss,#artModes,.time,#caption,.veil,.ornaments,#idleTitle){
     transition:opacity .30s ease-in-out!important
   }
-  .mini-idle:not(:has(#player :focus-visible)) #player :is(#controls,#miniSpeed,#dismiss,#artModes,.time,#caption,.veil,.ornaments){
+  .mini-idle:not(:has(#player :focus-visible,#miniSound[aria-expanded=true])) #player :is(#controls,#miniSpeed,#dismiss,#artModes,.time,#caption,.veil,.ornaments){
     transition-duration:.46s!important;opacity:0;pointer-events:none
   }
-  .mini-idle:not(:has(#player :focus-visible)) #idleTitle{opacity:var(--mini-opacity,.8);transition-delay:.16s!important}
+  .mini-idle:not(:has(#player :focus-visible,#miniSound[aria-expanded=true])) #idleTitle{opacity:var(--mini-opacity,.8);transition-delay:.16s!important}
   /* Keep the native drag region above the toggle and outside the scene. */
   #art,#art .deck,#art #sleeve,#caption,#artModes,#artModes button,#artModes svg{-webkit-app-region:no-drag}
   #art:after{content:'';position:absolute;inset:0 42px auto 0;height:35px;-webkit-app-region:drag}

@@ -375,18 +375,48 @@ function setSpeed(id){
 }
 for(const id of Object.keys(speeds))$(id).onclick=()=>setSpeed(id===speed?'nm':id)
 $('miniSpeed').onclick=()=>setSpeed({nm:'dt',dt:'nc',nc:'ht',ht:'nm'}[speed])
+const miniSound=$('miniSound'),miniVolume=$('miniVolume')
+function drawSound(){
+  const value=audio.muted?0:Math.round(audio.volume*100)
+  $('mute').innerHTML=miniSound.innerHTML=icon(value?'volume':'silent')
+  miniVolume.value=value
+  miniVolume.title=tr('Громкость')+' '+value+'%'
+  miniVolume.setAttribute('aria-valuetext',value+'%')
+  miniSound.title=miniVolume.title+' · '+tr(miniVolume.hidden?'Показать ползунок':'Скрыть ползунок')
+  miniSound.setAttribute('aria-label',miniSound.title)
+  paint(miniVolume)
+}
+function showMiniVolume(open){
+  miniVolume.hidden=!open
+  miniSound.setAttribute('aria-expanded',String(open))
+  drawSound()
+}
+miniSound.onclick=()=>showMiniVolume(miniVolume.hidden)
+function changeVolume(value){
+  $('volume').value=value
+  $('volume').oninput()
+}
+miniVolume.oninput=()=>changeVolume(miniVolume.value)
+for(const control of [miniSound,miniVolume]){
+  control.onwheel=e=>{
+    if(!e.deltaY||e.ctrlKey)return
+    e.preventDefault()
+    changeVolume(+miniVolume.value-2*Math.sign(e.deltaY))
+  }
+}
+matchMedia('(max-width:600px)').addEventListener('change',()=>showMiniVolume(false))
 $('volume').value=localStorage.volume??40
 $('volume').oninput=()=>{
   audio.volume=$('volume').value/100
   localStorage.volume=$('volume').value
   audio.muted=false
   paint($('volume'))
-  $('mute').innerHTML=icon(audio.volume?'volume':'silent')
+  drawSound()
 }
 $('volume').oninput()
 $('mute').onclick=()=>{
   audio.muted=!audio.muted
-  $('mute').innerHTML=icon(audio.muted?'silent':'volume')
+  drawSound()
 }
 audio.addEventListener('volumechange',publish)
 player.listen((id,value)=>{
@@ -400,14 +430,16 @@ player.listen((id,value)=>{
     $('taskbar').checked=value
     $('taskbar').oninput()
   }
-  else if(id==='volume'){
-    $('volume').value=value
-    $('volume').oninput()
-  }
+  else if(id==='volume')changeVolume(value)
   else if(Object.hasOwn(speeds,id))setSpeed(id)
   else $(id).click()
 })
 document.onkeydown=e=>{
+  if(e.key==='Escape'&&!miniVolume.hidden){
+    showMiniVolume(false)
+    miniSound.focus()
+    return
+  }
   if(e.target.matches('input,select')||document.querySelector('dialog[open]'))return
   if(e.code==='Space'&&!e.target.matches('button')){
     e.preventDefault()

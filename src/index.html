@@ -86,6 +86,8 @@
     </div>
     <div id="controls">
       <button id="shuffle" data-icon="shuffle" title="Перемешать"></button>
+      <button id="miniSound" data-icon="volume" title="Громкость" aria-expanded="false" aria-controls="miniVolume"></button>
+      <input id="miniVolume" type="range" min="0" max="100" aria-label="Громкость" hidden>
       <button id="prev" data-icon="prev" title="Предыдущий"></button>
       <button id="play" data-icon="play" title="Играть / пауза"></button>
       <button id="next" data-icon="next" title="Следующий"></button>
@@ -265,7 +267,7 @@
       <div id="preview" aria-hidden="true">
         <img alt=""><div class="veil"></div><div class="ornaments"></div>
         <div class="sample-text"><b></b><small></small></div>
-        <div class="sample-controls"><span data-icon="shuffle"></span><span data-icon="prev"></span><span data-icon="pause"></span><span data-icon="next"></span><span data-icon="bar"></span><span data-icon="list"></span></div>
+        <div class="sample-controls"><span data-icon="shuffle"></span><span data-icon="prev"></span><span data-icon="pause"></span><span data-icon="next"></span><span data-icon="bar"></span><span data-icon="list"></span><i data-icon="volume"></i></div>
         <span class="sample-speed"></span>
       </div>
       <div class="fields">

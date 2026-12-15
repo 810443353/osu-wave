@@ -30,6 +30,10 @@ Click **Mini player** or press **Ctrl + Alt + M**. Drag the top edge to move it.
 | --- | --- |
 | ![Mini player with controls](docs/controls.png) | ![Mini player with a bottom-center caption](docs/idle.png) |
 
+Click the **speaker** next to the speed button to adjust volume. Click again or press **Esc** to close the slider. You can also scroll over the speaker. Volume is shared with the main player and taskbar capsule.
+
+![Volume slider in the mini player](docs/volume-mini.png)
+
 ### Customize the overlay
 
 Open **Settings → Mini player**. The preview shows the caption over the current cover.
