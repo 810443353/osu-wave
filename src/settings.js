@@ -113,7 +113,7 @@
   let release,checkState='',timer
   const auto=$('autoUpdates')
   auto.checked=localStorage.autoUpdates!=='false'
-  player.updates('version').then(v=>{$('installedVersion').textContent='v'+v.replace(/^(\d+\.\d+)\.0$/,'$1')}).catch(()=>{})
+  player.updates('version').then(v=>{$('installedVersion').textContent=v}).catch(()=>{})
   function drawUpdate(){
     const show=!!release&&localStorage.dismissedUpdate!==release.revision
     const label=tr(release?.sameVersion?'Доступна новая сборка':'Доступно обновление')

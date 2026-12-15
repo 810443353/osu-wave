@@ -6,6 +6,11 @@ function version(tag){
   const m=/^v?(\d{1,6})\.(\d{1,6})(?:\.(\d{1,6}))?$/i.exec(tag)
   return m&&[+m[1],+m[2],+(m[3]||0)]
 }
+// npm requires unpadded numbers. Our public minor releases use two digits.
+function releaseTag(input){
+  const [major,minor,patch]=version(input)
+  return 'v'+major+'.'+(minor?String(minor).padStart(2,'0'):'0')+(patch?'.'+patch:'')
+}
 
 // Only return a short, plain-text summary. Release links never become actions.
 function notes(body){
@@ -55,7 +60,7 @@ async function compareRelease(release,installed,localHash){
     if(!Number.isFinite(uploaded)||!/^sha256:[a-f0-9]{64}$/.test(asset.digest))return {status:'unavailable'}
     if(uploaded<=installed.builtAt||asset.digest===await localHash())return same
   }
-  const tag='v'+latest.slice(0,latest[2]?3:2).join('.')
+  const tag=releaseTag(release.tag_name)
   return {status:'available',tag,sameVersion:!diff,revision:tag+'-'+(asset.digest||asset.id),notes:notes(release.body)}
 }
 
@@ -72,4 +77,4 @@ function createChecker(installed,launcher,request=fetch){
   }
   return ()=>pending??=check().catch(()=>({status:'unavailable'})).finally(()=>{pending=null})
 }
-module.exports={createChecker,compareRelease,notes}
+module.exports={createChecker,compareRelease,notes,releaseTag}

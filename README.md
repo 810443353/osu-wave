@@ -106,7 +106,7 @@ Open **Settings → Updates** to check manually or turn off automatic checks. By
 
 Click the update notice to read the changes. Choose **Open on GitHub**, download **osu-wave.exe**, quit the old player and replace the EXE. Your settings and playlists stay in your Windows profile. Builds from before update checks were introduced need this manual download once.
 
-For maintainers, publish a stable GitHub release with a numeric tag matching the package version (for example `v1.1`), attach **osu-wave.exe**, and start the description with up to four short bullet points. Optional headings `## What's new`, `## Что нового` and `## 更新内容` enable localized summaries. The portable build also detects a replacement under the same tag by checking the upload time and comparing GitHub's SHA-256 digest locally. Editing release notes alone won't trigger a notification.
+For maintainers, use a fresh tag for each stable release. Minor updates go from `v1.01` to `v1.02` and so on. Reserve `v2.0` for a major change. The internal npm versions are `1.1.0`, `1.2.0` and `2.0.0` respectively. Attach **osu-wave.exe**, and start the description with up to four short bullet points. Optional headings `## What's new`, `## Что нового` and `## 更新内容` enable localized summaries. The portable build also detects a replacement under the same tag by checking the upload time and comparing GitHub's SHA-256 digest locally. Editing release notes alone won't trigger a notification.
 
 ## Build from source
 

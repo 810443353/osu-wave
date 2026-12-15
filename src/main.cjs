@@ -54,11 +54,12 @@ ipcMain.handle('setup',(_,lang,bindings)=>{
 let working=false
 let identity,libraryIndex=new Map()
 const trusted=event=>win&&!win.isDestroyed()&&event.sender===win.webContents&&event.senderFrame===win.webContents.mainFrame
-const updates=require('./updates.cjs').createChecker(require('../package.json'),process.env.OSUWAVE_LAUNCHER)
+const {createChecker,releaseTag}=require('./updates.cjs')
+const updates=createChecker(require('../package.json'),process.env.OSUWAVE_LAUNCHER)
 delete process.env.OSUWAVE_LAUNCHER
 ipcMain.handle('updates',async(event,action)=>{
   if(!trusted(event))return
-  if(action==='version')return app.getVersion()
+  if(action==='version')return releaseTag(app.getVersion())
   if(action==='check')return updates()
   if(action==='open')return shell.openExternal('https://github.com/tohrumeow/osu-wave/releases/latest')
 })

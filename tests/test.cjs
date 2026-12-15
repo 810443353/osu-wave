@@ -2,10 +2,21 @@ const test=require('node:test')
 const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os')
 const scan=require('../src/scan.cjs')
-const {compareRelease,createChecker,notes}=require('../src/updates.cjs')
+const {compareRelease,createChecker,notes,releaseTag}=require('../src/updates.cjs')
 const uploaded={name:'osu-wave.exe',state:'uploaded',created_at:'2026-03-10T09:00:00Z',digest:'sha256:'+'1'.repeat(64)}
 const published={tag_name:'v1.0',assets:[uploaded],body:'- **Collections**'}
 const localBuild={version:'1.0.0',builtAt:Date.parse('2026-03-10T08:00:00Z')}
+test('public version numbers progress from v1.01 to v1.10 before a major v2.0',async()=>{
+  assert.deepEqual(['1.0.0','1.1.0','1.2.0','1.9.0','1.10.0','2.0.0','2.1.0'].map(releaseTag),
+    ['v1.0','v1.01','v1.02','v1.09','v1.10','v2.0','v2.01'])
+  for(const [installed,tag_name] of [['1.0.0','v1.01'],['1.1.0','v1.02'],['1.9.0','v1.10'],['1.10.0','v2.0']]){
+    const result=await compareRelease({...published,tag_name},{version:installed})
+    assert.equal(result.status,'available')
+    assert.equal(result.tag,tag_name)
+    assert.equal(result.sameVersion,false)
+  }
+  assert.equal((await compareRelease({...published,tag_name:'v1.01'},{version:'1.1.0'})).status,'current')
+})
 test('updates: compare release numbers, not strings, and wait for an uploaded executable',async()=>{
   const check=(tag_name,other={})=>compareRelease({...published,tag_name,...other},{version:'1.9.9'})
   assert.equal((await check('v1.10')).status,'available')
