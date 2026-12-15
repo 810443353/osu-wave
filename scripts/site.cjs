@@ -2,6 +2,7 @@
 // Run node scripts/site.cjs from the repository root. GitHub Pages serves docs/ directly.
 const fs = require('node:fs')
 const path = require('node:path')
+const { Resvg } = require('@resvg/resvg-js')
 const { releaseTag } = require('../src/updates.cjs')
 const version = releaseTag(require('../package.json').version)
 const docs = path.join(__dirname, '../docs')
@@ -111,6 +112,14 @@ const url = lang => site+page(lang)
 const download = repo+'/releases/latest/download/osu-wave.exe'
 const localeLinks = [...locales,'x-default'].map(l=>`<link rel="alternate" hreflang="${l}" href="${url(l==='x-default'?'en':l)}">`).join('\n')
 const views = [['library','library'],['mini','mini-hd'],['capsule','capsule-hd'],['movie','owc']]
+// Keep the site icons in sync with the artwork used by the desktop player.
+const artwork = fs.readFileSync(path.join(__dirname, '../src/assets/wave.svg'))
+fs.writeFileSync(path.join(docs, 'site/wave.svg'), artwork)
+for (const [file, width] of [['favicon.png', 96], ['apple-touch-icon.png', 180]]) {
+  const image = new Resvg(artwork, { fitTo: { mode: 'width', value: width }, font: { loadSystemFonts: false } })
+  fs.writeFileSync(path.join(docs, file), image.render().asPng())
+}
+
 for(const [lang,t] of Object.entries(contents)){
   const root = lang==='en'?'./':'../'
   const readme = lang==='ru'?repo+'/blob/main/README.ru.md':repo+'#readme'
@@ -142,7 +151,9 @@ ${localeLinks}
 <meta property="og:image" content="${site}library.png">
 <meta property="og:image:alt" content="osu!wave · ${t.views[0][0]}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="${root}site/wave.svg">
+<link rel="icon" type="image/png" sizes="96x96" href="${root}favicon.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="${root}site/wave.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="${root}apple-touch-icon.png">
 <link rel="preload" href="${root}site/manrope.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${root}site/style.css">
 <script type="application/ld+json">${JSON.stringify(schema)}</script>
