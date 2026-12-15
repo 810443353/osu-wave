@@ -2,6 +2,7 @@ const {contextBridge,ipcRenderer:ipc}=require('electron')
 contextBridge.exposeInMainWorld('player',{
   library:a=>ipc.invoke('library',a),
   setup:(lang,keys)=>ipc.invoke('setup',lang,keys),
+  updates:action=>ipc.invoke('updates',action),
   catalogue:()=>ipc.invoke('catalogue'),
   profile:key=>ipc.invoke('profile',key),
   identity:(action,value)=>ipc.invoke('identity',action,value),

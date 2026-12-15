@@ -59,6 +59,7 @@
     editing=null
     localStorage.lang=$('lang').value
     setLanguage(localStorage.lang)
+    drawUpdate()
     drawSound()
     account.updateMenu()
     themes.translate()
@@ -99,7 +100,7 @@
   }
   $('miniDefaults').onclick=()=>{mini={...initial};updateMini()}
   updateMini()
-  const panes=['look','mini','key']
+  const panes=['look','mini','key','update']
   function tab(name){
     for(const id of panes){
       $(id+'Tab').classList.toggle('active',name===id)
@@ -109,6 +110,51 @@
   }
   for(const name of panes)$(name+'Tab').onclick=()=>tab(name)
   $('preferences').onclose=()=>tab('look')
+  let release,checkState='',timer
+  const auto=$('autoUpdates')
+  auto.checked=localStorage.autoUpdates!=='false'
+  player.updates('version').then(v=>{$('installedVersion').textContent='v'+v.replace(/^(\d+\.\d+)\.0$/,'$1')}).catch(()=>{})
+  function drawUpdate(){
+    const show=!!release&&localStorage.dismissedUpdate!==release.revision
+    const label=tr(release?.sameVersion?'Доступна новая сборка':'Доступно обновление')
+    $('updateLabel').textContent=label
+    $('updateNotice').hidden=!show
+    $('newVersion').textContent=release?.tag||''
+    $('checkUpdate').disabled=checkState==='checking'
+    $('updateStatus').textContent=checkState==='checking'?tr('Проверяем обновления…')
+      :checkState==='unavailable'?tr('Не удалось проверить обновления. Попробуйте позже.')
+      :release?label+' · '+release.tag
+      :checkState==='current'?tr('У вас последняя версия'):''
+    $('releaseDetails').hidden=!release
+    if(!release)return
+    const n=release.notes
+    const lines=n[language()]||n.en||n.default||n.ru||n.ja||[tr('Подробности на странице релиза.')]
+    $('updateNotes').replaceChildren(...lines.map(line=>tag('li',line)))
+  }
+  function schedule(ms){
+    clearTimeout(timer)
+    if(auto.checked)timer=setTimeout(()=>check(true),ms)
+  }
+  async function check(automatic=false){
+    if(checkState==='checking')return
+    checkState='checking'
+    drawUpdate()
+    const result=await player.updates('check').catch(()=>null)
+    checkState=result?.status||'unavailable'
+    if(checkState==='current')release=null
+    if(checkState==='available'&&(!automatic||auto.checked))release=result
+    drawUpdate()
+    schedule(6*60*60*1000)
+  }
+  auto.onchange=()=>{
+    localStorage.autoUpdates=auto.checked
+    schedule(0)
+  }
+  $('checkUpdate').onclick=()=>check()
+  $('reviewUpdate').onclick=()=>{tab('update');$('preferences').showModal()}
+  $('dismissUpdate').onclick=()=>{localStorage.dismissedUpdate=release.revision;drawUpdate()}
+  $('openRelease').onclick=()=>player.updates('open')
+  schedule(12000)
   $('globalTyping').oninput=$('global').oninput=()=>{editing=null;apply()}
   $('resetKeys').onclick=()=>{editing=null;$('globalTyping').checked=false;bindings={...shortcuts.defaults};apply()}
   const field=el=>el?.matches?.('input,textarea,select,[contenteditable="true"]')

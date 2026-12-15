@@ -394,6 +394,22 @@ select{height:34px;padding:0 6px;background:var(--base);cursor:var(--aim)}
 .tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin-bottom:14px}
 .tabs button{font-size:13px;padding:0 2px;border-radius:0;height:40px}
 .tabs .active{color:var(--pink);border-bottom:2px solid currentColor}
+#preferences .tabs{gap:8px;justify-content:space-between}
+#preferences .tabs button{white-space:nowrap}
+#updateNotice,.buildInfo{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#updateNotice{flex:none;margin-top:8px;border-radius:6px;background:#ff80ab14;color:var(--pink)}
+#reviewUpdate{flex:1;justify-content:flex-start;padding:0 12px;color:inherit}
+#reviewUpdate b{color:#ffd2e1}
+#checkUpdate{padding:0 10px;color:var(--pink);background:#ff80ab11}
+#installedVersion{font-weight:550;color:var(--muted)}
+#updateStatus{color:var(--pink);font-weight:650;margin:10px 0}
+#updateStatus:empty{display:none}
+#releaseDetails h3{margin:18px 0 8px;font-size:15px}
+#updateNotes{padding-left:18px;line-height:1.55;overflow-wrap:anywhere}
+#updateNotes li{margin:6px 0}
+#updateNotes li::marker{color:var(--pink)}
+#updatePane label{border-top:1px solid var(--line);padding-top:17px}
+#updatePane p{color:var(--muted);font-size:13px;line-height:1.55;margin-bottom:0}
 #preferences label{margin:17px 0}
 #keyHint{font-size:12px;min-height:36px;margin:6px 0}
 #keyList div{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff0c;padding:3px 0;font-size:13px}

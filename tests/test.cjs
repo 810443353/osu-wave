@@ -2,6 +2,55 @@ const test=require('node:test')
 const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os')
 const scan=require('../src/scan.cjs')
+const {compareRelease,createChecker,notes}=require('../src/updates.cjs')
+const uploaded={name:'osu-wave.exe',state:'uploaded',created_at:'2026-03-10T09:00:00Z',digest:'sha256:'+'1'.repeat(64)}
+const published={tag_name:'v1.0',assets:[uploaded],body:'- **Collections**'}
+const localBuild={version:'1.0.0',builtAt:Date.parse('2026-03-10T08:00:00Z')}
+test('updates: compare release numbers, not strings, and wait for an uploaded executable',async()=>{
+  const check=(tag_name,other={})=>compareRelease({...published,tag_name,...other},{version:'1.9.9'})
+  assert.equal((await check('v1.10')).status,'available')
+  assert.equal((await check('v1.9.10')).status,'available')
+  for(const tag of ['v0.12','v1.9','1.9.9'])assert.equal((await check(tag)).status,'current')
+  for(const other of [{draft:true},{prerelease:true},{assets:[]},{assets:[{...uploaded,state:'starter'}]},{assets:[{...uploaded,name:'backup.exe'}]}]){
+    assert.equal((await check('v2.0',other)).status,'unavailable')
+  }
+  assert.equal((await check('v1.10-beta')).status,'unavailable')
+})
+test('updates: detect new same-tag portable builds, ignore identical uploads and older builds',async()=>{
+  const check=(hash,build=localBuild)=>compareRelease(published,build,async()=>hash)
+  assert.equal((await check(uploaded.digest)).status,'current')
+  const next=await check('other')
+  assert.equal(next.status,'available')
+  assert.equal(next.tag,'v1.0')
+  assert.equal(next.sameVersion,true)
+  assert.deepEqual(next.notes.default,['Collections'])
+  assert.equal((await check('other',{...localBuild,builtAt:Date.parse(uploaded.created_at)+1})).status,'current')
+  assert.equal((await compareRelease(published,localBuild)).status,'current')
+  assert.equal((await compareRelease({...published,assets:[{...uploaded,digest:null}]},localBuild,async()=>'other')).status,'unavailable')
+})
+test('updates: localize, limit and strip links from release summaries',()=>{
+  const body="## What's new\n- **New** [playlists](https://example.com)\n- Second\n- Third\n- Fourth\n- Fifth\n## Что нового\n- Коллекции\n## 更新内容\n- 更新\n## Download\nIgnore"
+  assert.deepEqual(notes(body),{en:['New playlists','Second','Third','Fourth'],ru:['Коллекции'],ja:['更新']})
+  assert.deepEqual(notes(null),{})
+  assert.deepEqual(notes('<!-- test -->\n<img src=x>'),{})
+  assert.ok(notes('x'.repeat(400)).default[0].length<=154)
+})
+test('updates: coalesce requests, recover offline, check the portable hash locally',async()=>{
+  let calls=0
+  const check=createChecker(localBuild,__filename,async(url,options)=>{
+    assert.equal(url,'https://api.github.com/repos/tohrumeow/osu-wave/releases/latest')
+    assert.equal(options.credentials,'omit')
+    assert.equal(options.redirect,'error')
+    if(++calls===1)throw Error('offline')
+    const digest='sha256:'+require('node:crypto').createHash('sha256').update(fs.readFileSync(__filename)).digest('hex')
+    return {ok:true,json:async()=>({...published,assets:[{...uploaded,digest}]})}
+  })
+  const first=check()
+  assert.equal(first,check())
+  assert.equal((await first).status,'unavailable')
+  assert.equal((await check()).status,'current')
+  assert.equal(calls,2)
+})
 test('stable: group difficulties, skip missing files and paths outside the map',t=>{
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'beatloop-test-'))
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}))

@@ -107,6 +107,10 @@
     <button id="miniSpeed" title="Переключить скорость">1×</button>
   </aside>
   <section>
+    <div id="updateNotice" hidden>
+      <button id="reviewUpdate" data-icon="down"><span id="updateLabel"></span> <b id="newVersion"></b></button>
+      <button id="dismissUpdate" data-icon="close" title="Скрыть это обновление"></button>
+    </div>
     <nav>
       <button class="active" data-page="Все" data-icon="library">Библиотека</button>
       <button data-page="collections" data-icon="collections">Коллекции</button>
@@ -204,6 +208,8 @@
     <button id="oauthAlternative" data-icon="link">Другой способ входа (OAuth)</button>
     <p>Для OAuth вход проходит в браузере. Локальный адрес 127.0.0.1 принимает одноразовый ответ. Плеер отправляет Client ID и Client Secret только на osu.ppy.sh, не сохраняет их и токены. Плеер запрашивает отзыв токена после проверки ID.</p>
   <p>Поиск отправляет ник или ID на osu!. Подключённый профиль и публичные подборки сохраняются с защитой Windows. Кнопка выхода удаляет эту копию. При запуске данные старше суток обновляются автоматически.</p>
+  <h3>Обновления</h3>
+  <p>Проверка обновлений запрашивает публичный релиз на api.github.com. GitHub видит ваш IP. Профиль, музыка и пути к файлам не передаются. Автопроверку можно отключить в настройках.</p>
   <h3>Медиа и карты</h3>
   <p>a.ppy.sh и assets.ppy.sh отдают аватары и обложки, b.ppy.sh — превью, packs.ppy.sh — карты. Серверы видят ваш IP и запрошенные ресурсы. Изображения могут остаться в кэше.</p>
   <button id="policy" data-icon="site">Политика конфиденциальности osu!</button>
@@ -212,7 +218,7 @@
   <button class="exit" data-icon="close" title="Закрыть"></button>
   <h2>Настройки</h2>
   <label>Язык<select id="lang"><option value="ru">Русский</option><option value="en">English</option><option value="ja">日本語</option></select></label>
-  <div class="tabs"><button class="active" id="lookTab">Оформление</button><button id="miniTab">Мини-плеер</button><button id="keyTab">Горячие клавиши</button></div>
+  <div class="tabs"><button class="active" id="lookTab">Оформление</button><button id="miniTab">Мини-плеер</button><button id="keyTab">Горячие клавиши</button><button id="updateTab">Обновления</button></div>
   <div id="lookPane">
   <label>Плеер на панели задач<input id="taskbar" type="checkbox" checked></label>
   <label>Курсор osu!wave<input id="customCursor" type="checkbox" checked></label>
@@ -241,6 +247,17 @@
     <p id="keyHint"></p>
     <div id="keyList"></div>
     <button id="resetKeys">По умолчанию</button>
+  </div>
+  <div id="updatePane" hidden>
+    <div class="buildInfo"><b>osu!wave <span id="installedVersion"></span></b><button id="checkUpdate" data-icon="refresh">Проверить</button></div>
+    <div id="updateStatus" role="status"></div>
+    <div id="releaseDetails" hidden>
+      <h3>Что нового</h3>
+      <ul id="updateNotes"></ul>
+      <button id="openRelease" class="pink" data-icon="link">Открыть на GitHub</button>
+    </div>
+    <label>Проверять автоматически<input id="autoUpdates" type="checkbox" checked></label>
+    <p>Проверка через GitHub при запуске и каждые 6 часов. Обновления скачиваются вручную.</p>
   </div>
 </dialog>
 <dialog id="coverView"><button class="exit" data-icon="close" title="Закрыть"></button><img id="wideCover" alt="Фон карты">

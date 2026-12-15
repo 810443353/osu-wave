@@ -1,0 +1,75 @@
+const fs=require('node:fs')
+const {createHash}=require('node:crypto')
+const endpoint='https://api.github.com/repos/tohrumeow/osu-wave/releases/latest'
+
+function version(tag){
+  const m=/^v?(\d{1,6})\.(\d{1,6})(?:\.(\d{1,6}))?$/i.exec(tag)
+  return m&&[+m[1],+m[2],+(m[3]||0)]
+}
+
+// Only return a short, plain-text summary. Release links never become actions.
+function notes(body){
+  if(typeof body!=='string')return {}
+  const sections={default:[],en:[],ru:[],ja:[]}
+  let key='default',localized=false
+  for(const raw of body.slice(0,32000).replace(/<!--[\s\S]*?-->/g,'').split(/\r?\n/)){
+    const line=raw.trim()
+    if(!line)continue
+    if(/^#{1,6}\s/.test(line)){
+      const heading=line.replace(/^#+\s*/,'').toLowerCase()
+      const lang=/^what['’]s new|^changes|^english$|^en$/.test(heading)?'en'
+        :/^что нового|^изменения|^русский$|^ru$/.test(heading)?'ru'
+        :/^更新内容|^変更点|^日本語$|^ja$/.test(heading)?'ja':''
+      if(lang){key=lang;localized=true}
+      else if(localized||/^download|^скачать|^ダウンロード/.test(heading))key=null
+      continue
+    }
+    if(!key||sections[key].length>=4)continue
+    const text=line.replace(/^([-*+•]|\d+[.)])\s+/,'').replace(/!\[.*?\]\(.*?\)/g,'')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/<[^>]*>|https?:\/\/\S+|\*\*|__|\x60/g,'')
+      .replace(/[\u202a-\u202e\u2066-\u2069]/g,'').trim()
+    if(text)sections[key].push(text.length>154?text.slice(0,151)+'…':text)
+  }
+  return Object.fromEntries(Object.entries(sections).filter(([,lines])=>lines.length))
+}
+
+async function digest(file){
+  const hash=createHash('sha256')
+  for await(const chunk of fs.createReadStream(file))hash.update(chunk)
+  return 'sha256:'+hash.digest('hex')
+}
+
+async function compareRelease(release,installed,localHash){
+  const current=version(installed.version),latest=version(release?.tag_name)
+  if(!current||!latest||release.draft||release.prerelease)return {status:'unavailable'}
+  const diff=latest[0]-current[0]||latest[1]-current[1]||latest[2]-current[2]
+  const same={status:'current'}
+  if(diff<0)return same
+  const asset=release.assets?.find(a=>a.name==='osu-wave.exe'&&a.state==='uploaded')
+  if(!asset)return {status:'unavailable'}
+  if(!diff){
+    // Hash only the portable launcher, never the extracted Electron binary.
+    // The local timestamp also prevents offering a rollback to a new build.
+    if(!installed.builtAt||!localHash)return same
+    const uploaded=Date.parse(asset.created_at)
+    if(!Number.isFinite(uploaded)||!/^sha256:[a-f0-9]{64}$/.test(asset.digest))return {status:'unavailable'}
+    if(uploaded<=installed.builtAt||asset.digest===await localHash())return same
+  }
+  const tag='v'+latest.slice(0,latest[2]?3:2).join('.')
+  return {status:'available',tag,sameVersion:!diff,revision:tag+'-'+(asset.digest||asset.id),notes:notes(release.body)}
+}
+
+function createChecker(installed,launcher,request=fetch){
+  let hash,pending
+  const fingerprint=launcher&&installed.builtAt?async()=>hash??(hash=await digest(launcher)):null
+  async function check(){
+    const response=await request(endpoint,{
+      headers:{Accept:'application/vnd.github+json','User-Agent':'osu-wave'},
+      redirect:'error',credentials:'omit',signal:AbortSignal.timeout(10000)
+    })
+    if(!response.ok)throw Error('Release unavailable')
+    return compareRelease(await response.json(),installed,fingerprint)
+  }
+  return ()=>pending??=check().catch(()=>({status:'unavailable'})).finally(()=>{pending=null})
+}
+module.exports={createChecker,compareRelease,notes}

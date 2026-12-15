@@ -100,6 +100,14 @@ With **Use global shortcuts** on, Windows can still reserve a key. **Local only*
 
 **Privacy and connections** lists network destinations. Public searches, artwork, previews and downloads contact osu! services. The player has no analytics or separate account server. It reads stable files or a temporary copy of the lazer database. Local settings use the original `beatloop` data folder so updates keep your preferences.
 
+## Updates
+
+Open **Settings → Updates** to check manually or turn off automatic checks. By default, osu!wave requests the latest public release from `api.github.com` shortly after launch and every six hours. GitHub sees your IP address. Your profile, music library and file paths stay on your PC. The check works without an account and never installs software.
+
+Click the update notice to read the changes. Choose **Open on GitHub**, download **osu-wave.exe**, quit the old player and replace the EXE. Your settings and playlists stay in your Windows profile. Builds from before update checks were introduced need this manual download once.
+
+For maintainers, publish a stable GitHub release with a numeric tag matching the package version (for example `v1.1`), attach **osu-wave.exe**, and start the description with up to four short bullet points. Optional headings `## What's new`, `## Что нового` and `## 更新内容` enable localized summaries. The portable build also detects a replacement under the same tag by checking the upload time and comparing GitHub's SHA-256 digest locally. Editing release notes alone won't trigger a notification.
+
 ## Build from source
 
 On Windows x64, install Node.js 24 and npm. The portable build uses tar.exe and the .NET Framework 4.8 C# compiler. Allow Realm's native module and Electron to install.

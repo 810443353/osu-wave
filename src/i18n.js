@@ -113,6 +113,20 @@ a.ppy.sh и assets.ppy.sh отдают аватары и обложки, b.ppy.s
 Профиль обновлён|Profile synced|同期しました
 Проверьте ник и соединение. Профиль не удалось загрузить.|Could not load profile. Check the name and your connection.|読み込めません。ユーザー名と接続を確認してください。
 Обновлено|Synced|最終同期
+Обновления|Updates|更新
+Доступно обновление|Update available|更新があります
+Доступна новая сборка|New build available|新しいビルドがあります
+Скрыть это обновление|Dismiss this update|この更新を非表示にする
+Проверить|Check now|今すぐ確認
+Проверяем обновления…|Checking for updates…|更新を確認中…
+У вас последняя версия|You're up to date|最新バージョンです
+Не удалось проверить обновления. Попробуйте позже.|Couldn’t check for updates. Try again later.|更新を確認できませんでした。後でもう一度お試しください。
+Что нового|What’s new|更新内容
+Подробности на странице релиза.|See the release page for details.|詳細はリリースページをご覧ください。
+Открыть на GitHub|Open on GitHub|GitHub で開く
+Проверять автоматически|Check automatically|自動で確認する
+Проверка через GitHub при запуске и каждые 6 часов. Обновления скачиваются вручную.|Automatic checks run on GitHub at startup and every 6 hours. Downloads are manual.|自動確認は起動時と6時間ごとに GitHub で行います。ダウンロードは手動です。
+Проверка обновлений запрашивает публичный релиз на api.github.com. GitHub видит ваш IP. Профиль, музыка и пути к файлам не передаются. Автопроверку можно отключить в настройках.|Update checks request public release information from api.github.com. GitHub sees your IP address. No profile, music or file paths are sent. You can turn off automatic checks in Settings.|更新確認では api.github.com の公開リリース情報を取得します。GitHub に IP アドレスが伝わります。プロフィール、音楽、パスは送信しません。自動確認は設定で無効にできます。
 Обновить профиль|Refresh profile|再同期
 Отключить профиль|Unlink profile|連携を解除
 Избранное osu!|osu! favorites|osu! お気に入り

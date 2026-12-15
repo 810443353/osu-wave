@@ -16,14 +16,16 @@ require('node:child_process').execFileSync(
 fs.mkdirSync(app,{recursive:true})
 copy('dist/wave.png',join(app,'wave.png'))
 copy('dist/bar-metrics.exe',join(app,'bar-metrics.exe'))
-for(const file of ['package.json','LICENSE','README.md'])
+// The packed timestamp distinguishes older uploads when a release tag is reused.
+fs.writeFileSync(join(app,'package.json'),JSON.stringify({...require('../package.json'),builtAt:Date.now()}))
+for(const file of ['LICENSE','README.md'])
   copy(file,join(app,file))
 copy('src/assets/owc',join(app,'src/assets/owc'))
 const files=[
   'cover.cjs','identity.cjs','site-login.cjs','oauth.cjs','story-files.cjs','storyboard.js','visuals.js','profile.css',
   'profile.cjs','music.js','shelf.js','shelf.css','account.js',
   'i18n.js','shortcuts.js','settings.js','tournaments.js','owc.json','packs.cjs',
-  'main.cjs','preload.cjs','scan.cjs','collections.cjs','library.cjs','watch.cjs','taskbar.cjs',
+  'main.cjs','preload.cjs','updates.cjs','scan.cjs','collections.cjs','library.cjs','watch.cjs','taskbar.cjs',
   'index.html','ui.js','style.css','themes.js','surface.js','nightcore.js','icons.js',
   'pill.html','pill.js','pill-preload.cjs',
   'assets/wave.svg','assets/cursor.svg','assets/target.svg','assets/scrub.svg'
