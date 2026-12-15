@@ -42,6 +42,14 @@ Open **Settings → Mini player**. The preview shows the caption over the curren
 | --- | --- |
 | ![Mini player preferences](docs/settings.png) | ![Scene with no text or buttons](docs/clean.png) |
 
+### Mini player themes
+
+Open **Themes → Default → Apply** for plain artwork. Choose **Create theme** to set your own background, colours and edge icons. Pick each side separately or click its image button to import a PNG, JPG or WebP up to 8 MB. Choose **None** to clear a side. Size and opacity apply to both icons.
+
+Enter a name and click **Save** to keep a theme or **Apply** to use it immediately. Changing the name saves a copy. Icons are stored locally with the theme. Keep custom background files in their original location.
+
+![Theme editor with separate left and right icons](docs/themes.png)
+
 ## Taskbar capsule
 
 Click **Capsule** or press **Ctrl + Alt + B**. Click the artwork to return to the library or the moving bars to open the mini player. Click the speaker to show or hide the volume slider. The mouse wheel also adjusts volume.

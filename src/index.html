@@ -257,7 +257,10 @@
   <button class="exit" data-icon="close" title="Закрыть"></button>
   <h2>Темы мини-плеера</h2>
   <div class="studio-layout">
-    <div id="choices" aria-label="Выбор темы"></div>
+    <div class="theme-list">
+      <button id="newTheme"><span aria-hidden="true">＋</span>Создать тему</button>
+      <div id="choices" aria-label="Выбор темы"></div>
+    </div>
     <div class="workshop">
       <div id="preview" aria-hidden="true">
         <img alt=""><div class="veil"></div><div class="ornaments"></div>
@@ -268,8 +271,14 @@
       <div class="fields">
         <label>Акцент<input type="color" id="accent"></label>
         <label>Оттенок<input type="color" id="tint"></label>
-        <label>Декор<select id="motif"></select></label>
       </div>
+      <div class="decor-grid">
+        <div><label for="motif">Слева</label><select id="motif"></select><button id="leftUpload" data-icon="image" title="Загрузить значок слева"></button></div>
+        <div><label for="rightMotif">Справа</label><select id="rightMotif"></select><button id="rightUpload" data-icon="image" title="Загрузить значок справа"></button></div>
+        <label>Размер<input type="range" min="14" max="36" id="iconSize"></label>
+        <label>Непрозрачность<input type="range" min="0" max="100" id="iconOpacity"></label>
+      </div>
+      <input hidden type="file" id="iconFile" accept="image/png,image/jpeg,image/webp">
       <div class="backdrop">
         <button id="pick" data-icon="image">Свой фон</button>
         <button id="resetBg">Обложка карты</button>
@@ -279,7 +288,7 @@
         <input id="themeName" maxlength="24" placeholder="Название своей темы" aria-label="Название темы">
         <button id="saveTheme">Сохранить</button>
       </div>
-      <div class="actions"><button id="removeTheme">Удалить тему</button><button id="apply" class="pink">Применить</button></div>
+      <div class="actions"><button id="removeTheme">Удалить тему</button><span id="themeStatus" role="status"></span><button id="apply" class="pink">Применить</button></div>
     </div>
   </div>
 </dialog>

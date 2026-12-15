@@ -2,6 +2,11 @@ const themes=(()=>{
   const get=id=>document.getElementById(id)
   const motifs={
     none:['Без декора',''],
+    moon:['Луна','<path fill="currentColor" d="M22 2A15 15 0 1 0 30 22A14 14 0 0 1 22 2Z"/><path fill="#fff" d="m25 6 1.4 4.5L31 12l-4.6 1.5L25 18l-1.5-4.5L19 12l4.5-1.5Z"/>'],
+    orbit:['Планета','<circle cx="16" cy="16" r="11" fill="currentColor"/><ellipse cx="16" cy="16" rx="16" ry="4" transform="rotate(-20 16 16)" stroke="#fff" stroke-width="2" fill="none"/>'],
+    note:['Ноты','<path fill="currentColor" d="M9 7 28 3V23a5 4 0 1 1-3-3.7V10l-13 3v13a5 4 0 1 1-3-3.7Z"/>'],
+    bolt:['Молния','<path fill="currentColor" d="M15 1h13L18 13h10L6 32l7-15H4Z"/>'],
+    cat:['Кот','<path fill="currentColor" d="M3 16 4 3l9 6h6l9-6 1 13Q34 29 16 29T3 16"/><path stroke="#302335" stroke-width="2.4" stroke-linecap="round" fill="none" d="M10 16v2m12-2v2m-9 3q2 2 3 0 1 2 3 0"/>'],
     snow:['Снежинки','<g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">'+
       [0,60,120].map(a=>'<path transform="rotate('+a+' 16 16)" d="M16 2V30M11 5L16 10L21 5M11 27L16 22L21 27"/>').join('')+'</g>'],
     bloom:['Сакура',Array.from({length:5},(_,i)=>'<path fill="currentColor" transform="rotate('+i*72+' 16 16)" d="M16 17Q6 6 14 2L16 5L18 2Q26 6 16 17"/>').join('')+'<circle cx="16" cy="16" r="3.5" fill="#ffda79"/>'],
@@ -12,6 +17,7 @@ const themes=(()=>{
     heart:['Сердца','<path fill="currentColor" d="M16 29C-12 10 8 -4 16 9C24 -4 44 10 16 29Z"/>']
   }
   const presets=[
+    ['default','Без оформления','none','#ff80ab','#0c0c10',18],
     ['classic','Классика','none','#ffda44','#171223',30],
     ['winter','Зима','snow','#aceaff','#143f69',30],
     ['spring','Весна','bloom','#ffb9da','#752551',30],
@@ -19,10 +25,22 @@ const themes=(()=>{
     ['autumn','Осень','leaf','#ffae52','#74311d',30],
     ['halloween','Хэллоуин','pumpkin','#ff912e','#35144e',30],
     ['night','Звездопад','star','#c6aeff','#221b65',30],
-    ['love','Валентинка','heart','#ff789e','#871336',30]
-  ].map(([id,name,motif,accent,tint,shade])=>({id,name,motif,accent,tint,shade}))
+    ['love','Валентинка','heart','#ff789e','#871336',30],
+    ['midnight','Лунная ночь','moon','#ffdf99','#141938',38,'star'],
+    ['orbit','Орбита','orbit','#9dd6fb','#373157',32,'moon'],
+    ['jazz','Джаз-клуб','note','#f0b976','#492319',42,'none'],
+    ['storm','Гроза','bolt','#a1ffda','#103338',36,'bolt'],
+    ['cat','Кошачьи сны','cat','#e7bdff','#512949',27,'heart']
+  ].map(([id,name,motif,accent,tint,shade,rightMotif=motif])=>({id,name,motif,accent,tint,shade,rightMotif,iconSize:23,iconOpacity:90}))
 
   const custom=JSON.parse(localStorage.designs||'[]')
+  for(const t of custom){
+    t.rightMotif??=t.motif
+    t.iconSize??=23
+    t.iconOpacity??=100
+  }
+  const keys=['tint','accent','motif','rightMotif','shade','iconSize','iconOpacity']
+  const sides=['motif','rightMotif']
   const byId=id=>[...presets,...custom].find(t=>t.id===id)||presets[0]
   let active=byId(localStorage.design),draft,track
   function symbol(key){
@@ -41,13 +59,29 @@ const themes=(()=>{
   function edge(key){
     return '<svg viewBox="0 0 46 46" aria-hidden="true">'+
       '<g transform="translate(-2 2) scale(.74) rotate(-17 16 16)">'+motifs[key][1]+'</g>'+
-      '<g fill="currentColor" opacity=".8">'+accents[key]+'</g></svg>'
+      '<g fill="currentColor" opacity=".8">'+(accents[key]||'')+'</g></svg>'
+  }
+  function badge(t,key,small=false){
+    const node=document.createElement('span')
+    if(key==='rightMotif')node.className='right'
+    if(t[key]==='upload'&&t[key+'Image']?.startsWith('data:image/png;base64,')){
+      const img=new Image()
+      img.alt=''
+      img.src=t[key+'Image']
+      node.append(img)
+    }else if(t[key]!=='none'&&Object.hasOwn(motifs,t[key])){
+      node.innerHTML=small?symbol(t[key]):edge(t[key])
+    }else return null
+    return small?node.firstChild:node
   }
   function decorate(el,t){
     el.style.setProperty('--mini-accent',t.accent)
     el.style.setProperty('--tint',t.tint)
     el.style.setProperty('--shade',t.shade/100)
-    el.querySelector('.ornaments').innerHTML=t.motif==='none'?'':edge(t.motif).repeat(2)
+    const layer=el.querySelector('.ornaments')
+    layer.style.setProperty('--emblem',t.iconSize+'px')
+    layer.style.opacity=t.iconOpacity/100
+    layer.replaceChildren(...sides.map(key=>badge(t,key)).filter(Boolean))
   }
   function picture(img,src){
     const fallback=track?.cover
@@ -81,19 +115,27 @@ const themes=(()=>{
     sample.querySelector('.sample-controls span:first-child').classList.toggle('active',get('shuffle').classList.contains('active'))
     sample.querySelector('.sample-speed').classList.toggle('active',get('miniSpeed').classList.contains('active'))
     get('resetBg').disabled=!draft.photo
-    get('shade').style.setProperty('--progress',draft.shade+'%')
+    for(const key of ['shade','iconSize','iconOpacity']){
+      const control=get(key)
+      control.style.setProperty('--progress',100*(control.value-control.min)/(control.max-control.min)+'%')
+    }
   }
   function choose(theme){
     draft={...theme}
-    for(const key of ['tint','accent','motif','shade'])get(key).value=draft[key]
+    const scroll=get('choices').scrollTop
+    get('themeStatus').textContent=''
+    translate()
+    for(const key of keys)get(key).value=draft[key]
     const saved=custom.includes(theme)
     get('themeName').value=saved?theme.name:''
     get('removeTheme').hidden=!saved
     get('choices').replaceChildren()
-    for(const t of [...presets,...custom]){
+    for(const t of [presets[0],...custom,...presets.slice(1)]){
       const button=document.createElement('button')
       button.style.setProperty('--color',t.accent)
-      button.innerHTML=t.motif==='none'?icon('image'):symbol(t.motif)
+      const emblem=badge(t,'motif',true)||badge(t,'rightMotif',true)
+      if(emblem)button.append(emblem)
+      else button.innerHTML=icon('image')
       const name=document.createElement('span')
       name.textContent=custom.includes(t)?t.name:tr(t.name)
       button.append(name)
@@ -102,18 +144,58 @@ const themes=(()=>{
       button.onclick=()=>choose(t)
       get('choices').append(button)
     }
+    get('choices').scrollTop=scroll
     preview()
   }
   function translate(){
-    get('motif').replaceChildren()
-    for(const [key,[name]] of Object.entries(motifs))get('motif').add(new Option(tr(name),key))
+    for(const side of sides){
+      const select=get(side)
+      select.replaceChildren()
+      for(const [key,[name]] of Object.entries(motifs))select.add(new Option(tr(name),key))
+      if(draft?.[side+'Image'])select.add(new Option(tr('Свой значок'),'upload'))
+      if(draft)select.value=draft[side]
+    }
   }
   translate()
-  for(const key of ['tint','accent','motif','shade']){
+  for(const key of keys){
     get(key).oninput=()=>{
+      get('themeStatus').textContent=''
       draft[key]=get(key).value
       preview()
     }
+  }
+  get('newTheme').onclick=()=>{
+    choose({...presets[0],id:null})
+    get('themeName').focus()
+  }
+  const file=get('iconFile')
+  for(const [i,side] of sides.entries()){
+    get(i?'rightUpload':'leftUpload').onclick=()=>{
+      file.value=''
+      file.dataset.side=side
+      file.click()
+    }
+  }
+  file.onchange=async()=>{
+    const input=file.files[0],side=file.dataset.side,theme=draft
+    if(!input)return
+    try{
+      if(!['image/png','image/jpeg','image/webp'].includes(input.type)||input.size>8*1024*1024)throw Error()
+      const bitmap=await createImageBitmap(input)
+      try{
+        const canvas=document.createElement('canvas')
+        canvas.width=canvas.height=96
+        const scale=96/Math.max(bitmap.width,bitmap.height)
+        const w=bitmap.width*scale,h=bitmap.height*scale
+        canvas.getContext('2d').drawImage(bitmap,(96-w)/2,(96-h)/2,w,h)
+        if(draft!==theme)return
+        draft[side+'Image']=canvas.toDataURL()
+        draft[side]='upload'
+        get('themeStatus').textContent=''
+        translate()
+        preview()
+      }finally{bitmap.close()}
+    }catch{get('themeStatus').textContent=tr('PNG, JPG или WebP до 8 МБ')}
   }
   get('pick').onclick=async()=>{
     const photo=await player.wallpaper()
@@ -133,11 +215,13 @@ const themes=(()=>{
     const name=get('themeName').value.trim()||tr('Моя тема')+' '+(custom.length+1)
     const replace=old && name===old.name
     const saved={...draft,name,id:replace?old.id:crypto.randomUUID()}
-    if(replace)custom[custom.indexOf(old)]=saved
-    else custom.push(saved)
-    localStorage.designs=JSON.stringify(custom)
+    const next=replace?custom.map(t=>t===old?saved:t):[...custom,saved]
+    try{localStorage.designs=JSON.stringify(next)}
+    catch{get('themeStatus').textContent=tr('Недостаточно места');return}
+    custom.splice(0,custom.length,...next)
     if(saved.id===active.id)activate(saved)
     choose(saved)
+    get('themeStatus').textContent=tr('Сохранено')
     get('choices').querySelector('.selected').scrollIntoView({block:'nearest'})
     return saved
   }
@@ -152,9 +236,11 @@ const themes=(()=>{
   }
   get('apply').onclick=()=>{
     const original=byId(draft.id)
-    const changed=['accent','tint','motif','shade','photo'].some(k=>String(draft[k])!==String(original[k]))
+    const changed=[...keys,'motifImage','rightMotifImage','photo'].some(k=>String(draft[k])!==String(original[k]))
     const name=get('themeName').value.trim()
-    activate(changed || (name && name!==original.name)?save():original)
+    const theme=changed || (name && name!==original.name)?save():original
+    if(!theme)return
+    activate(theme)
     get('studio').close()
   }
   get('themes').onclick=()=>{

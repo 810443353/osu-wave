@@ -196,6 +196,27 @@ NC   ×1,5|NC   ×1.5|NC   1.5倍速
 Тыквы|Pumpkins|かぼちゃ
 Звёзды|Stars|星
 Сердца|Hearts|ハート
+Без оформления|Default|デフォルト
+Создать тему|Create theme|テーマを作成
+Слева|Left|左
+Справа|Right|右
+Свой значок|Custom icon|カスタムアイコン
+Загрузить значок слева|Upload left icon|左のアイコンを追加
+Загрузить значок справа|Upload right icon|右のアイコンを追加
+Размер|Size|サイズ
+Сохранено|Saved|保存しました
+Недостаточно места|Not enough space|空き容量が不足しています
+PNG, JPG или WebP до 8 МБ|PNG, JPG or WebP up to 8 MB|8 MB 以下の PNG・JPG・WebP
+Луна|Moon|月
+Планета|Planet|惑星
+Ноты|Notes|音符
+Молния|Lightning|稲妻
+Кот|Cat|猫
+Лунная ночь|Moonlight|月明かり
+Орбита|Orbit|軌道
+Джаз-клуб|Jazz club|ジャズクラブ
+Гроза|Thunderstorm|雷雨
+Кошачьи сны|Catnap|猫の夢
 Классика|Classic|クラシック
 Зима|Winter|冬
 Весна|Spring|春
