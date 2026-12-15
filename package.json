@@ -10,11 +10,11 @@
     "rcedit": "4.0.1"
   },
   "name": "beatloop",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "main": "src/main.cjs",
   "scripts": {
     "start": "electron .",
-    "test": "node --test tests/test.cjs",
+    "test": "node --test tests/test.cjs tests/discord.cjs",
     "sync:owc": "node scripts/owc.cjs",
     "pack": "node scripts/mark.cjs && node scripts/pack.cjs",
     "portable": "npm run pack && node scripts/portable.cjs",

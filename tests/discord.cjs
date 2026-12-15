@@ -1,0 +1,126 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const {EventEmitter}=require('node:events')
+const {activityFor,createPresence}=require('../src/discord.cjs')
+const song={title:'Humble Mumble',artist:'Outkast',duration:291,position:24,speed:'dt'}
+const client='123456789012345678'
+const delay=n=>new Promise(resolve=>setTimeout(resolve,n))
+
+test('Discord listening activity shares only metadata and adjusts progress for mods',()=>{
+  const now=1000000
+  for(const [speed,rate] of [['dt',1.5],['nc',1.5],['ht',.75],['nm',1]]){
+    const value=activityFor({...song,speed,audio:'file:///secret',cover:'file:///cover',user:'private'},now)
+    assert.deepEqual(value,{
+      type:2,status_display_type:2,details:'Humble Mumble',
+      state:speed==='nm'?'Outkast':'Outkast · '+speed.toUpperCase(),
+      timestamps:{start:now-24000/rate,end:now+267000/rate}
+    })
+  }
+})
+test('Discord activity never sends invalid durations, file URLs or unbounded fields',()=>{
+  assert.equal(activityFor(null),null)
+  assert.equal(activityFor({title:'file:///C:/Users/Example'}),null)
+  assert.equal(activityFor({title:'C:\\Music\\song.mp3'}),null)
+  const value=activityFor({...song,title:'a'.repeat(127)+'🎵',artist:'x'.repeat(150),duration:Infinity})
+  assert.equal(value.details,'a'.repeat(127))
+  assert.equal(value.state.length,128)
+  assert.ok(value.state.endsWith(' · DT'))
+  assert.ok(!value.timestamps)
+  assert.equal(activityFor({title:'  a\nb ',artist:'',speed:'other'}).details,'a b')
+})
+function frame(op,data){
+  const body=Buffer.from(JSON.stringify(data))
+  const header=Buffer.alloc(8)
+  header.writeUInt32LE(op)
+  header.writeUInt32LE(body.length,4)
+  return Buffer.concat([header,body])
+}
+function harness(t,options={}){
+  const sockets=[],states=[]
+  function connect({path}){
+    const socket=new EventEmitter()
+    socket.path=path
+    socket.sent=[]
+    socket.writable=true
+    socket.write=b=>{
+      assert.equal(b.readUInt32LE(4),b.length-8)
+      socket.sent.push([b.readUInt32LE(),JSON.parse(b.subarray(8).toString())])
+    }
+    socket.destroy=()=>{socket.writable=false;socket.emit('close')}
+    socket.end=b=>{socket.write(b);socket.destroy()}
+    socket.unref=()=>{}
+    socket.ready=()=>{socket.emit('connect');socket.emit('data',frame(1,{evt:'READY'}))}
+    socket.ack=()=>socket.emit('data',frame(1,{cmd:'SET_ACTIVITY',nonce:socket.sent.at(-1)[1].nonce}))
+    sockets.push(socket)
+    return socket
+  }
+  const rpc=createPresence(client,s=>states.push(s),{connect,debounceMs:0,...options})
+  t.after(()=>rpc.stop())
+  return {rpc,sockets,states}
+}
+test('Discord IPC waits for READY, reads split frames and PING, removes activity on pause',async t=>{
+  const {rpc,sockets,states}=harness(t)
+  assert.equal(sockets.length,0)
+  rpc.update(song)
+  const s=sockets[0]
+  assert.ok(s.path.endsWith('discord-ipc-0'))
+  s.emit('connect')
+  assert.deepEqual(s.sent,[[0,{v:1,client_id:client}]])
+  const ready=frame(1,{evt:'READY',data:{user:{username:'not retained'}}})
+  s.emit('data',ready.subarray(0,5))
+  assert.equal(s.sent.length,1)
+  s.emit('data',Buffer.concat([ready.subarray(5),frame(3,{ping:3})]))
+  await delay(15)
+  assert.deepEqual(s.sent[1],[4,{ping:3}])
+  assert.equal(s.sent[2][1].cmd,'SET_ACTIVITY')
+  assert.equal(s.sent[2][1].args.pid,process.pid)
+  assert.equal(s.sent[2][1].args.activity.details,song.title)
+  assert.equal(states.at(-1),'connecting')
+  s.ack()
+  assert.equal(states.at(-1),'connected')
+  rpc.update(null)
+  assert.equal(states.at(-1),'idle')
+  assert.equal(s.sent.at(-1)[1].args.activity,null)
+  assert.equal(s.writable,false)
+})
+test('Discord IPC coalesces rapid track changes and replays the latest track on reconnect',async t=>{
+  const {rpc,sockets,states}=harness(t,{retryMs:10})
+  rpc.update(song)
+  sockets[0].emit('error',new Error('not found'))
+  assert.ok(sockets[1].path.endsWith('discord-ipc-1'))
+  const s=sockets[1]
+  s.ready()
+  await delay(10)
+  rpc.update({...song,title:'skipped'})
+  rpc.update({...song,title:'current',position:70})
+  s.ack()
+  await delay(10)
+  assert.equal(s.sent.length,3)
+  assert.equal(s.sent.at(-1)[1].args.activity.details,'current')
+  s.ack()
+  s.destroy()
+  assert.equal(states.at(-1),'offline')
+  await delay(25)
+  const next=sockets[2]
+  next.ready()
+  await delay(10)
+  assert.equal(next.sent.at(-1)[1].args.activity.details,'current')
+  next.ack()
+  assert.equal(states.at(-1),'connected')
+  rpc.stop()
+  await delay(25)
+  assert.equal(sockets.length,3)
+})
+test('Discord IPC handles missing Discord, oversized frames and cancelled retries',async t=>{
+  const {rpc,sockets,states}=harness(t,{retryMs:10})
+  rpc.update(song)
+  for(let i=0;i<10;i++)sockets[i].emit('error',new Error('missing'))
+  assert.equal(states.at(-1),'offline')
+  await delay(20)
+  sockets[10].emit('data',Buffer.alloc(8,255))
+  assert.equal(states.at(-1),'error')
+  rpc.stop()
+  await delay(25)
+  assert.equal(sockets.length,11)
+  assert.equal(states.at(-1),'idle')
+})

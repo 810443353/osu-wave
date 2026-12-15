@@ -431,8 +431,43 @@ $('mute').onclick=()=>{
   drawSound()
 }
 audio.addEventListener('volumechange',publish)
+const discordToggle=$('discord')
+discordToggle.checked=localStorage.discordPresence==='true'
+let discordState='idle'
+function drawDiscord(){
+  const messages={
+    off:'Делиться названием, исполнителем, модом и прогрессом',
+    idle:'Включите трек, чтобы показать статус',
+    connecting:'Подключаемся к Discord…',
+    connected:'Статус передан в Discord',
+    offline:'Запустите Discord на компьютере. Подключимся автоматически.',
+    error:'Discord не принял статус. Попробуем ещё раз.'
+  }
+  const state=discordToggle.checked?discordState:'off'
+  $('discordStatus').dataset.state=state
+  $('discordStatus').textContent=tr(messages[state])
+}
+function shareTrack(){
+  if(!discordToggle.checked)return
+  const playing=current&&!audio.paused&&!audio.ended&&!audio.error&&audio.readyState>=2
+  player.presence(playing?{
+    title:current.title,artist:current.artist,speed,
+    duration:audio.duration,position:audio.currentTime
+  }:null)
+}
+discordToggle.onchange=()=>{
+  localStorage.discordPresence=discordToggle.checked
+  discordState='idle'
+  drawDiscord()
+  if(discordToggle.checked)shareTrack()
+  else player.presence(null)
+}
+for(const name of ['playing','pause','ended','error','emptied','seeked','ratechange','durationchange'])
+  audio.addEventListener(name,shareTrack)
+drawDiscord()
 player.listen((id,value)=>{
   if(id==='miniIdle')document.body.classList.toggle('mini-idle',value)
+  else if(id==='discordState'){discordState=value;drawDiscord()}
   else if(id==='sync')load('auto')
   else if(id==='barState'){
     $('bar').setAttribute('aria-pressed',String(value))

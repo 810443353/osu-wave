@@ -1,0 +1,151 @@
+// Discord desktop RPC over local Windows named pipes. No login or OAuth scopes.
+const net=require('node:net')
+const {randomUUID}=require('node:crypto')
+const rates={nm:1,ht:.75,dt:1.5,nc:1.5}
+function clean(value){
+  if(typeof value!=='string'||/^(file:|[a-z]:[\\/]|\\\\)/i.test(value.trim()))return ''
+  return value.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim()
+}
+function field(text,suffix=''){
+  const value=text.slice(0,128-suffix.length).replace(/[\ud800-\udbff]$/,'').trim()+suffix
+  return value.length===1?value+'\u200b':value
+}
+
+function activityFor(track,now=Date.now()){
+  const title=clean(track?.title)
+  if(!title)return null
+  const speed=Object.hasOwn(rates,track.speed)?track.speed:'nm'
+  const artist=clean(track.artist)
+  const mod=speed==='nm'?'':' · '+speed.toUpperCase()
+  const activity={type:2,status_display_type:2,details:field(title)}
+  if(artist||mod)activity.state=field(artist||'osu!wave',mod)
+  const {duration,position}=track
+  if(Number.isFinite(duration)&&duration>0&&duration<86400&&Number.isFinite(position)&&position>=0&&position<duration){
+    const ms=1000/rates[speed]
+    activity.timestamps={start:Math.round(now-position*ms),end:Math.round(now+(duration-position)*ms)}
+  }
+  return activity
+}
+
+function frame(op,data){
+  const body=Buffer.isBuffer(data)?data:Buffer.from(JSON.stringify(data))
+  const header=Buffer.alloc(8)
+  header.writeUInt32LE(op)
+  header.writeUInt32LE(body.length,4)
+  return Buffer.concat([header,body])
+}
+function command(activity,nonce=randomUUID()){
+  return frame(1,{cmd:'SET_ACTIVITY',args:{pid:process.pid,activity},nonce})
+}
+
+function createPresence(clientId,notify,{connect=net.createConnection,retryMs=15000,timeoutMs=8000,debounceMs=200}={}){
+  let session,desired,retry,flushTimer,state='idle'
+  // Coalesce quick switches and scrubbing without sending playback ticks.
+  const sent=[]
+  function status(next){
+    if(next===state)return
+    state=next
+    notify(next)
+  }
+  function stop(){
+    desired=null
+    clearTimeout(retry)
+    clearTimeout(flushTimer)
+    retry=flushTimer=null
+    const old=session
+    session=null
+    if(old){
+      clearTimeout(old.timeout)
+      if(old.ready&&old.socket.writable){
+        old.socket.end(command(null))
+        old.socket.unref()
+        setTimeout(()=>old.socket.destroy(),1000).unref()
+      }else old.socket.destroy()
+    }
+    status('idle')
+  }
+  function schedule(){
+    clearTimeout(flushTimer)
+    if(!session?.ready||!desired||session.pending)return
+    const now=Date.now()
+    while(sent.length&&sent[0]<=now-20000)sent.shift()
+    const delay=sent.length>=5?Math.max(debounceMs,20000-(now-sent[0])):debounceMs
+    flushTimer=setTimeout(()=>{
+      const s=session
+      if(!s?.ready||s.pending||!desired||desired===s.last)return
+      if(desired.timestamps?.end<=Date.now())return stop()
+      s.last=desired
+      s.pending=randomUUID()
+      sent.push(Date.now())
+      s.timeout=setTimeout(()=>s.fail('error'),timeoutMs)
+      s.socket.write(command(desired,s.pending))
+    },delay)
+  }
+  function open(index){
+    if(!desired)return
+    let socket
+    try{socket=connect({path:'\\\\?\\pipe\\discord-ipc-'+index})}
+    catch{
+      status('offline')
+      retry=setTimeout(()=>{retry=null;open(0)},retryMs)
+      return
+    }
+    const s=session={socket,ready:false,pending:null,fail}
+    let buffer=Buffer.alloc(0)
+    function fail(reason){
+      if(session!==s)return
+      session=null
+      clearTimeout(s.timeout)
+      socket.destroy()
+      if(!desired)return
+      if(!s.ready&&reason==='offline'&&index<9)return open(index+1)
+      status(reason)
+      retry=setTimeout(()=>{retry=null;open(0)},retryMs)
+    }
+    s.timeout=setTimeout(()=>fail('offline'),timeoutMs)
+    socket.once('connect',()=>{
+      if(session===s)socket.write(frame(0,{v:1,client_id:clientId}))
+    })
+    socket.on('error',()=>fail('offline'))
+    socket.once('close',()=>fail('offline'))
+    socket.on('data',chunk=>{
+      if(session!==s)return
+      buffer=Buffer.concat([buffer,chunk])
+      while(buffer.length>=8&&session===s){
+        const op=buffer.readUInt32LE(),len=buffer.readUInt32LE(4)
+        if(len>1024*1024)return fail('error')
+        if(buffer.length<8+len)return
+        const body=buffer.subarray(8,8+len)
+        buffer=buffer.subarray(8+len)
+        if(op===3){socket.write(frame(4,body));continue}
+        if(op===4)continue
+        if(op!==1)return fail('error')
+        let payload
+        try{payload=JSON.parse(body.toString('utf8'))}catch{return fail('error')}
+        if(!payload||payload.evt==='ERROR')return fail('error')
+        if(!s.ready&&payload.evt==='READY'){
+          s.ready=true
+          clearTimeout(s.timeout)
+          schedule()
+        }else if(s.pending&&payload.cmd==='SET_ACTIVITY'&&payload.nonce===s.pending){
+          clearTimeout(s.timeout)
+          s.pending=null
+          if(s.last===desired)status('connected')
+          else schedule()
+        }
+      }
+    })
+  }
+  function update(track){
+    const next=activityFor(track)
+    if(!next)return stop()
+    if(typeof clientId!=='string'||!/^[1-9]\d{16,19}$/.test(clientId))return status('error')
+    desired=next
+    if(!session&&!retry){
+      status('connecting')
+      open(0)
+    }else schedule()
+  }
+  return {update,stop}
+}
+module.exports={activityFor,createPresence}

@@ -54,6 +54,10 @@ ipcMain.handle('setup',(_,lang,bindings)=>{
 let working=false
 let identity,libraryIndex=new Map()
 const trusted=event=>win&&!win.isDestroyed()&&event.sender===win.webContents&&event.senderFrame===win.webContents.mainFrame
+const discord=require('./discord.cjs').createPresence('1582377552784261264',state=>send('discordState',state))
+ipcMain.on('discord', (event,track)=>{
+  if(trusted(event))discord.update(track)
+})
 const {createChecker,releaseTag}=require('./updates.cjs')
 const updates=createChecker(require('../package.json'),process.env.OSUWAVE_LAUNCHER)
 delete process.env.OSUWAVE_LAUNCHER
@@ -344,7 +348,7 @@ else app.whenReady().then(()=>{
       ['a.ppy.sh','assets.ppy.sh','b.ppy.sh'].includes(url.hostname)&&details.method==='GET'
     done({cancel:!allowed})
   })
-  app.on('before-quit',()=>{identity('cancel');require('./story-files.cjs').clear()})
+  app.on('before-quit',()=>{discord.stop();identity('cancel');require('./story-files.cjs').clear()})
   const icon=logo()
   try{roots=JSON.parse(fs.readFileSync(config,'utf8'))}
   catch{roots=[join(app.getPath('appData'),'osu'),join(process.env.LOCALAPPDATA,'osu!','Songs')].filter(p=>fs.existsSync(p))}
@@ -357,6 +361,8 @@ else app.whenReady().then(()=>{
   win.on('hide',guardTransition)
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}))
   win.webContents.on('will-navigate',e=>e.preventDefault())
+  win.webContents.on('render-process-gone',()=>discord.stop())
+  win.webContents.on('did-start-loading',()=>discord.stop())
   win.on('closed',()=>{stopProbe();library.close();app.quit()})
   tray=new Tray(icon)
   tray.on('click',()=>mode(win.isVisible() && view==='full'?'mini':'full'))

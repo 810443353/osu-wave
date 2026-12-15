@@ -59,6 +59,7 @@
     editing=null
     localStorage.lang=$('lang').value
     setLanguage(localStorage.lang)
+    drawDiscord()
     drawUpdate()
     drawSound()
     account.updateMenu()

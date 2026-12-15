@@ -100,6 +100,14 @@ With **Use global shortcuts** on, Windows can still reserve a key. **Local only*
 
 **Privacy and connections** lists network destinations. Public searches, artwork, previews and downloads contact osu! services. The player has no analytics or separate account server. It reads stable files or a temporary copy of the lazer database. Local settings use the original `beatloop` data folder so updates keep your preferences.
 
+## Discord Rich Presence
+
+Open the Discord desktop app for Windows, then turn on **Settings → Appearance → Show current track in Discord** in osu!wave. Start a track. When Discord accepts the activity, the switch shows **Activity sent to Discord**. Discord's activity privacy settings decide who can see it.
+
+Sharing is off by default. While playing, osu!wave sends the song title, artist, active speed mod and playback times to the local Discord client. The progress bar follows seeks and speed changes. Pausing, quitting or switching sharing off clears the activity. If Discord opens later, the player reconnects automatically.
+
+All listeners use the same public osu!wave application ID. You don't need a bot, a developer account or a separate sign-in. Music files, local paths and your osu! profile are never sent to Discord.
+
 ## Updates
 
 Open **Settings → Updates** to check manually or turn off automatic checks. By default, osu!wave requests the latest public release from `api.github.com` shortly after launch and every six hours. GitHub sees your IP address. Your profile, music library and file paths stay on your PC. The check works without an account and never installs software.

@@ -411,6 +411,10 @@ select{height:34px;padding:0 6px;background:var(--base);cursor:var(--aim)}
 #updatePane label{border-top:1px solid var(--line);padding-top:17px}
 #updatePane p{color:var(--muted);font-size:13px;line-height:1.55;margin-bottom:0}
 #preferences label{margin:17px 0}
+#preferences #discordRow{gap:16px;border-bottom:1px solid var(--line);padding-bottom:14px}
+#discordRow input{flex-shrink:0}
+#discordStatus{display:block;color:var(--muted);font-size:12px;font-weight:550;margin-top:4px;line-height:1.45}
+#discordStatus[data-state=connected]{color:var(--pink)}
 #keyHint{font-size:12px;min-height:36px;margin:6px 0}
 #keyList div{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff0c;padding:3px 0;font-size:13px}
 #keyList button{font:12px Consolas,monospace;min-width:139px;height:26px;color:#e6dfe4;background:#ffffff0b}
