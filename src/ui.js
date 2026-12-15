@@ -125,7 +125,8 @@ function render(preserve=false){
     return
   }
   const pool=tournaments.active()
-  visible=(pool?tournaments.tracks():shelf.tracks()).filter(t=>(pool||filter==='playlists'||filter==='profile'||filter==='Все'||filter===t.source||filter==='fav'&&fav.has(music.key(t)))
+  const bySource=filter==='stable'||filter==='lazer'
+  visible=(pool?tournaments.tracks():shelf.tracks()).filter(t=>(!bySource||filter===t.source)
     && (!q||[t.title,t.artist,t.mapper].join(' ').toLowerCase().includes(q)))
   $('playList').disabled=!visible.length
   $('count').textContent=visible.length.toLocaleString(language())
@@ -136,7 +137,12 @@ function render(preserve=false){
   list.scrollTop=i>=0?i*rowHeight+top%rowHeight:preserve?top:0
   viewport()
   if(!visible.length){
-    list.append(tag('p',shelf.emptyList()?tr('Добавьте треки из библиотеки'):shelf.group()==='Все'&&!all.length?tr('Укажите папку с картами osu!'):filter==='fav'&&!q?tr('Отметьте любимые треки сердечком.'):tr('Треков не найдено')))
+    let message='Треков не найдено'
+    if(filter==='collections'&&!q)message='В этой коллекции нет доступных треков'
+    else if(shelf.emptyList())message='Добавьте треки из библиотеки'
+    else if(shelf.group()==='Все'&&!all.length)message='Укажите папку с картами osu!'
+    else if(filter==='fav'&&!q)message='Отметьте любимые треки сердечком.'
+    list.append(tag('p',tr(message)))
     if(shelf.emptyList())list.append(Object.assign(tag('button',tr('Добавить треки'),'pink'),{onclick:()=>$('addSongs').click()}))
     if(shelf.group()==='Все'&&!all.length)list.append(Object.assign(tag('button',tr('Добавить папку'),'pink'),{onclick:()=>load('add')}))
   }
@@ -165,7 +171,7 @@ function showFolders(roots,errors){
   })
   for(const err of errors)$('roots').append(tag('p',err))
 }
-let loaded=false,installPending=false
+let loaded=false,installPending=false,collectionSnapshot=''
 async function load(action){
   const automatic=action==='auto'
   if(busy){
@@ -192,16 +198,21 @@ async function load(action){
     if(errors.length && !automatic)toast(tr('Не все папки прочитаны. Подробности в настройках папок.'))
     const old=new Map(all.map(t=>[t.audio,t]))
     const incoming=tracks.filter(t=>!old.has(t.audio))
-    if(automatic && !incoming.length && tracks.length===all.filter(t=>t.source!=='превью').length &&
+    const collections=result.collections||[]
+    const snapshot=JSON.stringify(collections)
+    if(automatic && snapshot===collectionSnapshot && !incoming.length && tracks.length===all.filter(t=>t.source!=='превью').length &&
       tracks.every(t=>{
         const prev=old.get(t.audio)
         return prev.title===t.title && prev.cover===t.cover && prev.artist===t.artist && prev.added===t.added && prev.mapper===t.mapper && prev.map===t.map && prev.visuals===t.visuals && prev.setId===t.setId && prev.mapId===t.mapId
       }))return
     const fullQueue=queue===all||(!queue.length&&!current)
+    const playingCollection=filter==='collections'&&queue===visible&&queue.length>0
     const installed=new Set(tracks.map(t=>t.setId).filter(Boolean))
     all=[...all.filter(t=>t.source==='превью'&&!installed.has(t.setId)),...tracks]
     sortLibrary()
     const byPath=new Map(all.map(t=>[t.audio,t]))
+    shelf.syncCollections(collections,byPath)
+    collectionSnapshot=snapshot
     const resolve=music.index(all)
     const refreshed=t=>{
       const found=t.ref?resolve(t.ref):byPath.get(t.audio)||alias.get(t.audio)||resolve(music.ref(t))
@@ -221,6 +232,7 @@ async function load(action){
       audio.load()
     }
     render(loaded)
+    if(playingCollection&&visible.length)queue=visible
     if(!current)select(all.find(t=>t.audio===localStorage.last)||all.find(t=>t.cover)||all[0])
     else if(current.audio!==replacement.audio){
       if(current.source!=='превью'&&replacement.source!=='превью'&&music.key(current)===music.key(replacement)){

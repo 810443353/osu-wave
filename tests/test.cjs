@@ -22,9 +22,86 @@ test('stable: group difficulties, skip missing files and paths outside the map',
 })
 test('unavailable folders return warnings',()=>assert.equal(scan(['missing-example-folder']).errors.length,1))
 
+function writeCollections(root,rows){
+  const int=n=>{const b=Buffer.alloc(4);b.writeInt32LE(n);return b}
+  const str=s=>{
+    const bytes=Buffer.from(s),length=[]
+    let n=bytes.length
+    while(n>=128){length.push((n&127)|128);n>>>=7}
+    return Buffer.concat([Buffer.from([11,...length,n]),bytes])
+  }
+  const data=[int(20250808),int(rows.length)]
+  for(const [name,hashes] of rows)data.push(str(name),int(hashes.length),...hashes.map(str))
+  fs.writeFileSync(path.join(root,'collection.db'),Buffer.concat(data))
+}
+
+test('stable: read collections beside Songs, match raw bytes, keep order and distinct audio',t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'wave-collections-'))
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
+  const songs=path.join(root,'Songs'),folder=path.join(songs,'123')
+  fs.mkdirSync(folder,{recursive:true})
+  const add=(name,audio)=>{
+    const data=Buffer.from('\ufeffosu file format v14\r\n[General]\r\nAudioFilename: '+audio+'\r\n[Metadata]\r\nVersion:'+name+'\r\n')
+    fs.writeFileSync(path.join(folder,audio),'')
+    fs.writeFileSync(path.join(folder,name+'.osu'),data)
+    return require('node:crypto').createHash('md5').update(data).digest('hex')
+  }
+  const normal=add('01','a.mp3'),hard=add('02','a.mp3'),other=add('03','b.ogg')
+  const name='音楽'.repeat(24)
+  writeCollections(root,[[name,[other,hard.toUpperCase(),normal,'e'.repeat(32)]],['+DT',[hard]],['Empty',[]]])
+  const {collections,errors,warnings}=scan([root,songs])
+  assert.deepEqual(errors,[])
+  assert.deepEqual(warnings,[])
+  assert.deepEqual(collections.map(c=>[c.name,c.source,c.missing,c.songs.map(f=>path.basename(f))]),[
+    [name,'stable',1,['b.ogg','a.mp3']],['+DT','stable',0,['a.mp3']],['Empty','stable',0,[]]])
+  fs.writeFileSync(path.join(root,'collection.db'),Buffer.from([1,0,0,0,1,0,0,0,11,255,255,255,255,255]))
+  const damaged=scan([songs])
+  assert.equal(damaged.warnings.length,1)
+  assert.equal(damaged.tracks.length,2)
+})
 
 const watchLibrary=require('../src/watch.cjs')
 const createLibrary=require('../src/library.cjs')
+
+test('stable: watch collection-only changes outside Songs',async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'wave-collections-watch-'))
+  const songs=path.join(root,'Songs')
+  fs.mkdirSync(songs)
+  writeCollections(root,[])
+  const change=Promise.withResolvers()
+  const stop=watchLibrary(songs,change.resolve,{quiet:30,poll:55})
+  t.after(()=>{stop();fs.rmSync(root,{recursive:true,force:true})})
+  await new Promise(resolve=>setTimeout(resolve,150))
+  writeCollections(root,[['+HD',[]]])
+  const limit=setTimeout(()=>change.reject(Error('collection change not detected')),3000)
+  t.after(()=>clearTimeout(limit))
+  assert.equal(await change.promise,songs)
+})
+
+test('collection snapshots keep sources separate and survive an interrupted collection.db write',async t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'wave-collection-cache-'))
+  const roots=['lazer','stable'],cache=path.join(dir,'index.json')
+  let writing=false
+  const read=async sources=>sources.map(source=>{
+    const audio=path.join(dir,source,'test #1.mp3')
+    return {tracks:[{audio}],errors:[],warnings:writing?['partial']:[],
+      collections:writing?[]:[{id:source,name:'DT',source,count:1,missing:0,songs:[audio]}]}
+  })
+  const library=createLibrary(()=>{},read,()=>()=>{})
+  t.after(()=>{library.close();fs.rmSync(dir,{recursive:true,force:true})})
+  const first=await library.refresh(roots)
+  assert.equal(first.collections.length,2)
+  assert.deepEqual(first.collections.map(c=>c.songs[0]),first.tracks.map(t=>t.audio))
+  assert.match(first.tracks[0].audio,/%20%23/)
+  await library.save(roots,cache)
+  assert.deepEqual((await library.restore(roots,cache)).collections,first.collections)
+  writing=true
+  const retry=await library.refresh(roots,true,'stable')
+  assert.deepEqual(retry.collections,first.collections)
+  assert.deepEqual(retry.errors,['partial'])
+  writing=false
+  assert.deepEqual((await library.refresh(['lazer'])).collections,[first.collections[0]])
+})
 
 for(const type of ['stable','lazer']){
   test(type+': notify once for a burst of file writes and stop when disconnected',async t=>{
@@ -107,6 +184,8 @@ test('lazer: import from a live synthetic Realm while it stays open',{timeout:20
   assert.equal(result.tracks.length,1)
   assert.equal(result.tracks[0].title,'Fixture')
   assert.ok(result.tracks[0].added>0)
+  assert.deepEqual(result.collections.map(c=>[c.name,c.count,c.missing,c.songs]),[
+    ['+HD',1,0,[result.tracks[0].audio]],['+NM',3,1,[result.tracks[0].audio]]])
 })
 const {placement,contentBox}=require('../src/taskbar.cjs')
 const {parseTiming,nextHit}=require('../src/nightcore.js')

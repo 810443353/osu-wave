@@ -109,6 +109,7 @@
   <section>
     <nav>
       <button class="active" data-page="Все" data-icon="library">Библиотека</button>
+      <button data-page="collections" data-icon="collections">Коллекции</button>
       <button data-page="playlists" data-icon="playlists">Плейлисты</button>
       <button data-page="owc" data-icon="cup">OWC</button>
     </nav>
@@ -125,6 +126,7 @@
       <button id="refresh" title="Обновить вручную" data-icon="refresh"></button>
     </div>
     <label class="search"><span data-icon="search"></span><input id="query" type="search" placeholder="Трек, исполнитель или маппер" aria-label="Поиск"></label>
+    <div id="collectionInfo" hidden></div>
     <div id="sources">
       <button class="active" data-filter="Все">Все</button>
       <button data-filter="stable">stable</button>

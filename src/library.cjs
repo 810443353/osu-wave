@@ -35,8 +35,18 @@ function createLibrary(notify,read=readSources,watch=watchLibrary){
     for(const root of sources.keys())if(!roots.includes(root))forget(root)
     for(const root of roots){
       if(sources.has(root))continue
-      sources.set(root,{tracks:[],dirty:true,stop:watch(root,invalidate),failures:0})
+      sources.set(root,{tracks:[],collections:[],errors:[],dirty:true,stop:watch(root,invalidate),failures:0})
     }
+  }
+  function snapshot(roots){
+    const merged=new Map(),collections=new Map(),errors=[]
+    for(const root of roots){
+      const source=sources.get(root)
+      errors.push(...source.errors)
+      for(const t of source.tracks)merged.set(t.audio,t)
+      for(const c of source.collections)collections.set(c.id,c)
+    }
+    return {tracks:[...merged.values()],collections:[...collections.values()],errors,roots}
   }
   async function restore(roots,filename){
     try{
@@ -44,18 +54,19 @@ function createLibrary(notify,read=readSources,watch=watchLibrary){
       if(closed||JSON.stringify(saved.roots)!==JSON.stringify(roots)||
          saved.tracks.length!==roots.length||!saved.tracks.every(Array.isArray))return
       sync(roots)
-      const indexed=new Map()
       roots.forEach((root,i)=>{
         const source=sources.get(root)
         source.tracks=saved.tracks[i]
+        source.collections=saved.collections?.[i]||[]
         source.errors=[]
-        for(const t of source.tracks)indexed.set(t.audio,t)
       })
-      if(indexed.size)return {tracks:[...indexed.values()],errors:[],roots}
+      const result=snapshot(roots)
+      if(result.tracks.length||result.collections.length)return result
     }catch{ /* Missing or incomplete snapshots are replaced by the initial scan. */ }
   }
   async function save(roots,filename){
-    const body=JSON.stringify({roots,tracks:roots.map(root=>sources.get(root).tracks)})
+    const body=JSON.stringify({roots,tracks:roots.map(root=>sources.get(root).tracks),
+      collections:roots.map(root=>sources.get(root).collections)})
     await fs.writeFile(filename+'.tmp',body)
     await fs.rename(filename+'.tmp',filename)
   }
@@ -75,28 +86,25 @@ function createLibrary(notify,read=readSources,watch=watchLibrary){
     if(closed)return
     changed.forEach((root,index)=>{
       const source=sources.get(root)
-      const {tracks,errors}=results[index]
-      source.errors=errors
-      if(errors.length){
+      const {tracks,errors,collections=[],warnings=[]}=results[index]
+      source.errors=[...errors,...warnings]
+      if(source.errors.length){
         // Retry transient Realm copy errors without looping on a missing drive.
         if(++source.failures<=3)source.retry=setTimeout(()=>invalidate(root),4000*source.failures)
-        return
-      }
-      source.failures=0
+        if(errors.length)return
+      }else source.failures=0
+      const urls=new Map()
       for(const t of tracks){
+        const path=t.audio
         t.audio=pathToFileURL(t.audio).href
+        urls.set(path,t.audio)
         if(t.cover)t.cover=pathToFileURL(t.cover).href
         if(t.map)t.map=pathToFileURL(t.map).href
       }
       source.tracks=tracks
+      if(!warnings.length)source.collections=collections.map(c=>({...c,songs:c.songs.map(path=>urls.get(path))}))
     })
-    const merged=new Map(),errors=[]
-    for(const root of roots){
-      const source=sources.get(root)
-      errors.push(...source.errors)
-      for(const t of source.tracks)merged.set(t.audio,t)
-    }
-    return {tracks:[...merged.values()],errors,roots}
+    return snapshot(roots)
   }
   return {refresh,restore,save,close:()=>{closed=true;sync([])}}
 }

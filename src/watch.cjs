@@ -1,5 +1,6 @@
 const fs = require('node:fs')
 const {join} = require('node:path')
+const {stableFile}=require('./collections.cjs')
 
 // One watcher per source. A large import can produce thousands of events.
 function watchLibrary(root, changed, {quiet=1600, maxWait=10000, poll=12000}={}){
@@ -54,6 +55,10 @@ function watchLibrary(root, changed, {quiet=1600, maxWait=10000, poll=12000}={})
       target=next
     }catch{ /* Retry if this drive is disconnected or unavailable. */ }
   }
+  // collection.db is next to Songs and is often replaced with a new file.
+  const collections=fs.existsSync(database)?null:stableFile(root)
+  const onCollections=(now,before)=>{if(now.nlink||before.nlink)mark()}
+  if(collections)fs.watchFile(collections,{interval:Math.min(poll,1500)},onCollections)
   attach()
   const check=setInterval(()=>{
     const previous=watcher
@@ -62,6 +67,7 @@ function watchLibrary(root, changed, {quiet=1600, maxWait=10000, poll=12000}={})
   },poll)
   return ()=>{
     closed=true
+    if(collections)fs.unwatchFile(collections,onCollections)
     watcher?.close()
     clearInterval(check)
     clearTimeout(timer)

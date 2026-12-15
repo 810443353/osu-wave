@@ -48,8 +48,18 @@ nav svg{width:17px}
 .accent,#newList,.linkProfile{color:var(--pink);font-size:13px}
 .emptyShelf{margin:18% auto 0;text-align:center;max-width:245px}
 .emptyShelf svg{height:40px;width:40px;color:var(--pink)}
+.emptyShelf button{margin:12px auto}
 .playlistTile,.ranking{width:100%;height:78px;text-align:left;gap:13px;padding:7px;color:inherit}
 .playlistTile svg{color:var(--muted);width:16px}
+.collectionGallery{margin-top:9px}
+.collectionGallery .playlistTile{height:70px;padding:7px 4px;gap:12px}
+.collectionGallery .mosaic{width:52px;height:52px;flex:none}
+.collectionGallery .mosaic .thumb{width:26px;height:26px}
+.collectionGallery .mosaic .thumb:only-child{width:52px;height:52px}
+.collectionGallery .meta div{font-size:15px}
+.collectionGallery button:hover .meta div{color:var(--pink)}
+.collectionGallery button svg{transform:rotate(-90deg);width:15px}
+#collectionInfo{flex:none;color:var(--muted);font-size:12px;padding:10px 0;border-bottom:1px solid var(--line);margin-bottom:4px}
 .mosaic{width:60px;height:60px;border-radius:4px;overflow:hidden;display:grid;grid-template-columns:repeat(2,1fr);background:repeating-radial-gradient(circle,#111 0 2px,#29292b 2px 3px)}
 .mosaic .thumb{width:30px;height:30px;border-radius:0}
 .mosaic .thumb:only-child{width:60px;height:60px}

@@ -22,6 +22,12 @@ Click **osu!wave** to return to all tracks. The paper plane next to the name ope
 
 New imports appear automatically. Use the refresh arrow if a map is missing. To update the player, exit the previous version from the system tray and replace the EXE.
 
+## osu! collections
+
+Open **Collections** beside **Library** and search for a collection by its in-game name. Open it to search its tracks, click a song or use **Play** to listen to the whole collection. Use the plus icon on a song to add it to a personal playlist.
+
+Collections are read locally from osu!stable and osu!lazer. Several difficulties can share a song, so the number of playable tracks may be smaller than the beatmap count. Missing maps are skipped. Edit collections in osu! and use **Refresh** if a saved change hasn't appeared yet.
+
 ## Mini player
 
 Click **Mini player** or press **Ctrl + Alt + M**. Drag the top edge to move it. When a map includes a supported storyboard, click the artwork or the icon on the right to switch between the cover and the scene.

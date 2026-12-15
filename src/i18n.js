@@ -85,6 +85,13 @@ a.ppy.sh и assets.ppy.sh отдают аватары и обложки, b.ppy.s
 Показать|Show|表示
 Сториборд недоступен или формат видео не поддерживается|Storyboard unavailable or unsupported video format|ストーリーボードまたは動画形式がサポートされていません
 Плейлисты|Playlists|プレイリスト
+Коллекции|Collections|コレクション
+Поиск по коллекциям|Search collections|コレクションを検索
+Карт в osu!|Beatmaps in osu!|osu! の譜面数
+Не найдено на диске|Missing locally|ローカルにない譜面
+Коллекции не найдены|No matching collections|一致するコレクションがありません
+Здесь появятся коллекции из osu!stable и osu!lazer. Создавайте и изменяйте их в игре.|Collections from osu!stable and osu!lazer appear here. Create and edit them in osu!.|osu!stable と osu!lazer のコレクションがここに表示されます。作成や編集はゲーム内で行えます。
+В этой коллекции нет доступных треков|No playable tracks in this collection|このコレクションに再生できる曲がありません
 В плейлист|Add to playlist|プレイリストに追加
 Создать плейлист|New playlist|新規作成
 Изменить плейлист|Edit playlist|プレイリストの編集
