@@ -1,0 +1,88 @@
+const fs = require('node:fs'), path = require('node:path'), os = require('node:os')
+const {join,resolve} = path
+
+function stable(root, add) {
+  const songs = fs.existsSync(join(root,'Songs')) ? join(root,'Songs') : root
+  for (const dir of fs.readdirSync(songs,{withFileTypes:true})) {
+    if (!dir.isDirectory()) continue
+    const base=join(songs,dir.name)
+    const local = file => {
+      if(!file || /[:\\/]/.test(file)) return
+      const full=join(base,file)
+      if(fs.existsSync(full) && fs.lstatSync(full).isFile()) return full
+    }
+    try {
+      const added=fs.statSync(base).birthtimeMs
+      for(const name of fs.readdirSync(base)){
+        if(!/\.osu$/i.test(name)) continue
+        const map=local(name)
+        if(!map) continue
+        const data=fs.readFileSync(map,'utf8')
+        const get=k=>data.match(new RegExp('^'+k+':[ \\t]*(.*)$','mi'))?.[1].trim()
+        const audio=local(get('AudioFilename')?.replace(/^"|"$/g,''))
+        if(!audio) continue
+        add({audio,cover:local(data.match(/^(?:0|Background),\s*0,\s*"([^"]+)"/mi)?.[1]),
+          ...(Number(get('BeatmapSetID'))>0?{setId:Number(get('BeatmapSetID'))}:{}),
+          ...(Number(get('BeatmapID'))>0?{mapId:Number(get('BeatmapID'))}:{}),
+          artist:get('Artist'),title:get('Title')||name,mapper:get('Creator'),source:'stable',added,map})
+      }
+    } catch { /* A broken map folder should not abort the library. */ }
+  }
+}
+
+function lazer(root,add){
+  const Realm=require('realm')
+  const temp=fs.mkdtempSync(join(os.tmpdir(),'beatloop-'))
+  let db
+  try{
+    const file=join(temp,'client.realm')
+    fs.copyFileSync(join(root,'client.realm'),file)
+    db=new Realm({path:file,readOnly:true})
+    const type=db.schema.some(s=>s.name==='BeatmapSet')?'BeatmapSet':'BeatmapSetInfo'
+    for(const set of db.objects(type)){
+      if(set.DeletePending) continue
+      const added=Number(set.DateAdded)||0
+      const wanted=new Map()
+      for(const beat of set.Beatmaps){
+        const m=beat.Metadata, key=m?.AudioFile?.toLowerCase()
+        if(!key || wanted.has(key)) continue
+        const h=beat.Hash
+        const map=/^[a-f0-9]{64}$/i.test(h)?join(root,'files',h[0],h.slice(0,2),h):undefined
+        wanted.set(key,{...(set.OnlineID>0?{setId:set.OnlineID}:{}),...(beat.OnlineID>0?{mapId:beat.OnlineID}:{}),artist:m.Artist,title:m.Title,mapper:m.Author?.Username,map,
+          image:m.BackgroundFile?.toLowerCase(),source:'lazer',added})
+      }
+      const files=new Map(),assets=[]
+      for(const item of set.Files){
+        const name=item.Filename.toLowerCase()
+        if(!wanted.has(name) && !/\.(jpe?g|png|webp|gif|osb|mp4|m4v|avi|mkv|webm|mov|mpg|wmv)$/i.test(name)) continue
+        const h=item.File.Hash
+        if(!/^[a-f0-9]{64}$/i.test(h))continue
+        files.set(name,join(root,'files',h[0],h.slice(0,2),h))
+        if(!wanted.has(name)&&assets.length<6000)assets.push([name,h])
+      }
+      for(const [key,{image,...track}] of wanted){
+        const audio=files.get(key)
+        if(audio && fs.existsSync(audio)) add({...track,audio,cover:files.get(image),
+          ...(assets.length>1||assets.some(([name])=>name!==image)?{assets}:{})})
+      }
+    }
+  }finally{
+    db?.close()
+    fs.rmSync(temp,{recursive:true,force:true})
+  }
+}
+
+function scan(roots){
+  const tracks=new Map(), errors=[]
+  for(const root of roots){
+    try{
+      const read=fs.existsSync(join(root,'client.realm'))?lazer:stable
+      read(resolve(root),t=>{if(!tracks.has(t.audio)) tracks.set(t.audio,t)})
+    }catch(e){errors.push(root+' — '+e.message)}
+  }
+  return {tracks:[...tracks.values()],errors}
+}
+module.exports=scan
+if(require.main===module) process.once('message',roots=>{
+  process.send(roots.map(root=>scan([root])),()=>process.exit())
+})

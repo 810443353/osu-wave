@@ -1,0 +1,506 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os')
+const scan=require('../src/scan.cjs')
+test('stable: group difficulties, skip missing files and paths outside the map',t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'beatloop-test-'))
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
+  const folder=path.join(root,'Songs','123')
+  fs.mkdirSync(folder,{recursive:true})
+  const put=(name,data='')=>fs.writeFileSync(path.join(folder,name),data)
+  put('audio file.mp3')
+  put('фон.jpg')
+  put('../outside.mp3')
+  for(const [i,name] of ['audio file.mp3','audio file.mp3','missing.mp3','../outside.mp3'].entries()){
+    put(i+'.osu','[General]\r\nAudioFilename: '+name+'\r\n[Metadata]\r\nTitle:Звук\r\nArtist:Artist\r\nCreator:me\r\n[Events]\r\n0,0,"фон.jpg",0,0')
+  }
+  const {tracks,errors}=scan([root,path.join(root,'Songs')])
+  assert.deepEqual(errors,[])
+  assert.ok(tracks[0].added>0)
+  assert.ok(['0.osu','1.osu'].includes(path.basename(tracks[0].map)))
+  assert.deepEqual(tracks.map(({added,map,...track})=>track),[{audio:path.join(folder,'audio file.mp3'),cover:path.join(folder,'фон.jpg'),title:'Звук',artist:'Artist',mapper:'me',source:'stable'}])
+})
+test('unavailable folders return warnings',()=>assert.equal(scan(['missing-example-folder']).errors.length,1))
+
+
+const watchLibrary=require('../src/watch.cjs')
+const createLibrary=require('../src/library.cjs')
+
+for(const type of ['stable','lazer']){
+  test(type+': notify once for a burst of file writes and stop when disconnected',async t=>{
+    const root=fs.mkdtempSync(path.join(os.tmpdir(),'beatloop-watch-'))
+    const sub=path.join(root,type==='stable'?'Songs':'files')
+    const db=path.join(root,'client.realm')
+    fs.mkdirSync(sub)
+    if(type==='lazer')fs.writeFileSync(db,'')
+    let changes=0
+    const stop=watchLibrary(root,()=>changes++,{quiet:80,maxWait:500})
+    t.after(()=>{stop();fs.rmSync(root,{recursive:true,force:true})})
+    const write=()=>{
+      if(type==='lazer')fs.appendFileSync(db,'import')
+      else fs.appendFileSync(path.join(sub,'map.osu'),'[General]')
+    }
+    write()
+    write()
+    const wait=ms=>new Promise(r=>setTimeout(r,ms))
+    for(let i=0;i<30 && !changes;i++)await wait(50)
+    assert.equal(changes,1)
+    if(type==='lazer'){
+      fs.writeFileSync(path.join(sub,'hash'),'audio')
+      await wait(250)
+      assert.equal(changes,2)
+    }
+    stop()
+    write()
+    await wait(200)
+    assert.equal(changes,type==='lazer'?2:1)
+  })
+}
+
+test('sync only dirty sources, retain tracks during read failure, clean up removed folders',async t=>{
+  const roots=['lazer','stable']
+  const callbacks=new Map()
+  let failed=false,reads
+  const library=createLibrary(()=>{}, async changed=>{
+    reads=changed
+    return changed.map(root=>failed ? {errors:['locked']} :
+      {tracks:[{audio:path.resolve(root,'song.mp3')}],errors:[]})
+  },(root,mark)=>{
+    callbacks.set(root,()=>mark(root))
+    return ()=>callbacks.delete(root)
+  })
+  t.after(library.close)
+  const initial=await library.refresh(roots)
+  assert.equal(initial.tracks.length,2)
+  assert.equal(await library.refresh(roots,true),undefined)
+  callbacks.get('lazer')()
+  failed=true
+  const retry=await library.refresh(roots,true)
+  assert.deepEqual(reads,['lazer'])
+  assert.deepEqual(retry.tracks,initial.tracks)
+  assert.deepEqual(retry.errors,['locked'])
+  failed=false
+  assert.equal((await library.refresh(['stable'])).tracks.length,1)
+  assert.equal(callbacks.has('lazer'),false)
+})
+test('lazer: import from a live synthetic Realm while it stays open',{timeout:20000},async t=>{
+  const {fork}=require('node:child_process')
+  const {once}=require('node:events')
+  const fixture=fork(path.join(__dirname,'fixture.cjs'))
+  const waitForChange=Promise.withResolvers()
+  const library=createLibrary(waitForChange.resolve)
+  t.after(()=>{
+    library.close()
+    if(fixture.connected)fixture.disconnect()
+  })
+  const [root]=await Promise.race([
+    once(fixture,'message'),
+    once(fixture,'exit').then(()=>{throw Error('Fixture stopped early')})
+  ])
+  const empty=await library.refresh([root])
+  assert.deepEqual(empty.errors,[])
+  assert.equal(empty.tracks.length,0)
+  fixture.send('add')
+  await waitForChange.promise
+  const result=await library.refresh([root],true)
+  assert.deepEqual(result.errors,[])
+  assert.equal(result.tracks.length,1)
+  assert.equal(result.tracks[0].title,'Fixture')
+  assert.ok(result.tracks[0].added>0)
+})
+const {placement,contentBox}=require('../src/taskbar.cjs')
+const {parseTiming,nextHit}=require('../src/nightcore.js')
+
+test('Windows icon frames have a transparent surround, dark disc, white play symbol and pink rim',()=>{
+  const bitmap=require('../scripts/mark.cjs')
+  for(const size of [16,20,24,32,40,48,64,128,256]){
+    const bytes=bitmap(size)
+    assert.equal(bytes.length,size*size*4)
+    assert.equal(bytes[3],0)
+    let pink=0,disc=0,white=0
+    for(let i=0;i<bytes.length;i+=4){
+      const [b,g,r,a]=bytes.subarray(i,i+4)
+      if(a>180 && r>b && b>g && r-g>40)pink++
+      if(a===255 && Math.max(r,g,b)<90)disc++
+      if(a===255 && Math.min(r,g,b)>240)white++
+    }
+    // Snow has a small white play mark inside a pink record label.
+    const center=size*size*2
+    const label=center+Math.floor(size*.37)*4
+    assert.ok(Math.min(...bytes.subarray(center+size*2,center+size*2+3))>240)
+    assert.ok(bytes[label+2]-bytes[label+1]>60 && bytes[label]>bytes[label+1])
+    assert.ok(pink>size*size*.15 && disc>size*size*.4 && white>size*size*.01)
+  }
+})
+
+test('taskbar uses space left of the notification area and fits smaller gaps',()=>{
+  const display={bounds:{x:0,y:0,width:1920,height:1080},workArea:{x:0,y:0,width:1920,height:1032}}
+  assert.deepEqual(placement(display,{x:1181,y:1032,width:513,height:48}),
+    {x:1524,y:1040,width:162,height:32})
+  assert.equal(placement(display,{x:1440,y:1032,width:150,height:48}).width,134)
+  const short=placement({...display,workArea:{...display.workArea,height:1050}},{x:1181,y:1050,width:513,height:30})
+  assert.equal(short.height,26)
+  assert.equal(short.y,1052)
+  for(const gap of [null,{x:1630,y:1032,width:120,height:48}]){
+    assert.equal(placement(display,gap),null)
+  }
+})
+test('visible capsule stays centred between the desktop and screen edge at different scales',()=>{
+  for(const height of [30,39,40,47,48,60]){
+    const display={bounds:{x:0,y:0,width:1536,height:864},workArea:{x:0,y:0,width:1536,height:864-height}}
+    const gap={x:915,y:864-height,width:389,height}
+    const target=placement(display,gap)
+    for(const host of [target,{x:target.x-4,y:target.y-5,width:target.width+8,height:target.height+7}]){
+      const rect=contentBox(target,host)
+      assert.equal(host.x+rect.left+rect.width,gap.x+gap.width-8)
+      assert.ok(Math.abs(host.y+rect.top+rect.height/2-(gap.y+height/2))<=.5)
+    }
+  }
+})
+test('NC skips inherited points, resets on tempo changes and follows seeks',()=>{
+  const grid=parseTiming('[TimingPoints]\r\n100,500,4,0,0,100,1,0\r\n200,-50,4,0,0,90,0,0\r\n1500,250,3,1,0,90,1,0\r\n[HitObjects]\r\n50,60,1')
+  assert.equal(grid.length,2)
+  assert.deepEqual(nextHit(grid,0),{time:100,kick:true,crash:true})
+  assert.deepEqual(nextHit(grid,101),{time:600,kick:false,crash:false})
+  assert.deepEqual(nextHit(grid,1300),{time:1500,kick:true,crash:true})
+  assert.deepEqual(nextHit(grid,2250),{time:2250,kick:true,crash:false})
+  assert.deepEqual(nextHit(grid,4500),{time:4500,kick:true,crash:true})
+  assert.equal(nextHit([],0),undefined)
+})
+test('warm start loads saved tracks, respects folder changes and reconciles new imports',async t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'beatloop-index-'))
+  const file=path.join(dir,'library.json')
+  let title='First'
+  const open=()=>createLibrary(()=>{},async()=>[{errors:[],tracks:[{audio:path.join(dir,'x.mp3'),title}]}],()=>()=>{})
+  const first=open(),second=open()
+  t.after(()=>{first.close();second.close();fs.rmSync(dir,{recursive:true,force:true})})
+  assert.equal(await first.restore([dir],file),undefined)
+  await first.refresh([dir])
+  await first.save([dir],file)
+  assert.equal(await second.restore([],file),undefined)
+  title='Changed'
+  assert.equal((await second.restore([dir],file)).tracks[0].title,'First')
+  assert.equal((await second.refresh([dir])).tracks[0].title,'Changed')
+})
+
+test('importing another OWC map only rescans the download folder',async t=>{
+  const reads=[]
+  const library=createLibrary(()=>{},async roots=>{
+    reads.push(roots)
+    return roots.map(()=>({tracks:[],errors:[]}))
+  },()=>()=>{})
+  t.after(()=>library.close())
+  await library.refresh(['lazer','stable'],false)
+  const folders=['lazer','stable','OWC']
+  await library.refresh(folders,true,'OWC')
+  await library.refresh(folders,true,'OWC')
+  assert.deepEqual(reads,[['lazer','stable'],['OWC'],['OWC']])
+})
+
+test('OWC catalogue preserves stages, tournament slots, map IDs and custom songs',()=>{
+  const {rows,packs}=require('../src/owc.json')
+  assert.equal(new Set(rows.map(t=>t.year)).size,17)
+  assert.ok(rows.every(t=>t.title && t.mapId>0 && t.setId>0 && t.stage && t.slot>0))
+  assert.deepEqual([...new Set(rows.map(t=>t.mod))],['NM','HD','HR','DT','FM','TB'])
+  assert.equal(rows.filter(t=>t.year===2026).length,127)
+  assert.ok(rows.filter(t=>t.custom).length>=75)
+  const tb=rows.find(t=>t.year===2026 && t.stage==='Grand Finals' && t.mod==='TB')
+  assert.equal(tb.setId,2665984)
+  assert.equal(tb.custom,true)
+  assert.ok(rows.find(t=>t.setId===2658340).custom)
+  assert.equal(Object.keys(packs).length,28)
+  assert.equal(rows.filter(t=>packs[t.year+' '+t.stage]).length,492)
+  for(const url of Object.values(packs))assert.equal(new URL(url).origin,'https://packs.ppy.sh')
+})
+
+test('shortcuts accept standalone keys and validate native accelerators separately',()=>{
+  const {defaults,valid,accelerator}=require('../src/shortcuts.js')
+  const combos=Object.values(defaults)
+  assert.equal(combos.length,new Set(combos).size)
+  assert.ok(combos.every(valid))
+  for(const key of ['','Alt+Ctrl+9','Ctrl+Alt+1+2','F99','Ctrl+','unknown','ShiftLeft'])assert.equal(valid(key),false)
+  assert.equal(accelerator({code:'KeyD',ctrlKey:true,altKey:true}),'Ctrl+Alt+D')
+  assert.equal(accelerator({code:'ArrowLeft',ctrlKey:true,shiftKey:true}),'Ctrl+Shift+Left')
+  for(const [code,key] of Object.entries({Space:'Space',PageUp:'PageUp',PageDown:'PageDown',KeyA:'A',
+    Digit2:'2',Home:'Home',End:'End',Insert:'Insert',Tab:'Tab',Delete:'Delete',Enter:'Enter',Escape:'Escape',
+    ArrowDown:'Down',Slash:'/',Semicolon:';',NumpadAdd:'numadd',Numpad8:'num8',Backspace:'Backspace',
+    AudioVolumeMute:'VolumeMute',MediaTrackNext:'MediaNextTrack',F24:'F24'})){
+    assert.equal(accelerator({code}),key)
+    assert.ok(valid(key))
+    assert.ok(valid(accelerator({code,shiftKey:true})))
+  }
+  assert.equal(accelerator({code:'ControlLeft'}),'')
+  assert.equal(accelerator({code:'Unidentified'}),'')
+  assert.equal(accelerator({code:'NumpadEnter'}),'NumpadEnter')
+  assert.equal(accelerator({code:'PageUp',metaKey:true}),'Super+PageUp')
+})
+test('typing keys can be kept local while Page Up works in the background',()=>{
+  const {typing,format}=require('../src/shortcuts.js')
+  for(const key of ['A','Shift+A','Space','Tab','Backspace','Shift+5','num2',';'])assert.ok(typing(key))
+  for(const key of ['PageUp','PageDown','MediaNextTrack','Ctrl+Alt+D','F3'])assert.equal(typing(key),false)
+  assert.equal(format('PageUp'),'Page Up')
+  assert.equal(format('Ctrl+PageDown'),'Ctrl + Page Down')
+})
+test('library and tray can switch languages while retaining original track names',()=>{
+  const {tr,setLanguage}=require('../src/i18n.js')
+  for(const [code,expected] of [['ja','ライブラリ'],['en','Library'],['invalid','Библиотека']]){
+    setLanguage(code)
+    assert.equal(tr('Библиотека'),expected)
+    assert.equal(tr('A Capriccio in Blue'),'A Capriccio in Blue')
+  }
+})
+
+test('download refuses arbitrary pack links and rejects invalid imports',async()=>{
+  const {unpack,download}=require('../src/packs.cjs')
+  for(const url of ['https://example.org/1.zip','https://packs.ppy.sh.example.org/a.zip','file:///map.zip']){
+    await assert.rejects(download(url,1))
+  }
+  await assert.rejects(unpack(Buffer.from('not a zip'),'invalid'))
+})
+
+test('stable exposes the identifiers used for matching tournament tracks',t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'wave-owc-'))
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}))
+  const folder=path.join(dir,'123')
+  fs.mkdirSync(folder)
+  fs.writeFileSync(path.join(folder,'audio.mp3'),'')
+  fs.writeFileSync(path.join(folder,'map.osu'),'[General]\nAudioFilename: audio.mp3\n[Metadata]\nBeatmapID:456\nBeatmapSetID:123\n')
+  const {tracks}=scan([dir])
+  assert.equal(tracks[0].mapId,456)
+  assert.equal(tracks[0].setId,123)
+})
+const music=require('../src/music.js')
+const profile=require('../src/profile.cjs')
+test('player copy hands off to lazer with a stable favorites and playlist key',()=>{
+  const song={setId:2662195,mapId:6030521,title:'The World Stands Frozen',artist:'UNDEAD CORPORATION'}
+  const copy={...song,audio:'file:///wave.mp3',source:'osu!wave'}
+  const game={...song,audio:'file:///lazer',source:'lazer'}
+  const other={...song,setId:1,audio:'file:///other',source:'stable'}
+  const {unique,alias}=music.dedupe([copy,game,other])
+  assert.deepEqual(unique,[game,other])
+  assert.equal(alias.get(copy.audio),game)
+  assert.equal(music.key(copy),music.key(game))
+  const stored=music.ref(copy)
+  assert.equal(music.index(unique)(stored).audio,game.audio)
+  assert.equal(music.index([copy])(stored).audio,copy.audio)
+  assert.equal(music.index([])(stored).source,'превью')
+  assert.deepEqual(music.dedupe([copy,other]).unique,[copy,other])
+  const differentAudio={...game,title:'Different track',mapId:53}
+  assert.equal(music.dedupe([copy,differentAudio]).unique.length,2)
+})
+test('public profile lookup accepts links, names and IDs, with a fixed origin for media',()=>{
+  assert.equal(profile.userKey('https://osu.ppy.sh/users/123/osu?x=3'),'123')
+  assert.equal(profile.userKey('  two words  '),'two%20words')
+  assert.equal(profile.userKey('[example]'),'%5Bexample%5D')
+  assert.throws(()=>profile.userKey('https://example.com/users/2'))
+  assert.throws(()=>profile.userKey('..'))
+  const data={user:{id:123,username:'Test',avatar_url:'https://example.com',cover_url:'http://localhost'}}
+  const html='<div data-initial-data="'+JSON.stringify(data).replaceAll('"','&quot;')+'"></div>'
+  assert.deepEqual(profile.info(html),{id:123,username:'Test',avatar:'https://a.ppy.sh/123',banner:null})
+  assert.throws(()=>profile.info(''))
+})
+test('profile combines difficulties by song and sorts by total plays',()=>{
+  const setA={title:'One',id:10},setB={title:'Two',id:20}
+  assert.equal(profile.simplify([setA,setB,setB],false).length,2)
+  const played=profile.simplify([{beatmapset:setB,count:6},{beatmapset:setA,count:5},
+    {beatmapset:setA,count:4},{beatmapset:null,count:44}],true)
+  assert.deepEqual(played.map(t=>[t.setId,t.count]),[[10,9],[20,6]])
+})
+test('listening time uses real elapsed seconds, ignores seeks, pauses and previews, counts once',()=>{
+  const state={now:0,position:0,seconds:0,counted:false}
+  assert.equal(music.sample(state,30,100,1,100),undefined)
+  assert.equal(music.sample(state,30,1500,1,100),undefined)
+  assert.deepEqual(music.sample(state,45,11500,1.5,120),{seconds:10,played:false})
+  assert.deepEqual(music.sample(state,75,31500,1.5,120),{seconds:20,played:true})
+  assert.deepEqual(music.sample(state,78,33500,1.5,120),{seconds:2,played:false})
+  const stats={tracks:{},days:{},modes:{}},song={setId:1,title:'a',source:'lazer'}
+  music.record(stats,{...song,source:'превью'},8,true,'dt')
+  assert.equal(Object.keys(stats.tracks).length,0)
+  music.record(stats,song,30,true,'dt',new Date(2026,0,9))
+  music.record(stats,song,5,false,'nc',new Date(2026,0,10))
+  assert.equal(stats.tracks['set:1'].time,35)
+  assert.equal(stats.tracks['set:1'].plays,1)
+  assert.equal(stats.days['2026-1-9'],30)
+  assert.equal(stats.modes.nc,5)
+})
+test('every OWC edition has local artwork',()=>{
+  const covers=fs.readdirSync(path.join(__dirname,'../src/assets/owc'))
+  for(const year of new Set(require('../src/owc.json').rows.map(t=>t.year)))
+    assert.equal(covers.filter(name=>name.startsWith(year+'.')).length,1)
+})
+test('OAuth accepts only the matching loopback response and requests identity only',async()=>{
+  const {identify,redirect}=require('../src/oauth.cjs')
+  const calls=[]
+  let challenge
+  const open=async url=>{
+    const auth=new URL(url)
+    assert.equal(auth.origin,'https://osu.ppy.sh')
+    assert.equal(auth.pathname,'/oauth/authorize')
+    assert.equal(auth.searchParams.get('scope'),'identify')
+    assert.equal(auth.searchParams.has('client_secret'),false)
+    assert.equal(auth.searchParams.get('redirect_uri'),redirect)
+    challenge=auth.searchParams.get('code_challenge')
+    const invalid=await fetch(redirect+'?state=bad&code=bogus')
+    assert.equal(invalid.status,400)
+    const good=await fetch(redirect+'?state='+auth.searchParams.get('state')+'&code=test-code')
+    assert.equal(good.status,200)
+  }
+  const request=async(url,params)=>{
+    assert.equal(new URL(url).origin,'https://osu.ppy.sh')
+    assert.equal(params.redirect,'error')
+    calls.push(new URL(url).pathname)
+    if(url.endsWith('/oauth/token')){
+      assert.equal(params.body.get('code'),'test-code')
+      assert.equal(require('node:crypto').createHash('sha256').update(params.body.get('code_verifier')).digest('base64url'),challenge)
+      return Response.json({access_token:'fake-token',refresh_token:'unused'})
+    }
+    assert.equal(params.headers.Authorization,'Bearer fake-token')
+    return Response.json({id:42,username:'Test',email:'excluded'})
+  }
+  assert.deepEqual(await identify({id:'123',secret:'test-only-not-real'},open,AbortSignal.timeout(6000),request),{id:42,username:'Test'})
+  assert.deepEqual(calls,['/oauth/token','/api/v2/me','/api/v2/oauth/tokens/current'])
+})
+test('identity link cannot be made from a lookup, swapped on refresh or restored after logout',async t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'wave-test-id-'))
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}))
+  const crypto={isEncryptionAvailable:()=>true,encryptString:s=>Buffer.from(s),decryptString:s=>s.toString()}
+  const factory=require('../src/identity.cjs')
+  const user={id:25,username:'Example'}
+  const init=()=>factory(dir,crypto,()=>{},async()=>user,async()=>({id:39,username:'Other'}))
+  const id=init()
+  assert.equal((await id('info')).account,null)
+  assert.ok((await id('search','mrekk')).error)
+  assert.equal((await id('login',{})).account.id,25)
+  assert.equal((await init()('info')).account.username,'Example')
+  assert.ok((await id('refresh')).error)
+  assert.equal((await id('info')).account.id,25)
+  await id('logout')
+  assert.equal((await init()('info')).account,null)
+})
+test('storyboard handles animation frames, layer selection, loops, curves and seeks',()=>{
+  const {parse,frame,at,value,ease}=require('../src/storyboard.js')
+  const board=parse('[Events]\nVideo,-45,"clip.mp4"\nSprite,Fail,Centre,"skip.png",0,0\n F,0,0,50,0,1\nAnimation,Foreground,Centre,"sb\\art.jpg",320,240,3,100,LoopOnce\n L,1000,3\n  F,0,0,400,0,1\n  R,0,0,400,0,3\n M,0,1000,2200,320,240,360,240')
+  assert.equal(board.video.offset,-45)
+  assert.equal(board.sprites.length,1)
+  const s=board.sprites[0]
+  assert.equal(s.start,1000)
+  assert.equal(s.end,2200)
+  assert.equal(frame(s,1000),'sb/art0.jpg')
+  assert.equal(frame(s,1900),'sb/art2.jpg')
+  assert.equal(value(at(s.channels.F,2000),2000),.5)
+  assert.equal(value(at(s.channels.F,1100),1100),.25)
+  assert.equal(value(at(s.channels.M,1600),1600),340)
+  for(let i=0;i<=34;i++)assert.ok(Number.isFinite(ease(i,.75)))
+})
+test('stable exposes local storyboard media only, not paths in untrusted events',async t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'wave-test-sb-'))
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}))
+  const map=path.join(dir,'test.osu')
+  fs.writeFileSync(map,'[General]\nWidescreenStoryboard: 1\n[Events]\nVideo,0,"clip.webm"\n[HitObjects]\n')
+  fs.writeFileSync(path.join(dir,'demo.osb'),'[Events]\nSprite,Background,Centre,"../a.png",0,0')
+  fs.writeFileSync(path.join(dir,'clip.webm'),'video')
+  fs.writeFileSync(path.join(dir,'not-media.txt'),'test')
+  const {get}=require('../src/story-files.cjs')
+  const track={map:require('node:url').pathToFileURL(map).href,source:'stable'}
+  assert.equal(await get(track,false),true)
+  const result=await get(track,true)
+  assert.equal(result.wide,true)
+  assert.deepEqual(Object.keys(result.urls),['clip.webm'])
+})
+test('no floating fallback is created for a hidden, moved or missing taskbar',()=>{
+  const display={bounds:{x:0,y:0,width:1920,height:1080},workArea:{x:0,y:0,width:1920,height:1080}}
+  assert.equal(placement(display,null),null)
+  assert.equal(placement(display,{x:1200,y:1078,width:500,height:48}),null)
+  assert.equal(placement(display,{x:1200,y:950,width:500,height:40}),null)
+  assert.equal(placement(display,{x:1200,y:1032,width:500,height:48}).y,1040)
+})
+test('capsule hides immediately on missing bounds and reappears without stealing focus',()=>{
+  const {positionCapsule}=require('../src/taskbar.cjs')
+  const screen={getPrimaryDisplay:()=>({bounds:{x:0,y:0,width:1920,height:1080},workArea:{x:0,y:0,width:1920,height:1032}}),
+    screenToDipRect:(_,rect)=>rect}
+  let showing=false,bounds,shows=0
+  const win={setBounds:b=>{bounds=b},getBounds:()=>bounds,isVisible:()=>showing,
+    showInactive:()=>{shows++;showing=true},hide:()=>{showing=false},webContents:{send:()=>{}},
+    isAlwaysOnTop:()=>true,moveTop(){},setAlwaysOnTop(){}}
+  const signal=s=>positionCapsule(win,screen,s)
+  signal('missing')
+  assert.equal(showing,false)
+  signal('1181 1032 1694 1080 1')
+  assert.equal(showing,true)
+  signal('missing')
+  assert.equal(showing,false)
+  signal('missing')
+  assert.equal(shows,1)
+  signal('1181 1032 1694 1080 0')
+  assert.equal(showing,true)
+  assert.equal(shows,2)
+})
+test('direct sign-in needs an authenticated official session and extracts only the current ID and name',async()=>{
+  const {official,verifiedUser,currentProfile}=require('../src/site-login.cjs')
+  assert.ok(official('https://osu.ppy.sh/'))
+  for(const url of ['https://osu.ppy.sh.example.com/','http://osu.ppy.sh/','https://osu.ppy.sh@other.com/','file:///test'])assert.equal(official(url),false)
+  const html='<script id="json-current-user" type="application/json">{"id":12,"username":"Example","other":"ignored"}</script>'
+  assert.equal(currentProfile('<script id="json-current-user">{}</script>'),null)
+  assert.equal(currentProfile('<script id="json-profile">{"id":42,"username":"Someone"}</script>'),null)
+  const session={fetch:async(url,options)=>{
+    assert.equal(options.redirect,'error')
+    if(url.endsWith('/edit')){
+      assert.equal(options.method,'HEAD')
+      return {status:session.status}
+    }
+    assert.equal(url,'https://osu.ppy.sh/beatmapsets')
+    return new Response(html)
+  }}
+  session.status=401
+  assert.equal(await verifiedUser(session),null)
+  session.status=200
+  assert.deepEqual(await verifiedUser(session),{id:12,username:'Example'})
+})
+test('empty storyboard templates do not enable playback',async t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'wave-empty-'))
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}))
+  const map=path.join(dir,'empty.osu')
+  fs.writeFileSync(map,'[Events]\n0,0,"bg.jpg"\n')
+  fs.writeFileSync(path.join(dir,'empty.osb'),'[Events]\n//Storyboard Layer 0 (Background)')
+  assert.equal(await require('../src/story-files.cjs').get({map:require('node:url').pathToFileURL(map).href,source:'stable'},false),false)
+})
+test('only map events with available media enable visuals, regardless of tournament',async t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'wave-scenes-'))
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}))
+  const map=path.join(dir,'track.osu')
+  const track={map:require('node:url').pathToFileURL(map).href,source:'stable',setId:2665984}
+  const {get}=require('../src/story-files.cjs')
+  fs.writeFileSync(path.join(dir,'extra.mp4'),'unreferenced')
+  fs.writeFileSync(map,'[Events]\n0,0,"bg.jpg"\n[HitObjects]\n1,2,3,4,5')
+  assert.equal(await get(track,false),false)
+  fs.writeFileSync(map,'[Events]\nVideo,0,"missing.mp4"')
+  assert.equal(await get(track,false),false)
+  fs.writeFileSync(map,'[Events]\n0,0,"bg.jpg"')
+  fs.writeFileSync(path.join(dir,'story.osb'),'[Events]\nSprite,Foreground,Centre,"SB\\Art.png",320,240\n F,0,0,100,0,1')
+  assert.equal(await get(track,false),false)
+  fs.mkdirSync(path.join(dir,'SB'))
+  fs.writeFileSync(path.join(dir,'SB','Art.png'),'image')
+  assert.equal(await get({...track,setId:1},false),true)
+})
+test('cover export preserves exact bytes from extensionless lazer files and rejects other sources',async t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'wave-cover-'))
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}))
+  const {save,format}=require('../src/cover.cjs')
+  const src=path.join(dir,'hash'),dst=path.join(dir,'saved.png')
+  const cover=require('node:url').pathToFileURL(src).href
+  const track={artist:'Artist',title:'Title / Test',cover}
+  const bytes=Buffer.from('89504e470d0a1a0a0000000d49484452','hex')
+  fs.writeFileSync(src,bytes)
+  assert.equal(await save(track,cover,(name,ext)=>{
+    assert.equal(ext,'png')
+    assert.equal(name,'Artist - Title _ Test - cover.png')
+    return dst
+  }),'saved')
+  assert.deepEqual(fs.readFileSync(dst),bytes)
+  assert.equal(await save(track,cover,()=>undefined),'cancel')
+  assert.equal(await save(track,cover+'other',()=>assert.fail()),'error')
+  assert.equal(await save(track,cover,()=>dst+'.exe'),'error')
+  assert.equal(format(Buffer.from('ffd8ffe0','hex')),'jpg')
+  assert.equal(format(Buffer.from('RIFF1234WEBP')),'webp')
+  assert.equal(format(Buffer.from('invalid')),undefined)
+})

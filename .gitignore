@@ -1,0 +1,16 @@
+node_modules/
+dist/
+*.zip
+*.realm*
+inspect.cjs
+*.png
+!/src/assets/owc/*.png
+*.log
+*.tmp
+*.exe
+*.osz
+.env
+.playwright-mcp/
+/Плеер/
+/Архив/
+!/docs/*.png

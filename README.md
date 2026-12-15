@@ -1,0 +1,100 @@
+![osu!wave · Music from your osu! beatmaps · Created by tohrumeow](docs/banner.svg)
+
+**English** · [Русский](README.ru.md)　 |　 **[Download for Windows x64](https://github.com/tohrumeow/osu-wave/releases/latest/download/osu-wave.exe)** · [All releases](https://github.com/tohrumeow/osu-wave/releases) · [By tohrumeow](https://osu.ppy.sh/users/12764986)
+
+**osu!wave** plays music from your osu!stable and osu!lazer beatmaps without opening the game. Your library, playlists and listening history stay on your PC. You can listen without an account.
+
+![The library with a local beatmap, playback controls and the top toolbar](docs/library.png)
+
+## First launch
+
+1. Download **osu-wave.exe** and double-click it. If you use the release page, look under **Assets**. This unsigned Windows build unpacks on first launch. You only need the EXE.
+2. Wait for the library to load. If your maps are missing, click **Folders** in the top left and select the folder below. Use **.osz** to import a single beatmap archive.
+3. Search by song, artist or mapper. Click a row to play, press **Space** to pause and click the waveform to seek.
+4. Click the **sliders icon** next to **Themes** to open Settings. Choose English, Русский or 日本語. Changes are saved automatically.
+
+| Game | Folder to select | Typical location |
+| --- | --- | --- |
+| osu!stable | Songs or the game folder | `%LOCALAPPDATA%\osu!\Songs` |
+| osu!lazer | Folder containing both client.realm and files | `%APPDATA%\osu` |
+
+New imports appear automatically. Use the refresh arrow if a map is missing. To update the player, exit the previous version from the system tray and replace the EXE.
+
+## Mini player
+
+Click **Mini player** or press **Ctrl + Alt + M**. Drag the top edge to move it. When a map includes a supported storyboard, click the artwork or the icon on the right to switch between the cover and the scene.
+
+| Hover to control playback | Move away to see the title and artist |
+| --- | --- |
+| ![Mini player with controls](docs/controls.png) | ![Mini player with a bottom-center caption](docs/idle.png) |
+
+### Customize the overlay
+
+Open **Settings → Mini player**. The preview shows the caption over the current cover.
+
+- **Auto-hide controls** fades the buttons after your pointer leaves. Choose 0–10 seconds in steps of 0.1 seconds, or turn it off to keep the controls visible.
+- **Title and artist** appear at the bottom center by default. Choose one of six positions and adjust opacity from 0% to 100%.
+- **For an unobstructed storyboard**, select Storyboard, leave auto-hide on and switch off Title and artist. Hover to bring the controls back.
+
+| Settings | Storyboard only |
+| --- | --- |
+| ![Mini player preferences](docs/settings.png) | ![Scene with no text or buttons](docs/clean.png) |
+
+## Taskbar capsule
+
+Click **Capsule** or press **Ctrl + Alt + B**. Click the artwork to return to the library or the moving bars to open the mini player. Click the speaker to show or hide the volume slider. The mouse wheel also adjusts volume.
+
+| Playback | Volume |
+| --- | --- |
+| ![Playback capsule](docs/capsule.png) | ![Volume slider](docs/volume.png) |
+
+The capsule sits to the left of the system tray on the primary Windows taskbar. It hides when the taskbar is covered, hidden or too crowded. Right-click the tray icon to keep only the capsule on screen.
+
+## Music and maps
+
+- **Playlists** lets you create a list and add songs with **+**. Use the heart on a track to add it to Favorites.
+- **Cover / Storyboard** appears for maps with local visual events and matching files. Click the scene to enlarge it, then press Esc to return. Some gameplay effects and video codecs are unsupported. Click the large cover and choose **Save original** to copy the full-resolution image.
+- **OWC** groups tournament pools by year, round and mod. Local maps play in full. Other songs may have a short preview. Use the download arrow for supported official packs or open the map on osu! and import its .osz file.
+- **HT** slows playback to 0.75×. **DT** plays at 1.5×. **NC** adds a pitch change and optional drums at 1.5×. The tournament mod filter only selects maps.
+
+![OWC year selection and the storyboard for absolute by nuphory](docs/owc.png)
+
+## Shortcuts
+
+In **Settings → Shortcuts**, click the binding next to **Next** and press **Page Up**. No modifier is required. Click the same button again to cancel recording or **×** to clear a shortcut. Delete, Backspace and Esc can be assigned.
+
+With **Use global shortcuts** on, Windows can still reserve a key. **Local only** shortcuts work in the player. Single letters, digits and editing keys stay local by default. **Use typing keys globally** allows them to take over those keys in other apps. Avoid enabling it for keys you use to type. Standalone modifiers and keys without a Windows accelerator work locally when the keyboard sends them to the player.
+
+| Default | Action |
+| --- | --- |
+| Ctrl + Alt + Space | Play or pause |
+| Ctrl + Alt + ← / → | Previous or next song |
+| Ctrl + Alt + 1 / 2 / 3 / 4 | HT / 1× / DT / NC |
+| Ctrl + Alt + M / B / L | Mini player / capsule / library |
+
+## Profile and privacy
+
+**Profile → My profile** shows your listening time, weekly activity and most played songs. **Find a player** lets you browse public favorites and most played maps without linking an account.
+
+**Sign in with osu!** opens osu.ppy.sh in an isolated window. The player checks your session, reads your account ID and username, then clears temporary site data. Sign out to delete the encrypted profile snapshot. Personal OAuth credentials are only needed for the optional external-browser fallback.
+
+**Privacy and connections** lists network destinations. Public searches, artwork, previews and downloads contact osu! services. The player has no analytics or separate account server. It reads stable files or a temporary copy of the lazer database. Local settings use the original `beatloop` data folder so updates keep your preferences.
+
+## Build from source
+
+On Windows x64, install Node.js 24 and npm. The portable build uses tar.exe and the .NET Framework 4.8 C# compiler. Allow Realm's native module and Electron to install.
+
+```sh
+npm ci
+npm test
+npm start
+npm run portable
+```
+
+The portable binary is written to `dist/portable/osu-wave.exe`. Use `npm run pack` for the unpacked app.
+
+## Credits
+
+An unofficial project by [tohrumeow](https://osu.ppy.sh/users/12764986). The [MIT license](LICENSE) covers the player code. Music, map visuals and third-party assets belong to their creators. Screenshots feature [nuphory — absolute](https://osu.ppy.sh/beatmapsets/2665952). No songs are bundled.
+
+Tournament data comes from [osu! World Cup](https://osu.ppy.sh/wiki/en/Tournaments/OWC) and [Bespoke music](https://osu.ppy.sh/wiki/en/Community/Bespoke_music) by [osu! wiki contributors](https://github.com/ppy/osu-wiki), licensed under [CC BY-NC 4.0](https://github.com/ppy/osu-wiki/blob/master/LICENCE.md). Tables are converted to JSON, joined by ID and annotated with slots and original songs. [Artwork sources and conversion details](README.ru.md#источники-данных).

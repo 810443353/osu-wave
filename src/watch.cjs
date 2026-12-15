@@ -1,0 +1,72 @@
+const fs = require('node:fs')
+const {join} = require('node:path')
+
+// One watcher per source. A large import can produce thousands of events.
+function watchLibrary(root, changed, {quiet=1600, maxWait=10000, poll=12000}={}){
+  const database = join(root,'client.realm')
+  const songs = join(root,'Songs')
+  let timer, deadline, watcher, target, closed=false, stamp, observed
+  function modifiedTime(){
+    try{return fs.statSync(observed).mtimeMs}
+    catch{return undefined}
+  }
+  function flush(){
+    clearTimeout(deadline)
+    clearTimeout(timer)
+    timer=deadline=undefined
+    stamp=modifiedTime()
+    if(!closed)changed(root)
+  }
+  function mark(){
+    if(closed)return
+    clearTimeout(timer)
+    timer=setTimeout(flush,quiet)
+    deadline??=setTimeout(flush,maxWait)
+  }
+  function attach(){
+    const lazer=fs.existsSync(database)
+    const folder=lazer ? root : fs.existsSync(songs) ? songs : root
+    const next=folder+'|'+lazer
+    // A drive can disappear without its watcher emitting another event.
+    observed=lazer?database:folder
+    const modified=modifiedTime()
+    if(stamp!==undefined && modified!==stamp && !timer)mark()
+    stamp=modified
+    if(watcher && modified!==undefined && next===target)return
+    watcher?.close()
+    watcher=null
+    if(modified===undefined)return
+    try{
+      watcher=fs.watch(folder,{recursive:true},(event,name)=>{
+        if(!name)return mark()
+        if(lazer){
+          // Windows may not update the mtime of a memory-mapped Realm until osu! exits.
+          if(name==='client.realm' || (event==='rename' && /^files[\\/]/i.test(name)))mark()
+        }else if(event==='rename'||/\.(osu|mp3|ogg|flac|wav|m4a|aac|opus|jpg|jpeg|png|webp)$/i.test(name)){
+          mark()
+        }
+      })
+      watcher.on('error',()=>{
+        watcher?.close()
+        watcher=null
+        mark()
+      })
+      target=next
+    }catch{ /* Retry if this drive is disconnected or unavailable. */ }
+  }
+  attach()
+  const check=setInterval(()=>{
+    const previous=watcher
+    attach()
+    if(previous!==watcher)mark()
+  },poll)
+  return ()=>{
+    closed=true
+    watcher?.close()
+    clearInterval(check)
+    clearTimeout(timer)
+    clearTimeout(deadline)
+  }
+}
+
+module.exports=watchLibrary

@@ -1,0 +1,10 @@
+const {contextBridge,ipcRenderer:ipc}=require('electron')
+ipc.on('pill-layout',(_,rect)=>{
+  for(const key of ['left','top','width','height']){
+    document.documentElement.style.setProperty('--pill-'+key,rect[key]+'px')
+  }
+})
+contextBridge.exposeInMainWorld('capsule',{
+  action:(id,value)=>ipc.send('pill',id,value),
+  listen:fn=>ipc.on('media',(_,state)=>fn(state))
+})
