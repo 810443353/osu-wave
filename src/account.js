@@ -78,6 +78,13 @@ const account=(()=>{
     $('connect').showModal()
     $('username').select()
   }
+  function connected(profile){
+    owner=profile
+    updateMenu()
+    visit()
+    toast(tr('Вход выполнен')+' · '+profile.username)
+    refresh(false)
+  }
   async function signIn(){
     if(loggingIn)return
     loggingIn=true
@@ -86,12 +93,10 @@ const account=(()=>{
     loggingIn=false
     $('signIn').disabled=false
     if(!result?.account){
-      if(result?.error!=='cancelled')toast(tr('Войти не удалось. Попробуйте ещё раз.'))
+      toast(tr(result?.error==='cancelled'?'Время ожидания истекло или вход отменён.':'Войти не удалось. Попробуйте ещё раз.'))
       return
     }
-    owner=result.account
-    updateMenu()
-    visit()
+    connected(result.account)
   }
   function oauth(){
     if(loggingIn)return
@@ -149,9 +154,7 @@ const account=(()=>{
         return
       }
       $('signin').close()
-      owner=data.account
-      updateMenu()
-      visit()
+      connected(data.account)
     }
     identity('info').then(result=>{
       $('loopback').value=result?.redirect||''

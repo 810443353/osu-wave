@@ -504,3 +504,48 @@ test('cover export preserves exact bytes from extensionless lazer files and reje
   assert.equal(format(Buffer.from('RIFF1234WEBP')),'webp')
   assert.equal(format(Buffer.from('invalid')),undefined)
 })
+
+test('site login persists immediately and stays linked if public collections fail',async t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'wave-login-'))
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}))
+  const crypto={isEncryptionAvailable:()=>true,encryptString:s=>Buffer.from(s),decryptString:s=>s.toString()}
+  let requests=0
+  const init=()=>require('../src/identity.cjs')(dir,crypto,()=>{},undefined,
+    async()=>{requests++;throw Error('offline')},async()=>({id:62,username:'TestUser'}))
+  const id=init()
+  const {account}=await id('site')
+  assert.equal(requests,0)
+  assert.equal(account.username,'TestUser')
+  assert.equal(account.updated,0)
+  await assert.rejects(id('refresh'),/offline/)
+  assert.equal((await init()('info')).account.id,62)
+  await id('logout')
+  assert.equal((await init()('info')).account,null)
+})
+test('login window reads a fresh verified session, never the profile being viewed',async()=>{
+  const {windowUser}=require('../src/site-login.cjs')
+  const vm=require('node:vm')
+  let status=401,requests=0
+  const origin='https://osu.ppy.sh'
+  const wc={getURL:()=>origin+'/users/99',executeJavaScriptInIsolatedWorld:(world,[{code}])=>{
+    assert.equal(world,1001)
+    return vm.runInNewContext(code,{location:{origin},AbortSignal,fetch:async(url,opt)=>{
+      assert.equal(opt.credentials,'same-origin')
+      assert.equal(opt.redirect,'error')
+      if(url===origin+'/home/account/edit'){
+        assert.equal(opt.method,'HEAD')
+        return {status}
+      }
+      requests++
+      assert.equal(url,origin+'/beatmapsets')
+      return new Response('<script id="json-current-user">{"id":12,"username":"Example","private":"ignored"}</script>')
+    }})
+  }}
+  assert.equal(await windowUser(wc),null)
+  assert.equal(requests,0)
+  status=200
+  assert.deepEqual({...await windowUser(wc)},{id:12,username:'Example'})
+  wc.getURL=()=> 'https://other.invalid/'
+  assert.equal(await windowUser(wc),null)
+  assert.equal(requests,1)
+})

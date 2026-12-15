@@ -34,9 +34,9 @@ function identity(directory,storage,open,login=identify,lookup=connect,siteLogin
       try{
         const {id,username}=action==='site'?await siteLogin(controller.signal):await login(value,open,controller.signal)
         if(controller.signal.aborted)return {error:'cancelled'}
-        const data=await lookup(String(id)).catch(()=>null)
-        if(controller.signal.aborted)return {error:'cancelled'}
-        return save(data?.id===id?data:{id,username,avatar:'https://a.ppy.sh/'+id,favorites:[],played:[],updated:0})
+        if(!Number.isSafeInteger(id)||id<=0||typeof username!=='string'||!username.trim())return {error:'failed'}
+        // Persist the verified identity before the renderer starts the optional public sync.
+        return save({id,username,avatar:'https://a.ppy.sh/'+id,favorites:[],played:[],updated:0})
       }catch(e){
         return {error:['port','denied','client','cancelled'].includes(e.message)?e.message:'failed'}
       }finally{clearTimeout(timer);pending=null}
