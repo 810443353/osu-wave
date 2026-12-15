@@ -1,10 +1,11 @@
 // Rebuild the static language pages after changing copy or the application version.
-// Run node scripts/site.cjs from the repository root. GitHub Pages serves docs/ directly.
+// Run node scripts/site.cjs locally. CI passes a public release feed and reuses committed artwork.
 const fs = require('node:fs')
 const path = require('node:path')
-const { Resvg } = require('@resvg/resvg-js')
-const { releaseTag } = require('../src/updates.cjs')
-const version = releaseTag(require('../package.json').version)
+const {history, words, updates, title, escape} = require('./site-releases.cjs')
+const releasesFile = process.env.RELEASES_FILE
+const entries = history(JSON.parse(fs.readFileSync(releasesFile || path.join(__dirname,'releases.json'),'utf8')))
+const version = entries[0].tag
 const docs = path.join(__dirname, '../docs')
 const site = 'https://tohrumeow.github.io/osu-wave/'
 const repo = 'https://github.com/tohrumeow/osu-wave'
@@ -110,21 +111,32 @@ const icon = name => `<svg class="icon ${name}" viewBox="0 0 24 24" aria-hidden=
 const locales = Object.keys(contents)
 const url = lang => site+page(lang)
 const download = repo+'/releases/latest/download/osu-wave.exe'
-const localeLinks = [...locales,'x-default'].map(l=>`<link rel="alternate" hreflang="${l}" href="${url(l==='x-default'?'en':l)}">`).join('\n')
 const views = [['library','library'],['mini','mini-hd'],['capsule','capsule-hd'],['movie','owc']]
 // Keep the site icons in sync with the artwork used by the desktop player.
-const artwork = fs.readFileSync(path.join(__dirname, '../src/assets/wave.svg'))
-fs.writeFileSync(path.join(docs, 'site/wave.svg'), artwork)
-for (const [file, width] of [['favicon.png', 96], ['apple-touch-icon.png', 180]]) {
-  const image = new Resvg(artwork, { fitTo: { mode: 'width', value: width }, font: { loadSystemFonts: false } })
-  fs.writeFileSync(path.join(docs, file), image.render().asPng())
+if (!releasesFile) {
+  const { Resvg } = require('@resvg/resvg-js')
+  const artwork = fs.readFileSync(path.join(__dirname, '../src/assets/wave.svg'))
+  fs.writeFileSync(path.join(docs, 'site/wave.svg'), artwork)
+  for (const [file, width] of [['favicon.png', 96], ['apple-touch-icon.png', 180]]) {
+    const image = new Resvg(artwork, { fitTo: { mode: 'width', value: width }, font: { loadSystemFonts: false } })
+    fs.writeFileSync(path.join(docs, file), image.render().asPng())
+  }
 }
 
-for(const [lang,t] of Object.entries(contents)){
-  const root = lang==='en'?'./':'../'
+const routes=['','updates/']
+for(const [lang,t] of Object.entries(contents)) for(const route of routes){
+  const root = route ? (lang==='en'?'../':'../../') : (lang==='en'?'./':'../')
+  const home = route ? '../' : ''
+  const current = url(lang)+route
+  const updateLink = route ? './' : './updates/'
+  const localeLinks = [...locales,'x-default'].map(l=>`<link rel="alternate" hreflang="${l}" href="${url(l==='x-default'?'en':l)+route}">`).join('\n')
+  const name=route ? words[lang].heading+' · osu!wave' : t.title
+  const description=route ? words[lang].description : t.description
   const readme = lang==='ru'?repo+'/blob/main/README.ru.md':repo+'#readme'
   const privacy = lang==='ru'?readme+'#данные-и-подключения':repo+'#profile-and-privacy'
-  const schema = {
+  const schema = route ? {
+    '@context':'https://schema.org','@type':'CollectionPage',name,description,url:current,inLanguage:lang
+  } : {
     '@context':'https://schema.org','@type':'SoftwareApplication',name:'osu!wave',
     operatingSystem:'Windows x64',applicationCategory:'MultimediaApplication',
     description:t.description,url:url(lang),inLanguage:lang,
@@ -137,17 +149,17 @@ for(const [lang,t] of Object.entries(contents)){
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${t.title}</title>
-<meta name="description" content="${t.description}">
-<link rel="canonical" href="${url(lang)}">
+<title>${name}</title>
+<meta name="description" content="${description}">
+<link rel="canonical" href="${current}">
 ${localeLinks}
 <meta name="theme-color" content="#111013">
 <meta name="referrer" content="no-referrer">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="osu!wave">
-<meta property="og:url" content="${url(lang)}">
-<meta property="og:title" content="${t.title}">
-<meta property="og:description" content="${t.description}">
+<meta property="og:url" content="${current}">
+<meta property="og:title" content="${name}">
+<meta property="og:description" content="${description}">
 <meta property="og:image" content="${site}library.png">
 <meta property="og:image:alt" content="osu!wave · ${t.views[0][0]}">
 <meta name="twitter:card" content="summary_large_image">
@@ -157,25 +169,26 @@ ${localeLinks}
 <link rel="preload" href="${root}site/manrope.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${root}site/style.css">
 <script type="application/ld+json">${JSON.stringify(schema)}</script>
-<script defer src="${root}site/preview.js"></script>
+<script defer src="${root}site/shared.js"></script>${route?'':`
+<script defer src="${root}site/preview.js"></script>`}
 </head>
 <body>
 <header>
   <div class="wrap mast">
-    <a class="brand" href="#top"><img src="${root}site/wave.svg" width="38" height="38" alt="">osu!wave</a>
+    <a class="brand" href="${home || '#top'}"><img src="${root}site/wave.svg" width="38" height="38" alt="">osu!wave</a>
     <nav aria-label="${t.nav}">
-      <a href="#features">${t.features}</a>
-      <a href="#faq">${t.faq}</a>
-      <a href="${repo}/releases">${t.releases}${icon('external')}</a>
+      <a href="${home}#features">${t.features}</a>
+      <a class="updates-link" href="${updateLink}"${route?' aria-current="page"':''}>${words[lang].heading}</a>
+      <a href="${home}#faq">${t.faq}</a>
     </nav>
     <a class="tg" href="${telegram}" aria-label="Telegram">${icon('telegram')}<span>Telegram</span></a>
     <details class="lang">
       <summary aria-label="${t.language}">${icon('globe')}${lang.toUpperCase()}${icon('down')}</summary>
-      <div>${locales.map(l=>`<a lang="${l}" hreflang="${l}" href="${root}${page(l)}"${lang===l?' aria-current="page"':''}>${langNames[l]}</a>`).join('')}</div>
+      <div>${locales.map(l=>`<a lang="${l}" hreflang="${l}" href="${root}${page(l)}${route}"${lang===l?' aria-current="page"':''}>${langNames[l]}</a>`).join('')}</div>
     </details>
   </div>
 </header>
-<main id="top">
+${route ? updates({entries,lang,repo,root,icon,zoom:t.zoom}) : `<main id="top">
   <section class="hero">
     <canvas id="dots" aria-hidden="true"></canvas>
     <div class="wrap intro">
@@ -186,7 +199,7 @@ ${localeLinks}
           <a class="download" href="${download}">${icon('windows')}${t.download}</a>
           <a class="github" href="${repo}"><img width="21" height="21" src="${root}site/github.svg" alt="">${t.source}</a>
         </div>
-        <div class="meta"><a href="${repo}/releases/latest">${version}</a><i></i>Windows x64<i></i>${t.note}</div>
+        <div class="meta"><a href="${updateLink}" data-version>${version}</a><i></i>Windows x64<i></i>${t.note}</div>
       </div>
       <div class="player" aria-label="${t.demo}" role="group">
         <div class="jacket">
@@ -230,13 +243,18 @@ ${localeLinks}
       </button>
     </div>
   </section>
+  <a class="recent wrap" href="${updateLink}">
+    <span>${words[lang].heading}</span>
+    <strong><b data-version>${version}</b><span data-latest>${escape(title(entries[0],lang))}</span></strong>
+    ${icon('down')}
+  </a>
   <section id="faq" class="wrap faq">
     <h2>${t.faqTitle}</h2>
     <div class="questions">
       ${t.questions.map(([q,a])=>`<details><summary>${q}${icon('plus')}</summary><p>${a}</p></details>`).join('\n      ')}
     </div>
   </section>
-</main>
+</main>`}
 <footer>
   <div class="wrap bottom">
     <div><p>${t.footer} <a href="${author}">tohrumeow</a></p><p>${t.credits}</p></div>
@@ -247,12 +265,15 @@ ${localeLinks}
 </body>
 </html>
 `
-  const dir=path.join(docs,page(lang))
+  const dir=path.join(docs,page(lang),route)
   fs.mkdirSync(dir,{recursive:true})
   fs.writeFileSync(path.join(dir,'index.html'),html)
 }
 fs.writeFileSync(path.join(docs,'sitemap.xml'),`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${locales.map(lang=>`  <url><loc>${url(lang)}</loc></url>`).join('\n')}
+${routes.flatMap(route=>locales.map(lang=>`  <url><loc>${url(lang)+route}</loc></url>`)).join('\n')}
 </urlset>
 `)
+fs.writeFileSync(path.join(docs,'site/latest.json'),JSON.stringify({
+  tag: version, title:title(entries[0],'en')
+})+'\n')

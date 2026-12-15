@@ -1,0 +1,53 @@
+name: Publish osu!wave site
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/**
+      - scripts/site*.cjs
+      - scripts/releases.json
+      - tests/site.cjs
+      - .github/workflows/site.yml
+  workflow_run:
+    workflows: ["Release notes changed"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: osu-wave-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Load all GitHub releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+      - name: Render and test the public site
+        run: |
+          RELEASES_FILE="$RUNNER_TEMP/releases.json" node scripts/site.cjs
+          node --test tests/site.cjs
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: docs
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

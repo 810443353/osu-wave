@@ -119,7 +119,6 @@ select(0)
 
 const items = Array.from(document.querySelectorAll('.view-list button'))
 const shots = Array.from(document.querySelectorAll('.shot'))
-const box = find('#lightbox')
 items.forEach((item,index) => {
   item.onclick = () => {
     items.forEach((other,i) => {
@@ -127,22 +126,6 @@ items.forEach((item,index) => {
       other.nextElementSibling.hidden = i !== index
     })
     shots.forEach((shot,i) => {shot.hidden = i !== index})
-  }
-})
-find('.screen').onclick = () => {
-  const shot = shots.find(s => !s.hidden)
-  box.querySelector('div').replaceChildren(shot.cloneNode(true))
-  box.showModal()
-}
-box.onclick = () => box.close()
-const languages = find('.lang')
-document.addEventListener('click', event => {
-  if(!languages.contains(event.target)) languages.open = false
-})
-document.addEventListener('keydown', event => {
-  if(event.key==='Escape' && languages.open) {
-    languages.open=false
-    languages.querySelector('summary').focus()
   }
 })
 

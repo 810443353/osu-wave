@@ -26,6 +26,7 @@
 <link rel="preload" href="../site/manrope.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../site/style.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"osu!wave","operatingSystem":"Windows x64","applicationCategory":"MultimediaApplication","description":"Слушайте музыку из карт osu!stable и osu!lazer без запуска игры. Бесплатный плеер для Windows с коллекциями, сторибордами и статусом в Discord.","url":"https://tohrumeow.github.io/osu-wave/ru/","inLanguage":"ru","downloadUrl":"https://github.com/tohrumeow/osu-wave/releases/latest/download/osu-wave.exe","image":"https://tohrumeow.github.io/osu-wave/library.png","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"tohrumeow","url":"https://osu.ppy.sh/users/12764986"}}</script>
+<script defer src="../site/shared.js"></script>
 <script defer src="../site/preview.js"></script>
 </head>
 <body>
@@ -34,8 +35,8 @@
     <a class="brand" href="#top"><img src="../site/wave.svg" width="38" height="38" alt="">osu!wave</a>
     <nav aria-label="Навигация">
       <a href="#features">Возможности</a>
+      <a class="updates-link" href="./updates/">Обновления</a>
       <a href="#faq">Вопросы</a>
-      <a href="https://github.com/tohrumeow/osu-wave/releases">Версии<svg class="icon external" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6H18V17"/></svg></a>
     </nav>
     <a class="tg" href="https://t.me/osuwave" aria-label="Telegram"><svg class="icon telegram" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.1 20.6 4Q22 3.5 21.7 5L18.6 20Q18.4 21.3 17.2 20.5L9 14.4 3 12.5Q1.5 11.9 3 11.1ZM9 14.4 16.3 8.6M9 14.4 10 19.5 12.7 17.2"/></svg><span>Telegram</span></a>
     <details class="lang">
@@ -55,7 +56,7 @@
           <a class="download" href="https://github.com/tohrumeow/osu-wave/releases/latest/download/osu-wave.exe"><svg class="icon windows" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 1H11.2V11.2H1ZM12.8 1H23V11.2H12.8ZM1 12.8H11.2V23H1ZM12.8 12.8H23V23H12.8Z"/></svg>Скачать для Windows</a>
           <a class="github" href="https://github.com/tohrumeow/osu-wave"><img width="21" height="21" src="../site/github.svg" alt="">Код на GitHub</a>
         </div>
-        <div class="meta"><a href="https://github.com/tohrumeow/osu-wave/releases/latest">v1.02</a><i></i>Windows x64<i></i>Бесплатно, с открытым кодом</div>
+        <div class="meta"><a href="./updates/" data-version>v1.02</a><i></i>Windows x64<i></i>Бесплатно, с открытым кодом</div>
       </div>
       <div class="player" aria-label="Превью карты" role="group">
         <div class="jacket">
@@ -114,6 +115,11 @@
       </button>
     </div>
   </section>
+  <a class="recent wrap" href="./updates/">
+    <span>Обновления</span>
+    <strong><b data-version>v1.02</b><span data-latest>Музыка в Discord</span></strong>
+    <svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg>
+  </a>
   <section id="faq" class="wrap faq">
     <h2>Частые вопросы</h2>
     <div class="questions">

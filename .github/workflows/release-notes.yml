@@ -1,0 +1,11 @@
+name: Release notes changed
+on:
+  release:
+    types: [published, edited, released, unpublished, deleted]
+permissions: {}
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      # Start the Pages workflow on main. Release events themselves run on a tag.
+      - run: echo "Rebuild the public update history from the default branch."

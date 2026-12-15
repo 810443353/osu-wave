@@ -6,7 +6,7 @@
 
 Play songs from your **osu!stable** and **osu!lazer** beatmaps without opening the game. Listen offline, browse your in-game collections, or watch a storyboard in the mini player. Your playlists and listening history stay on your PC. No account is required.
 
-[Try the beatmap previews](https://tohrumeow.github.io/osu-wave/) · [Set up Discord Rich Presence](#discord-rich-presence)
+[Try the beatmap previews](https://tohrumeow.github.io/osu-wave/) · [Updates and screenshots](https://tohrumeow.github.io/osu-wave/updates/) · [Set up Discord Rich Presence](#discord-rich-presence)
 
 ![The library with a local beatmap, playback controls and the top toolbar](docs/library.png)
 

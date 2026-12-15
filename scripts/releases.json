@@ -1,0 +1,20 @@
+[
+  {
+    "tag_name": "v1.0",
+    "name": "osu!wave v1.0",
+    "published_at": "2026-12-15T03:34:12Z",
+    "body": "Download **osu-wave.exe** for Windows x64 and open it to start listening. No installation or osu! login required.\n\nСкачайте **osu-wave.exe** для Windows x64 и откройте файл. Установка и вход в osu! не требуются."
+  },
+  {
+    "tag_name": "v1.02",
+    "name": "osu!wave v1.02",
+    "published_at": "2026-12-15T12:59:05Z",
+    "body": "## What's new\n- Show the song, artist, public osu! cover, speed mod and playback progress on your Discord profile.\n- Turn it on in Settings → Appearance → Show current track in Discord. Sharing is off by default.\n- Pausing clears the activity. If Discord opens later, osu!wave reconnects automatically.\n\n## Что нового\n- В Discord теперь видны трек, исполнитель, публичная обложка osu!, мод и прогресс воспроизведения.\n- Включите «Настройки → Оформление → Показывать трек в Discord». По умолчанию показ выключен.\n- На паузе статус исчезает. Если запустить Discord позже, плеер подключится автоматически.\n\n## 更新内容\n- Discord に再生中の曲名、アーティスト、osu! の公開カバー、MOD、再生位置を表示できます。\n- 「設定 → 外観 → Discord に再生中の曲を表示」で有効にできます。初期設定はオフです。\n- 一時停止すると表示が消えます。Discord を後から起動しても自動で接続します。\n\n## Download\nThis build adds beatmap covers to v1.02. If your copy still shows only the vinyl icon, download the updated EXE.\n\nВ эту сборку v1.02 добавлены обложки карт. Если у вас первая сборка с пластинкой, скачайте обновлённый EXE.\n\nDownload **osu-wave.exe** for Windows x64, quit the old player and replace the EXE. You can keep listening offline. Sharing requires the Discord desktop app.\n\nСкачайте **osu-wave.exe** для Windows x64, закройте плеер и замените старый EXE. Музыку по-прежнему можно слушать офлайн. Для статуса понадобится настольный Discord."
+  },
+  {
+    "tag_name": "v1.01",
+    "name": "osu!wave v1.01",
+    "published_at": "2026-12-15T11:48:02Z",
+    "body": "## What's new\n- Browse your osu!stable and osu!lazer collections in the new Collections tab.\n- See update notices and read release notes in Settings → Updates.\n\n## Что нового\n- Вкладка «Коллекции» показывает подборки из osu!stable и osu!lazer.\n- В плеере появились уведомления о новых сборках и список изменений в настройках.\n\n## 更新内容\n- 「コレクション」で osu!stable と osu!lazer のコレクションを再生できます。\n- 新しいバージョンの通知と更新内容を「設定 → 更新」で確認できます。\n\n## Download\nDownload **osu-wave.exe** for Windows x64 and open it to start listening. No installation or osu! login required. If you have v1.0, download this build once to get future notifications.\n\nСкачайте **osu-wave.exe** для Windows x64 и откройте файл. Установка и вход в osu! не требуются. Если у вас v1.0, скачайте эту сборку один раз, чтобы получать уведомления о следующих обновлениях."
+  }
+]

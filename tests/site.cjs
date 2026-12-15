@@ -1,0 +1,54 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const {history, updates} = require('../scripts/site-releases.cjs')
+
+test('release order, pagination, language, image and safe text', () => {
+  const release = {
+    published_at:'2026-12-15T00:00:00Z', tag_name:'v1.03', name:'osu!wave v1.03 — A & B',
+    body:"## What's new\n- English\n## Что нового\n- Текст & тест\n- <img src=x onerror=alert()>\n## Download\nIgnore"
+  }
+  const entries = history([[{...release,tag_name:'v1.0'}, {...release,draft:true}],
+    [release,{...release,prerelease:true}, {...release,tag_name:'bad'}, {...release,tag_name:'v1.10'}]])
+  assert.deepEqual(entries.map(row=>row.tag),['v1.10','v1.03','v1.0'])
+  const page=updates({entries,lang:'ru',repo:'https://github.com/tohrumeow/osu-wave',root:'../',icon:()=>'',zoom:'Zoom'})
+  assert.match(page,/Текст &amp; тест/)
+  assert.match(page,/A &amp; B/)
+  assert.doesNotMatch(page,/Ignore|onerror|English/)
+  const img = 'https://github.com/user-attachments/assets/00000000-aaaa-bbbb-cccc-000000000000'
+  assert.equal(history([{...release,body:'![screen]('+img+')'}])[0].attachment,img)
+  assert.equal(history([{...release,body:'![other](https://other.invalid/file.png)'}])[0].attachment,undefined)
+})
+
+test('localised pages, screenshots and paths agree with the site map', () => {
+  const root=path.resolve(__dirname,'../docs')
+  const sitemap=fs.readFileSync(path.join(root,'sitemap.xml'),'utf8')
+  const latest=JSON.parse(fs.readFileSync(path.join(root,'site/latest.json'),'utf8'))
+  for (const prefix of ['', 'ru/', 'ja/']) {
+    const url='https://tohrumeow.github.io/osu-wave/'+prefix
+    for (const section of ['', 'updates/']) {
+      const current=url+section
+      const html=fs.readFileSync(path.join(root,prefix,section,'index.html'),'utf8')
+      assert.ok(sitemap.includes('<loc>'+current+'</loc>'))
+      assert.ok(html.includes('rel="canonical" href="'+current+'"'))
+      if (section) {
+        assert.ok(html.includes('<article id="'+latest.tag+'"'))
+        for(const tag of ['v1.0','v1.01','v1.02']) {
+          const article=html.split('<article id="'+tag+'"')[1]?.split('</article>')[0]
+          assert.ok(article?.includes('class="release-image"') && article.includes('<li>'))
+        }
+      } else {
+        assert.ok(html.includes('data-version>'+latest.tag+'</a>'))
+        assert.ok(html.includes('href="./updates/"'))
+      }
+      for (const [,value] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
+        const target = new URL(value,current)
+        if (target.host !== 'tohrumeow.github.io') continue
+        assert.ok(target.pathname.startsWith('/osu-wave/'))
+        const file=path.join(root,target.pathname.slice('/osu-wave/'.length),target.pathname.endsWith('/')?'index.html':'')
+        assert.ok(fs.existsSync(file),file)
+      }
+    }
+  }
+})
