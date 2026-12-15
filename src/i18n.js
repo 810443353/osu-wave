@@ -61,6 +61,7 @@ Nightcore · ×1,5 с повышением тона|Nightcore · ×1.5 with high
 Вход отменён|Sign-in cancelled|ログインをキャンセルしました
 Время ожидания истекло или вход отменён.|Sign-in expired or cancelled.|ログインがタイムアウトしたか、キャンセルされました。
 Локальный порт 42819 занят.|Local port 42819 is busy.|ローカルポート 42819 は使用中です。
+Вернуться к входу|Return to sign-in|ログイン画面に戻る
 Вход выполнен|Signed in|ログインしました
 Войти не удалось. Попробуйте ещё раз.|Sign-in failed. Try again.|ログインできません。もう一度お試しください。
 Войти удалось. Обновите подборки.|Signed in. Refresh to load your lists.|ログイン済みです。リストを更新してください。

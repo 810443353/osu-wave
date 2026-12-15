@@ -325,7 +325,7 @@ ipcMain.on('window',(event,cmd)=>{
 })
 if(!app.requestSingleInstanceLock())app.quit()
 else app.whenReady().then(()=>{
-  identity=require('./identity.cjs')(app.getPath('userData'),safeStorage,url=>shell.openExternal(url),undefined,undefined,signal=>require('./site-login.cjs').siteLogin(win,signal))
+  identity=require('./identity.cjs')(app.getPath('userData'),safeStorage,url=>shell.openExternal(url),undefined,undefined,(signal,ready)=>require('./site-login.cjs').siteLogin(win,signal,ready))
   const ses=session.defaultSession
   ses.setPermissionRequestHandler((wc,permission,done)=>done(false))
   ses.setPermissionCheckHandler(()=>false)

@@ -86,13 +86,13 @@ const account=(()=>{
     refresh(false)
   }
   async function signIn(){
-    if(loggingIn)return
+    if(loggingIn)return identity('resume')
     loggingIn=true
-    $('signIn').disabled=true
+    if(local())render(true)
     const result=await identity('site')
     loggingIn=false
-    $('signIn').disabled=false
     if(!result?.account){
+      if(local())render(true)
       toast(tr(result?.error==='cancelled'?'Время ожидания истекло или вход отменён.':'Войти не удалось. Попробуйте ещё раз.'))
       return
     }
@@ -220,7 +220,7 @@ const account=(()=>{
       reload.disabled=syncing
       hero.append(reload,unlink)
     }else{
-      const link=tag('button',tr('Войти через osu!'),'linkProfile')
+        const link=tag('button',tr(loggingIn?'Вернуться к входу':'Войти через osu!'),'linkProfile')
       link.onclick=signIn
       name.append(link)
     }

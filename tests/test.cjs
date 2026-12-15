@@ -444,12 +444,8 @@ test('direct sign-in needs an authenticated official session and extracts only t
   assert.equal(currentProfile('<script id="json-profile">{"id":42,"username":"Someone"}</script>'),null)
   const session={fetch:async(url,options)=>{
     assert.equal(options.redirect,'error')
-    if(url.endsWith('/edit')){
-      assert.equal(options.method,'HEAD')
-      return {status:session.status}
-    }
-    assert.equal(url,'https://osu.ppy.sh/beatmapsets')
-    return new Response(html)
+    assert.equal(url,'https://osu.ppy.sh/')
+    return new Response(html,{status:session.status})
   }}
   session.status=401
   assert.equal(await verifiedUser(session),null)
@@ -532,20 +528,37 @@ test('login window reads a fresh verified session, never the profile being viewe
     return vm.runInNewContext(code,{location:{origin},AbortSignal,fetch:async(url,opt)=>{
       assert.equal(opt.credentials,'same-origin')
       assert.equal(opt.redirect,'error')
-      if(url===origin+'/home/account/edit'){
-        assert.equal(opt.method,'HEAD')
-        return {status}
-      }
       requests++
-      assert.equal(url,origin+'/beatmapsets')
+      assert.equal(url,origin+'/')
+      if(status!==200)return new Response('Verification required',{status})
       return new Response('<script id="json-current-user">{"id":12,"username":"Example","private":"ignored"}</script>')
     }})
   }}
   assert.equal(await windowUser(wc),null)
-  assert.equal(requests,0)
+  assert.equal(requests,1)
   status=200
   assert.deepEqual({...await windowUser(wc)},{id:12,username:'Example'})
   wc.getURL=()=> 'https://other.invalid/'
   assert.equal(await windowUser(wc),null)
-  assert.equal(requests,1)
+  assert.equal(requests,2)
+})
+
+test('repeat sign-in restores the same window and rechecks the pending session',async t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'wave-resume-'))
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}))
+  const crypto={isEncryptionAvailable:()=>true,encryptString:s=>Buffer.from(s)}
+  const calls=[]
+  const win={isDestroyed:()=>false,isMinimized:()=>true,restore:()=>calls.push('restore'),
+    show:()=>calls.push('show'),focus:()=>calls.push('focus')}
+  const id=require('../src/identity.cjs')(dir,crypto,null,undefined,undefined,(signal,ready)=>new Promise(resolve=>{
+    ready(()=>require('../src/site-login.cjs').resumeLogin(win,()=>{
+      calls.push('check')
+      resolve({id:42,username:'Test'})
+    }))
+  }))
+  const pending=id('site')
+  await id('resume')
+  assert.equal((await pending).account.id,42)
+  await id('resume')
+  assert.deepEqual(calls,['restore','show','focus','check'])
 })

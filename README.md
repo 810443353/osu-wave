@@ -78,7 +78,7 @@ With **Use global shortcuts** on, Windows can still reserve a key. **Local only*
 
 **Profile → My profile** shows your listening time, weekly activity and most played songs. **Find a player** lets you browse public favorites and most played maps without linking an account.
 
-**Sign in with osu!** opens osu.ppy.sh in an isolated window. The player checks your session, reads your account ID and username, then clears temporary site data. Sign out to delete the encrypted profile snapshot. Personal OAuth credentials are only needed for the optional external-browser fallback.
+**Sign in with osu!** opens osu.ppy.sh in an isolated window. Click the sign-in button again to restore the window. The player checks your session on the osu! homepage, reads your account ID and username, then clears temporary site data. Sign out to delete the encrypted profile snapshot. Personal OAuth credentials are only needed for the optional external-browser fallback.
 
 **Privacy and connections** lists network destinations. Public searches, artwork, previews and downloads contact osu! services. The player has no analytics or separate account server. It reads stable files or a temporary copy of the lazer database. Local settings use the original `beatloop` data folder so updates keep your preferences.
 

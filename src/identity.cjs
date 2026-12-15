@@ -16,6 +16,7 @@ function identity(directory,storage,open,login=identify,lookup=connect,siteLogin
     return {account}
   }
   async function handle(action,value){
+    if(action==='resume'){pending?.resume?.();return}
     if(action==='info')return {account,redirect}
     if(action==='register')return open('https://osu.ppy.sh/home/account/edit#oauth')
     if(action==='policy')return open('https://osu.ppy.sh/legal/en/Privacy')
@@ -32,7 +33,9 @@ function identity(directory,storage,open,login=identify,lookup=connect,siteLogin
       const controller=pending=new AbortController()
       const timer=setTimeout(()=>controller.abort(),180000)
       try{
-        const {id,username}=action==='site'?await siteLogin(controller.signal):await login(value,open,controller.signal)
+        const {id,username}=action==='site'
+          ?await siteLogin(controller.signal,resume=>{controller.resume=resume})
+          :await login(value,open,controller.signal)
         if(controller.signal.aborted)return {error:'cancelled'}
         if(!Number.isSafeInteger(id)||id<=0||typeof username!=='string'||!username.trim())return {error:'failed'}
         // Persist the verified identity before the renderer starts the optional public sync.

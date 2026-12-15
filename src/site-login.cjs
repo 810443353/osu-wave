@@ -17,30 +17,32 @@ async function windowUser(wc){
   return wc.executeJavaScriptInIsolatedWorld(1001,[{code:`(async()=>{
     if(location.origin!=='https://osu.ppy.sh')return null
     const options={credentials:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(8000)}
-    const gate=await fetch('https://osu.ppy.sh/home/account/edit',{...options,method:'HEAD'})
-    if(gate.status!==200)return null
-    const page=await fetch('https://osu.ppy.sh/beatmapsets',options)
-    if(!page.ok)return null
+    const page=await fetch('https://osu.ppy.sh/',options)
+    if(page.status!==200||page.redirected)return null
     return (${currentProfile.toString()})(await page.text())
   })()`}])
 }
 async function verifiedUser(ses,signal){
   const options={credentials:'include',cache:'no-store',redirect:'error',signal}
-  // A protected route must accept this session. Never read the account settings.
-  const gate=await ses.fetch(origin+'/home/account/edit',{...options,method:'HEAD'})
-  if(gate.status!==200)return null
-  const page=await ses.fetch(origin+'/beatmapsets',options)
-  if(!page.ok)return null
+  const page=await ses.fetch(origin+'/',options)
+  if(page.status!==200||page.redirected)return null
   return currentProfile(await page.text())
 }
-function siteLogin(parent,signal){
+function resumeLogin(win,check){
+  if(win.isDestroyed())return
+  if(win.isMinimized())win.restore()
+  win.show()
+  win.focus()
+  check()
+}
+function siteLogin(parent,signal,onReady=()=>{}){
   const {BrowserWindow,session}=require('electron')
   const ses=session.fromPartition('osu-login-'+require('node:crypto').randomUUID(),{cache:false})
   ses.setPermissionRequestHandler((wc,p,cb)=>cb(false))
   ses.setPermissionCheckHandler(()=>false)
   ses.on('will-download',event=>event.preventDefault())
   const win=new BrowserWindow({parent,width:1020,height:770,autoHideMenuBar:true,title:origin,
-    webPreferences:{session:ses,sandbox:true,contextIsolation:true,nodeIntegration:false,devTools:false,spellcheck:false}})
+    webPreferences:{session:ses,sandbox:true,contextIsolation:true,nodeIntegration:false,devTools:false,spellcheck:false,backgroundThrottling:false}})
   win.removeMenu()
   win.on('page-title-updated',e=>e.preventDefault())
   const wc=win.webContents
@@ -104,10 +106,11 @@ function siteLogin(parent,signal){
     wc.on('did-finish-load',schedule)
     wc.on('did-navigate-in-page',schedule)
     win.on('focus',schedule)
+    onReady(()=>resumeLogin(win,schedule))
     win.on('closed',cancel)
     signal.addEventListener('abort',cancel,{once:true})
     if(signal.aborted)return cancel()
     win.loadURL(origin+'/').catch(()=>{if(!done&&!wc.isLoading())finish(null,'failed')})
   })
 }
-module.exports={siteLogin,verifiedUser,currentProfile,official,windowUser}
+module.exports={siteLogin,verifiedUser,currentProfile,official,windowUser,resumeLogin}
