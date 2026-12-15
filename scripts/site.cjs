@@ -205,7 +205,8 @@ ${route ? updates({entries,lang,repo,root,icon,zoom:t.zoom}) : `<main id="top">
         <div class="jacket">
           <div class="vinyl" aria-hidden="true"><div class="label"></div></div>
           <a class="sleeve" id="sleeve" href="https://osu.ppy.sh/beatmapsets/2665984" aria-label="${t.map}" title="${t.map}" target="_blank" rel="noopener noreferrer">
-            <img id="art" width="300" height="300" alt="" src="https://assets.ppy.sh/beatmaps/2665984/covers/list@2x.jpg">
+            <img id="art" width="300" height="300" alt="" hidden>
+            <noscript><img width="300" height="300" alt="" src="https://assets.ppy.sh/beatmaps/2665984/covers/list@2x.jpg"></noscript>
           </a>
         </div>
         <div class="transport">
