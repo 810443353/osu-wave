@@ -436,7 +436,7 @@ discordToggle.checked=localStorage.discordPresence==='true'
 let discordState='idle'
 function drawDiscord(){
   const messages={
-    off:'Делиться названием, исполнителем, модом и прогрессом',
+    off:'Трек, исполнитель, обложка osu!, мод и прогресс',
     idle:'Включите трек, чтобы показать статус',
     connecting:'Подключаемся к Discord…',
     connected:'Статус передан в Discord',
@@ -451,7 +451,7 @@ function shareTrack(){
   if(!discordToggle.checked)return
   const playing=current&&!audio.paused&&!audio.ended&&!audio.error&&audio.readyState>=2
   player.presence(playing?{
-    title:current.title,artist:current.artist,speed,
+    title:current.title,artist:current.artist,speed,setId:current.setId,
     duration:audio.duration,position:audio.currentTime
   }:null)
 }

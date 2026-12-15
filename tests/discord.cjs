@@ -17,6 +17,15 @@ test('Discord listening activity shares only metadata and adjusts progress for m
     })
   }
 })
+test('Discord only uses public osu! cover URLs made from a positive numeric beatmap set ID',()=>{
+  const track={...song,cover:'file:///C:/Users/private.jpg',mapId:8,assets:{large_image:'https://example.com'}}
+  for(const setId of [undefined,null,0,-1,'1','1/../../',Infinity,1.5,Number.MAX_SAFE_INTEGER+1]){
+    assert.equal(activityFor({...track,setId}).assets,undefined)
+  }
+  const a=activityFor({...track,setId:295647})
+  assert.deepEqual(a.assets,{large_image:'https://assets.ppy.sh/beatmaps/295647/covers/list@2x.jpg'})
+  assert.doesNotMatch(JSON.stringify(a),/private|example|file:|mapId|setId/)
+})
 test('Discord activity never sends invalid durations, file URLs or unbounded fields',()=>{
   assert.equal(activityFor(null),null)
   assert.equal(activityFor({title:'file:///C:/Users/Example'}),null)
@@ -110,6 +119,47 @@ test('Discord IPC coalesces rapid track changes and replays the latest track on 
   rpc.stop()
   await delay(25)
   assert.equal(sockets.length,3)
+})
+test('Discord falls back to the app icon on a cover error, preserving playback and subsequent covers',async t=>{
+  const {rpc,sockets,states}=harness(t)
+  const track={...song,setId:295647}
+  rpc.update(track)
+  const s=sockets[0]
+  s.ready()
+  await delay(15)
+  const first=s.sent.at(-1)[1]
+  assert.ok(first.args.activity.assets)
+  s.emit('data',frame(1,{cmd:'SET_ACTIVITY',nonce:first.nonce,evt:'ERROR',data:{code:4000}}))
+  await delay(15)
+  const {assets,...textOnly}=first.args.activity
+  assert.deepEqual(s.sent.at(-1)[1].args.activity,textOnly)
+  s.ack()
+  assert.equal(states.at(-1),'connected')
+  rpc.update({...track,speed:'ht'})
+  await delay(15)
+  assert.equal(s.sent.at(-1)[1].args.activity.assets,undefined)
+  s.ack()
+  rpc.update({...song,setId:2658342})
+  await delay(15)
+  assert.match(s.sent.at(-1)[1].args.activity.assets.large_image,/\/2658342\//)
+  s.ack()
+  rpc.update(song)
+  await delay(15)
+  assert.equal(s.sent.at(-1)[1].args.activity.assets,undefined)
+})
+test('A rejected previous cover does not replace a newly selected track',async t=>{
+  const {rpc,sockets}=harness(t)
+  rpc.update({...song,setId:1})
+  const s=sockets[0]
+  s.ready()
+  await delay(15)
+  const first=s.sent.at(-1)[1]
+  rpc.update({...song,setId:2,title:'next'})
+  s.emit('data',frame(1,{cmd:'SET_ACTIVITY',nonce:first.nonce,evt:'ERROR'}))
+  await delay(15)
+  const value=s.sent.at(-1)[1].args.activity
+  assert.equal(value.details,'next')
+  assert.match(value.assets.large_image,/\/2\//)
 })
 test('Discord IPC handles missing Discord, oversized frames and cancelled retries',async t=>{
   const {rpc,sockets,states}=harness(t,{retryMs:10})

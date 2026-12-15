@@ -115,13 +115,13 @@ a.ppy.sh и assets.ppy.sh отдают аватары и обложки, b.ppy.s
 Обновлено|Synced|最終同期
 Обновления|Updates|更新
 Показывать трек в Discord|Show current track in Discord|Discord に再生中の曲を表示
-Делиться названием, исполнителем, модом и прогрессом|Share title, artist, mod and playback progress|曲名・アーティスト・MOD・再生位置を共有
+Трек, исполнитель, обложка osu!, мод и прогресс|Track, artist, osu! cover, mod and progress|曲名・アーティスト・osu! のカバー・MOD・再生位置
 Включите трек, чтобы показать статус|Play a track to share your activity|曲を再生すると表示されます
 Подключаемся к Discord…|Connecting to Discord…|Discord に接続中…
 Статус передан в Discord|Activity sent to Discord|Discord に送信しました
 Запустите Discord на компьютере. Подключимся автоматически.|Open Discord on your computer. We'll reconnect automatically.|PC で Discord を起動すると自動で接続します。
 Discord не принял статус. Попробуем ещё раз.|Discord could not update your activity. Retrying…|Discord の更新に失敗しました。再試行します。
-Если включить статус, настольный Discord получит название трека, исполнителя, мод и время воспроизведения. Видимость зависит от настроек Discord. Плеер не передаёт файлы, пути или данные профиля osu!.|When enabled, the Discord desktop app receives the song title, artist, mod and playback times. Discord settings control visibility. No files, paths or osu! profile data are shared.|有効にすると Discord デスクトップ版に曲名、アーティスト、MOD、再生時間が送信されます。公開範囲は Discord の設定で決まります。ファイル、パス、osu! のプロフィール情報は送信しません。
+Если включить статус, Discord получит название трека, исполнителя, мод, время воспроизведения и ссылку на публичную обложку с ID набора карт. Видимость зависит от настроек Discord. Локальные файлы, пути и данные профиля osu! не передаются.|When enabled, Discord receives the song title, artist, mod, playback times and a public cover URL containing the beatmap set ID. Discord settings control visibility. No local files, paths or osu! profile data are shared.|有効にすると Discord に曲名、アーティスト、MOD、再生時間、ビートマップセット ID を含む公開カバー画像の URL が送信されます。公開範囲は Discord の設定で決まります。ローカルファイル、パス、osu! のプロフィール情報は送信されません。
 Доступно обновление|Update available|更新があります
 Доступна новая сборка|New build available|新しいビルドがあります
 Скрыть это обновление|Dismiss this update|この更新を非表示にする

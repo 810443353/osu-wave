@@ -106,7 +106,9 @@ Open the Discord desktop app for Windows, then turn on **Settings → Appearance
 
 Sharing is off by default. While playing, osu!wave sends the song title, artist, active speed mod and playback times to the local Discord client. The progress bar follows seeks and speed changes. Pausing, quitting or switching sharing off clears the activity. If Discord opens later, the player reconnects automatically.
 
-All listeners use the same public osu!wave application ID. You don't need a bot, a developer account or a separate sign-in. Music files, local paths and your osu! profile are never sent to Discord.
+For beatmaps with an online set ID, osu!wave sends Discord a public cover URL on `assets.ppy.sh` containing that ID. Discord uses the osu!wave icon when there's no set ID or it rejects the image. No local artwork, music files, paths or osu! profile data are sent to Discord.
+
+All listeners use the same public osu!wave application ID. You don't need a bot, a developer account or a separate sign-in.
 
 ## Updates
 
