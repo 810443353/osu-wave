@@ -1,10 +1,12 @@
 ![osu!wave · Music from your osu! beatmaps · Created by tohrumeow](docs/banner.svg)
 
-**[Скачать для Windows x64](https://github.com/tohrumeow/osu-wave/releases/latest/download/osu-wave.exe)**　·　[Все версии](https://github.com/tohrumeow/osu-wave/releases)　·　[English](README.md) · **Русский**　·　[Автор — tohrumeow](https://osu.ppy.sh/users/12764986)
+**[Скачать для Windows x64](https://github.com/tohrumeow/osu-wave/releases/latest/download/osu-wave.exe)**　·　[Все версии](https://github.com/tohrumeow/osu-wave/releases)　·　[English](README.md) · **Русский**　·　[Автор — tohrumeow](https://osu.ppy.sh/users/12764986)　·　**[Telegram ↗](https://t.me/osuwave)**
 
 **osu!wave** собирает музыку из osu!stable и osu!lazer в одну библиотеку. Слушайте полные треки из скачанных карт, собирайте плейлисты и смотрите сториборды без запуска игры. Вход в аккаунт необязателен.
 
 ![Библиотека и кнопки выбора режима](docs/library.png)
+
+Нажмите **osu!wave**, чтобы вернуться ко всем трекам. Значок самолётика справа от названия открывает [канал @osuwave](https://t.me/osuwave) во внешнем браузере только по нажатию.
 
 ## Первый запуск
 

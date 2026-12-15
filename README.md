@@ -1,10 +1,12 @@
 ![osu!wave · Music from your osu! beatmaps · Created by tohrumeow](docs/banner.svg)
 
-**English** · [Русский](README.ru.md)　 |　 **[Download for Windows x64](https://github.com/tohrumeow/osu-wave/releases/latest/download/osu-wave.exe)** · [All releases](https://github.com/tohrumeow/osu-wave/releases) · [By tohrumeow](https://osu.ppy.sh/users/12764986)
+**English** · [Русский](README.ru.md)　 |　 **[Download for Windows x64](https://github.com/tohrumeow/osu-wave/releases/latest/download/osu-wave.exe)** · [All releases](https://github.com/tohrumeow/osu-wave/releases) · [By tohrumeow](https://osu.ppy.sh/users/12764986)　·　**[Telegram ↗](https://t.me/osuwave)**
 
 **osu!wave** plays music from your osu!stable and osu!lazer beatmaps without opening the game. Your library, playlists and listening history stay on your PC. You can listen without an account.
 
 ![The library with a local beatmap, playback controls and the top toolbar](docs/library.png)
+
+Click **osu!wave** to return to all tracks. The paper plane next to the name opens [@osuwave on Telegram](https://t.me/osuwave) in your browser only when clicked.
 
 ## First launch
 

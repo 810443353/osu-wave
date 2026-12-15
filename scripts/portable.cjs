@@ -12,6 +12,6 @@ fs.writeFileSync('dist/Build.cs','[assembly:System.Reflection.AssemblyVersion("'
 run(join(process.env.SystemRoot,'Microsoft.NET','Framework64','v4.0.30319','csc.exe'),[
   '/nologo','/target:winexe','/platform:x64','/optimize','/codepage:65001',
   '/reference:System.IO.Compression.dll','/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll',
-  '/win32icon:dist\\osu-wave.ico','/resource:dist\\payload.zip,payload.zip',
+  '/win32icon:dist\\osu-wave.ico','/resource:dist\\osu-wave.ico,wave.ico','/resource:dist\\payload.zip,payload.zip',
   '/out:dist\\portable\\osu-wave.exe',join(__dirname,'Launcher.cs'),'dist\\Build.cs'
 ])

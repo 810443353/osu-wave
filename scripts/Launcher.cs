@@ -5,6 +5,7 @@ using System.Drawing;
 using System.IO;
 using System.IO.Compression;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -13,6 +14,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("tohrumeow")]
 
 static class Launcher {
+    [DllImport("shell32.dll",CharSet=CharSet.Unicode,ExactSpelling=true)]
+    static extern void SHChangeNotify(int change,uint flags,string path,IntPtr unused);
     static readonly string Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Beatloop","releases");
     static readonly string Release=Path.Combine(Root,Build.Id);
     static readonly string Exe=Path.Combine(Release,"osu-wave.exe");
@@ -68,13 +71,15 @@ static class Launcher {
 
     static void Prepare(){
         Application.EnableVisualStyles();
+        using(var data=Assembly.GetExecutingAssembly().GetManifestResourceStream("wave.ico"))
+        using(var icon=new Icon(data,32,32))
         using(var form=new Form()){
             form.Text="osu!wave";
             form.FormBorderStyle=FormBorderStyle.None;
             form.StartPosition=FormStartPosition.CenterScreen;
             form.ClientSize=new Size(336,86);
             form.BackColor=Color.FromArgb(26,25,30);
-            form.Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            form.Icon=icon;
             var label=new Label{Left=22,Top=15,Width=300,Height=34,ForeColor=Color.White,
                 Font=new Font("Segoe UI",13,FontStyle.Bold),Text="osu!wave"};
             var subtitle=new Label{Left=24,Top=49,Width=290,Height=25,ForeColor=Color.Silver,
@@ -101,7 +106,11 @@ static class Launcher {
     [STAThread]
     static void Main(string[] args){
         try{
-            if(!Ready())Prepare();
+            if(!Ready()){
+                // Refresh only this launcher in Explorer (SHCNE_UPDATEITEM, SHCNF_PATHW).
+                SHChangeNotify(0x2000,0x5,Application.ExecutablePath,IntPtr.Zero);
+                Prepare();
+            }
             var start=new ProcessStartInfo(Exe){WorkingDirectory=Release,UseShellExecute=false};
             if(args.Length==1 && args[0].StartsWith("--user-data-dir=") && !args[0].Contains("\""))
                 start.Arguments="\""+args[0]+"\"";
