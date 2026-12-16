@@ -1,0 +1,37 @@
+#artGallery section{padding:0;border-left:none}
+#artRows .artCrop,#artFrame{position:relative}
+.artWait{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(115deg,#16151a,#262229 50%,#16151a)}
+#artGallery{width:min(1000px,96vw);height:min(820px,94vh);padding:24px 12px 0 25px;overflow:hidden}
+#artGallery[open]{display:flex;flex-direction:column}
+#artGallery h2{margin:0 40px 2px 0;font-size:25px;letter-spacing:-.6px}
+#artNote{font-size:12px;color:var(--muted);margin:4px 35px 16px 0}
+#artTools{display:grid;grid-template-columns:1fr minmax(124px,16%) minmax(132px,16%);gap:10px;padding:0 14px 14px 0;border-bottom:1px solid var(--line)}
+#artTools>*{width:100%;height:38px;min-width:0}
+#artRows{flex:1;overflow:auto;scrollbar-gutter:stable;padding:0 9px 26px 0}
+#artRows section+section{margin-top:22px;border-top:1px solid var(--line)}
+.artHeading,#artByline,#artByline>div,#artNavigation{display:flex;align-items:center;gap:12px}
+.artHeading{padding:14px 0 9px;flex-wrap:wrap;gap:8px}
+.artHeading strong{font-size:18px;letter-spacing:-.4px}
+.artHeading span{margin-right:auto;color:var(--pink);font-weight:750}
+.artHeading button,#artNavigation button{font-size:12px;padding:0 9px}
+.artGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(255px,100%),1fr));gap:15px 13px}
+.artGrid button{border:1px solid var(--line);display:block;text-align:left;background:#ffffff03;overflow:hidden;height:auto;padding:0;color:#e3e1e6}
+.artGrid button:is(:hover,:focus-visible){color:var(--pink);border-color:var(--pink)}
+.artGrid button>span{display:flex;align-items:center;gap:8px;padding:10px 12px;font-size:13px;font-weight:720;white-space:pre}
+.artCrop{aspect-ratio:3.75;background:#111014;overflow:hidden;width:100%;display:grid;place-items:center}
+.artCrop img{display:block;width:100%;height:100%;min-height:0;object-fit:cover}
+.artCrop span,#artFrame span,.artGrid small,#artByline small{color:var(--muted);font-size:12px}
+.artGrid small{margin-left:auto}
+#artGallery.inArt>:not(#artStage){display:none}
+#artStage{display:grid;grid-template-rows:minmax(0,1fr) auto auto;position:absolute;inset:0;background:#141417}
+#artStage:fullscreen{background:#0b0b0e}
+#artFrame{min-height:0;background:#09090b;display:grid;place-items:center;grid-template:100% / 100%}
+#artFrame img{width:100%;height:100%;object-fit:contain}
+#artByline{padding:15px 22px 4px;justify-content:space-between;color:var(--muted);font-size:13px;flex-wrap:wrap}
+#artByline>div{flex-wrap:wrap;gap:7px}
+#artByline :is(button,strong){color:var(--pink);font-size:18px;white-space:pre;padding:0;height:auto;font-weight:780}
+#artNavigation{padding:5px 13px 10px;gap:4px;flex-wrap:wrap}
+#artNavigation button:first-child{margin-right:auto;color:white}
+#artNavigation button:nth-last-child(-n+2){font-size:19px;color:white;background:#ffffff08}
+#artNavigation button:hover{color:var(--pink)}
+@media(max-width:700px){#artTools{grid-template-columns:1fr 1fr}#artSearch{grid-column:span 2}}

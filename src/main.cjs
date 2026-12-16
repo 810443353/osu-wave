@@ -210,6 +210,14 @@ ipcMain.handle('profile',async(event,key)=>{
   catch{return null}
   finally{syncing=false}
 })
+ipcMain.handle('gallery',async(event,action,group,index)=>{
+  if(!trusted(event))return
+  const gallery=require('./gallery.cjs')
+  if(action==='list')return gallery.catalog
+  const url=gallery.link(action,group,index)
+  if(!url)return false
+  try{await shell.openExternal(url);return true}catch{return false}
+})
 ipcMain.handle('artist-data',async(event,action,name,entry)=>{
   if(!trusted(event))return
   if(action==='popular')return require('./popular.json')
@@ -634,7 +642,9 @@ else app.whenReady().then(()=>{
   ses.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*']},(details,done)=>{
     const url=new URL(details.url)
     const allowed=url.protocol==='https:'&&!url.port&&!url.username&&!url.password&&
-      ['a.ppy.sh','assets.ppy.sh','b.ppy.sh'].includes(url.hostname)&&details.method==='GET'
+      (['a.ppy.sh','assets.ppy.sh','b.ppy.sh'].includes(url.hostname)||
+        (details.resourceType==='image'&&url.hostname==='osu.ppy.sh'&&url.pathname.startsWith('/wiki/images/shared/news/')))&&
+      details.method==='GET'
     done({cancel:!allowed})
   })
   app.on('before-quit',()=>{discord.stop();identity('cancel');require('./story-files.cjs').clear()})

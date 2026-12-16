@@ -17,6 +17,7 @@ const recordingsOnly=process.argv.includes('--recordings')
 const local=fresh||recordingsOnly||process.argv.includes('--local-library')
 const tour=process.argv.includes('--guide')
 const online=process.argv.includes('--artist-online')&&!local&&!tour
+const galleryOnline=process.argv.includes('--gallery-online')&&!local&&!tour
 const resources=process.platform==='darwin'?'osu!wave.app/Contents/Resources':'resources'
 const source=path.resolve(process.argv.includes('--packed')?'dist/osu-wave/'+resources+'/app/src':'src')
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
@@ -140,6 +141,10 @@ async function run(){
   })
   const share=require(path.join(source,'share.cjs'))
   ipcMain.handle('catalogue',()=>require(path.join(source,'owc.json')).rows)
+  ipcMain.handle('gallery',(_,action,g,i)=>{
+    const gallery=require(path.join(source,'gallery.cjs'))
+    return action==='list'?gallery.catalog:!!gallery.link(action,g,i)
+  })
   ipcMain.handle('artist-data',(_,action,name)=>{
     if(action==='popular')return require(path.join(source,'popular.json'))
     if(action==='directory')return require(path.join(source,'featured.json'))
@@ -164,6 +169,7 @@ async function run(){
   ipcMain.handle('list-cursors',()=>skins.map(item=>item.name))
   ipcMain.handle('pick-cursor',(_,index)=>cursors.readCursor(skins[index]?.path||path.resolve('docs/favicon.png')))
   session.defaultSession.webRequest.onBeforeRequest({urls:['https://*/*','http://*/*']},(req,done)=>{
+    if(galleryOnline&&req.resourceType==='image'&&req.url.startsWith('https://assets.ppy.sh/contests/297/'))return done({})
     done({cancel:!(online&&req.method==='GET'&&req.url.startsWith('https://assets.ppy.sh/artists/727/'))})
   })
   const win=new BrowserWindow({width:1160,height:760,frame:false,show:false,
@@ -176,14 +182,14 @@ async function run(){
   })
   const js=code=>wc.executeJavaScript(code,true)
   async function until(code){
-    for(let i=0;i<(online?240:80);i++){
+    for(let i=0;i<(online||galleryOnline?360:80);i++){
       if(await js(code))return
       await delay(80)
     }
     throw Error('Timed out waiting for '+code+' · '+await js("$('toast').textContent"))
   }
   async function capture(name){
-    if(!local&&!online&&(!tour||process.env.CI))return
+    if(!local&&!online&&!galleryOnline&&(!tour||process.env.CI))return
     fs.mkdirSync(path.resolve('Архив'),{recursive:true})
     await wc.capturePage()
     await delay(800)
@@ -192,6 +198,18 @@ async function run(){
   async function load(){
     await win.loadFile(path.join(source,'index.html'))
     await until("typeof current!=='undefined'&&!busy&&audio.readyState>=1&&rows.children.length>0")
+  }
+  if(galleryOnline){
+    await load()
+    await js("$('profileMenu').click();$('openGallery').click()")
+    await until("Array.from(document.querySelectorAll('#artRows img')).slice(0,12).every(i=>i.complete&&i.naturalWidth>0)&&document.querySelectorAll('#artRows img').length>12")
+    await capture('gallery')
+    await js("document.querySelector('.artGrid button').click()")
+    await until("$('artFrame').firstChild?.complete&&$('artFrame').firstChild.naturalWidth>0")
+    await capture('gallery-art')
+    console.log('PASS · full image, author, controls',await js("[$('artFrame').firstChild.naturalWidth,$('artByline').innerText]"))
+    assert.deepEqual(errors,[])
+    return
   }
   if(online){
     await load()
@@ -1218,6 +1236,16 @@ async function run(){
   assert.equal(await js("visible.length"),50)
   await js("$('profileMenu').click()")
   await capture('history-menu')
+  await js("$('openGallery').click()")
+  await until("$('artGallery').open&&$('artRows').childElementCount>=50")
+  await js("$('artYear').value='2025';$('artSeason').value='4';$('artSearch').value='kaito thighs';$('artSearch').oninput()")
+  assert.equal(await js("document.querySelectorAll('.artGrid button').length"),1)
+  await js("document.querySelector('.artGrid button').click()")
+  assert.ok(await js("$('artByline').innerText.includes('Dreamxiety')&&$('artByline').innerText.includes('KAITO thighs.png')&&$('artNavigation').lastChild.disabled"))
+  await js("$('artNavigation').firstChild.click();$('artSearch').value='';$('artSearch').oninput();document.querySelector('.artGrid button').click();$('artNavigation').lastChild.click()")
+  assert.ok(await js("$('artByline').innerText.includes('h3p0')"))
+  await js("$('artGallery').close();$('profileMenu').click()")
+  console.log('PASS · gallery search, verified alias, source and navigation offline')
   await js("$('goHistory').click();$('clearLog').click();$('confirmClear').click()")
   assert.ok(await js("!journal.history().length&&account.mixes().frequent.length>=5&&!account.mixes().rediscover.length"))
   await js("startList([all[1]],all[1]);hideTrack(all[1])")

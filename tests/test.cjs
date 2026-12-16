@@ -3,6 +3,34 @@ const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os')
 const scan=require('../src/scan.cjs')
 const {compareRelease,createChecker,notes,releaseTag}=require('../src/updates.cjs')
+
+test('contest catalog keeps credits, distinct aliases, source URLs and no duplicate works',()=>{
+  const {catalog,link}=require('../src/gallery.cjs')
+  const seen=new Set()
+  assert.ok(catalog.length>=50)
+  catalog.forEach(({works,drive,season},g)=>{
+    assert.ok(link('results',g))
+    assert.ok(season>=0&&season<=4)
+    if(drive)assert.ok(link('archive',g).endsWith('/'+drive))
+    works.forEach(([thumb,original,name,id],n)=>{
+      assert.ok(name.trim()&&Number.isInteger(id))
+      assert.ok(thumb||original)
+      if(thumb)assert.match(thumb,/^https:\/\/(?:assets\.ppy\.sh\/|osu\.ppy\.sh\/wiki\/images\/shared\/news\/)/)
+      if(original)assert.equal(link('original',g,n),original)
+      assert.equal(link('artist',g,n),id>0?'https://osu.ppy.sh/users/'+id:undefined)
+      assert.equal(seen.has(original||thumb),false)
+      seen.add(original||thumb)
+    })
+  })
+  assert.ok(seen.size>=824)
+  const winter=catalog.find(c=>c.news==='2025-12-17-winter-2025-fanart-results')
+  assert.ok(winter.works.some(w=>w[2]==='Dreamxiety'&&w[3]===13103233&&w[1].endsWith('KAITO%20thighs.png')))
+  assert.ok(winter.works.some(w=>w[2]==='3292829622'&&w[3]===18080775))
+  assert.ok(winter.works.some(w=>w[2]==='- Y u m i J i-'))
+  assert.equal(link('original','__proto__',0),undefined)
+  assert.equal(link('https://invalid.example/',0,0),undefined)
+  assert.equal(link('artist',0,'constructor'),undefined)
+})
 const uploaded={name:'osu-wave.exe',state:'uploaded',created_at:'2026-03-10T09:00:00Z',digest:'sha256:'+'1'.repeat(64)}
 const published={tag_name:'v1.0',assets:[uploaded],body:'- **Collections**'}
 const localBuild={version:'1.0.0',builtAt:Date.parse('2026-03-10T08:00:00Z')}

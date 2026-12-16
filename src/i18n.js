@@ -1,4 +1,24 @@
 const translations=new Map(`Неофициальный плеер для osu!|Unofficial player for osu!|osu! 非公式プレイヤー
+Галерея osu!|osu! gallery|osu! ギャラリー
+Галерея загружает изображения с osu! при просмотре. Поиск по художникам работает на устройстве. Ссылки на архив сообщества открывают Google Drive в браузере.|Gallery images load from osu! as you browse. The artist search runs on this device. Community archive links open Google Drive in your browser.|閲覧時に osu! から画像を読み込みます。作者名の検索は端末内で行います。コミュニティのアーカイブを選ぶとブラウザで Google Drive が開きます。
+Художник или конкурс|Artist or contest|作者名・コンテスト名
+Все сезоны|All seasons|すべての季節
+Год|Year|年
+Сезон|Season|季節
+Работы из результатов конкурсов. Изображения загружаются с osu! при просмотре. Права остаются у художников.|Selections from contest results. Images load from osu! as you browse. Art belongs to its creators.|コンテスト結果からの抜粋です。閲覧時に osu! から画像を読み込みます。権利は各作者に帰属します。
+Итоги на osu!|Results on osu!|osu! で結果を見る
+Архив сообщества|Community archive|コミュニティのアーカイブ
+По имени файла|From filename|ファイル名より
+Художник|Art by|作者
+Открыть оригинал|Open original|原寸画像を開く
+Назад в галерею|Back to gallery|一覧に戻る
+Предыдущая работа|Previous artwork|前の作品
+Следующая работа|Next artwork|次の作品
+Не удалось открыть на весь экран|Full screen unavailable|全画面にできませんでした
+Ссылка недоступна|Link unavailable|リンクを開けません
+Не удалось показать изображение. Откройте результаты конкурса.|Image unavailable. Try the contest results.|画像を読み込めません。コンテスト結果をご確認ください。
+Смотреть в источнике|See source|掲載元で見る
+Других работ нет. Попробуйте изменить фильтры.|No matches. Try different filters.|該当する作品がありません。条件を変更してください。
 Запускать при входе в систему|Launch at login|ログイン時に起動
 Окно при входе|Open at login in|起動時の画面
 Обычный плеер|Main player|メインプレイヤー

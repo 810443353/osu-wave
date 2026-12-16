@@ -2,11 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' file:; img-src file: data: https://assets.ppy.sh https://a.ppy.sh; media-src file: https://b.ppy.sh https://assets.ppy.sh/artists/; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' file:; img-src https://osu.ppy.sh/wiki/images/shared/news/ file: data: https://assets.ppy.sh https://a.ppy.sh; media-src file: https://b.ppy.sh https://assets.ppy.sh/artists/; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
   <title>osu!wave</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="shelf.css">
   <link rel="stylesheet" href="artist-view.css">
+  <link rel="stylesheet" href="gallery.css">
   <link rel="stylesheet" href="filters.css">
   <link rel="stylesheet" href="profile.css">
   <link rel="stylesheet" href="theater.css">
@@ -38,6 +39,7 @@
   <script defer src="lyrics-view.js"></script>
   <script defer src="theater.js"></script>
   <script defer src="wrapped.js"></script>
+  <script defer src="gallery.js"></script>
   <script defer src="account.js"></script>
   <script defer src="playlist-art.js"></script>
   <script defer src="artists.js"></script>
@@ -86,6 +88,7 @@
 <div id="profileActions" popover>
   <button id="goHome" data-icon="user">Мой профиль</button>
   <button id="goHistory" data-icon="history">История</button>
+  <button id="openGallery" data-icon="image">Галерея osu!</button>
   <button id="findUser" data-icon="search">Поиск игроков</button>
   <button id="privacyButton" data-icon="shield">Данные и подключения</button>
   <button id="signIn" data-icon="link">Войти через osu!</button>
@@ -485,6 +488,7 @@
   <h3>На этом компьютере</h3>
   <p>История прослушивания, избранное, плейлисты и пути к файлам хранятся на этом устройстве. Плеер не отправляет их разработчику. Встроенной аналитики и рекламных трекеров нет.</p>
   <h3>osu.ppy.sh</h3>
+  <p>Галерея загружает изображения с osu! при просмотре. Поиск по художникам работает на устройстве. Ссылки на архив сообщества открывают Google Drive в браузере.</p>
   <p>Прямой вход открывает osu.ppy.sh в отдельном окне. Плеер проверяет ID на сайте и очищает временный сеанс. Пароль вводится только на сайте.</p>
     <button id="oauthAlternative" data-icon="link">Другой способ входа (OAuth)</button>
     <p>Для OAuth вход проходит в браузере. Локальный адрес 127.0.0.1 принимает одноразовый ответ. Плеер отправляет Client ID и Client Secret только на osu.ppy.sh, не сохраняет их и токены. Плеер запрашивает отзыв токена после проверки ID.</p>
@@ -724,6 +728,22 @@
     <button id="dataApply">Применить</button>
   </div>
   <p id="dataStatus" role="status"></p>
+</dialog>
+<dialog id="artGallery" aria-labelledby="galleryTitle">
+  <button class="exit" data-icon="close" title="Закрыть"></button>
+  <h2 id="galleryTitle">Галерея osu!</h2>
+  <p id="artNote"></p>
+  <div id="artTools">
+    <input id="artSearch" type="search" autocomplete="off" placeholder="Художник или конкурс">
+    <select id="artYear" aria-label="Год"></select>
+    <select id="artSeason" aria-label="Сезон"></select>
+  </div>
+  <div id="artRows"></div>
+  <section id="artStage" hidden aria-label="Галерея osu!">
+    <div id="artFrame"></div>
+    <div id="artByline" aria-live="polite"></div>
+    <div id="artNavigation"></div>
+  </section>
 </dialog>
 <dialog id="wrappedView" aria-labelledby="wrappedTitle">
   <button class="exit" data-icon="close" title="Закрыть"></button>
