@@ -21,6 +21,16 @@ test('release order, pagination, language, image and safe text', () => {
   assert.equal(history([{...release,body:'![other](https://other.invalid/file.png)'}])[0].attachment,undefined)
 })
 
+test('published v1.03 preview is labelled and private drafts remain excluded', () => {
+  const item={tag_name:'v1.03',published_at:'2026-12-16T00:00:00Z',prerelease:true}
+  const entries=history([item,{...item,draft:true},{...item,tag_name:'v2.0'}])
+  assert.equal(entries.length,1)
+  assert.ok(entries[0].preview)
+  const page=updates({entries,lang:'en',repo:'https://github.com/tohrumeow/ozu-wave',root:'../',icon:()=>'',zoom:'Zoom'})
+  assert.match(page,/Pre-release/)
+  assert.doesNotMatch(page,/<strong>Latest/)
+})
+
 test('localised pages, screenshots and paths agree with the site map', () => {
   const root=path.resolve(__dirname,'../docs')
   const sitemap=fs.readFileSync(path.join(root,'sitemap.xml'),'utf8')
