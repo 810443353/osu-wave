@@ -45,6 +45,7 @@ const play = find('#play')
 const seek = find('#seek')
 const waveform = find('#waveform')
 const sleeve = find('#sleeve')
+const caption = find('.song')
 const mapLabel = sleeve.title
 let art = find('#art')
 const time = find('#time')
@@ -53,6 +54,7 @@ let current
 let position = 0
 let attempt = 0
 let frame
+let fadeFrame
 let timer
 let idleDelay = 10000
 let preload
@@ -87,29 +89,72 @@ function cover(song) {
   img.src = 'https://assets.ppy.sh/beatmaps/'+song.id+'/covers/list@2x.jpg'
   return img
 }
-async function showCover(image) {
+function details(song, autoplay) {
+  caption.setAttribute('aria-live', autoplay ? 'polite' : 'off')
+  find('#track').textContent = song.title
+  find('#artist').textContent = song.artist
+  caption.title = song.artist+' — '+song.title
+  sleeve.href = 'https://osu.ppy.sh/beatmapsets/'+song.id
+  sleeve.title = mapLabel+' · '+caption.title+' · OWC '+song.year
+  sleeve.setAttribute('aria-label', sleeve.title)
+  waveform.replaceChildren(...Array.from(song.shape, value => {
+    const bar = document.createElement('i')
+    bar.style.height = (parseInt(value,16)*6.5)+'%'
+    return bar
+  }))
+  progress(position)
+}
+
+function smooth(value) {
+  const x = Math.max(0, Math.min(1, value))
+  return x*x*(3-2*x)
+}
+
+async function showRecord(song, image, autoplay, first) {
+  cancelAnimationFrame(fadeFrame)
   art = image
+  if (first) details(song, autoplay)
   try {
     await image.decode()
   } catch {
     image.hidden = true
   }
-  if (art !== image) return // A faster skip already picked another record.
+  if (art !== image) return
 
-  const previous = find('#art')
-  previous.removeAttribute('id')
+  // A fast skip can interrupt a blend. Start with the layers exactly as shown.
+  const outgoing = [...sleeve.querySelectorAll('img')].map(img => ({
+    img, opacity:Number(img.style.opacity || 1)
+  }))
+  const from = Number(caption.style.opacity || 1)
+  find('#art').removeAttribute('id')
   image.id = 'art'
-  previous.after(image)
-  // Fade the top layer only. Its opacity gives the old cover the inverse
-  // weight, keeping the sleeve opaque even halfway through the crossfade.
-  if (typeof image.animate === 'function') {
-    const layer = image.hidden ? previous : image
-    const opacity = image.hidden ? [1, 0] : [0, 1]
-    const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 500 : 750
-    const fade = layer.animate({opacity}, {duration, easing:'ease-in-out'})
-    await fade.finished.catch(() => {})
+  image.style.opacity = '0'
+  sleeve.append(image)
+  let switched = first
+  let start
+  function draw(now) {
+    start ??= now
+    const t = Math.min(1, (now-start)/(first ? 600 : 1200))
+    image.style.opacity = smooth(t)
+    for (const {img,opacity} of outgoing) {
+      img.style.opacity = opacity * (1-smooth((t-.35)/.65))
+    }
+    if (!first) {
+      // Switch the text, link and bars together while the caption is invisible.
+      const alpha = t < .5 ? from*(1-smooth(t/.48)) : smooth((t-.52)/.48)
+      caption.style.opacity = waveform.style.opacity = alpha
+      if (!switched && t >= .5) {
+        details(song, autoplay)
+        switched = true
+      }
+    }
+    if (t < 1) fadeFrame = requestAnimationFrame(draw)
+    else {
+      for (const {img} of outgoing) img.remove()
+      caption.style.opacity = waveform.style.opacity = image.style.opacity = ''
+    }
   }
-  previous.remove()
+  fadeFrame = requestAnimationFrame(draw)
 }
 function schedule(delay) {
   clearTimeout(timer)
@@ -161,26 +206,15 @@ function select(song, autoplay = false) {
   }
   state(false)
   error.hidden = true
+  const first = !current
   current = song
   remember(song)
-  find('.song').setAttribute('aria-live', autoplay ? 'polite' : 'off')
-  find('#track').textContent = song.title
-  find('#artist').textContent = song.artist
-  sleeve.href = 'https://osu.ppy.sh/beatmapsets/'+song.id
-  sleeve.title = mapLabel+' · '+song.artist+' — '+song.title+' · OWC '+song.year
-  sleeve.setAttribute('aria-label', sleeve.title)
-  find('.song').title = song.artist+' — '+song.title
   const image = preload?.song === song && !preload.image.hidden ? preload.image : cover(song)
   preload = null
-  showCover(image)
   seek.max = song.seconds
   find('#end').textContent = clock(song.seconds)
-  waveform.replaceChildren(...Array.from(song.shape, value => {
-    const bar = document.createElement('i')
-    bar.style.height = (parseInt(value,16)*6.5)+'%'
-    return bar
-  }))
   progress(0)
+  showRecord(song, image, autoplay, first)
   if (autoplay) start()
   else schedule(10000)
 }

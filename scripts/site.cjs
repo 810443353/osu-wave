@@ -2,11 +2,16 @@
 // Run node scripts/site.cjs locally. CI passes a public release feed and reuses committed artwork.
 const fs = require('node:fs')
 const path = require('node:path')
+const {createHash} = require('node:crypto')
 const {history, words, updates, title, escape} = require('./site-releases.cjs')
 const releasesFile = process.env.RELEASES_FILE
 const entries = history(JSON.parse(fs.readFileSync(releasesFile || path.join(__dirname,'releases.json'),'utf8')))
 const version = entries[0].tag
 const docs = path.join(__dirname, '../docs')
+function asset(name) {
+  const source = fs.readFileSync(path.join(docs,'site',name),'utf8').replaceAll('\r\n','\n')
+  return 'site/'+name+'?v='+createHash('sha256').update(source).digest('hex').slice(0,12)
+}
 const site = 'https://tohrumeow.github.io/osu-wave/'
 const repo = 'https://github.com/tohrumeow/osu-wave'
 const author = 'https://osu.ppy.sh/users/12764986'
@@ -167,10 +172,10 @@ ${localeLinks}
 <link rel="icon" type="image/svg+xml" sizes="any" href="${root}site/wave.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="${root}apple-touch-icon.png">
 <link rel="preload" href="${root}site/manrope.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="${root}site/style.css">
+<link rel="stylesheet" href="${root}${asset('style.css')}">
 <script type="application/ld+json">${JSON.stringify(schema)}</script>
-<script defer src="${root}site/shared.js"></script>${route?'':`
-<script defer src="${root}site/preview.js"></script>`}
+<script defer src="${root}${asset('shared.js')}"></script>${route?'':`
+<script defer src="${root}${asset('preview.js')}"></script>`}
 </head>
 <body>
 <header>

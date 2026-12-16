@@ -59,10 +59,7 @@ h1 span{color:var(--pink)}
 .jacket{width:100%;aspect-ratio:1.49;position:relative;isolation:isolate;margin:0 auto 44px}
 .sleeve{position:absolute;top:0;left:2.5%;display:block;height:100%;aspect-ratio:1;transform:rotate(-5deg);border-radius:1.7%;overflow:hidden;box-shadow:0 19px 34px -10px #000b,9px 5px 16px -6px #000a;background:#201b26 url(wave.svg) center/46% no-repeat}
 .sleeve img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-@media(prefers-reduced-motion:no-preference){
-  #waveform i{animation:record-in .3s ease-out}
-}
-@keyframes record-in{from{opacity:.35}to{opacity:1}}
+.sleeve:has(>img:not([hidden])){background-image:none}
 .sleeve:after{position:absolute;inset:0;content:'';box-shadow:inset 0 0 0 1px #fff3;border-radius:inherit;background:linear-gradient(90deg,#0308123d,#ffffff36 .8%,#08040b2e 1.8%,#fff2 2.4%,transparent 3.2%),linear-gradient(125deg,#fff1,transparent 50%)}
 .vinyl{position:absolute;right:0;top:2%;height:96%;aspect-ratio:1;border-radius:50%;
   box-shadow:0 15px 25px #09060d96,inset 0 0 0 1px #898288,inset 0 0 0 4px #0e0e0f,inset 0 0 0 5px #353536;
