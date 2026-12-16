@@ -16,7 +16,7 @@ nav{justify-content:flex-start;gap:clamp(12px,2vw,40px)}
 #profileActions button{font-size:13px;width:100%;height:39px;justify-content:flex-start;padding:0 11px;color:#edebf0;gap:12px}
 #profileActions button svg{color:#aba7b1;width:16px}
 #profileActions button:hover svg,#profileActions #signIn{color:var(--pink)}
-#profileActions button:nth-child(3){border-bottom:1px solid var(--line);border-radius:0}
+#profileActions #privacyButton{border-bottom:1px solid var(--line);border-radius:0}
 .profileNav{display:flex;align-items:center;gap:13px;margin:0 0 11px}
 .profileNav button{font-size:13px}
 .profileNav button:last-child{margin-left:auto}
@@ -31,6 +31,18 @@ nav{justify-content:flex-start;gap:clamp(12px,2vw,40px)}
 .profileHero button:not(.linkProfile){flex:none;width:34px}
 .profileHero button+button{margin-left:-7px}
 .ranking img.thumb{object-fit:cover}
+.historyHeading{display:flex;align-items:center;gap:8px;margin:12px 0 6px}
+#landing .historyHeading :is(h2,h3){margin:0}
+.historyHeading button:first-child{margin-left:-8px}
+.historyHeading button:last-child{margin-left:auto;font-size:13px;gap:3px}
+#showHistory,.moreHistory{color:var(--pink)}
+#showHistory svg{width:14px;transform:rotate(-90deg)}
+.moreHistory{margin:12px auto;font-size:13px}
+.historyTrack{padding:4px;height:53px}
+.historyTrack>small{font-variant-numeric:tabular-nums;font-weight:550}
+#landing h3.historyDay{font-size:13px;color:var(--pink);border-bottom:1px solid var(--line);padding-bottom:9px}
+#clearHistory p{line-height:1.55;color:#ccc8d0;font-size:14px}
+#clearHistory h2{padding-right:22px}
 #signin,#privacy{width:min(540px,94vw);line-height:1.55}
 :is(#signin,#privacy,#flashWarning) p{color:#cac7d0;font-size:13px;margin:12px 0}
 :is(#signin,#privacy,#flashWarning) h2{padding-right:34px}

@@ -43,7 +43,7 @@ const files=[
   'play-order.js','queue.js','queue.css','backup.cjs','audio-output.js','playback.js','playback.css',
   'sound.js','decks.js','skin-cursor.cjs','cursor.js','cursor.css',
   'cover.cjs','identity.cjs','site-login.cjs','oauth.cjs','story-files.cjs','storyboard.js','visuals.js','profile.css',
-  'profile.cjs','music.js','shelf.js','shelf.css','account.js',
+  'profile.cjs','music.js','listening.js','playlist-art.js','shelf.js','shelf.css','account.js',
   'i18n.js','shortcuts.js','settings.js','tournaments.js','owc.json','packs.cjs',
   'main.cjs','preload.cjs','updates.cjs','discord.cjs','scan.cjs','collections.cjs','library.cjs','watch.cjs','taskbar.cjs',
   'index.html','ui.js','style.css','themes.js','surface.js','nightcore.js','icons.js',

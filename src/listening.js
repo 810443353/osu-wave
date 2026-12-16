@@ -1,0 +1,121 @@
+// Only resolve saved references against the current library. Never play a stored path directly.
+function createListening(storage,music,failed=()=>{}){
+  function read(key){
+    try{
+      const data=JSON.parse(storage[key])
+      if(Array.isArray(data))return data.filter(r=>r&&typeof r.title==='string'&&(r.audio||r.setId))
+    }catch{}
+    return []
+  }
+  function save(key,rows){
+    try{storage[key]=JSON.stringify(rows);return true}
+    catch{failed();return false}
+  }
+  let blocked=read('waveHidden'),history=read('waveHistory').filter(r=>Number.isFinite(r.when)).slice(0,1000)
+  let library=[],paths,maps,names,hiddenPaths,hiddenSets
+  const mapKey=t=>t.setId+':'+t.mapId
+  const nameKey=t=>JSON.stringify([t.setId,t.artist,t.title]).toLowerCase()
+  function unique(index,key,t){
+    // Ambiguous names or map IDs cannot safely identify one recording.
+    index.set(key,index.has(key)&&index.get(key)!==t?null:t)
+  }
+  function sync(songs){
+    library=songs
+    paths=new Map()
+    maps=new Map()
+    names=new Map()
+    for(const t of songs){
+      if(t.source==='превью')continue
+      for(const row of [t,t.stableCopy]){
+        if(!row)continue
+        paths.set(row.audio,t)
+        if(!row.setId)continue
+        if(row.mapId)unique(maps,mapKey(row),t)
+        unique(names,nameKey(row),t)
+      }
+    }
+    rebuild()
+  }
+  function resolve(r){
+    const file=paths.get(r.audio)||paths.get(r.alternate)
+    if(file)return file
+    if(!r.setId)return
+    const t=(r.mapId&&maps.get(mapKey(r)))||names.get(nameKey(r))
+    if(t&&(!r.audioBytes||!t.audioBytes||r.audioBytes===t.audioBytes))return t
+  }
+  function reference(t){
+    const track=paths.get(t.audio)||t
+    const row=music.ref(track)
+    if(track.source!=='превью'){
+      row.audio=track.audio
+      if(track.stableCopy)row.alternate=track.stableCopy.audio
+      if(track.audioBytes)row.audioBytes=track.audioBytes
+    }
+    return row
+  }
+  function rebuild(){
+    hiddenPaths=new Set()
+    hiddenSets=new Set()
+    for(const r of blocked){
+      const t=resolve(r)
+      if(t)hiddenPaths.add(t.audio)
+      if(r.setId)hiddenSets.add(r.setId)
+    }
+  }
+  function hidden(t){
+    return t.source==='превью'?hiddenSets.has(t.setId):hiddenPaths.has(paths.get(t.audio)?.audio||t.audio)
+  }
+  function hide(t){
+    if(hidden(t))return
+    const row=reference(t),next=[row,...blocked]
+    if(!save('waveHidden',next))return
+    blocked=next
+    rebuild()
+    return row
+  }
+  function restore(row){
+    const next=blocked.filter(r=>r!==row)
+    if(!save('waveHidden',next))return false
+    blocked=next
+    rebuild()
+    return true
+  }
+  function record(t,when=Date.now()){
+    if(!t||t.source==='превью'||hidden(t))return false
+    const next=[{...reference(t),when},...history.slice(0,999)]
+    if(!save('waveHistory',next))return false
+    history=next
+    return true
+  }
+  function clear(){
+    if(!save('waveHistory',[]))return false
+    history=[]
+    return true
+  }
+  function mixes(stats,now=Date.now()){
+    const songs=library.filter(t=>t.source!=='превью'&&!hidden(t))
+    const last=new Map(),plays=new Map()
+    for(const r of history){
+      const t=resolve(r)
+      if(t&&!last.has(t))last.set(t,r.when)
+    }
+    for(const r of Object.values(stats.tracks)){
+      const t=resolve(r)
+      if(t&&r.plays>0)plays.set(t,(plays.get(t)||0)+r.plays)
+    }
+    const recent=(a,b)=>(b.added||0)-(a.added||0)
+    const unplayed=songs.filter(t=>!last.has(t)&&!plays.has(t)).sort(recent)
+    // Rotate through the back catalogue daily instead of repeating Recently added.
+    const offset=unplayed.length>50?Math.floor(now/86400000)%unplayed.length:0
+    return {
+      frequent:songs.filter(t=>plays.has(t)).sort((a,b)=>plays.get(b)-plays.get(a)||(last.get(b)||0)-(last.get(a)||0)).slice(0,50),
+      added:songs.filter(t=>t.added>0).sort(recent).slice(0,50),
+      rediscover:songs.filter(t=>last.get(t)<now-14*86400000).sort((a,b)=>last.get(a)-last.get(b)).slice(0,50),
+      unplayed:unplayed.slice(offset).concat(unplayed.slice(0,offset)).slice(0,50)
+    }
+  }
+  sync([])
+  return {sync,hidden,hide,restore,record,clear,resolve,mixes,history:()=>history,
+    list:()=>blocked.map(row=>({...(resolve(row)||row),hiddenRef:row}))}
+}
+if(typeof module!=='undefined')module.exports=createListening

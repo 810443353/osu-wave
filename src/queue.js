@@ -127,6 +127,7 @@ function createQueuePanel(order){
     const n=order.remaining()
     $('queueNow').hidden=!current
     $('queueCurrent').replaceChildren(...(current?song(current):[]))
+    if(current)attach($('queueCurrent'),current)
     $('queueCount').textContent=n.toLocaleString(language())
     $('queueEmpty').hidden=n!==0
     $('queueClear').disabled=!n
@@ -153,7 +154,7 @@ function createQueuePanel(order){
   }
   function enqueue(first){
     menu.hidePopover()
-    if(!actionTrack)return
+    if(!actionTrack||journal.hidden(actionTrack))return
     order.enqueue(actionTrack,first)
     if(!current)select(order.active())
     saveOrder()
@@ -163,6 +164,10 @@ function createQueuePanel(order){
   $('queueFirst').onclick=()=>enqueue(true)
   $('queueLast').onclick=()=>enqueue(false)
   $('queueOpen').onclick=()=>{menu.hidePopover();show(true)}
+  $('hideTrack').onclick=()=>{
+    menu.hidePopover()
+    if(actionTrack)hideTrack(actionTrack)
+  }
   $('queueToggle').onclick=()=>show(pane.hidden)
   $('queueBack').onclick=$('queueBrowse').onclick=()=>show(false)
   $('queueClear').onclick=()=>{order.clear();saveOrder();draw(true)}

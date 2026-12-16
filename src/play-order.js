@@ -78,6 +78,14 @@ function createPlayOrder(random=Math.random){
     cursor+=1+i
     return active()
   }
+  function exclude(predicate){
+    const before=entries.slice(0,cursor).filter(e=>!predicate(e.track))
+    const following=entries.slice(cursor).filter(e=>!predicate(e.track))
+    entries=before.concat(following)
+    if(!following.length&&stopAtEnd)entries=[]
+    cursor=!entries.length?-1:following.length?before.length:0
+    return active()
+  }
   function refresh(resolve){
     const oldCursor=cursor
     const next=[]
@@ -131,7 +139,7 @@ function createPlayOrder(random=Math.random){
     stopAtEnd=saved.stopAtEnd===true
     return active()
   }
-  return {start,active,remaining,at,nextTrack,enqueue,move,remove,clear,step,jump,refresh,snapshot,restore,
+  return {start,active,remaining,at,nextTrack,enqueue,move,remove,clear,step,jump,refresh,exclude,snapshot,restore,
     shuffle(on){mixed=on;arrange()},shuffled:()=>mixed}
 }
 if(typeof module!=='undefined')module.exports=createPlayOrder

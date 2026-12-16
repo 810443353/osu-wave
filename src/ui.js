@@ -5,6 +5,7 @@ document.querySelectorAll('.exit').forEach(el=>el.onclick=()=>el.parentNode.clos
 
 let all=[],visible=[],current,filter='Все',busy=false,pending=false,timer
 let handleMedia
+const journal=createListening(localStorage,music,()=>toast(tr('Не удалось сохранить изменения')))
 const lineup=createPlayOrder()
 const queuePanel=createQueuePanel(lineup)
 let hasDownloads=false
@@ -28,11 +29,31 @@ audio.init({
 })
 bindSoundMenus()
 let speed=Object.hasOwn(speeds,localStorage.speed)?localStorage.speed:'nm'
-function toast(s){
+function toast(s,undo){
   $('toast').textContent=s
   $('toast').hidden=false
+  if(undo){
+    const b=tag('button',tr('Отменить'))
+    b.onclick=()=>{$('toast').hidden=true;undo()}
+    $('toast').append(b)
+  }
   clearTimeout(timer)
   timer=setTimeout(()=>$('toast').hidden=true,4200)
+}
+function restoreTrack(row){
+  if(!journal.restore(row))return
+  if(!current)restoreSession()
+  render(true)
+  toast(tr('Трек восстановлен'))
+}
+function hideTrack(t){
+  const row=journal.hide(t)
+  if(!row)return
+  const next=lineup.exclude(journal.hidden)
+  if(current&&journal.hidden(current))select(next,!!next&&!audio.paused)
+  else{saveOrder();queuePanel.draw()}
+  render(true)
+  toast(tr('Трек скрыт'),()=>restoreTrack(row))
 }
 function tag(name,text,cls=''){
   const el=document.createElement(name)
@@ -76,6 +97,14 @@ function drawRow(t,index){
   }
   const meta=tag('div','','meta'),heart=tag('button')
   meta.append(tag('div',music.title(t)),tag('small',music.artist(t)))
+  if(t.hiddenRef){
+    row.tabIndex=-1
+    const restore=tag('button',tr('Восстановить'),'restoreTrack')
+    restore.setAttribute('aria-label',restore.textContent+' · '+music.title(t))
+    restore.onclick=()=>restoreTrack(t.hiddenRef)
+    row.append(meta,restore)
+    return row
+  }
   heart.innerHTML=icon('heart')
   heart.title=tr('В любимые')
   heart.setAttribute('aria-label',heart.title)
@@ -148,9 +177,11 @@ function render(preserve=false){
   }
   const pool=tournaments.active()
   const bySource=filter==='stable'||filter==='lazer'
-  const songs=pool?tournaments.tracks():shelf.tracks()
-  visible=(bySource?songs.map(t=>music.forSource(t,filter)):songs).filter(t=>t&&(!q||music.matches(t,q)))
+  const songs=filter==='hidden'?journal.list():pool?tournaments.tracks():shelf.tracks()
+  visible=(bySource?songs.map(t=>music.forSource(t,filter)):songs)
+    .filter(t=>t&&(filter==='hidden'||!journal.hidden(t))&&(!q||music.matches(t,q)))
   $('playList').disabled=!visible.length
+  $('saveMix').disabled=!visible.length
   $('count').textContent=visible.length.toLocaleString(language())
   rows.replaceChildren()
   rows.style.height=visible.length*rowHeight+'px'
@@ -160,13 +191,14 @@ function render(preserve=false){
   viewport()
   if(!visible.length){
     let message='Треков не найдено'
-    if(filter==='collections'&&!q)message='В этой коллекции нет доступных треков'
+    if(filter==='hidden'&&!q)message='Скрывайте треки через меню «…». Вернуть их можно здесь.'
+    else if(filter==='collections'&&!q)message='В этой коллекции нет доступных треков'
     else if(shelf.emptyList())message='Добавьте треки из библиотеки'
     else if(shelf.group()==='Все'&&!all.length)message='Укажите папку с картами osu!'
     else if(filter==='fav'&&!q)message='Отметьте любимые треки сердечком.'
     list.append(tag('p',tr(message)))
     if(shelf.emptyList())list.append(Object.assign(tag('button',tr('Добавить треки'),'pink'),{onclick:()=>$('addSongs').click()}))
-    if(shelf.group()==='Все'&&!all.length)list.append(Object.assign(tag('button',tr('Добавить папку'),'pink'),{onclick:()=>load('add')}))
+    if(shelf.group()==='Все'&&!all.length&&filter!=='hidden')list.append(Object.assign(tag('button',tr('Добавить папку'),'pink'),{onclick:()=>load('add')}))
   }
 }
 $('query').oninput=()=>render()
@@ -255,13 +287,14 @@ async function load(action){
     const installed=new Set(tracks.map(t=>t.setId).filter(Boolean))
     all=[...all.filter(t=>t.source==='превью'&&!installed.has(t.setId)),...tracks]
     sortLibrary()
+    journal.sync(all)
     const byPath=music.paths(all)
     shelf.syncCollections(collections,byPath)
     collectionSnapshot=snapshot
     const resolve=music.index(all)
     const refreshed=t=>{
       const found=t.ref?resolve(t.ref):byPath.get(t.audio)||alias.get(t.audio)||resolve(music.ref(t))
-      if(!found||found.source==='превью'&&t.source!=='превью')return
+      if(!found||journal.hidden(found)||found.source==='превью'&&t.source!=='превью')return
       return t.pool||t.playlist?{...found,pool:t.pool,playlist:t.playlist}:found
     }
     const replacement=current&&lineup.refresh(refreshed)
@@ -383,10 +416,11 @@ function savePosition(){
 }
 function restoreSession(){
   let restored,position
+  const available=all.filter(t=>!journal.hidden(t)&&t.source!=='превью')
   if(!sessionReady){
     try{
       const saved=JSON.parse(localStorage.waveQueue||'null')
-      restored=lineup.restore(saved,all)
+      restored=lineup.restore(saved,available)
       if(restored){
         audio.loop=saved.repeat===true
         $('repeat').classList.toggle('active',audio.loop)
@@ -396,13 +430,14 @@ function restoreSession(){
       if(restored&&p?.id===music.key(restored)&&p.map===restored.mapId&&Number.isFinite(p.time)&&p.time>0)position=p.time
     }catch{}
   }
-  if(!restored)lineup.start(all,all.find(t=>t.audio===localStorage.last)||all.find(t=>t.cover)||all[0])
+  if(!restored)lineup.start(available,available.find(t=>t.audio===localStorage.last)||available.find(t=>t.cover)||available[0])
   sessionReady=true
   select(lineup.active(),false,position)
 }
 function startList(list,track){
+  if(!track||journal.hidden(track))return toast(tr('Трек скрыт'))
   sessionReady=true
-  select(lineup.start(list,track),true)
+  select(lineup.start(list.filter(t=>!journal.hidden(t)),track),true)
 }
 function select(t,play=false,position){
   account.tick()
@@ -416,6 +451,11 @@ function select(t,play=false,position){
     audio.src=t.audio
     audio.playbackRate=speeds[speed]
     if(play)start()
+  }else{
+    audio.pause()
+    audio.removeAttribute('src')
+    audio.load()
+    for(const key of ['waveQueue','wavePosition','last'])localStorage.removeItem(key)
   }
   update()
   queuePanel.draw(true)
@@ -436,7 +476,7 @@ function update(){
   $('like').classList.toggle('active',fav.has(music.key(current)))
   for(const row of rows.children){
     row.classList.toggle('selected',music.sameTrack(row.track,current))
-    if(!row.track.pool)row.querySelector('.heart').classList.toggle('active',fav.has(music.key(row.track)))
+    row.querySelector('.heart')?.classList.toggle('active',fav.has(music.key(row.track)))
   }
   publish()
 }
@@ -475,6 +515,10 @@ $('prev').onclick=()=>step(-1)
 $('play').onclick=()=>{
   if(current)return audio.paused?start():audio.pause()
   if(innerWidth<600)player.window('full')
+  else if(all.length){
+    if(all.every(t=>journal.hidden(t)))shelf.navigate('hidden')
+    else{restoreSession();if(current)start()}
+  }
   else if(!busy)$('folders').showModal()
 }
 $('like').onclick=()=>favorite(current)

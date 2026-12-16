@@ -1,18 +1,38 @@
 const shelf=(()=>{
   const playlists=JSON.parse(localStorage.playlists||'[]')
-  let selected,adding,editing,confirmDelete=false,localOnly=false,scroll=0
+  let selected,adding,editing,snapshot,confirmDelete=false,localOnly=false,scroll=0
   let collections=[],collectionSearch='',collectionsLoaded=false
+  let art
   const group=()=>['owc','profile','playlists','collections'].includes(filter)?filter:'Все'
-  const personal=()=>filter==='playlists'&&!!selected
-  const save=()=>{localStorage.playlists=JSON.stringify(playlists)}
+  const personal=()=>filter==='playlists'&&!!selected&&!selected.mix
+  const mixes=[
+    ['frequent','Часто слушаю','headphones','После первых прослушиваний'],
+    ['added','Недавно добавил','plus','Добавьте карты в osu!'],
+    ['rediscover','Давно не включал','history','После 14 дней перерыва'],
+    ['unplayed','Ещё не слушал','play','Вы всё послушали']
+  ]
+  function save(next){
+    try{localStorage.playlists=JSON.stringify(next);return true}
+    catch{
+      if($('nameList').open)$('artError').textContent=tr('Недостаточно места')
+      else toast(tr('Недостаточно места'))
+      return false
+    }
+  }
+  function change(p,data){
+    if(!save(playlists.map(item=>item===p?{...p,...data}:item)))return false
+    Object.assign(p,data)
+    return true
+  }
   const has=(p,t)=>p.songs.some(row=>music.key(row)===music.key(t))
   function add(p,t){
-    if(!has(p,t))p.songs.push(music.ref(t))
-    save()
+    if(!has(p,t)&&!change(p,{songs:[...p.songs,music.ref(t)]}))return false
     toast(tr('Добавлено в плейлист')+' · '+p.name)
     if(filter==='playlists')render(true)
+    return true
   }
-  function edit(p,t){
+  function edit(p,t,mix){
+    snapshot=mix?.map(music.ref)
     editing=p
     adding=t
     confirmDelete=false
@@ -21,6 +41,8 @@ const shelf=(()=>{
     $('listName').setCustomValidity('')
     $('deleteList').textContent=tr('Удалить плейлист')
     $('deleteList').hidden=!p
+    const songs=mix||(p?p.songs.map(music.index(all)).filter(t=>t&&!journal.hidden(t)):t?[t]:[])
+    art.reset(p?.cover,mosaic(songs,p?.cover))
     $('nameList').showModal()
     $('listName').focus()
   }
@@ -51,7 +73,7 @@ const shelf=(()=>{
   function matches(){
     const root=$('matches'),q=$('findSong').value.trim().toLowerCase()
     root.replaceChildren()
-    const songs=q?all.filter(t=>music.matches(t,q)):all
+    const songs=all.filter(t=>!journal.hidden(t)&&(!q||music.matches(t,q)))
     let offset=0
     function more(){
       const used=new Set(selected.songs.map(music.key))
@@ -71,7 +93,7 @@ const shelf=(()=>{
         b.append(thumb,meta)
         b.insertAdjacentHTML('beforeend',icon(b.disabled?'check':'plus'))
         b.onclick=()=>{
-          if(!has(selected,t))add(selected,t)
+          if(!has(selected,t)&&!add(selected,t))return
           b.disabled=true
           b.lastChild.outerHTML=icon('check')
         }
@@ -87,8 +109,7 @@ const shelf=(()=>{
     if(!root.childElementCount)root.append(tag('p',tr('Треков не найдено')))
   }
   function remove(t){
-    selected.songs=selected.songs.filter(row=>music.key(row)!==music.key(t))
-    save()
+    if(!change(selected,{songs:selected.songs.filter(row=>music.key(row)!==music.key(t))}))return
     render(true)
   }
   function button(t){
@@ -97,11 +118,9 @@ const shelf=(()=>{
     b.classList.add('playlistAction')
     return b
   }
-  function tile(root,p,resolve,details){
-    const button=tag('button','','playlistTile')
+  function mosaic(tracks,cover){
     const sleeve=tag('div','','mosaic')
-    for(const row of p.songs.slice(0,p.songs.length>=4?4:1)){
-      const track=resolve(row)
+    for(const track of tracks.slice(0,tracks.length>=4?4:1)){
       const cell=tag('span','','thumb')
       if(track?.cover){
         const img=new Image()
@@ -113,6 +132,22 @@ const shelf=(()=>{
       }
       sleeve.append(cell)
     }
+    if(cover?.startsWith('data:image/webp;base64,')){
+      const img=new Image()
+      img.alt=''
+      img.className='personalArt'
+      img.src=cover
+      img.onerror=()=>img.remove()
+      sleeve.append(img)
+    }
+    return sleeve
+  }
+  function tile(root,p,resolve){
+    const tracks=p.songs.map(resolve).filter(t=>t&&!journal.hidden(t))
+    const details=tr('Треки')+' · '+tracks.length.toLocaleString(language())+
+      (filter==='collections'?'  ·  '+tr('Карт в osu!')+' '+p.count.toLocaleString(language()):'')
+    const button=tag('button','','playlistTile')
+    const sleeve=mosaic(tracks,p.cover)
     const meta=tag('div','','meta')
     meta.append(tag('div',p.name),tag('small',details))
     button.append(sleeve,meta)
@@ -122,11 +157,32 @@ const shelf=(()=>{
     root.append(button)
   }
   function gallery(root){
+    const grid=tag('div','','mixGrid'),data=account.mixes()
+    root.append(tag('h2',tr('Умные миксы')),grid)
+    for(const [mix,name,shape,hint] of mixes){
+      const songs=data[mix],b=tag('button','','mixTile')
+      b.dataset.mix=mix
+      const text=tag('div','','meta'),art=tag('div','','mixArt')
+      art.innerHTML=icon(shape)
+      const covers=songs.filter(t=>t.cover).slice(0,3)
+      for(const t of covers.reverse()){
+        const img=new Image()
+        img.alt=''
+        img.src=t.cover
+        img.onerror=()=>img.remove()
+        art.append(img)
+      }
+      text.append(tag('div',tr(name)),tag('small',songs.length?tr('Треки')+' · '+songs.length:tr(!all.length?'Добавьте карты в osu!':hint)))
+      b.append(art,text)
+      b.disabled=!songs.length
+      b.onclick=()=>open({mix,name})
+      grid.append(b)
+    }
     const heading=tag('div','','shelfHeading')
     const create=tag('button',tr('Создать плейлист'),'accent')
     create.insertAdjacentHTML('afterbegin',icon('plus'))
     create.onclick=()=>edit()
-    heading.append(tag('h2',tr('Плейлисты')),create)
+    heading.append(tag('h2',tr('Мои плейлисты')),create)
     root.append(heading)
     if(!playlists.length){
       const empty=tag('div','','emptyShelf')
@@ -135,7 +191,7 @@ const shelf=(()=>{
       root.append(empty)
     }
     const resolve=music.index(all)
-    for(const p of playlists)tile(root,p,resolve,tr('Треки')+' · '+p.songs.length)
+    for(const p of playlists)tile(root,p,resolve)
   }
   function syncCollections(lists,byPath){
     collectionsLoaded=true
@@ -150,10 +206,7 @@ const shelf=(()=>{
     const q=$('query').value.trim().toLowerCase()
     const matches=collections.filter(c=>c.name.toLowerCase().includes(q))
     $('count').textContent=matches.length.toLocaleString(language())
-    for(const c of matches){
-      const counts=tr('Треки')+' '+c.songs.length.toLocaleString(language())+'  ·  '+tr('Карт в osu!')+' '+c.count.toLocaleString(language())
-      tile(root,c,t=>t,counts)
-    }
+    for(const c of matches)tile(root,c,t=>t)
     if(matches.length)return
     if(collections.length)return root.append(tag('p',tr('Коллекции не найдены')))
     const empty=tag('div','','emptyShelf')
@@ -183,18 +236,20 @@ const shelf=(()=>{
       $('collectionInfo').textContent=selected.source+'  ·  '+tr('Карт в osu!')+' '+selected.count.toLocaleString(language())+
         (selected.missing?'  ·  '+tr('Не найдено на диске')+' '+selected.missing.toLocaleString(language()):'')
     }
-    $('sort').hidden=!lib
+    $('sort').hidden=!lib||filter==='hidden'
     $('back').hidden=lib||landing
     $('playList').hidden=lib||landing
     $('editList').hidden=!personal()
     $('addSongs').hidden=!personal()
-    $('localOnly').hidden=!selected||game
+    $('saveMix').hidden=!selected?.mix
+    $('localOnly').hidden=!selected||game||!!selected.mix
     $('localOnly').setAttribute('aria-pressed',String(localOnly))
     $('importMap').hidden=game||!!selected
     $('refresh').hidden=!game&&!!selected
     $('downloads').hidden=game||!!selected||!hasDownloads
     let heading=tr('Библиотека')
-    if(game)heading=selected?.name??tr('Коллекции')
+    if(filter==='hidden')heading=tr('Скрытые треки')
+    else if(game)heading=selected?.name??tr('Коллекции')
     else if(owc)heading=tournaments.title()
     else if(selected)heading=personal()?selected.name:tr(selected.name)
     $('libraryTitle').textContent=heading
@@ -219,6 +274,7 @@ const shelf=(()=>{
       return local.concat(remaining.map(music.index(all)).filter(Boolean))
     }
     if(!selected)return all
+    if(selected.mix)return account.mixes()[selected.mix]
     if(filter==='collections')return selected.songs
     const resolve=music.index(all)
     return selected.songs.map(row=>{
@@ -237,6 +293,7 @@ const shelf=(()=>{
     render()
   }
   function init(){
+    art=createPlaylistArt()
     $('home').onclick=()=>navigate('Все')
     document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>navigate(b.dataset.page))
     document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{
@@ -247,6 +304,13 @@ const shelf=(()=>{
     $('saveTrack').onclick=()=>choose(current)
     $('newList').onclick=()=>{$('chooseList').close();edit(null,adding)}
     $('editList').onclick=()=>edit(selected)
+    $('saveMix').onclick=()=>{
+      if(!selected?.mix||!visible.length)return
+      edit(null,null,visible)
+      $('listHeading').textContent=tr('Сохранить как плейлист')
+      $('listName').value=tr(selected.name)
+      $('listName').select()
+    }
     $('addSongs').onclick=()=>{
       $('findSong').value=''
       matches()
@@ -274,8 +338,8 @@ const shelf=(()=>{
         $('deleteList').textContent=tr('Удалить навсегда?')
         return
       }
+      if(!save(playlists.filter(p=>p!==editing)))return
       playlists.splice(playlists.indexOf(editing),1)
-      save()
       $('nameList').close()
       open(null)
     }
@@ -287,13 +351,20 @@ const shelf=(()=>{
         $('listName').setCustomValidity(tr('Введите другое название'))
         return $('listName').reportValidity()
       }
-      const p=editing||{songs:[]}
-      p.name=name
-      if(!editing)playlists.push(p)
-      save()
+      if($('nameList').querySelector('form button').disabled)return
+      const data={name,cover:art.value()||undefined}
+      const p=editing||{...data,songs:snapshot||(adding?[music.ref(adding)]:[])}
+      if(editing){
+        if(!change(p,data))return
+      }else{
+        if(!save([...playlists,p]))return
+        playlists.push(p)
+      }
       $('nameList').close()
-      if(adding)add(p,adding)
-      else open(p)
+      if(adding){
+        toast(tr('Добавлено в плейлист')+' · '+p.name)
+        if(filter==='playlists')render(true)
+      }else open(p)
     }
   }
   return {init,layout,tracks,button,group,personal,navigate,syncCollections,emptyList:()=>personal()&&!selected.songs.length}

@@ -1,4 +1,34 @@
 const translations=new Map(`Неофициальный плеер для osu!|Unofficial player for osu!|osu! 非公式プレイヤー
+Не удалось сохранить изменения|Could not save changes|変更を保存できませんでした
+Отменить|Undo|元に戻す
+Отмена|Cancel|キャンセル
+Скрытые|Hidden|非表示
+Скрытые треки|Hidden tracks|非表示の曲
+Скрыть трек|Hide track|曲を非表示にする
+Трек скрыт|Track hidden|曲を非表示にしました
+Восстановить|Restore|再表示
+Трек восстановлен|Track restored|曲を再表示しました
+Скрывайте треки через меню «…». Вернуть их можно здесь.|Hide a track from its “…” menu. Restore it here anytime.|曲の「…」メニューから非表示にすると、ここでいつでも元に戻せます。
+История|Listening history|再生履歴
+Вернуться в профиль|Back to profile|プロフィールに戻る
+Нет на диске|Not on disk|ローカルにありません
+Показать ещё|Show more|さらに表示
+Недавно слушал|Recently played|最近再生した曲
+Вся история|Full history|すべての履歴
+Здесь появятся треки с диска после двух секунд воспроизведения.|Play a local track for two seconds to see it here.|ローカルの曲を2秒再生するとここに表示されます。
+Очистить историю?|Clear listening history?|再生履歴を消去しますか？
+Даты прослушиваний исчезнут, а миксы обновятся. Общее время, счётчики и топы для Wrapped сохранятся. Отменить нельзя.|Play dates will be erased and mixes will refresh. Total time, play counts and rankings for Wrapped will stay. This cannot be undone.|再生日時が消去され、ミックスが更新されます。合計再生時間、再生回数、Wrapped 用のランキングは残ります。元に戻せません。
+Умные миксы|Smart mixes|スマートミックス
+Мои плейлисты|My playlists|マイプレイリスト
+Часто слушаю|On repeat|よく聴く曲
+Недавно добавил|Recently added|最近追加した曲
+Давно не включал|Rediscover|久しぶりの曲
+Ещё не слушал|Unplayed|未再生の曲
+После первых прослушиваний|Play a few tracks first|まず曲を再生しましょう
+Добавьте карты в osu!|Add beatmaps to osu!|osu! にマップを追加
+После 14 дней перерыва|After 14 days away|14日間聴いていない曲
+Вы всё послушали|All caught up|すべて再生済み
+Сохранить как плейлист|Save as playlist|プレイリストとして保存
 Открыть превью по ссылке на osu!|Preview an osu! link|osu! のリンクから試聴
 Превью|Preview|試聴
 Управление папками|Manage folders|フォルダーの管理
@@ -129,6 +159,10 @@ a.ppy.sh и assets.ppy.sh отдают аватары и обложки, b.ppy.s
 Оригинал сохранён|Original saved|画像を保存しました
 Не удалось сохранить обложку|Could not save artwork|画像を保存できませんでした
 Обложка|Cover|ジャケット
+Выбрать обложку|Choose cover|カバーを選択
+Вернуть коллаж|Use track artwork|曲の画像に戻す
+Перемещайте изображение мышью или стрелками|Drag or use the arrow keys to position the image|ドラッグまたは矢印キーで画像を移動
+Масштаб обложки|Cover zoom|カバーの拡大率
 Сториборд|Storyboard|ストーリーボード
 Развернуть сториборд|Expand storyboard|ストーリーボードを拡大
 Автор карты отметил, что в ней есть яркие вспышки. Они могут быть опасны при фоточувствительной эпилепсии.|The mapper flagged flashing lights in this storyboard. They may trigger seizures for people with photosensitive epilepsy.|このマップには強い光の点滅があります。光感受性てんかんの発作を引き起こすおそれがあります。

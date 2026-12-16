@@ -21,11 +21,13 @@
   <script defer src="audio-output.js"></script>
   <script defer src="playback.js"></script>
   <script defer src="music.js"></script>
+  <script defer src="listening.js"></script>
   <script defer src="play-order.js"></script>
   <script defer src="queue.js"></script>
   <script defer src="storyboard.js"></script>
   <script defer src="visuals.js"></script>
   <script defer src="account.js"></script>
+  <script defer src="playlist-art.js"></script>
   <script defer src="shelf.js"></script>
   <script defer src="tournaments.js"></script>
   <script defer src="ui.js"></script>
@@ -56,6 +58,7 @@
 </header>
 <div id="profileActions" popover>
   <button id="goHome" data-icon="user">Мой профиль</button>
+  <button id="goHistory" data-icon="history">История</button>
   <button id="findUser" data-icon="search">Поиск игроков</button>
   <button id="privacyButton" data-icon="shield">Данные и подключения</button>
   <button id="signIn" data-icon="link">Войти через osu!</button>
@@ -149,6 +152,7 @@
       <button id="back" data-icon="back" title="Назад" hidden></button>
       <h2 id="libraryTitle">Библиотека</h2><span id="count"></span>
       <button id="playList" data-icon="play" title="Играть" hidden></button>
+      <button id="saveMix" data-icon="addTrack" title="Сохранить как плейлист" hidden>Сохранить</button>
       <button id="addSongs" data-icon="plus" title="Добавить треки" hidden></button>
       <button id="localOnly" data-icon="check" title="Только полные треки" aria-pressed="false" hidden>На диске</button>
       <button id="editList" data-icon="edit" title="Изменить плейлист" hidden></button>
@@ -164,6 +168,7 @@
       <button data-filter="stable">stable</button>
       <button data-filter="lazer">lazer</button>
       <button data-filter="fav" data-icon="heart">Любимые</button>
+      <button data-filter="hidden" data-icon="hide" title="Скрытые треки"><span>Скрытые</span></button>
     </div>
     <div id="pool" hidden>
       <select id="stage" aria-label="Этап"></select>
@@ -212,7 +217,14 @@
   <button id="queueFirst" data-icon="playNext">Играть следующим</button>
   <button id="queueLast" data-icon="queue">В конец очереди</button>
   <button id="queueOpen" data-icon="list">Показать очередь</button>
+  <button id="hideTrack" data-icon="hide">Скрыть трек</button>
 </div>
+<dialog id="clearHistory">
+  <button class="exit" data-icon="close" title="Закрыть"></button>
+  <h2>Очистить историю?</h2>
+  <p>Даты прослушиваний исчезнут, а миксы обновятся. Общее время, счётчики и топы для Wrapped сохранятся. Отменить нельзя.</p>
+  <div class="actions"><button id="cancelClear">Отмена</button><button id="confirmClear" class="pink">Очистить</button></div>
+</dialog>
 <video id="mapVideo" hidden muted playsinline disablepictureinpicture></video>
 <dialog id="sceneView"><button class="exit" data-icon="close" title="Закрыть"></button></dialog>
 <dialog id="flashWarning">
@@ -237,6 +249,21 @@
 <dialog id="nameList">
   <button class="exit" data-icon="close" title="Закрыть"></button>
   <h2 id="listHeading"></h2>
+  <div class="artEditor">
+    <div id="coverFallback"></div>
+    <canvas id="coverCrop" width="256" height="256" tabindex="0" aria-label="Перемещайте изображение мышью или стрелками" hidden></canvas>
+    <div>
+      <input id="coverInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+      <button id="pickArt" data-icon="image">Выбрать обложку</button>
+      <small id="coverHint">PNG, JPG или WebP до 8 МБ</small>
+      <div id="cropOptions" hidden>
+        <small>Перемещайте изображение мышью или стрелками</small>
+        <input id="coverZoom" type="range" min="1" max="4" step="0.05" value="1" aria-label="Масштаб обложки">
+      </div>
+      <button id="autoArt" hidden>Вернуть коллаж</button>
+    </div>
+  </div>
+  <p id="artError" role="status"></p>
   <form><input id="listName" placeholder="Название плейлиста" aria-label="Название плейлиста" required maxlength="54"><button class="pink">Сохранить</button></form>
   <button id="deleteList">Удалить плейлист</button>
 </dialog>

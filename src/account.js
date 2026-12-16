@@ -4,12 +4,17 @@ const account=(()=>{
   let owner=null,guest=null,syncing=false,searching=false,loggingIn=false
   const identity=(action,value)=>player.identity(action,value).catch(()=>({error:'failed'}))
   const stats=JSON.parse(localStorage.listening||'{"tracks":{},"days":{},"modes":{}}')
-  let state,dirty=false,previous=0
+  let state,dirty=false,previous=0,historyLimit=0,storageWarning=false
   const local=()=>filter==='profile'&&!$('landing').hidden
   function save(){
     if(!dirty)return
-    localStorage.listening=JSON.stringify(stats)
-    dirty=false
+    try{
+      localStorage.listening=JSON.stringify(stats)
+      dirty=storageWarning=false
+    }catch{
+      if(!storageWarning)toast(tr('Недостаточно места'))
+      storageWarning=true
+    }
   }
   function baseline(){
     if(!state)return
@@ -26,11 +31,18 @@ const account=(()=>{
     const sample=music.sample(state,audio.currentTime,performance.now(),audio.playbackRate,audio.duration)
     if(!sample)return
     music.record(stats,current,sample.seconds,sample.played,speed==='custom'?speeds.custom+'×':speed)
+    const newEntry=!state.logged&&(state.seconds>=2||sample.played)
+    if(newEntry){
+      state.logged=true
+      journal.record(current)
+    }
     dirty=true
-    if(sample.played||performance.now()-previous>5000){
+    if(newEntry||sample.played||performance.now()-previous>5000){
       previous=performance.now()
       save()
-      if(local()&&!guest&&!$('landing').matches(':focus-within'))render(true)
+      const profile=local()&&!guest&&(!historyLimit||newEntry)
+      const mixes=(newEntry||sample.played)&&filter==='playlists'&&!shelf.personal()
+      if((profile||mixes)&&!$('landing').matches(':focus-within')&&!document.querySelector(':popover-open,dialog[open]'))render(true)
     }
   }
   function updateMenu(){
@@ -47,7 +59,8 @@ const account=(()=>{
       avatar.replaceChildren(img)
     }else avatar.innerHTML=icon('user')
   }
-  function visit(person=null){
+  function visit(person=null,history=false){
+    historyLimit=history?50:0
     guest=person
     shelf.navigate('profile')
   }
@@ -105,12 +118,17 @@ const account=(()=>{
     $('signin').showModal()
   }
   function init(){
+    $('cancelClear').onclick=()=>$('clearHistory').close()
+    $('confirmClear').onclick=()=>{
+      $('clearHistory').close()
+      if(journal.clear()){historyLimit=0;render()}
+    }
     const menu=$('profileActions')
     $('profileMenu').onclick=()=>{
       const rect=$('profileMenu').getBoundingClientRect()
       menu.style.left=Math.max(8,rect.right-252)+'px'
     }
-    for(const [id,action] of Object.entries({goHome:()=>visit(),findUser:search,privacyButton:()=>$('privacy').showModal(),signIn,signOut:disconnect})){
+    for(const [id,action] of Object.entries({goHome:()=>visit(),goHistory:()=>visit(null,true),findUser:search,privacyButton:()=>$('privacy').showModal(),signIn,signOut:disconnect})){
       $(id).onclick=()=>{menu.hidePopover();action()}
     }
     $('oauthAlternative').onclick=()=>{$('privacy').close();oauth()}
@@ -179,7 +197,67 @@ const account=(()=>{
     if(m<60)return value(m,'minute')
     return value(Math.floor(m/60),'hour')+' '+value(m%60,'minute')
   }
+  function drawHistory(root){
+    const history=journal.history()
+    const full=historyLimit>0
+    const header=tag('div','','historyHeading')
+    if(full){
+      header.append(tournaments.button('back','Вернуться в профиль',()=>visit()),tag('h2',tr('История')))
+      const clear=tag('button',tr('Очистить'))
+      clear.id='clearLog'
+      clear.disabled=!history.length
+      clear.onclick=()=>$('clearHistory').showModal()
+      header.append(clear)
+    }else{
+      const more=tag('button',tr('Вся история'))
+      more.id='showHistory'
+      more.insertAdjacentHTML('beforeend',icon('chevron'))
+      more.onclick=()=>visit(null,true)
+      header.append(tag('h3',tr('Недавно слушал')),more)
+    }
+    root.append(header)
+    if(!history.length)return root.append(tag('p',tr('Здесь появятся треки с диска после двух секунд воспроизведения.')))
+    let day
+    // Keep repeated plays distinct so the chosen occurrence starts at the right position.
+    const tracks=history.map(entry=>{
+      const t=journal.resolve(entry)
+      return t&&{...t}
+    })
+    const playable=tracks.filter(t=>t&&!journal.hidden(t))
+    for(const [index,entry] of history.slice(0,historyLimit||3).entries()){
+      const date=new Date(entry.when)
+      if(full&&day!==music.day(date)){
+        day=music.day(date)
+        root.append(tag('h3',date.toLocaleDateString(language(),{dateStyle:'long'}),'historyDay'))
+      }
+      const t=tracks[index],muted=t&&journal.hidden(t)
+      const row=tag('button','','ranking historyTrack')
+      const thumb=tag('span','','thumb'),meta=tag('div','','meta')
+      if(t?.cover){
+        const img=new Image()
+        img.alt=''
+        img.loading='lazy'
+        img.src=t.cover
+        img.onerror=()=>img.remove()
+        thumb.append(img)
+      }
+      const stamp=date.toLocaleTimeString(language(),{hour:'2-digit',minute:'2-digit'})
+      const reason=muted?'Трек скрыт':!t?'Нет на диске':''
+      meta.append(tag('div',music.title(t||entry)),tag('small',[music.artist(t||entry),tr(reason)].filter(Boolean).join(' · ')))
+      row.append(thumb,meta,tag('small',stamp))
+      row.title=date.toLocaleString(language())
+      row.disabled=!!reason
+      row.onclick=()=>startList(playable,t)
+      root.append(row)
+    }
+    if(full&&history.length>historyLimit){
+      const more=tag('button',tr('Показать ещё'),'moreHistory')
+      more.onclick=()=>{historyLimit+=50;render(true)}
+      root.append(more)
+    }
+  }
   function draw(root,open){
+    if(!guest&&historyLimit)return drawHistory(root)
     const profile=guest||owner
     const bar=tag('div','','profileNav')
     const home=tag('button',tr('Мой профиль'),guest?'':'active')
@@ -238,7 +316,7 @@ const account=(()=>{
     }
     if(guest){
       const resolve=music.index(all)
-      const list=guest.played.map(resolve).filter(Boolean)
+      const list=guest.played.map(resolve).filter(t=>t&&!journal.hidden(t))
       root.append(tag('h3',tr('Часто играемые')))
       for(const row of list.slice(0,10)){
         const button=tag('button','','ranking')
@@ -267,6 +345,7 @@ const account=(()=>{
       summary.append(field)
     }
     root.append(summary)
+    drawHistory(root)
     const days=Array.from({length:7},(_,i)=>{
       const date=new Date()
       date.setDate(date.getDate()-6+i)
@@ -306,7 +385,7 @@ const account=(()=>{
     root.append(tag('h3',tr('Чаще всего слушаю')))
     const resolve=music.index(all)
     if(!songs.length)root.append(tag('p',tr('Включите полный трек. Здесь появится ваша история прослушивания.')))
-    const playable=songs.map(resolve).filter(Boolean)
+    const playable=songs.map(resolve).filter(t=>t&&!journal.hidden(t))
     for(const row of songs.slice(0,20)){
       const track=resolve(row)
       const button=tag('button','','ranking')
@@ -321,11 +400,12 @@ const account=(()=>{
       const meta=tag('div','','meta')
       meta.append(tag('div',music.title(track||row)),tag('small',music.artist(track||row)))
       button.append(thumb,meta,tag('small',duration(row.time)),tag('b','×'+number(row.plays)))
-      button.disabled=!track
+      button.disabled=!track||journal.hidden(track)
+      if(track&&journal.hidden(track))button.title=tr('Трек скрыт')
       button.onclick=()=>startList(playable,track)
       root.append(button)
     }
     root.append(tag('p',tr('Прослушивание засчитывается через 30 секунд или половину короткого трека. Превью не учитываются.')))
   }
-  return {draw,init,reset,tick,updateMenu}
+  return {draw,init,reset,tick,updateMenu,mixes:()=>journal.mixes(stats)}
 })()
