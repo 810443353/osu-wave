@@ -6,13 +6,13 @@ const {history, updates} = require('../scripts/site-releases.cjs')
 
 test('release order, pagination, language, image and safe text', () => {
   const release = {
-    published_at:'2026-12-15T00:00:00Z', tag_name:'v1.04', name:'ozu!wave v1.04 — A & B',
+    published_at:'2026-12-15T00:00:00Z', tag_name:'v1.04', name:'osu!wave v1.04 — A & B',
     body:"## What's new\n- English\n## Что нового\n- Текст & тест\n- <img src=x onerror=alert()>\n## Download\nIgnore"
   }
   const entries = history([[{...release,tag_name:'v1.0'}, {...release,draft:true}],
     [release,{...release,prerelease:true}, {...release,tag_name:'bad'}, {...release,tag_name:'v1.10'}]])
   assert.deepEqual(entries.map(row=>row.tag),['v1.10','v1.04','v1.0'])
-  const page=updates({entries,lang:'ru',repo:'https://github.com/tohrumeow/ozu-wave',root:'../',icon:()=>'',zoom:'Zoom'})
+  const page=updates({entries,lang:'ru',repo:'https://github.com/tohrumeow/osu-wave',root:'../',icon:()=>'',zoom:'Zoom'})
   assert.match(page,/Текст &amp; тест/)
   assert.match(page,/A &amp; B/)
   assert.doesNotMatch(page,/Ignore|onerror|English/)
@@ -26,9 +26,17 @@ test('published v1.03 preview is labelled and private drafts remain excluded', (
   const entries=history([item,{...item,draft:true},{...item,tag_name:'v2.0'}])
   assert.equal(entries.length,1)
   assert.ok(entries[0].preview)
-  const page=updates({entries,lang:'en',repo:'https://github.com/tohrumeow/ozu-wave',root:'../',icon:()=>'',zoom:'Zoom'})
+  const page=updates({entries,lang:'en',repo:'https://github.com/tohrumeow/osu-wave',root:'../',icon:()=>'',zoom:'Zoom'})
   assert.match(page,/Pre-release/)
   assert.doesNotMatch(page,/<strong>Latest/)
+  const second={...item,tag_name:'v1.03-r2',body:"## What's new\n- Restored the original name"}
+  const revised=history([item,second])
+  assert.equal(revised.length,1)
+  assert.equal(revised[0].tag,'v1.03')
+  assert.ok(revised[0].preview)
+  assert.equal(revised[0].releaseTag,'v1.03-r2')
+  assert.deepEqual(revised[0].notes.en,['Restored the original name'])
+  assert.equal(history([item,{...second,draft:true}])[0].releaseTag,'v1.03')
 })
 
 test('localised pages, screenshots and paths agree with the site map', () => {
@@ -36,7 +44,7 @@ test('localised pages, screenshots and paths agree with the site map', () => {
   const sitemap=fs.readFileSync(path.join(root,'sitemap.xml'),'utf8')
   const latest=JSON.parse(fs.readFileSync(path.join(root,'site/latest.json'),'utf8'))
   for (const prefix of ['', 'ru/', 'ja/']) {
-    const url='https://tohrumeow.github.io/ozu-wave/'+prefix
+    const url='https://tohrumeow.github.io/osu-wave/'+prefix
     for (const section of ['', 'updates/']) {
       const current=url+section
       const html=fs.readFileSync(path.join(root,prefix,section,'index.html'),'utf8')
@@ -55,8 +63,8 @@ test('localised pages, screenshots and paths agree with the site map', () => {
       for (const [,value] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
         const target = new URL(value,current)
         if (target.host !== 'tohrumeow.github.io') continue
-        assert.ok(target.pathname.startsWith('/ozu-wave/'))
-        const file=path.join(root,target.pathname.slice('/ozu-wave/'.length),target.pathname.endsWith('/')?'index.html':'')
+        assert.ok(target.pathname.startsWith('/osu-wave/'))
+        const file=path.join(root,target.pathname.slice('/osu-wave/'.length),target.pathname.endsWith('/')?'index.html':'')
         assert.ok(fs.existsSync(file),file)
       }
     }

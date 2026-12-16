@@ -1,6 +1,6 @@
 const fs=require('node:fs')
 const {createHash}=require('node:crypto')
-const endpoint='https://api.github.com/repos/tohrumeow/ozu-wave/releases/latest'
+const endpoint='https://api.github.com/repos/tohrumeow/osu-wave/releases/latest'
 
 function version(tag){
   const m=/^v?(\d{1,6})\.(\d{1,6})(?:\.(\d{1,6}))?$/i.exec(tag)
@@ -50,7 +50,7 @@ async function compareRelease(release,installed,localHash){
   const diff=latest[0]-current[0]||latest[1]-current[1]||latest[2]-current[2]
   const same={status:'current'}
   if(diff<0)return same
-  const asset=release.assets?.find(a=>a.name==='ozu-wave.exe'&&a.state==='uploaded')
+  const asset=release.assets?.find(a=>a.name==='osu-wave.exe'&&a.state==='uploaded')
   if(!asset)return {status:'unavailable'}
   if(!diff){
     // Hash only the portable launcher, never the extracted Electron binary.
@@ -69,7 +69,7 @@ function createChecker(installed,launcher,request=fetch){
   const fingerprint=launcher&&installed.builtAt?async()=>hash??(hash=await digest(launcher)):null
   async function check(){
     const response=await request(endpoint,{
-      headers:{Accept:'application/vnd.github+json','User-Agent':'ozu-wave'},
+      headers:{Accept:'application/vnd.github+json','User-Agent':'osu-wave'},
       redirect:'error',credentials:'omit',signal:AbortSignal.timeout(10000)
     })
     if(!response.ok)throw Error('Release unavailable')

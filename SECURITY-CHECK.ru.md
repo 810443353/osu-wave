@@ -1,12 +1,16 @@
-# ozu!wave · Проверка файлов для Windows
+# osu!wave · Проверка файлов для Windows
 **16 декабря 2026 года** · [English](SECURITY-CHECK.md) · [О проекте](README.ru.md)
 
-**Для публичного файла v1.02 сработали три движка VirusTotal.** При сверке исходников и отдельной проверке ClamAV подтвердить наличие трояна не удалось. Причина срабатываний остаётся открытой. Называть их ложными или гарантировать безопасность файлов пока нельзя. Смена названия проекта сама по себе не устраняет угрозы.
+**Для публичного файла v1.02 сработали три движка VirusTotal.** При сверке исходников и отдельной проверке ClamAV подтвердить наличие трояна не удалось. Причина срабатываний остаётся открытой. Называть их ложными или гарантировать безопасность файлов пока нельзя.
+
+**[osu!wave v1.03 · сборка 2](https://github.com/tohrumeow/osu-wave/releases/tag/v1.03-r2)** — предварительная версия для Windows без цифровой подписи. Её SHA-256 — `02af66448c6bb6207044a9877f3268f55c6b6bf2e7c027ff0b0196c311b430fc`. Две предыдущие проверки ниже не относятся к этой сборке.
+
+## Предыдущие сборки
 
 | Windows x64 | VirusTotal на момент проверки | ClamAV в GitHub Actions |
 | --- | --- | --- |
-| [v1.02 · osu-wave.exe](https://github.com/tohrumeow/ozu-wave/releases/tag/v1.02) | [3 срабатывания из 67](https://www.virustotal.com/gui/file/23f32c74b0bfad3f5c2b0b227522c6a3c7e1cd7ec660ee89608b35316a792292/detection) | [0 заражённых файлов из 1 251](https://github.com/tohrumeow/ozu-wave/actions/runs/49766917839/job/153315581460) |
-| [v1.03 · ozu-wave.exe · предварительная](https://github.com/tohrumeow/ozu-wave/releases/tag/v1.03) | [По этому хешу отчёт не найден](https://www.virustotal.com/gui/file/538107535b9afc71508f0239bd1fc50e3ba18e233dcae1042bee402913c83006/detection) | [0 заражённых файлов из 1 251](https://github.com/tohrumeow/ozu-wave/actions/runs/49768087349/job/153321785731) |
+| [v1.02 · osu-wave.exe](https://github.com/tohrumeow/osu-wave/releases/tag/v1.02) | [3 срабатывания из 67](https://www.virustotal.com/gui/file/23f32c74b0bfad3f5c2b0b227522c6a3c7e1cd7ec660ee89608b35316a792292/detection) | [0 заражённых файлов из 1 251](https://github.com/tohrumeow/osu-wave/actions/runs/49766917839/job/153315581460) |
+| [v1.03 · архивная сборка](https://github.com/tohrumeow/osu-wave/tree/v1.03) | [По этому хешу отчёт не найден](https://www.virustotal.com/gui/file/538107535b9afc71508f0239bd1fc50e3ba18e233dcae1042bee402913c83006/detection) | [0 заражённых файлов из 1 251](https://github.com/tohrumeow/osu-wave/actions/runs/49768087349/job/153321785731) |
 
 Для v1.02 **Arctic Wolf** показал `Unsafe`, **Rising** — `Trojan.Kryptik@AI.84 (RDML:LeImTJsV55KnmLJulb73+g)`, **Trapmine** — `Malicious.high.ml.score`. Результаты VirusTotal могут меняться. Мы искали отчёты по контрольным суммам. Сами файлы в VirusTotal при проверке не отправляли.
 
@@ -15,22 +19,22 @@
 | Версия | Размер в байтах | SHA-256 |
 | --- | ---: | --- |
 | v1.02 | 165 146 624 | `23f32c74b0bfad3f5c2b0b227522c6a3c7e1cd7ec660ee89608b35316a792292` |
-| v1.03 | 165 147 136 | `538107535b9afc71508f0239bd1fc50e3ba18e233dcae1042bee402913c83006` |
+| v1.03 (архив) | 165 147 136 | `538107535b9afc71508f0239bd1fc50e3ba18e233dcae1042bee402913c83006` |
 
 Оба EXE без цифровой подписи. Для проверки файла без запуска откройте PowerShell в папке с ним и выполните команду.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath '.\ozu-wave.exe'
+Get-FileHash -Algorithm SHA256 -LiteralPath '.\osu-wave.exe'
 ```
 
-Для v1.02 подставьте имя `osu-wave.exe`. Совпадение хеша подтверждает идентичность файла. Если антивирус предупреждает об угрозе или хеш отличается, воздержитесь от запуска до выяснения причин. Не отключайте защиту и не добавляйте исключения.
+Совпадение хеша подтверждает идентичность файла. Если антивирус предупреждает об угрозе или хеш отличается, воздержитесь от запуска до выяснения причин. Не отключайте защиту и не добавляйте исключения.
 
 ## Что удалось проверить
 
-- В GitHub Actions проверили SHA-256 каждого EXE и просканировали сам файл, отдельно распакованное содержимое и публичный код. У контейнера сканера был доступ к файлам только на чтение, сеть отключена. Обе проверки использовали ClamAV 1.5.5 с базой 28210 от 13 декабря 2026 года. [Сценарий v1.02](https://github.com/tohrumeow/ozu-wave/blob/18daec4/.github/workflows/check-published.yml) · [Сценарий v1.03](https://github.com/tohrumeow/ozu-wave/blob/f6988eb/.github/workflows/check-candidate.yml).
-- В каждом архиве 1 132 файла. Все 59 файлов в папке `resources/app/src` каждой сборки совпали с [исходниками v1.02](https://github.com/tohrumeow/ozu-wave/tree/v1.02/src) и [исходниками v1.03](https://github.com/tohrumeow/ozu-wave/tree/v1.03/src) соответственно с учётом формата переноса строк. Исполняемый файл Electron одинаков в обеих сборках.
+- В GitHub Actions проверили SHA-256 каждого EXE и просканировали сам файл, отдельно распакованное содержимое и публичный код. У контейнера сканера был доступ к файлам только на чтение, сеть отключена. Обе проверки использовали ClamAV 1.5.5 с базой 28210 от 13 декабря 2026 года. [Сценарий v1.02](https://github.com/tohrumeow/osu-wave/blob/18daec4/.github/workflows/check-published.yml) · [Сценарий v1.03](https://github.com/tohrumeow/osu-wave/blob/f6988eb/.github/workflows/check-candidate.yml).
+- В каждом архиве 1 132 файла. Все 59 файлов в папке `resources/app/src` каждой сборки совпали с [исходниками v1.02](https://github.com/tohrumeow/osu-wave/tree/v1.02/src) и [исходниками v1.03](https://github.com/tohrumeow/osu-wave/tree/v1.03/src) соответственно с учётом формата переноса строк. Исполняемый файл Electron одинаков в обеих сборках.
 - Для v1.02 повторно собрали программу запуска с архивными данными и иконкой, а также утилиту панели задач. Размеры совпали. В каждой паре обнаружено 19 отличающихся байтов в двух участках. Полного побайтового совпадения нет.
-- [Программа запуска](https://github.com/tohrumeow/ozu-wave/blob/v1.02/scripts/Launcher.cs) распаковывает плеер локально и запускает встроенный EXE. [Окно входа](https://github.com/tohrumeow/ozu-wave/blob/v1.02/src/site-login.cjs) работает в отдельной сессии сайта osu!. [Проверка обновлений](https://github.com/tohrumeow/ozu-wave/blob/v1.02/src/updates.cjs) читает сведения о релизах GitHub. При просмотре этих участков вредоносный код не выявлен.
+- [Программа запуска](https://github.com/tohrumeow/osu-wave/blob/v1.02/scripts/Launcher.cs) распаковывает плеер локально и запускает встроенный EXE. [Окно входа](https://github.com/tohrumeow/osu-wave/blob/v1.02/src/site-login.cjs) работает в отдельной сессии сайта osu!. [Проверка обновлений](https://github.com/tohrumeow/osu-wave/blob/v1.02/src/updates.cjs) читает сведения о релизах GitHub. При просмотре этих участков вредоносный код не выявлен.
 - Аудит зависимостей показал 0 известных уязвимостей. Это не проверка на произвольный вредоносный код. Провести локальную проверку Microsoft Defender не удалось. Полный анализ поведения и независимый аудит всех сторонних бинарных файлов не выполнялись.
 
 Если у вас другое срабатывание, приложите номер версии, SHA-256, название антивируса и ссылку на отчёт. Не публикуйте личные данные, пути к файлам и данные входа.

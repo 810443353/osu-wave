@@ -45,5 +45,5 @@ if(require.main===module){
     offset+=frame.length
     return frame
   })
-  fs.writeFileSync('dist/ozu-wave.ico',Buffer.concat([header,...frames]))
+  fs.writeFileSync('dist/osu-wave.ico',Buffer.concat([header,...frames]))
 }

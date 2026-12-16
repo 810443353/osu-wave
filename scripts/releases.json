@@ -1,9 +1,9 @@
 [
   {
-    "tag_name": "v1.03",
-    "name": "ozu!wave v1.03",
+    "tag_name": "v1.03-r2",
+    "name": "osu!wave v1.03",
     "published_at": "2026-12-16T09:45:58.286Z",
-    "body": "## What's new\n- osu!wave is now ozu!wave. The player and website have moved to tohrumeow/ozu-wave.\n- Your playlists, favorites and settings use the same local profile. Close the old player and open ozu-wave.exe once to switch.\n\n## Что нового\n- osu!wave теперь называется ozu!wave. Проект переехал в tohrumeow/ozu-wave.\n- Плейлисты, избранное и настройки остались в том же профиле. Закрой старый плеер и запусти ozu-wave.exe.\n\n## 更新内容\n- osu!wave は ozu!wave に名前を変更し、リポジトリを tohrumeow/ozu-wave に移しました。\n- 以前のプレイヤーを終了し、ozu-wave.exe を起動してください。プレイリスト、お気に入り、設定はそのまま引き継がれます。",
+    "body": "## What's new\n- The player, website and update links use the original osu!wave name again.\n- Your library, playlists and settings stay in the same local profile.\n\n## Что нового\n- Плееру, сайту и ссылкам на обновления вернули название osu!wave.\n- Библиотека, плейлисты и настройки сохраняются в прежнем локальном профиле.\n\n## 更新内容\n- プレイヤー、サイト、更新リンクの名称を osu!wave に戻しました。\n- ライブラリ、プレイリスト、設定はそのまま引き継がれます。",
     "prerelease": true
   },
   {
