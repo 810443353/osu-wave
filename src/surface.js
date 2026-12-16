@@ -156,8 +156,8 @@ const surface=(()=>{
     }
     return result.map(n=>Math.pow(n/max,1.7))
   }
-  // Share one local decode between the waveform and the level estimate.
-  async function decode(src,signal){
+  async function readAudio(src,signal){
+    if(!src.startsWith('file:'))return
     try{
       const response=await fetch(src,{signal})
       if(!response.ok || Number(response.headers.get('content-length'))>33554432){
@@ -165,10 +165,16 @@ const surface=(()=>{
         return
       }
       const bytes=await response.arrayBuffer()
-      if(signal.aborted||bytes.byteLength>33554432)return
+      if(signal?.aborted||bytes.byteLength>33554432)return
       decoder??=new OfflineAudioContext(1,1,8000)
-      const buffer=await decoder.decodeAudioData(bytes)
-      if(signal.aborted)return
+      return await decoder.decodeAudioData(bytes)
+    }catch{ /* Corrupt or unsupported files cannot be compared. */ }
+  }
+  // Share one local decode between the waveform and the level estimate.
+  async function decode(src,signal){
+    try{
+      const buffer=await readAudio(src,signal)
+      if(signal.aborted||!buffer)return
       const db=level(src)??sound.correction(buffer.getChannelData(0),buffer.sampleRate)
       const result={peaks:envelope(buffer),db}
       if(cache.size>=6)cache.delete(cache.keys().next().value)
@@ -206,5 +212,5 @@ const surface=(()=>{
     peaks=result.peaks
     draw()
   })
-  return {draw,analyze,level}
+  return {draw,analyze,level,samples:async t=>(await readAudio(t.audio))?.getChannelData(0)}
 })()

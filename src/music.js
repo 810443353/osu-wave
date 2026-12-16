@@ -8,9 +8,12 @@ const music=(()=>{
   const title=t=>(titles&&t?.titleUnicode)||t?.title||t?.titleUnicode||''
   const artist=t=>(artists&&t?.artistUnicode)||t?.artist||t?.artistUnicode||''
   const matches=(t,q)=>[t.title,t.artist,t.titleUnicode,t.artistUnicode,t.mapper,t.stableCopy?.mapper,
-    t.stableCopy?.titleUnicode,t.stableCopy?.artistUnicode].join(' ').toLowerCase().includes(q)
+    t.stableCopy?.titleUnicode,t.stableCopy?.artistUnicode].join(' ').toLowerCase().includes(q)||
+    !!(t.recordings&&!t.split&&copies(t).some(row=>[row.title,row.titleUnicode,row.artistUnicode,row.mapper].join(' ').toLowerCase().includes(q)))
   const label=t=>[t.artist,t.title].map(s=>String(s||'').trim().toLowerCase()).join('|')
   const key=t=>t?.setId?'set:'+t.setId:t?.audio
+  const keys=t=>t?.recordings&&!t.split?[...new Set(copies(t).map(key))]:[key(t)]
+  const contains=(set,t)=>keys(t).some(id=>set.has(id))
   function ref(t){
     const {setId,mapId,title,artist,mapper}=t
     const row=setId?{setId,mapId,title,artist,mapper}:{audio:t.audio,title,artist,mapper}
@@ -89,29 +92,59 @@ const music=(()=>{
     const unique=rows.filter(t=>!alias.has(t.audio)).map(t=>primary.get(t.audio)||t)
     return {unique,alias}
   }
+  // Apply audio matches after pairing stable/lazer and resolving rate packs.
+  // Keep the original rows for mapping playlists, collections and history.
+  function mergeRecordings(library,groups,choices={},playing){
+    if(!groups.length)return library
+    const {unique}=library,alias=new Map(library.alias),replace=new Map()
+    for(const group of groups){
+      const recordings=group.slice()
+      const recordingId='audio:'+recordings[0].audio
+      const choice=choices[recordingId]
+      recordings.sort((a,b)=>Number(!!b.visuals)-Number(!!a.visuals)||b.seconds-a.seconds||
+        Number(b.source==='lazer')-Number(a.source==='lazer'))
+      if(choice==='split'){
+        for(const row of recordings)replace.set(row.audio,{...row,recordings,recordingId,split:true})
+        continue
+      }
+      const pick=recordings.find(r=>choice===r.audio)||recordings.find(r=>playing&&(r.audio===playing.audio||r.stableCopy?.audio===playing.audio))||recordings[0]
+      const root={...pick,recordings,recordingId,added:Math.max(...recordings.map(t=>t.added||0))}
+      const raw=copies(root)
+      const other=raw.find(t=>t.source!==root.source&&['stable','lazer'].includes(t.source))
+      if(other)root[other.source+'Copy']={...other,recordings,recordingId,seconds:other.seconds||pick.seconds}
+      replace.set(pick.audio,root)
+      for(const row of raw)if(row.audio!==pick.audio)alias.set(row.audio,root)
+    }
+    for(const [path,t] of alias)alias.set(path,replace.get(t.audio)||alias.get(t.audio)||t)
+    return {unique:unique.filter(t=>!alias.has(t.audio)).map(t=>replace.get(t.audio)||t),alias}
+  }
   function copies(t){
+    if(t.recordings&&!t.split)return t.recordings.flatMap(v=>v.stableCopy?[v,v.stableCopy]:[v])
     if(!t.versions||t.split)return t.stableCopy?[t,t.stableCopy]:[t]
     return t.versions.flatMap(v=>v.stableCopy?[v,v.stableCopy]:[v])
   }
   function distinct(list){
     const seen=new Set()
     return list.filter(t=>{
-      if(!t.versions||t.split)return true
-      if(seen.has(t.rate.id))return false
-      seen.add(t.rate.id)
+      const id=t.recordingId||(t.versions&&t.rate.id)
+      if(!id||t.split)return true
+      if(seen.has(id))return false
+      seen.add(id)
       return true
     })
   }
   function forSource(t,source){
-    return t.source===source?t:source==='stable'?t.stableCopy:undefined
+    return t.source===source?t:source==='stable'?t.stableCopy:source==='lazer'?t.lazerCopy:undefined
   }
   function sameTrack(a,b){
-    return !!a&&!!b&&(a.audio===b.audio||a.stableCopy?.audio===b.audio||b.stableCopy?.audio===a.audio)
+    return !!a&&!!b&&(a.audio===b.audio||a.stableCopy?.audio===b.audio||b.stableCopy?.audio===a.audio||
+      !!a.recordings&&!a.split&&copies(a).some(t=>t.audio===b.audio)||
+      !!b.recordings&&!b.split&&copies(b).some(t=>t.audio===a.audio))
   }
   function paths(tracks){
     const result=new Map()
     for(const t of tracks){
-      for(const copy of copies(t))result.set(copy.audio,copy.source==='stable'&&t.stableCopy?t.stableCopy:t)
+      for(const copy of copies(t))result.set(copy.audio,forSource(t,copy.source)||t)
     }
     return result
   }
@@ -122,6 +155,8 @@ const music=(()=>{
       for(const copy of copies(t)){
         byPath.set(copy.audio,t)
         if(copy.mapId)maps.set(copy.setId+':'+copy.mapId,t)
+        if(copy.setId&&!sets.has(copy.setId))sets.set(copy.setId,t)
+        names.set((copy.setId||'')+':'+label(copy),t)
       }
       if(t.setId&&(!sets.has(t.setId)||t.source==='lazer'))sets.set(t.setId,t)
       names.set((t.setId||'')+':'+label(t),t)
@@ -161,6 +196,6 @@ const music=(()=>{
     if(played)state.counted=true
     return {seconds,played}
   }
-  return {ref,key,dedupe,index,forSource,sameTrack,paths,day,record,sample,title,artist,setNames,matches,copies,distinct}
+  return {ref,key,keys,contains,dedupe,mergeRecordings,index,forSource,sameTrack,paths,day,record,sample,title,artist,setNames,matches,copies,distinct}
 })()
 if(typeof module!=='undefined')module.exports=music

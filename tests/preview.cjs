@@ -12,7 +12,8 @@ const temp=fs.mkdtempSync(path.join(app.getPath('temp'),'wave-ui-'))
 app.setPath('userData',temp)
 app.disableHardwareAcceleration()
 const fresh=process.argv.includes('--first-library')
-const local=fresh||process.argv.includes('--local-library')
+const recordingsOnly=process.argv.includes('--recordings')
+const local=fresh||recordingsOnly||process.argv.includes('--local-library')
 const tour=process.argv.includes('--guide')
 const resources=process.platform==='darwin'?'osu!wave.app/Contents/Resources':'resources'
 const source=path.resolve(process.argv.includes('--packed')?'dist/osu-wave/'+resources+'/app/src':'src')
@@ -291,11 +292,54 @@ async function run(){
     await js("$('toast').querySelector('button').click()")
     assert.ok(await js("!$('filterReset').hidden&&$('filterMode').value==='3'&&visible.length===1"))
     console.log('PASS · clearing search and locating a song deep in the library, filters undo, queue and playback unchanged')
+    const bytes=fs.readFileSync(path.join(temp,'test.wav'))
+    let seed=5
+    for(let i=44;i<bytes.length;i++)bytes[i]=(seed=Math.imul(seed,1664525)+1013904223|0)>>>24
+    for(let n=1;n<=3;n++){
+      const file=path.join(temp,'match'+n+'.wav')
+      if(n===3)bytes.subarray(44+8000*12).reverse()
+      fs.writeFileSync(file,bytes)
+      tracks.push({source:'lazer',audio:pathToFileURL(file).href,audioBytes:bytes.length,
+        title:'Matched copies',artist:'Test',setId:9000+n,mapId:9000+n,added:30000-n})
+    }
+    await js("$('filterReset').click();load('refresh')")
+    await js("shelf.navigate('Все','matched copies')")
+    await until("!busy&&visible.length===2&&visible[0].recordings?.length===2")
+    const choices="rows.querySelector('.songMenu').click();$('chooseVersion').click();"
+    await js(choices+"$('versionList').children[2].click()")
+    assert.ok(await js("visible.length===2&&visible[0].setId===9002&&visible[1].setId===9003"))
+    await js(choices+"$('versionList').lastChild.click()")
+    assert.ok(await js("visible.length===3&&visible[0].split&&visible[1].split"))
+    await js(choices+"$('versionList').firstChild.click()")
+    assert.ok(await js("visible.length===2&&visible[0].setId===9001"))
+    console.log('PASS · real decoder, same intro but different songs, change preferred map, split and regroup')
     assert.deepEqual(errors,[])
     console.log('PASS · first run, skip, replay, help shortcuts, add folder, playlists, disconnect, resume and skip')
     return
   }
   await load()
+  if(recordingsOnly){
+    await js("$('lang').value='ru';$('lang').onchange();shelf.navigate('Все','nail gun')")
+    const exact="visible.filter(t=>t.title==='Nail Gun'||t.recordings?.some(v=>v.title==='Nail Gun'))"
+    await until(`!busy&&${exact}.length===2&&${exact}.every(t=>t.recordings?.length>=2)`)
+    const groups=await js(`${exact}.map(t=>t.recordings.map(v=>v.setId).sort()).sort()`)
+    console.log('Nail Gun recordings',groups)
+    assert.deepEqual(groups,[[1142294,2402845],[1154191,1423473,1828022,968636]])
+    assert.ok(await js("visible.some(t=>t.setId===1334420&&!t.recordings)"))
+    await js("[...rows.children].find(r=>r.track.title==='Nail Gun'&&r.track.seconds>240).click()")
+    await until("!audio.paused&&audio.readyState>=2")
+    await capture('recordings')
+    await js("rows.querySelector('.selected .songMenu').click();$('chooseVersion').click()")
+    await capture('recording-choices')
+    await js("$('versionList').lastChild.click()")
+    await until(`!busy&&${exact}.length===3`)
+    await js("rows.querySelector('.selected').querySelector('.songMenu').click();$('chooseVersion').click();$('versionList').firstChild.click()")
+    await until(`!busy&&${exact}.length===2`)
+    await js("audio.pause()")
+    assert.deepEqual(errors,[])
+    console.log('PASS · full recording and short edit, split and regroup without deleting audio')
+    return
+  }
   assert.equal(await js("language()"),'en')
   assert.ok(await js("$('guideStrip').hidden&&!localStorage.waveGuide"))
   await js("$('appearance').click();$('cursorOpen').click()")

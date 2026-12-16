@@ -78,7 +78,8 @@ test('stable: group difficulties, skip missing files and paths outside the map',
   assert.deepEqual(errors,[])
   assert.ok(tracks[0].added>0)
   assert.ok(['0.osu','1.osu'].includes(path.basename(tracks[0].map)))
-  assert.deepEqual(tracks.map(({added,map,charts,...track})=>track),[{audio:path.join(folder,'audio file.mp3'),audioBytes:0,cover:path.join(folder,'фон.jpg'),title:'Звук',artist:'Artist',mapper:'me',source:'stable'}])
+  assert.ok(Number.isFinite(tracks[0].audioModified))
+  assert.deepEqual(tracks.map(({added,map,charts,audioModified,...track})=>track),[{audio:path.join(folder,'audio file.mp3'),audioBytes:0,cover:path.join(folder,'фон.jpg'),title:'Звук',artist:'Artist',mapper:'me',source:'stable'}])
 })
 test('unavailable folders return warnings',()=>assert.equal(scan(['missing-example-folder']).errors.length,1))
 

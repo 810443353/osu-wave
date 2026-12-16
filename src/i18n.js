@@ -4,6 +4,7 @@ const translations=new Map(`Неофициальный плеер для osu!|Un
 Отмена|Cancel|キャンセル
 Скрытые|Hidden|非表示
 Версии трека|Track versions|曲のバージョン
+Одинаковая музыка в разных картах. Выберите основную карту или покажите все. Файлы игры останутся на месте.|These beatmaps share the same recording. Pick one or show them all. Your game files stay untouched.|同じ音源のビートマップです。代表の1つを選ぶか、すべて表示できます。ゲームのファイルは変更されません。
 Фильтры|Filters|絞り込み
 Сбросить фильтры|Clear filters|絞り込みを解除
 Показать в библиотеке|Show in library|ライブラリで表示

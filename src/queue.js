@@ -25,6 +25,7 @@ function createQueuePanel(order){
     }
   }
   function song(t){
+    audioMatches.request(t)
     const cover=tag('span','','thumb'),text=tag('div','','meta')
     if(t.cover){
       const img=new Image()
@@ -144,7 +145,7 @@ function createQueuePanel(order){
     b.setAttribute('aria-haspopup','true')
     function open(event){
       actionTrack=t
-      $('chooseVersion').hidden=!t.versions
+      $('chooseVersion').hidden=!t.versions&&!t.recordings
       const box=b.getBoundingClientRect()
       if(!menu.matches(':popover-open'))menu.showPopover()
       menu.style.left=Math.max(6,Math.min((event?.clientX??box.right)-menu.offsetWidth,innerWidth-menu.offsetWidth-6))+'px'

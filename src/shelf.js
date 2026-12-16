@@ -24,7 +24,7 @@ const shelf=(()=>{
     Object.assign(p,data)
     return true
   }
-  const has=(p,t)=>p.songs.some(row=>music.key(row)===music.key(t))
+  const has=(p,t)=>music.contains(new Set(p.songs.map(music.key)),t)
   function add(p,t){
     if(!has(p,t)&&!change(p,{songs:[...p.songs,music.ref(t)]}))return false
     if(!guide.saved(t))toast(tr('Добавлено в плейлист')+' · '+p.name)
@@ -90,7 +90,7 @@ const shelf=(()=>{
           thumb.append(img)
         }
         meta.append(tag('div',music.title(t)),tag('small',music.artist(t)))
-        b.disabled=used.has(music.key(t))
+        b.disabled=music.contains(used,t)
         b.append(thumb,meta)
         b.insertAdjacentHTML('beforeend',icon(b.disabled?'check':'plus'))
         b.onclick=()=>{
@@ -110,7 +110,8 @@ const shelf=(()=>{
     if(!root.childElementCount)root.append(tag('p',tr('Треков не найдено')))
   }
   function remove(t){
-    if(!change(selected,{songs:selected.songs.filter(row=>music.key(row)!==music.key(t))}))return
+    const ids=new Set(music.keys(t))
+    if(!change(selected,{songs:selected.songs.filter(row=>!ids.has(music.key(row)))}))return
     render(true)
   }
   function button(t){
@@ -269,8 +270,8 @@ const shelf=(()=>{
   }
   function tracks(){
     if(filter==='fav'){
-      const local=all.filter(t=>fav.has(music.key(t)))
-      const keys=new Set(local.map(music.key))
+      const local=all.filter(t=>music.contains(fav,t))
+      const keys=new Set(local.flatMap(music.keys))
       const remaining=Object.values(previewLikes).filter(row=>!keys.has(music.key(row)))
       return local.concat(remaining.map(music.index(all)).filter(Boolean))
     }

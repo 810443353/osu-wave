@@ -104,7 +104,7 @@ function createPlayOrder(random=Math.random){
   // even when an earlier, faster file now points to the same song.
   function collapseVersions(){
     const seen=new Set(),keep=entries[cursor]
-    const family=t=>t?.versions&&!t.split?t.rate.id:null
+    const family=t=>!t?.split&&(t?.recordingId||t?.versions&&t.rate.id)
     const id=family(active())
     if(id)seen.add(id)
     entries=entries.filter(e=>{
@@ -131,10 +131,11 @@ function createPlayOrder(random=Math.random){
     const lookup=new Map()
     for(const t of library){
       if(t.source==='превью')continue
-      const copies=t.versions&&!t.split?t.versions.flatMap(v=>[v,v.stableCopy]):[t,t.stableCopy]
+      const group=!t.split&&(t.recordings||t.versions)
+      const copies=group?group.flatMap(v=>[v,v.stableCopy]):[t,t.stableCopy]
       for(const row of copies){
         if(!row)continue
-        const target=row.source==='stable'&&t.stableCopy?t.stableCopy:t
+        const target=row.source==='stable'?t.stableCopy||t:row.source==='lazer'?t.lazerCopy||t:t
         lookup.set(row.audio,target)
         if(!row.setId||!row.mapId)continue
         const id=row.setId+':'+row.mapId

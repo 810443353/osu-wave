@@ -334,7 +334,7 @@ const account=(()=>{
       if(!list.length)root.append(tag('p',tr('Треков не найдено')))
       return
     }
-    const songs=Object.values(stats.tracks).sort((a,b)=>b.plays-a.plays||b.time-a.time)
+    const songs=journal.totals(stats).sort((a,b)=>b.plays-a.plays||b.time-a.time)
     const total=songs.reduce((n,t)=>n+t.time,0)
     const plays=songs.reduce((n,t)=>n+t.plays,0)
     const number=n=>n.toLocaleString(language())
@@ -366,7 +366,7 @@ const account=(()=>{
     graph.append(label,bars)
     root.append(graph)
     const modes=Object.entries(stats.modes).sort((a,b)=>b[1]-a[1])
-    const favorite=songs.find(t=>fav.has(music.key(t)))
+    const favorite=songs.find(t=>music.contains(fav,journal.resolve(t)||t))
     if(modes.length){
       const artists=new Map()
       for(const t of songs)if(t.artist)artists.set(t.artist,(artists.get(t.artist)||0)+t.time)

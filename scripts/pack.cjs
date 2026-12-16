@@ -44,7 +44,7 @@ const files=[
   'chart-tags.cjs','filters.js','filters.css','sources.cjs','sources.js',
   'sound.js','decks.js','skin-cursor.cjs','cursor.js','cursor.css',
   'cover.cjs','identity.cjs','site-login.cjs','oauth.cjs','story-files.cjs','storyboard.js','visuals.js','profile.css',
-  'profile.cjs','music.js','listening.js','playlist-art.js','shelf.js','shelf.css','account.js',
+  'profile.cjs','music.js','recordings.js','listening.js','playlist-art.js','shelf.js','shelf.css','account.js',
   'i18n.js','shortcuts.js','settings.js','tournaments.js','owc.json','packs.cjs',
   'main.cjs','mini-window.cjs','mini-fullscreen.cjs','preload.cjs','updates.cjs','discord.cjs','scan.cjs','rates.cjs','collections.cjs','library.cjs','watch.cjs','taskbar.cjs',
   'index.html','ui.js','style.css','guide.js','guide.css','themes.js','surface.js','nightcore.js','icons.js',

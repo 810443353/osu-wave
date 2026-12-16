@@ -2,11 +2,110 @@ const test=require('node:test')
 const assert=require('node:assert/strict')
 const create=require('../src/listening.js')
 const music=require('../src/music.js')
+const recordings=require('../src/recordings.js')
 const queue=require('../src/play-order.js')
 const [a,b,c]=[1,2,3].map(i=>({title:'Song '+i,artist:'Author',source:'lazer',setId:i,mapId:10*i,audio:'file:///'+i,added:10*i}))
 const stable={...a,source:'stable',mapId:11,audio:'file:///stable/song.mp3'}
 const merged={...a,stableCopy:stable}
 const preview={...a,source:'превью',audio:'https://b.ppy.sh/preview/1.mp3'}
+
+test('recording comparison checks the full overlap, ignoring level, padding and chart tempo',async()=>{
+  const sound=new Float32Array(8000*18)
+  let seed=5
+  for(let i=0;i<sound.length;i++)sound[i]=((seed=Math.imul(seed,1664525)+1013904223|0)/2147483648)
+  const later=new Float32Array(sound.length+400)
+  later.set(sound.map(x=>x*.7),400)
+  const edit=sound.slice()
+  edit.subarray(8000*11).reverse()
+  const sample=recordings.sample(sound)
+  assert.ok(recordings.same(sample,recordings.sample(later)))
+  assert.ok(!recordings.same(sample,recordings.sample(edit)))
+  assert.ok(!recordings.same(sample,recordings.sample(sound.subarray(0,8000*13))))
+  assert.equal(recordings.sample(new Float32Array(sound.length).fill(.25)),undefined)
+  const rows=[a,b,c].map((t,i)=>({...t,audioBytes:300000,title:i?' song  1 ':a.title,bpm:i?128:256}))
+  const [group]=recordings.candidates([...rows,preview,{...rows[0],audio:'https://example.com/song'}]).values()
+  assert.equal(group.rows.length,3)
+  const hit=await recordings.check(group,t=>[sound,later,edit][t.setId-1],()=>true)
+  assert.deepEqual(hit.groups,[[0,1]])
+  assert.deepEqual(hit.seconds,[18,18.05,18])
+  const cache=recordings.create({waveRecordings:JSON.stringify([[group.name,hit]])})
+  assert.deepEqual(cache.prepare(rows.reverse())[0].map(t=>t.setId),[1,2])
+  rows[0].audioModified=8
+  assert.deepEqual(cache.prepare(rows),[])
+  assert.equal(recordings.candidates(rows.map(t=>({...t,setId:1}))).size,0)
+  assert.equal(recordings.candidates(rows.map(t=>({...t,versions:rows}))).size,0)
+  assert.equal(await recordings.check(group,()=>sound,()=>false),undefined)
+})
+
+test('cross-set matches preserve saved references, favorites, playback, profile totals and reversible choices',()=>{
+  const x={...a,seconds:18},y={...b,title:a.title,seconds:19}
+  const input=[x,y,c],groups=[[x,y]],local=music.dedupe(input)
+  const {unique,alias}=music.mergeRecordings(local,groups)
+  const [main]=unique
+  assert.equal(unique.length,2)
+  assert.equal(main.audio,y.audio)
+  assert.equal(alias.get(x.audio),main)
+  assert.equal(music.paths(unique).get(x.audio),main)
+  assert.ok(music.contains(new Set([music.key(x)]),main))
+  assert.ok(music.sameTrack(main,x))
+  const resolved=input.map(music.ref).map(music.index(unique))
+  assert.deepEqual(music.distinct(resolved).map(t=>t.audio),[y.audio,c.audio])
+  const q=queue(),saved=queue()
+  q.start(input,x)
+  assert.equal(saved.restore(q.snapshot(),unique),main)
+  assert.equal(saved.remaining(),1)
+  const paths=music.paths(unique)
+  assert.equal(q.refresh(t=>paths.get(t.audio)||alias.get(t.audio)),main)
+  assert.equal(q.remaining(),1)
+  const j=create({},music)
+  j.sync(input)
+  j.record(x)
+  j.hide(x)
+  j.sync(unique)
+  assert.equal(j.resolve(j.history()[0]),main)
+  assert.ok(j.hidden(y)&&j.hidden({...preview,setId:y.setId}))
+  j.restore(j.list()[0].hiddenRef)
+  const stats={tracks:{a:{...music.ref(x),time:5,plays:1},b:{...music.ref(y),time:8,plays:2}}}
+  assert.deepEqual(j.totals(stats),[{...music.ref(y),time:13,plays:3}])
+  assert.deepEqual(j.mixes(stats).frequent,[main])
+  const id=main.recordingId
+  assert.equal(music.mergeRecordings(local,groups,{},x).unique[0].audio,x.audio)
+  assert.equal(music.mergeRecordings(local,groups,{[id]:x.audio}).unique[0].audio,x.audio)
+  const split=music.mergeRecordings(local,groups,{[id]:'split'}).unique
+  assert.equal(split.length,3)
+  assert.ok(!music.sameTrack(split[0],split[1]))
+  j.sync(split)
+  assert.deepEqual(j.totals(stats).map(row=>row.plays),[1,2])
+  assert.equal(local.alias.size,0)
+  assert.equal(groups[0][0],x)
+})
+
+test('local maps without IDs and both clients remain reachable through source filters and collections',()=>{
+  const {chartMatch}=require('../src/filters.js')
+  const s={...stable,title:a.title+' (Cut Ver.)',seconds:61,audioBytes:300000,setId:undefined,mapId:undefined,mapper:'Alice',charts:[{mode:3,bpm:256}]}
+  const l={...b,seconds:62,audioBytes:310000,title:s.title,mapper:'Bob',charts:[{mode:0,bpm:128}]}
+  const group=[...recordings.candidates([s,l]).values()][0]
+  const {unique}=music.mergeRecordings(music.dedupe([s,l]),[group.rows])
+  const [main]=unique
+  assert.equal(unique.length,1)
+  assert.equal(music.index(unique)(music.ref(s)).audio,l.audio)
+  assert.ok(music.contains(new Set([s.audio]),main))
+  assert.ok(music.matches(main,'alice'))
+  assert.ok(music.matches(main,'cut ver.'))
+  assert.equal(recordings.label({...s,title:a.title+' (Short ver.)'}),recordings.label(l))
+  assert.notEqual(recordings.label({...s,title:a.title+' (Remix)'}),recordings.label(l))
+  assert.ok(chartMatch(main,{mode:'3',bpmFrom:200}))
+  assert.ok(!chartMatch(main,{mode:'0',bpmFrom:200}))
+  assert.equal(music.paths(unique).get(s.audio).audio,s.audio)
+  assert.equal(music.forSource(main,'stable').audio,s.audio)
+  assert.equal(music.forSource(main,'lazer').audio,l.audio)
+  const collected=music.distinct([music.paths(unique).get(s.audio),main])
+  assert.equal(collected.length,1)
+  const saved=queue(),restored=queue()
+  saved.start([s,l,c],s)
+  assert.equal(restored.restore(saved.snapshot(),[main,c]).audio,s.audio)
+  assert.equal(restored.remaining(),1)
+})
 
 test('rate variants collapse before shuffle, saved lists, history, hiding and queue restoration',()=>{
   const normal={...a,rate:{id:'song',bpm:160,preferred:true}}

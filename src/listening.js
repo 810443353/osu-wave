@@ -57,7 +57,10 @@ function createListening(storage,music,failed=()=>{}){
     hiddenSets=new Set()
     for(const r of blocked){
       const t=resolve(r)
-      if(t)hiddenPaths.add(t.audio)
+      if(t){
+        hiddenPaths.add(t.audio)
+        for(const row of music.copies(t))if(row.setId)hiddenSets.add(row.setId)
+      }
       if(r.setId)hiddenSets.add(r.setId)
     }
   }
@@ -91,6 +94,24 @@ function createListening(storage,music,failed=()=>{}){
     history=[]
     return true
   }
+  // Combine counts only for display. Splitting a recording restores the
+  // original history and statistics for each map.
+  function totals(stats){
+    const songs=[],groups=new Map()
+    for(const row of Object.values(stats.tracks)){
+      const t=resolve(row)
+      if(!t?.recordings||t.split){songs.push(row);continue}
+      let total=groups.get(t.recordingId)
+      if(!total){
+        total={...music.ref(t),time:0,plays:0}
+        groups.set(t.recordingId,total)
+        songs.push(total)
+      }
+      total.plays+=row.plays||0
+      total.time+=row.time||0
+    }
+    return songs
+  }
   function mixes(stats,now=Date.now()){
     const songs=library.filter(t=>t.source!=='превью'&&!hidden(t))
     const last=new Map(),plays=new Map()
@@ -114,7 +135,7 @@ function createListening(storage,music,failed=()=>{}){
     }
   }
   sync([])
-  return {sync,hidden,hide,restore,record,clear,resolve,mixes,history:()=>history,
+  return {sync,hidden,hide,restore,record,clear,resolve,totals,mixes,history:()=>history,
     list:()=>blocked.map(row=>({...(resolve(row)||row),hiddenRef:row}))}
 }
 if(typeof module!=='undefined')module.exports=createListening

@@ -13,8 +13,9 @@ function chartMatch(track,filters){
     return has(c.genre,filters.genre)&&has(c.lang,filters.lang)
   }
   // Every condition must hold on the same difficulty of the playing file.
-  return !!(track.charts?.some(matches)||track.stableCopy?.charts?.some(matches)||
-    !track.charts?.length&&!track.stableCopy?.charts?.length&&matches({}))
+  const rows=track.recordings&&!track.split?track.recordings:[track]
+  return rows.some(t=>t.charts?.some(matches)||t.stableCopy?.charts?.some(matches)||
+    !t.charts?.length&&!t.stableCopy?.charts?.length&&matches({}))
 }
 function bindChartFilters(){
   const panel=$('filtersPane'),toggle=$('filtersOpen'),clear=$('filterReset')
@@ -33,7 +34,7 @@ function bindChartFilters(){
   function sync(songs){
     const genres=new Set(),languages=new Set()
     for(const t of songs){
-      for(const row of [t,t.stableCopy]){
+      for(const row of t.recordings&&!t.split?music.copies(t):[t,t.stableCopy]){
         for(const c of row?.charts||[]){
           if(c.genre)for(const value of c.genre)genres.add(value)
           if(c.lang)for(const value of c.lang)languages.add(value)

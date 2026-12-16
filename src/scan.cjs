@@ -22,7 +22,7 @@ function stable(root, add, warnings,skipped) {
       if(!file || /[:\\/]/.test(file)) return
       const full=join(base,file)
       const stat=fs.lstatSync(full,{throwIfNoEntry:false})
-      if(stat?.isFile())return {path:full,size:stat.size}
+      if(stat?.isFile())return {path:full,size:stat.size,modified:stat.mtimeMs}
     }
     try {
       const added=fs.statSync(base).birthtimeMs
@@ -37,7 +37,7 @@ function stable(root, add, warnings,skipped) {
         if(!file){skipped.audio++;continue}
         const audio=file.path
         if(collections.active)collections.match(createHash('md5').update(bytes).digest('hex'),audio)
-        add({audio,audioBytes:file.size,cover:local(data.match(/^(?:0|Background),\s*0,\s*"([^"]+)"/mi)?.[1])?.path,
+        add({audio,audioBytes:file.size,audioModified:file.modified,cover:local(data.match(/^(?:0|Background),\s*0,\s*"([^"]+)"/mi)?.[1])?.path,
           ...(Number(get('BeatmapSetID'))>0?{setId:Number(get('BeatmapSetID'))}:{}),
           ...(Number(get('BeatmapID'))>0?{mapId:Number(get('BeatmapID'))}:{}),
           ...names(get('Artist'),get('Title')||get('TitleUnicode')||name,get('ArtistUnicode'),get('TitleUnicode')),
