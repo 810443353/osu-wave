@@ -1,27 +1,46 @@
 const fs=require('node:fs')
 const {join}=require('node:path')
-if(process.platform!=='win32'||process.arch!=='x64')throw Error('Use Windows x64')
+const run=require('node:child_process').execFileSync
+const windows=process.platform==='win32',mac=process.platform==='darwin'
+if(!(windows||mac||process.platform==='linux')||!(process.arch==='x64'||mac&&process.arch==='arm64')){
+  throw Error('Unsupported desktop target: '+process.platform+' '+process.arch)
+}
 require('./build-bar.cjs')
 const folder='dist/osu-wave'
-const app=join(folder,'resources/app')
-const copy=(from,to,filter)=>fs.cpSync(from,to,{recursive:true,filter})
+const bundle=join(folder,'osu!wave.app')
+const app=mac?join(bundle,'Contents/Resources/app'):join(folder,'resources/app')
+const copy=(from,to,filter)=>fs.cpSync(from,to,{recursive:true,filter,verbatimSymlinks:true})
 fs.accessSync('node_modules/realm/prebuilds/node/realm.node')
-copy('node_modules/electron/dist',folder,p=>!p.endsWith('default_app.asar'))
-fs.renameSync(join(folder,'electron.exe'),join(folder,'osu-wave.exe'))
-require('node:child_process').execFileSync(
-  require.resolve('rcedit/bin/rcedit-x64.exe'),
-  [join(folder,'osu-wave.exe'),'--set-icon','dist/osu-wave.ico'],
-  {windowsHide:true,stdio:'inherit'}
-)
+// Electron installs its platform runtime lazily on a clean npm ci.
+fs.accessSync(require('electron'))
+const runtime=join('node_modules','electron','dist')
+copy(mac?join(runtime,'Electron.app'):runtime,mac?bundle:folder,p=>!p.endsWith('default_app.asar'))
+if(windows){
+  fs.renameSync(join(folder,'electron.exe'),join(folder,'osu-wave.exe'))
+  run(require.resolve('rcedit/bin/rcedit-x64.exe'),
+    [join(folder,'osu-wave.exe'),'--set-icon','dist/osu-wave.ico'],
+    {windowsHide:true,stdio:'inherit'})
+}else if(mac){
+  const plist=join(bundle,'Contents/Info.plist')
+  for(const [key,value] of Object.entries({CFBundleName:'osu!wave',CFBundleDisplayName:'osu!wave',
+    CFBundleIdentifier:'io.github.tohrumeow.osuwave',CFBundleShortVersionString:require('../package.json').version})){
+    run('plutil',['-replace',key,'-string',value,plist])
+  }
+  run('iconutil',['-c','icns','dist/wave.iconset','-o',join(bundle,'Contents/Resources/electron.icns')])
+  run('plutil',['-replace','CFBundleIconFile','-string','electron.icns',plist])
+}else{
+  fs.renameSync(join(folder,'electron'),join(folder,'osu-wave'))
+}
 fs.mkdirSync(app,{recursive:true})
 copy('dist/wave.png',join(app,'wave.png'))
-copy('dist/bar-metrics.exe',join(app,'bar-metrics.exe'))
+if(windows)copy('dist/bar-metrics.exe',join(app,'bar-metrics.exe'))
 // The packed timestamp distinguishes older uploads when a release tag is reused.
 fs.writeFileSync(join(app,'package.json'),JSON.stringify({...require('../package.json'),builtAt:Date.now()}))
 for(const file of ['LICENSE','README.md'])
   copy(file,join(app,file))
 copy('src/assets/owc',join(app,'src/assets/owc'))
 const files=[
+  'play-order.js','queue.js','queue.css','backup.cjs',
   'cover.cjs','identity.cjs','site-login.cjs','oauth.cjs','story-files.cjs','storyboard.js','visuals.js','profile.css',
   'profile.cjs','music.js','shelf.js','shelf.css','account.js',
   'i18n.js','shortcuts.js','settings.js','tournaments.js','owc.json','packs.cjs',
@@ -35,3 +54,5 @@ for(const [dir,info] of Object.entries(require('../package-lock.json').packages)
   if(!dir||info.dev||!fs.existsSync(dir))continue
   copy(dir,join(app,dir),p=>!/[\\/]prebuilds[\\/](apple|android)$/.test(p))
 }
+// Development build only. A release needs a Developer ID signature and notarization.
+if(mac)run('codesign',['--force','--deep','--sign','-',bundle],{stdio:'inherit'})

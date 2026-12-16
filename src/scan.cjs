@@ -3,6 +3,13 @@ const {join,resolve} = path
 const {createHash}=require('node:crypto')
 const {collectionIndex}=require('./collections.cjs')
 
+function names(artist,title,originalArtist,originalTitle){
+  const out={artist:artist||originalArtist,title:title||originalTitle}
+  if(originalTitle&&originalTitle!==out.title)out.titleUnicode=originalTitle
+  if(originalArtist&&originalArtist!==out.artist)out.artistUnicode=originalArtist
+  return out
+}
+
 function stable(root, add, warnings) {
   const collections=collectionIndex(root,null,warnings)
   const songs = fs.existsSync(join(root,'Songs')) ? join(root,'Songs') : root
@@ -31,7 +38,8 @@ function stable(root, add, warnings) {
         add({audio,audioBytes:file.size,cover:local(data.match(/^(?:0|Background),\s*0,\s*"([^"]+)"/mi)?.[1])?.path,
           ...(Number(get('BeatmapSetID'))>0?{setId:Number(get('BeatmapSetID'))}:{}),
           ...(Number(get('BeatmapID'))>0?{mapId:Number(get('BeatmapID'))}:{}),
-          artist:get('Artist'),title:get('Title')||name,mapper:get('Creator'),source:'stable',added,map})
+          ...names(get('Artist'),get('Title')||get('TitleUnicode')||name,get('ArtistUnicode'),get('TitleUnicode')),
+          mapper:get('Creator'),source:'stable',added,map})
       }
     } catch { /* A broken map folder should not abort the library. */ }
   }
@@ -56,12 +64,14 @@ function lazer(root,add,warnings){
         const m=beat.Metadata, key=m?.AudioFile?.toLowerCase()
         if(!key)continue
         if(wanted.has(key)){
+          wanted.get(key).difficulties++
           if(collections.active)wanted.get(key).hashes.push([beat.MD5Hash,beat.OnlineMD5Hash])
           continue
         }
         const h=beat.Hash
         const map=/^[a-f0-9]{64}$/i.test(h)?join(root,'files',h[0],h.slice(0,2),h):undefined
-        wanted.set(key,{...(set.OnlineID>0?{setId:set.OnlineID}:{}),...(beat.OnlineID>0?{mapId:beat.OnlineID}:{}),artist:m.Artist,title:m.Title,mapper:m.Author?.Username,map,
+        wanted.set(key,{...(set.OnlineID>0?{setId:set.OnlineID}:{}),...(beat.OnlineID>0?{mapId:beat.OnlineID}:{}),
+          ...names(m.Artist,m.Title,m.ArtistUnicode,m.TitleUnicode),mapper:m.Author?.Username,map,difficulties:1,
           hashes:collections.active?[[beat.MD5Hash,beat.OnlineMD5Hash]]:[],
           image:m.BackgroundFile?.toLowerCase(),source:'lazer',added})
       }
@@ -74,13 +84,13 @@ function lazer(root,add,warnings){
         files.set(name,join(root,'files',h[0],h.slice(0,2),h))
         if(!wanted.has(name)&&assets.length<6000)assets.push([name,h])
       }
-      for(const [key,{image,hashes,...track}] of wanted){
+      for(const [key,{image,hashes,difficulties,...track}] of wanted){
         const audio=files.get(key)
         const stat=audio&&fs.statSync(audio,{throwIfNoEntry:false})
         if(!stat?.isFile())continue
         for(const [hash,original] of hashes)collections.match(hash,audio,original)
         add({...track,audio,audioBytes:stat.size,cover:files.get(image),
-          ...(assets.length>1||assets.some(([name])=>name!==image)?{assets}:{})})
+          ...(assets.length>1||assets.some(([name])=>name!==image)?{assets}:{})},difficulties)
       }
     }
     return collections.finish()
@@ -92,15 +102,19 @@ function lazer(root,add,warnings){
 
 function scan(roots){
   const tracks=new Map(),errors=[],collections=new Map(),warnings=[]
+  let maps=0
   for(const root of roots){
     try{
       const dir=resolve(root),isLazer=fs.existsSync(join(dir,'client.realm'))
       const read=isLazer?lazer:stable
-      const rows=read(dir,t=>{if(!tracks.has(t.audio))tracks.set(t.audio,t)},warnings)
+      const rows=read(dir,(t,count=1)=>{
+        maps+=count
+        if(!tracks.has(t.audio))tracks.set(t.audio,t)
+      },warnings)
       for(const row of rows)collections.set(row.id,row)
     }catch(e){errors.push(root+' — '+e.message)}
   }
-  return {tracks:[...tracks.values()],errors,collections:[...collections.values()],warnings}
+  return {tracks:[...tracks.values()],errors,collections:[...collections.values()],warnings,maps}
 }
 module.exports=scan
 if(require.main===module) process.once('message',roots=>{

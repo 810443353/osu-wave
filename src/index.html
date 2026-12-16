@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="shelf.css">
   <link rel="stylesheet" href="profile.css">
+  <link rel="stylesheet" href="queue.css">
   <script defer src="i18n.js"></script>
   <script defer src="shortcuts.js"></script>
   <script defer src="icons.js"></script>
@@ -14,6 +15,8 @@
   <script defer src="surface.js"></script>
   <script defer src="nightcore.js"></script>
   <script defer src="music.js"></script>
+  <script defer src="play-order.js"></script>
+  <script defer src="queue.js"></script>
   <script defer src="storyboard.js"></script>
   <script defer src="visuals.js"></script>
   <script defer src="account.js"></script>
@@ -35,7 +38,7 @@
   <button id="appearance" data-icon="sliders" title="Настройки и горячие клавиши"></button>
   <button id="themes" data-icon="palette" title="Темы мини-плеера">Темы</button>
   <div class="modes">
-    <button id="mini" data-win="mini" title="Открыть мини-плеер поверх окон"><span class="mini-shape" aria-hidden="true"></span>Мини-плеер</button>
+    <button id="mini" data-win="mini" title="Открыть мини-плеер"><span class="mini-shape" aria-hidden="true"></span>Мини-плеер</button>
     <button id="bar" data-win="toggleBar" aria-pressed="false" title="Показать на панели задач"><span class="bar-shape" aria-hidden="true"></span>Капсула</button>
   </div>
   <div class="system">
@@ -68,6 +71,7 @@
       </div>
       <div class="veil"></div>
       <div class="ornaments"></div>
+      <button id="miniPin" data-icon="pin" title="Поверх окон" aria-pressed="true"></button>
       <button id="dismiss" data-win="hide" data-icon="close" title="Скрыть в трей"></button>
     </div>
     <div id="idleTitle" class="miniLabel" aria-hidden="true"><span></span><small></small></div>
@@ -102,11 +106,11 @@
         <button id="dt" data-icon="dt" title="Double Time · ×1,5">DT</button>
         <button id="nc" data-icon="nc" title="Nightcore · ×1,5 с повышением тона">NC</button>
       </div>
-      <div class="volume"><button id="mute" data-icon="volume" title="Звук"></button><input id="volume" type="range" max="100" aria-label="Громкость"></div>
+      <div class="volume"><button id="queueToggle" data-icon="queue" title="Очередь" aria-controls="queuePane" aria-expanded="false"></button><button id="mute" data-icon="volume" title="Звук"></button><input id="volume" type="range" max="100" aria-label="Громкость"></div>
     </div>
     <button id="miniSpeed" title="Переключить скорость">1×</button>
   </aside>
-  <section>
+  <section id="browsePane">
     <div id="updateNotice" hidden>
       <button id="reviewUpdate" data-icon="down"><span id="updateLabel"></span> <b id="newVersion"></b></button>
       <button id="dismissUpdate" data-icon="close" title="Скрыть это обновление"></button>
@@ -145,7 +149,26 @@
     <div id="landing" hidden></div>
     <div id="list"><p>Читаем карты…</p></div>
   </section>
+  <section id="queuePane" hidden>
+    <div class="queueHead">
+      <button id="queueBack" data-icon="back" title="Назад"></button>
+      <h2>Очередь</h2>
+      <button id="queueClear">Очистить</button>
+    </div>
+    <div id="queueNow">
+      <div class="queueSub"><span class="meter" aria-hidden="true"><i></i><i></i><i></i></span><span>Сейчас играет</span></div>
+      <div id="queueCurrent"></div>
+    </div>
+    <div class="queueSub"><span>Далее в очереди</span><span id="queueCount"></span></div>
+    <div id="queueList" role="list" aria-label="Очередь"></div>
+    <div id="queueEmpty" hidden><span data-icon="queue"></span><h3>Очередь пуста</h3><p>Откройте меню ··· рядом с песней, чтобы добавить её в очередь.</p><button id="queueBrowse" data-icon="back">Назад</button></div>
+  </section>
 </main>
+<div id="songActions" popover>
+  <button id="queueFirst" data-icon="playNext">Играть следующим</button>
+  <button id="queueLast" data-icon="queue">В конец очереди</button>
+  <button id="queueOpen" data-icon="list">Показать очередь</button>
+</div>
 <video id="mapVideo" hidden muted playsinline disablepictureinpicture></video>
 <dialog id="sceneView"><button class="exit" data-icon="close" title="Закрыть"></button></dialog>
 <dialog id="flashWarning">
@@ -222,6 +245,7 @@
   <label>Язык<select id="lang"><option value="ru">Русский</option><option value="en">English</option><option value="ja">日本語</option></select></label>
   <div class="tabs"><button class="active" id="lookTab">Оформление</button><button id="miniTab">Мини-плеер</button><button id="keyTab">Горячие клавиши</button><button id="updateTab">Обновления</button></div>
   <div id="lookPane">
+  <button id="librarySettings" data-icon="folder">Папки и названия треков</button>
   <label id="discordRow">
     <span>Показывать трек в Discord<small id="discordStatus" role="status"></small></span>
     <input id="discord" type="checkbox" aria-label="Показывать трек в Discord" aria-describedby="discordStatus">
@@ -236,6 +260,7 @@
   </div>
   <div id="miniPane" hidden>
     <div id="miniSample"><img alt=""><div class="miniLabel"><span></span><small></small></div></div>
+    <label>Поверх окон<input id="miniPinned" type="checkbox"></label>
     <label>Скрывать кнопки<input id="miniAuto" type="checkbox"></label>
     <label>Задержка<input id="miniDelay" type="range" min="0" max="10" step=".1"><output id="delayValue" for="miniDelay"></output></label>
     <label>Название и исполнитель<input id="miniText" type="checkbox"></label>
@@ -270,9 +295,16 @@
   <button id="saveCover" data-icon="down" hidden>Сохранить оригинал</button><span id="coverStatus" role="status" hidden></span></dialog>
 <dialog id="folders">
   <button class="exit" data-icon="close" title="Закрыть"></button>
-  <h2>Папки с картами</h2>
+  <h2>Библиотека</h2>
+  <h3>Папки с картами</h3>
   <p>Выберите Songs для stable или папку с client.realm для lazer. Новые карты появятся автоматически.</p>
-  <div id="roots"></div><button id="add" class="pink">Добавить папку</button>
+  <div id="roots"></div>
+  <div class="line"><button id="add" class="pink">Добавить папку</button><button id="rescan" data-icon="refresh">Обновить вручную</button></div>
+  <h3>Язык треков</h3>
+  <label>Оригинальные названия<input type="checkbox" id="originalTitles"></label>
+  <label>Имена исполнителей в оригинале<input type="checkbox" id="originalArtists"></label>
+  <p id="nameExample" hidden></p>
+  <p>Используем оба написания из карты. Поиск работает по каждому из них.</p>
 </dialog>
 <dialog id="web">
   <button class="exit" data-icon="close" title="Закрыть"></button>

@@ -1,3 +1,4 @@
+if(process.platform!=='win32')return
 const path=require('node:path')
 const {execFileSync}=require('node:child_process')
 const fs=require('node:fs')

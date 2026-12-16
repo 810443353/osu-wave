@@ -1,5 +1,18 @@
 const {contextBridge,ipcRenderer:ipc}=require('electron')
+if(process.isMainFrame&&location.protocol==='file:'&&localStorage.getItem('waveBackupV2')!=='1'){
+  const data={}
+  for(const key of ['appearance','autoUpdates','design','designs','discordPresence','favorites','global',
+    'globalTyping','keys','lang','last','listening','miniDisplay','ncDrums','order','playlists',
+    'previewLikes','speed','volume']){
+    const value=localStorage.getItem(key)
+    if(value!==null)data[key]=value
+  }
+  ipc.invoke('backup-v2',data).then(ok=>{
+    if(ok)localStorage.setItem('waveBackupV2','1')
+  }).catch(()=>{})
+}
 contextBridge.exposeInMainWorld('player',{
+  platform:process.platform,
   library:a=>ipc.invoke('library',a),
   setup:(lang,keys)=>ipc.invoke('setup',lang,keys),
   updates:action=>ipc.invoke('updates',action),
@@ -14,7 +27,7 @@ contextBridge.exposeInMainWorld('player',{
   status:state=>ipc.send('status',state),
   presence:track=>ipc.send('discord',track),
   appearance:(enabled,cursor)=>ipc.send('appearance',enabled,cursor),
-  miniDelay:ms=>ipc.send('mini-delay',ms),
+  miniDelay:(ms,pinned)=>ipc.send('mini-delay',ms,pinned),
   window:cmd=>ipc.send('window',cmd),
   listen:fn=>ipc.on('action',(_,id,value)=>fn(id,value))
 })

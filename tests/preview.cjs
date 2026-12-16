@@ -1,0 +1,144 @@
+// Optional UI test. Run with Electron from the project root.
+// Uses a temporary profile, muted audio, no external requests and no Discord client.
+const {app,BrowserWindow,session,ipcMain}=require('electron')
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+const path=require('node:path')
+const {pathToFileURL}=require('node:url')
+const temp=fs.mkdtempSync(path.join(app.getPath('temp'),'wave-ui-'))
+app.setPath('userData',temp)
+app.disableHardwareAcceleration()
+const local=process.argv.includes('--local-library')
+const resources=process.platform==='darwin'?'osu!wave.app/Contents/Resources':'resources'
+const source=path.resolve(process.argv.includes('--packed')?'dist/osu-wave/'+resources+'/app/src':'src')
+const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+function demo(){
+  const rate=8000,bytes=rate*30
+  const file=Buffer.alloc(44+bytes,128)
+  file.write('RIFF',0);file.writeUInt32LE(bytes+36,4);file.write('WAVEfmt ',8)
+  file.writeUInt32LE(16,16);file.writeUInt16LE(1,20);file.writeUInt16LE(1,22)
+  file.writeUInt32LE(rate,24);file.writeUInt32LE(rate,28)
+  file.writeUInt16LE(1,32);file.writeUInt16LE(8,34);file.write('data',36);file.writeUInt32LE(bytes,40)
+  const url=path.join(temp,'test.wav')
+  fs.writeFileSync(url,file)
+  return Array.from({length:8500},(_,i)=>({source:'lazer',audio:pathToFileURL(url).href+'#'+i,
+    title:'Song '+i,artist:'Test',mapId:i+1,setId:i+1,added:9000-i}))
+}
+async function run(){
+  const cache=local&&JSON.parse(fs.readFileSync(path.join(app.getPath('appData'),'beatloop','library-v1.json'),'utf8'))
+  const tracks=local?cache.tracks.flat().map(({assets,...t})=>t):demo()
+  if(!local){
+    tracks[0].titleUnicode='星'
+    tracks[0].artistUnicode='夢'
+  }
+  if(local){
+    const titles=['absolute','down','The World Stands Frozen','A Capriccio in Blue','Industrial Nation','Humble Mumble','Stark Raving Mad','Odyssi-S']
+    for(const t of tracks){
+      const n=titles.findIndex(name=>t.title.startsWith(name))
+      if(n>=0)t.added=1e14-n
+    }
+  }
+  const sourceInfo=[{root:'osu!/Songs',type:'stable',tracks:50,maps:182},
+    {root:'osu/files',type:'lazer',tracks:8450,maps:30000},
+    {root:'osu!wave/OWC',type:'osu!wave',tracks:1,maps:1,managed:true}]
+  ipcMain.handle('library',()=>({tracks,sourceInfo,roots:[],collections:[],errors:[]}))
+  ipcMain.handle('setup',()=>[])
+  ipcMain.handle('backup-v2',()=>true)
+  for(const name of ['identity','updates','story'])ipcMain.handle(name,()=>null)
+  session.defaultSession.webRequest.onBeforeRequest({urls:['https://*/*','http://*/*']},(_,done)=>done({cancel:true}))
+  const win=new BrowserWindow({width:1160,height:760,frame:false,show:false,
+    webPreferences:{sandbox:true,backgroundThrottling:false,preload:path.join(source,'preload.cjs')}})
+  const wc=win.webContents
+  wc.setAudioMuted(true)
+  const errors=[]
+  wc.on('console-message',entry=>{
+    if(entry.level==='error'){errors.push(entry.message);console.error(entry.message)}
+  })
+  const js=code=>wc.executeJavaScript(code,true)
+  async function until(code){
+    for(let i=0;i<80;i++){
+      if(await js(code))return
+      await delay(80)
+    }
+    throw Error('Timed out waiting for '+code+' · '+await js("$('toast').textContent"))
+  }
+  async function capture(name){
+    if(!local)return
+    fs.mkdirSync(path.resolve('Архив'),{recursive:true})
+    await wc.capturePage()
+    await delay(800)
+    fs.writeFileSync(path.resolve('Архив','osu-wave-v2-'+name+'.png'),(await wc.capturePage()).toPNG())
+  }
+  async function load(){
+    await win.loadFile(path.join(source,'index.html'))
+    await until("typeof current!=='undefined'&&!busy&&audio.readyState>=1&&rows.children.length>0")
+  }
+  await load()
+  assert.equal(await js("language()"),'en')
+  console.log('Library',await js('all.length'))
+  if(local)assert.equal(await js("all.filter(t=>t.title==='down'&&t.artist==='yax03').length"),1)
+  await js("rows.firstChild.click()")
+  await until("!audio.paused&&audio.readyState>=2")
+  await js("audio.currentTime=16;$('lang').value='ru';$('lang').onchange()")
+  await until('!audio.seeking')
+  await js("$('settings').click()")
+  assert.equal(await js("$('roots').querySelectorAll('button').length"),2)
+  await js("$('originalTitles').click()")
+  if(!local){
+    assert.ok(await js("$('title').textContent==='星'&&$('artist').textContent==='Test'&&!audio.paused&&audio.currentTime>=16"))
+    await js("$('originalArtists').click()")
+    assert.equal(await js("$('artist').textContent"),'夢')
+  }
+  await js("$('folders').close()")
+  await js("$('queueToggle').click()")
+  assert.ok(await js("!$('queuePane').hidden&&$('browsePane').hidden&&lineup.remaining()>8000&&$('queueList').querySelectorAll('.queueItem').length<20"))
+  await capture('queue')
+  await js("$('queueBack').click(); $('query').value="+JSON.stringify(local?'a':'song')+";$('query').oninput();list.scrollTop=604;viewport()")
+  await delay(90)
+  const saved=await js("[$('query').value,list.scrollTop,filter]")
+  const first=await js("rows.children[4].track.audio")
+  await js("rows.children[4].querySelector('.songMenu').click()")
+  await capture('menu')
+  await js("$('queueFirst').click();$('queueToggle').click()")
+  assert.equal(await js("lineup.at(0).audio"),first)
+  await js("load('auto')")
+  await until('!busy')
+  assert.equal(await js("lineup.at(0).audio"),first)
+  await js("document.querySelector('.queueGrip').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown'}))")
+  assert.equal(await js('lineup.at(1).audio'),first)
+  await js("document.querySelector('.queueItem button:last-child').click()")
+  assert.equal(await js('lineup.at(0).audio'),first)
+  await js("$('queueBack').click()")
+  assert.deepEqual(await js("[$('query').value,list.scrollTop,filter]"),saved)
+  await js("audio.pause();audio.currentTime=16")
+  await js("$('miniPin').click()")
+  assert.equal(await js("$('miniPinned').checked"),false)
+  await until("!audio.seeking&&Math.abs(JSON.parse(localStorage.wavePosition).time-16)<.2")
+  const before=await js('[current.audio,lineup.remaining(),lineup.at(0).audio]')
+  await load()
+  await until('!audio.seeking&&Math.abs(audio.currentTime-16)<.2')
+  assert.ok(await js("audio.paused&&language()==='ru'"))
+  assert.equal(await js("$('miniPin').getAttribute('aria-pressed')"),'false')
+  win.setSize(420,150)
+  await until("innerWidth===420")
+  assert.ok(await js("document.elementFromPoint(16,16)?.closest('button')?.id==='miniPin'"))
+  await capture('mini')
+  win.setSize(1160,760)
+  await until("innerWidth===1160")
+  assert.deepEqual(await js('[current.audio,lineup.remaining(),lineup.at(0).audio]'),before)
+  await js("$('queueToggle').click();$('next').click()")
+  assert.equal(await js('current.audio'),first)
+  await js("$('queueClear').click()")
+  assert.ok(await js("!$('queueEmpty').hidden&&!lineup.remaining()"))
+  await js("$('queueBrowse').click();rows.children[2].querySelector('.songMenu').click();$('queueLast').click()")
+  assert.equal(await js("lineup.remaining()"),1)
+  win.setSize(820,550)
+  await until("innerWidth===820")
+  await js("$('lang').value='ja';$('lang').onchange();$('queueToggle').click();$('toast').hidden=true")
+  await capture('small')
+  await until("document.documentElement.scrollWidth<=innerWidth&&$('queueList').clientHeight>100")
+  assert.deepEqual(errors,[])
+  console.log('PASS · muted playback, queue, search, restore, languages, small window')
+}
+setTimeout(()=>app.exit(2),45000)
+app.whenReady().then(run).then(()=>app.exit(0),err=>{console.error(err);app.exit(1)})

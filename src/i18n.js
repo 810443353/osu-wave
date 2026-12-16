@@ -6,7 +6,8 @@ const translations=new Map(`Неофициальный плеер для osu!|Un
 Настройки и горячие клавиши|Settings and shortcuts|設定とショートカット
 Темы мини-плеера|Mini player themes|ミニプレイヤーのテーマ
 Темы|Themes|テーマ
-Открыть мини-плеер поверх окон|Float a mini player above other windows|ミニプレイヤーを最前面に表示
+Открыть мини-плеер|Open mini player|ミニプレイヤーを開く
+Поверх окон|Always on top|常に最前面に表示
 Скрывать кнопки|Auto-hide controls|操作ボタンを自動で隠す
 Задержка|Hide after|非表示まで
 Название и исполнитель|Title and artist|曲名とアーティスト
@@ -29,6 +30,21 @@ const translations=new Map(`Неофициальный плеер для osu!|Un
 В любимые|Favorite|お気に入り
 Перемотка|Seek|再生位置
 Перемешать|Shuffle|シャッフル
+Очередь|Queue|再生キュー
+Очистить|Clear|クリア
+Сейчас играет|Now playing|再生中
+Далее в очереди|Up next|次に再生
+Очередь пуста|Your queue is empty|キューは空です
+Откройте меню ··· рядом с песней, чтобы добавить её в очередь.|Use the ··· menu next to a song to add it to the queue.|曲の横の ··· メニューからキューに追加できます。
+Играть следующим|Play next|次に再生する
+В конец очереди|Add to end of queue|キューの最後に追加
+Показать очередь|Show queue|キューを表示
+Меню трека|Track options|曲のメニュー
+Убрать из очереди|Remove from queue|キューから削除
+Изменить порядок|Reorder|並べ替え
+Следующий трек|Playing next|次に再生する曲
+Добавлено в очередь|Added to queue|キューに追加しました
+Не удалось сохранить очередь|Could not save your queue|キューを保存できませんでした
 Предыдущий|Previous|前の曲
 Играть / пауза|Play / pause|再生・一時停止
 Следующий|Next|次の曲
@@ -184,6 +200,13 @@ NC   ×1,5|NC   ×1.5|NC   1.5倍速
 Работают в фоне|Use global shortcuts|バックグラウンドでも有効
 Фон карты|Beatmap background|ビートマップの背景
 Папки с картами|Beatmap folders|ビートマップフォルダー
+Папки и названия треков|Folders and track names|フォルダーと曲名
+Проверьте папку|Check folder|フォルダーを確認
+Карты|Beatmaps|譜面数
+Язык треков|Track language|曲名の言語
+Оригинальные названия|Use original titles|原語の曲名を表示
+Имена исполнителей в оригинале|Use original artist names|原語のアーティスト名を表示
+Используем оба написания из карты. Поиск работает по каждому из них.|Both spellings come from the beatmap. Search works with either one.|譜面に含まれるどちらの表記でも検索できます。
 Выберите Songs для stable или папку с client.realm для lazer. Новые карты появятся автоматически.|Choose Songs for stable or the folder containing client.realm for lazer. New maps appear automatically.|stable は Songs、lazer は client.realm があるフォルダーを選択してください。新しいマップは自動で追加されます。
 Добавить папку|Add folder|フォルダーを追加
 Превью с osu!|Preview from osu!|osu! で試聴

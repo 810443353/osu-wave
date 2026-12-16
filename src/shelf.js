@@ -28,7 +28,7 @@ const shelf=(()=>{
     if(!t)return
     if(!playlists.length)return edit(null,t)
     adding=t
-    $('songLabel').textContent=t.title
+    $('songLabel').textContent=music.title(t)
     $('myLists').replaceChildren()
     for(const p of playlists){
       const b=tag('button',p.name)
@@ -51,7 +51,7 @@ const shelf=(()=>{
   function matches(){
     const root=$('matches'),q=$('findSong').value.trim().toLowerCase()
     root.replaceChildren()
-    const songs=q?all.filter(t=>[t.title,t.artist,t.mapper].join(' ').toLowerCase().includes(q)):all
+    const songs=q?all.filter(t=>music.matches(t,q)):all
     let offset=0
     function more(){
       const used=new Set(selected.songs.map(music.key))
@@ -66,7 +66,7 @@ const shelf=(()=>{
           img.onerror=()=>img.remove()
           thumb.append(img)
         }
-        meta.append(tag('div',t.title),tag('small',t.artist))
+        meta.append(tag('div',music.title(t)),tag('small',music.artist(t)))
         b.disabled=used.has(music.key(t))
         b.append(thumb,meta)
         b.insertAdjacentHTML('beforeend',icon(b.disabled?'check':'plus'))
@@ -89,7 +89,6 @@ const shelf=(()=>{
   function remove(t){
     selected.songs=selected.songs.filter(row=>music.key(row)!==music.key(t))
     save()
-    if(t.playlist===selected)queue=queue.filter(row=>row.playlist!==selected||music.key(row)!==music.key(t))
     render(true)
   }
   function button(t){
@@ -229,6 +228,7 @@ const shelf=(()=>{
     }).filter(t=>t&&(!localOnly||t.source!=='превью'))
   }
   async function navigate(page,query=''){
+    queuePanel.close()
     filter=page
     selected=null
     $('query').value=query
@@ -266,9 +266,7 @@ const shelf=(()=>{
     }
     $('playList').onclick=()=>{
       if(!visible.length)return
-      queue=visible
-      historyStack=[]
-      select(visible[0],true)
+      startList(visible,visible[0])
     }
     $('deleteList').onclick=()=>{
       if(!confirmDelete){

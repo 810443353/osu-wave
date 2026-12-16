@@ -3,7 +3,7 @@ const fs=require('node:fs')
 const {join}=require('node:path')
 const {createHash}=require('node:crypto')
 const {version}=require('../package.json')
-const tag=require('../src/updates.cjs').releaseTag(version)
+const tag=require('../src/updates.cjs').buildLabel(require('../package.json'))
 const run=(exe,args)=>execFileSync(exe,args,{stdio:'inherit',windowsHide:true})
 const zip='dist/payload.zip'
 fs.mkdirSync('dist/portable',{recursive:true})

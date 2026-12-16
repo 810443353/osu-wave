@@ -248,9 +248,9 @@ const account=(()=>{
         if(row.cover)image.src=row.cover
         image.onerror=()=>image.remove()
         const meta=tag('div','','meta')
-        meta.append(tag('div',row.title),tag('small',row.artist))
+        meta.append(tag('div',music.title(row)),tag('small',music.artist(row)))
         button.append(image,meta,tag('small',tr(row.source)),tag('b','×'+row.ref.count))
-        button.onclick=()=>{queue=list;historyStack=[];select(row,true)}
+        button.onclick=()=>startList(list,row)
         root.append(button)
       }
       if(!list.length)root.append(tag('p',tr('Треков не найдено')))
@@ -319,10 +319,10 @@ const account=(()=>{
         thumb.append(img)
       }
       const meta=tag('div','','meta')
-      meta.append(tag('div',row.title),tag('small',row.artist))
+      meta.append(tag('div',music.title(track||row)),tag('small',music.artist(track||row)))
       button.append(thumb,meta,tag('small',duration(row.time)),tag('b','×'+number(row.plays)))
       button.disabled=!track
-      button.onclick=()=>{queue=playable;historyStack=[];select(track,true)}
+      button.onclick=()=>startList(playable,track)
       root.append(button)
     }
     root.append(tag('p',tr('Прослушивание засчитывается через 30 секунд или половину короткого трека. Превью не учитываются.')))

@@ -2,6 +2,10 @@
   const names={play:'Играть / пауза',prev:'Предыдущий',next:'Следующий',ht:'HT · Half Time',
     nm:'1×',dt:'DT · Double Time',nc:'NC · Nightcore',mini:'Мини-плеер',bar:'Капсула на панели задач',full:'Библиотека'}
   let bindings={...shortcuts.defaults,...JSON.parse(localStorage.keys||'{}')}
+  if(player.platform!=='win32'){
+    delete names.bar
+    $('bar').hidden=$('barFromMini').hidden=$('taskbar').closest('label').hidden=true
+  }
   let editing=null,failed=[],revision=0
   $('lang').value=language()
   $('global').checked=localStorage.global!=='false'
@@ -47,7 +51,7 @@
     localStorage.global=$('global').checked
     draw()
     requested=$('global').checked&&!editing&&!typing?
-      Object.fromEntries(Object.entries(bindings).filter(([,key])=>eligible(key))):{}
+      Object.fromEntries(Object.entries(bindings).filter(([id,key])=>names[id]&&eligible(key))):{}
     const result=await player.setup(language(),requested)
     if(token===revision){
       failed=result
@@ -69,12 +73,15 @@
     sortLibrary()
     caption()
     render(true)
+    queuePanel.draw()
     apply()
   }
-  const initial={auto:true,delay:1.6,text:true,position:'bottom-center',opacity:80}
+  const initial={pinned:true,auto:true,delay:1.6,text:true,position:'bottom-center',opacity:80}
   let mini={...initial}
   try{Object.assign(mini,JSON.parse(localStorage.miniDisplay||'{}'))}catch{}
   function updateMini(){
+    $('miniPinned').checked=mini.pinned
+    $('miniPin').setAttribute('aria-pressed',String(mini.pinned))
     $('miniAuto').checked=mini.auto
     $('miniText').checked=mini.text
     $('miniDelay').value=mini.delay
@@ -89,7 +96,7 @@
     $('miniOpacity').style.setProperty('--progress',mini.opacity+'%')
     document.documentElement.style.setProperty('--mini-opacity',mini.auto&&mini.text?mini.opacity/100:0)
     document.documentElement.dataset.caption=mini.position
-    player.miniDelay(mini.auto?Math.round(mini.delay*1000):-1)
+    player.miniDelay(mini.auto?Math.round(mini.delay*1000):-1,mini.pinned)
     localStorage.miniDisplay=JSON.stringify(mini)
   }
   for(const field of Object.keys(initial)){
@@ -100,6 +107,7 @@
     }
   }
   $('miniDefaults').onclick=()=>{mini={...initial};updateMini()}
+  $('miniPin').onclick=()=>{mini.pinned=!mini.pinned;updateMini()}
   updateMini()
   const panes=['look','mini','key','update']
   function tab(name){
@@ -183,7 +191,7 @@
       return
     }
     if(!combo||field(event.target)||document.querySelector('dialog[open]'))return
-    const id=Object.keys(bindings).find(id=>bindings[id]===combo)
+    const id=Object.keys(names).find(id=>bindings[id]===combo)
     if(!id)return
     event.preventDefault()
     event.stopImmediatePropagation()

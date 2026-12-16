@@ -82,7 +82,7 @@ const tournaments=(()=>{
     el.firstChild.textContent=slot
     el.firstChild.dataset.mod=item.mod
     const info=round(item.stage)
-    meta.lastChild.textContent=t.artist+' · '+info
+    meta.lastChild.textContent=music.artist(t)+' · '+info
     el.title+=' · '+[item.year,round(item.stage),slot].join(' · ')
     el.append(meta,tag('small',tr(t.source),'origin'))
     const open=()=>player.map('site',item.mapId).catch(()=>toast(tr('Не удалось загрузить. Откройте карту на osu! и импортируйте .osz')))

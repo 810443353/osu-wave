@@ -1,9 +1,15 @@
-// Discord desktop RPC over local Windows named pipes. No login or OAuth scopes.
+// Discord desktop RPC uses only local named pipes / Unix sockets.
 const net=require('node:net')
+const path=require('node:path')
 const {randomUUID}=require('node:crypto')
+function ipcPath(index,platform=process.platform,env=process.env){
+  if(platform==='win32')return '\\\\?\\pipe\\discord-ipc-'+index
+  const dir=env.XDG_RUNTIME_DIR||env.TMPDIR||env.TMP||env.TEMP||'/tmp'
+  return path.posix.join(dir,'discord-ipc-'+index)
+}
 const rates={nm:1,ht:.75,dt:1.5,nc:1.5}
 function clean(value){
-  if(typeof value!=='string'||/^(file:|[a-z]:[\\/]|\\\\)/i.test(value.trim()))return ''
+  if(typeof value!=='string'||/^(file:|[a-z]:[\\/]|\\\\|\/)/i.test(value.trim()))return ''
   return value.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim()
 }
 function field(text,suffix=''){
@@ -22,6 +28,7 @@ function activityFor(track,now=Date.now()){
   // Discord fetches the square thumbnail. Never forward a local path or a renderer-supplied URL.
   if(Number.isSafeInteger(track.setId)&&track.setId>0){
     activity.assets={large_image:'https://assets.ppy.sh/beatmaps/'+track.setId+'/covers/list@2x.jpg'}
+    activity.buttons=[{label:'Open beatmap',url:'https://osu.ppy.sh/beatmapsets/'+track.setId}]
   }
   const {duration,position}=track
   if(Number.isFinite(duration)&&duration>0&&duration<86400&&Number.isFinite(position)&&position>=0&&position<duration){
@@ -88,7 +95,7 @@ function createPresence(clientId,notify,{connect=net.createConnection,retryMs=15
   function open(index){
     if(!desired)return
     let socket
-    try{socket=connect({path:'\\\\?\\pipe\\discord-ipc-'+index})}
+    try{socket=connect({path:ipcPath(index)})}
     catch{
       status('offline')
       retry=setTimeout(()=>{retry=null;open(0)},retryMs)
@@ -128,13 +135,20 @@ function createPresence(clientId,notify,{connect=net.createConnection,retryMs=15
         try{payload=JSON.parse(body.toString('utf8'))}catch{return fail('error')}
         if(!payload)return fail('error')
         if(payload.evt==='ERROR'){
-          // A rejected cover should not take the entire listening activity offline.
+          // Retry without unsupported extras. Do not retry a stale activity after a skip.
           const image=s.last?.assets?.large_image
-          if(!image||!s.pending||payload.nonce!==s.pending||payload.cmd!=='SET_ACTIVITY')return fail('error')
+          if(!s.pending||payload.nonce!==s.pending||payload.cmd!=='SET_ACTIVITY')return fail('error')
+          if(s.last===desired){
+            if(desired.buttons&&(!image||!/asset|image/i.test(payload.data?.message||''))){
+              s.noButtons=true
+              delete desired.buttons
+            }else if(image){
+              s.rejected=image
+              delete desired.assets
+            }else return fail('error')
+          }
           clearTimeout(s.timeout)
           s.pending=null
-          s.rejected=image
-          if(desired?.assets?.large_image===image)delete desired.assets
           s.last=null
           schedule()
           continue
@@ -156,6 +170,7 @@ function createPresence(clientId,notify,{connect=net.createConnection,retryMs=15
     const next=activityFor(track)
     if(!next)return stop()
     if(next.assets&&next.assets.large_image===session?.rejected)delete next.assets
+    if(session?.noButtons)delete next.buttons
     if(typeof clientId!=='string'||!/^[1-9]\d{16,19}$/.test(clientId))return status('error')
     desired=next
     if(!session&&!retry){
@@ -165,4 +180,4 @@ function createPresence(clientId,notify,{connect=net.createConnection,retryMs=15
   }
   return {update,stop}
 }
-module.exports={activityFor,createPresence}
+module.exports={activityFor,createPresence,ipcPath}

@@ -12,6 +12,10 @@ function releaseTag(input){
   return 'v'+major+'.'+(minor?String(minor).padStart(2,'0'):'0')+(patch?'.'+patch:'')
 }
 
+function buildLabel({version,preview}){
+  return releaseTag(version)+(preview?' Preview '+preview:'')
+}
+
 // Only return a short, plain-text summary. Release links never become actions.
 function notes(body){
   if(typeof body!=='string')return {}
@@ -50,9 +54,11 @@ async function compareRelease(release,installed,localHash){
   const diff=latest[0]-current[0]||latest[1]-current[1]||latest[2]-current[2]
   const same={status:'current'}
   if(diff<0)return same
-  const asset=release.assets?.find(a=>a.name==='osu-wave.exe'&&a.state==='uploaded')
+  const filename=installed.platform==='linux'?'osu-wave-linux-'+installed.arch+'.AppImage'
+    :installed.platform==='darwin'?'osu-wave-macos-'+installed.arch+'.dmg':'osu-wave.exe'
+  const asset=release.assets?.find(a=>a.name===filename&&a.state==='uploaded')
   if(!asset)return {status:'unavailable'}
-  if(!diff){
+  if(!diff&&!installed.preview){
     // Hash only the portable launcher, never the extracted Electron binary.
     // The local timestamp also prevents offering a rollback to a new build.
     if(!installed.builtAt||!localHash)return same
@@ -61,7 +67,7 @@ async function compareRelease(release,installed,localHash){
     if(uploaded<=installed.builtAt||asset.digest===await localHash())return same
   }
   const tag=releaseTag(release.tag_name)
-  return {status:'available',tag,sameVersion:!diff,revision:tag+'-'+(asset.digest||asset.id),notes:notes(release.body)}
+  return {status:'available',tag,sameVersion:!diff&&!installed.preview,revision:tag+'-'+(asset.digest||asset.id),notes:notes(release.body)}
 }
 
 function createChecker(installed,launcher,request=fetch){
@@ -77,4 +83,4 @@ function createChecker(installed,launcher,request=fetch){
   }
   return ()=>pending??=check().catch(()=>({status:'unavailable'})).finally(()=>{pending=null})
 }
-module.exports={createChecker,compareRelease,notes,releaseTag}
+module.exports={createChecker,compareRelease,notes,releaseTag,buildLabel}

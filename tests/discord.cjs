@@ -1,7 +1,7 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
 const {EventEmitter}=require('node:events')
-const {activityFor,createPresence}=require('../src/discord.cjs')
+const {activityFor,createPresence,ipcPath}=require('../src/discord.cjs')
 const song={title:'Humble Mumble',artist:'Outkast',duration:291,position:24,speed:'dt'}
 const client='123456789012345678'
 const delay=n=>new Promise(resolve=>setTimeout(resolve,n))
@@ -21,9 +21,11 @@ test('Discord only uses public osu! cover URLs made from a positive numeric beat
   const track={...song,cover:'file:///C:/Users/private.jpg',mapId:8,assets:{large_image:'https://example.com'}}
   for(const setId of [undefined,null,0,-1,'1','1/../../',Infinity,1.5,Number.MAX_SAFE_INTEGER+1]){
     assert.equal(activityFor({...track,setId}).assets,undefined)
+    assert.equal(activityFor({...track,setId}).buttons,undefined)
   }
   const a=activityFor({...track,setId:295647})
   assert.deepEqual(a.assets,{large_image:'https://assets.ppy.sh/beatmaps/295647/covers/list@2x.jpg'})
+  assert.deepEqual(a.buttons,[{label:'Open beatmap',url:'https://osu.ppy.sh/beatmapsets/295647'}])
   assert.doesNotMatch(JSON.stringify(a),/private|example|file:|mapId|setId/)
 })
 test('Discord activity never sends invalid durations, file URLs or unbounded fields',()=>{
@@ -120,6 +122,28 @@ test('Discord IPC coalesces rapid track changes and replays the latest track on 
   await delay(25)
   assert.equal(sockets.length,3)
 })
+test('Discord uses the platform IPC path and excludes Unix file paths',()=>{
+  assert.equal(ipcPath(1,'win32',{}),'\\\\?\\pipe\\discord-ipc-1')
+  assert.equal(ipcPath(0,'linux',{XDG_RUNTIME_DIR:'/run/user/5',TMPDIR:'/tmp'}),'/run/user/5/discord-ipc-0')
+  assert.equal(ipcPath(0,'darwin',{TMPDIR:'/tmp/foo/'}),'/tmp/foo/discord-ipc-0')
+  assert.equal(ipcPath(0,'linux',{}),'/tmp/discord-ipc-0')
+  assert.equal(activityFor({title:'/home/user/track'}),null)
+})
+test('Discord retries without the button when the client cannot accept it',async t=>{
+  const {rpc,sockets,states}=harness(t)
+  rpc.update({...song,setId:1})
+  const s=sockets[0]
+  s.ready()
+  await delay(15)
+  const first=s.sent.at(-1)[1]
+  s.emit('data',frame(1,{cmd:'SET_ACTIVITY',nonce:first.nonce,evt:'ERROR'}))
+  await delay(15)
+  const {buttons,...old}=first.args.activity
+  assert.ok(buttons)
+  assert.deepEqual(s.sent.at(-1)[1].args.activity,old)
+  s.ack()
+  assert.equal(states.at(-1),'connected')
+})
 test('Discord falls back to the app icon on a cover error, preserving playback and subsequent covers',async t=>{
   const {rpc,sockets,states}=harness(t)
   const track={...song,setId:295647}
@@ -129,7 +153,7 @@ test('Discord falls back to the app icon on a cover error, preserving playback a
   await delay(15)
   const first=s.sent.at(-1)[1]
   assert.ok(first.args.activity.assets)
-  s.emit('data',frame(1,{cmd:'SET_ACTIVITY',nonce:first.nonce,evt:'ERROR',data:{code:4000}}))
+  s.emit('data',frame(1,{cmd:'SET_ACTIVITY',nonce:first.nonce,evt:'ERROR',data:{code:4000,message:'invalid image'}}))
   await delay(15)
   const {assets,...textOnly}=first.args.activity
   assert.deepEqual(s.sent.at(-1)[1].args.activity,textOnly)

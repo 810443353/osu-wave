@@ -27,7 +27,8 @@ function simplify(items,ranked){
   for(const record of items){
     const t=ranked?record?.beatmapset:record
     if(!t?.title||!Number.isSafeInteger(t.id)||t.id<=0)continue
-    if(!songs.has(t.id))songs.set(t.id,{setId:t.id,artist:t.artist||'',title:t.title,mapper:t.creator||''})
+    if(!songs.has(t.id))songs.set(t.id,{setId:t.id,artist:t.artist||'',title:t.title,mapper:t.creator||'',
+      ...(t.title_unicode?{titleUnicode:t.title_unicode}:{}),...(t.artist_unicode?{artistUnicode:t.artist_unicode}:{})})
     const row=songs.get(t.id)
     if(ranked){
       row.mapId??=record.beatmap_id

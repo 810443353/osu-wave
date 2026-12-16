@@ -20,6 +20,13 @@ module.exports=bitmap
 if(require.main===module){
   fs.mkdirSync('dist',{recursive:true})
   fs.writeFileSync('dist/wave.png',render(64).asPng())
+  if(process.platform==='darwin'){
+    fs.mkdirSync('dist/wave.iconset',{recursive:true})
+    for(const n of [16,32,128,256,512])for(const scale of [1,2]){
+      const name='icon_'+n+'x'+n+(scale===2?'@2x':'')+'.png'
+      fs.writeFileSync('dist/wave.iconset/'+name,render(n*scale).asPng())
+    }
+  }
   const sizes=[16,20,24,32,40,48,64,128,256]
   const header=Buffer.alloc(6+16*sizes.length)
   header.writeUInt16LE(1,2)

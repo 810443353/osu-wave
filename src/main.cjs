@@ -5,7 +5,8 @@ const {pathToFileURL}=require('node:url')
 const join=path.join
 let win,tray,view='full',fullBounds,roots
 let pill,pillReady=false,detachBar,customCursor=true
-let barMode='auto'
+const hasTaskbar=process.platform==='win32'
+let barMode=hasTaskbar?'auto':'off'
 let media={label:'osu!wave',playing:false,speed:'nm',volume:40}
 let menuKey
 const library=createLibrary(()=>send('sync'))
@@ -17,6 +18,7 @@ const downloads=join(app.getPath('userData'),'OWC')
 const registered=new Set()
 let hideAfterMini=false
 function runKey(id){
+  if(id==='bar'&&!hasTaskbar)return
   if(id==='bar')return barMode==='visible'?send('taskbar',false):showBar()
   if(id==='mini'){
     if(view==='mini'&&win.isVisible()&&!win.isMinimized())return hideAfterMini?win.hide():mode('full')
@@ -36,6 +38,7 @@ ipcMain.handle('setup',(_,lang,bindings)=>{
   releaseKeys()
   const failed=[]
   for(const id of Object.keys(keys.defaults)){
+    if(id==='bar'&&!hasTaskbar)continue
     const combo=bindings?.[id]
     if(!combo)continue
     try{
@@ -58,12 +61,19 @@ const discord=require('./discord.cjs').createPresence('1582377552784261264',stat
 ipcMain.on('discord', (event,track)=>{
   if(trusted(event))discord.update(track)
 })
-const {createChecker,releaseTag}=require('./updates.cjs')
-const updates=createChecker(require('../package.json'),process.env.OSUWAVE_LAUNCHER)
+ipcMain.handle('backup-v2',(event,data)=>{
+  if(!trusted(event))return false
+  try{
+    require('./backup.cjs').saveBackup(app.getPath('userData'),data,roots)
+    return true
+  }catch{return false}
+})
+const {createChecker,buildLabel}=require('./updates.cjs')
+const updates=createChecker({...require('../package.json'),platform:process.platform,arch:process.arch},process.env.OSUWAVE_LAUNCHER)
 delete process.env.OSUWAVE_LAUNCHER
 ipcMain.handle('updates',async(event,action)=>{
   if(!trusted(event))return
-  if(action==='version')return releaseTag(app.getVersion())
+  if(action==='version')return buildLabel(require('../package.json'))
   if(action==='check')return updates()
   if(action==='open')return shell.openExternal('https://github.com/tohrumeow/osu-wave/releases/latest')
 })
@@ -142,10 +152,17 @@ function logo(){
   return nativeImage.createFromPath(fs.existsSync(file)?file:join(__dirname,'..','dist','wave.png'))
 }
 // The draggable area of the mini window does not receive DOM mouse events.
-let hoverTimer,miniDelay=1600
-ipcMain.on('mini-delay',(event,ms)=>{
+let hoverTimer,miniDelay=1600,miniPinned=true
+function applyPin(){
+  if(view==='mini'&&!win.isDestroyed())win.setAlwaysOnTop(miniPinned,'floating')
+}
+ipcMain.on('mini-delay',(event,ms,pinned)=>{
   if(!trusted(event)||!Number.isInteger(ms)||ms< -1||ms>10000)return
   miniDelay=ms
+  if(typeof pinned==='boolean'&&miniPinned!==pinned){
+    miniPinned=pinned
+    applyPin()
+  }
   if(view==='mini')watchMini()
 })
 function watchMini(){
@@ -164,12 +181,13 @@ function watchMini(){
 }
 function mode(next){
   if(next==='bar'){
+    if(!hasTaskbar)return
     showBar()
     win.hide()
     return
   }
   if(win.isMinimized())win.restore()
-  if(view===next){win.show();if(next==='mini')win.setAlwaysOnTop(true,'floating');return}
+  if(view===next){win.show();applyPin();return}
   if(view==='full')fullBounds=win.getBounds()
   view=next
   win.setMinimumSize(1,1)
@@ -185,7 +203,7 @@ function mode(next){
   }
   win.show()
   watchMini()
-  if(next==='mini')win.setAlwaysOnTop(true,'floating')
+  applyPin()
 }
 function send(action,value){
   if(win && !win.isDestroyed())win.webContents.send('action',action,value)
@@ -205,6 +223,7 @@ function stopProbe(){
 // Keep playback and library in the original window. Start the lightweight
 // controller and the geometry probe only when the capsule is actually needed.
 function syncBar(){
+  if(!hasTaskbar)return
   if(barMode!=='visible'){
     if(pill && !pill.isDestroyed())pill.destroy()
     return
@@ -239,6 +258,7 @@ ipcMain.on('pill',(event,id,value)=>{
 })
 ipcMain.on('appearance',(_,enabled,cursor)=>{
   customCursor=cursor
+  if(!hasTaskbar)return
   if(!enabled)barMode='off'
   else if(barMode==='off')barMode='visible'
   syncBar()
@@ -268,10 +288,10 @@ function updateTray(){
     })),
     {type:'separator'},{label:tr('Библиотека'),click:()=>mode('full')},
     {label:tr('Мини-плеер'),click:()=>mode('mini')},
-    barMode==='visible'
+    ...hasTaskbar?[barMode==='visible'
       ? {label:tr('Скрыть с панели задач'),click:()=>send('taskbar',false)}
       : {label:tr('Показать на панели задач'),click:showBar},
-    {label:tr('Оставить только капсулу'),click:()=>mode('bar')},
+    {label:tr('Оставить только капсулу'),click:()=>mode('bar')}]:[],
     {type:'separator'},{label:tr('Выход'),click:()=>app.quit()}
   ]))
 }
@@ -286,7 +306,8 @@ ipcMain.handle('library',async(_,action)=>{
     }
     libraryIndex=new Map(result.tracks.map(t=>[t.audio,t]))
     const tracks=result.tracks.map(({assets,...t})=>assets?{...t,visuals:assets.find(([name])=>name.endsWith('.osb'))?.[1]||assets.length}:t)
-    return {...result,tracks,roots,hasDownloads}
+    const sourceInfo=result.sourceInfo.map(row=>row.root===downloads?{...row,type:'osu!wave',managed:true}:row)
+    return {...result,tracks,roots,hasDownloads,sourceInfo}
   }
   if(action==='cache'){
     const saved=await library.restore(sources(),cache)
@@ -317,7 +338,8 @@ ipcMain.handle('preview',async(_,id)=>{
     if(!body.includes('"preview_url"'))continue
     const data=JSON.parse(body)
     if(data.id===Number(id) && data.preview_url)return {
-      artist:data.artist,title:data.title,mapper:data.creator,setId:Number(id),source:'превью',
+      artist:data.artist,title:data.title,artistUnicode:data.artist_unicode,titleUnicode:data.title_unicode,
+      mapper:data.creator,setId:Number(id),source:'превью',
       audio:'https://b.ppy.sh/preview/'+id+'.mp3',
       cover:'https://assets.ppy.sh/beatmaps/'+id+'/covers/cover.jpg'
     }
@@ -351,10 +373,16 @@ else app.whenReady().then(()=>{
   app.on('before-quit',()=>{discord.stop();identity('cancel');require('./story-files.cjs').clear()})
   const icon=logo()
   try{roots=JSON.parse(fs.readFileSync(config,'utf8'))}
-  catch{roots=[join(app.getPath('appData'),'osu'),join(process.env.LOCALAPPDATA,'osu!','Songs')].filter(p=>fs.existsSync(p))}
+  catch{
+    const candidates=[join(app.getPath('appData'),'osu')]
+    if(process.platform==='win32'&&process.env.LOCALAPPDATA)candidates.push(join(process.env.LOCALAPPDATA,'osu!','Songs'))
+    if(process.platform==='linux')candidates.push(join(process.env.XDG_DATA_HOME||join(app.getPath('home'),'.local','share'),'osu'))
+    roots=[...new Set(candidates)].filter(p=>fs.existsSync(p))
+  }
   win=new BrowserWindow({width:1160,height:760,minWidth:820,minHeight:550,frame:false,icon,
     backgroundColor:'#141416',webPreferences:{preload:join(__dirname,'preload.cjs'),sandbox:true,backgroundThrottling:false}})
   for(const name of ['show','restore','hide','minimize'])win.on(name,watchMini)
+  win.on('restore',applyPin)
   win.on('closed',()=>clearInterval(hoverTimer))
   win.on('minimize',guardTransition)
   win.on('restore',guardTransition)

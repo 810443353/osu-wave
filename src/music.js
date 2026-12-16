@@ -1,9 +1,22 @@
 const music=(()=>{
+  // Display preferences are independent of identity, lookup and scrobbling.
+  let titles=false,artists=false
+  function setNames(originalTitles,originalArtists){
+    titles=originalTitles
+    artists=originalArtists
+  }
+  const title=t=>(titles&&t?.titleUnicode)||t?.title||t?.titleUnicode||''
+  const artist=t=>(artists&&t?.artistUnicode)||t?.artist||t?.artistUnicode||''
+  const matches=(t,q)=>[t.title,t.artist,t.titleUnicode,t.artistUnicode,t.mapper,t.stableCopy?.mapper,
+    t.stableCopy?.titleUnicode,t.stableCopy?.artistUnicode].join(' ').toLowerCase().includes(q)
   const label=t=>[t.artist,t.title].map(s=>String(s||'').trim().toLowerCase()).join('|')
   const key=t=>t?.setId?'set:'+t.setId:t?.audio
   function ref(t){
     const {setId,mapId,title,artist,mapper}=t
-    return setId?{setId,mapId,title,artist,mapper}:{audio:t.audio,title,artist,mapper}
+    const row=setId?{setId,mapId,title,artist,mapper}:{audio:t.audio,title,artist,mapper}
+    if(t.titleUnicode)row.titleUnicode=t.titleUnicode
+    if(t.artistUnicode)row.artistUnicode=t.artistUnicode
+    return row
   }
   // A set may contain several different recordings with identical titles.
   // The two clients can also pick different difficulties for a single file.
@@ -110,6 +123,6 @@ const music=(()=>{
     if(played)state.counted=true
     return {seconds,played}
   }
-  return {ref,key,dedupe,index,forSource,sameTrack,paths,day,record,sample}
+  return {ref,key,dedupe,index,forSource,sameTrack,paths,day,record,sample,title,artist,setNames,matches}
 })()
 if(typeof module!=='undefined')module.exports=music

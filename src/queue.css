@@ -1,0 +1,51 @@
+#queueToggle{min-width:30px;padding:0;width:30px;margin-right:3px}
+#queueToggle[aria-expanded=true]{color:var(--pink);background:#ff80ab14}
+.row .songMenu{margin-left:-4px}
+.row .songMenu svg,.queueGrip svg{stroke-width:3}
+#songActions{position:fixed;inset:auto;margin:0;padding:5px;border:1px solid #ffffff1a;border-radius:8px;
+  background:#212125;color:#faf8fa;box-shadow:0 12px 35px #0008;min-width:194px}
+#songActions button{width:100%;padding:0 12px;gap:12px;justify-content:flex-start;font-size:13px;font-weight:600;color:#eeeaf0}
+#songActions button svg{color:var(--pink);width:16px}
+#songActions button:hover{background:#ff80ab15}
+#songActions #queueOpen{border-top:1px solid var(--line);border-radius:0;margin-top:4px;padding-top:3px;height:38px;color:#c5c2c9}
+#queuePane{padding-top:5px}
+.queueHead,.queueSub,#queueCurrent,.queueItem{display:flex;align-items:center}
+.queueHead{min-height:51px;gap:12px;border-bottom:1px solid var(--line)}
+.queueHead h2{margin:0;letter-spacing:-.7px;font-size:20px}
+#queueBack{margin-left:-8px}
+#queueClear{font-size:13px;margin-left:auto;padding-inline:8px}
+.queueSub{gap:9px;font-size:13px;font-weight:700;color:#d0ccd2;margin:20px 0 10px}
+#queueNow .queueSub,#queueCount{color:var(--pink)}
+#queueCount{font-variant-numeric:tabular-nums;font-weight:600}
+#queueCurrent{gap:16px;padding-bottom:19px;border-bottom:1px solid var(--line)}
+#queueCurrent .thumb{width:68px;height:68px;border-radius:5px}
+#queueCurrent .meta div{font-size:20px;letter-spacing:-.55px;font-weight:770}
+#queueCurrent .meta small{font-size:14px}
+.meter{display:flex;gap:2px;align-items:center;height:15px}
+.meter i{height:11px;width:2px;background:currentColor}
+.meter i:first-child{height:7px;animation-delay:-.22s}
+.meter i:last-child{height:9px;animation-delay:-.41s}
+.playing .meter i{animation-name:pulse;animation-duration:.46s;animation-iteration-count:infinite;animation-direction:alternate}
+#queueList{min-height:0;flex:1;overflow:auto;overflow-anchor:none;margin:0 -16px 0 -7px;padding-right:8px}
+.queueBody{position:relative}
+.queueItem{position:absolute;inset-inline:0;height:62px;border-radius:5px;gap:6px}
+.queueItem:hover,.queueItem:focus-within{background:#ffffff08}
+.queueItem button{padding:0}
+.queueItem .queueGrip{min-width:24px;color:#84818c;cursor:grab;touch-action:none}
+.queuePlay{flex:1;justify-content:flex-start;text-align:left;min-width:0;height:100%;gap:12px;color:#f5f2f6}
+.queuePlay:hover{background:transparent}
+.queuePlay:hover .meta div{color:var(--pink)}
+.queueItem.lifting{opacity:.5}
+.queueItem.dropAbove{box-shadow:inset 0 2px var(--pink)}
+.queueItem.dropBelow{box-shadow:inset 0 -2px var(--pink)}
+#queueEmpty{flex:1;display:grid;align-content:center;justify-items:center;gap:10px;text-align:center;padding:0 20px 48px}
+#queueEmpty h3,#queueEmpty p{margin:0}
+#queueEmpty p{color:var(--muted);max-width:275px;line-height:1.55;font-size:13px}
+#queueEmpty>span svg{width:32px;height:32px;color:var(--pink)}
+#queueBrowse{color:var(--pink);font-size:13px;padding:0 10px}
+@media(max-width:980px){
+  #queueToggle{margin-right:0}
+  .volume{gap:3px}
+  .volume input{min-width:40px}
+  .row .songMenu{margin-left:0}
+}

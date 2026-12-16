@@ -39,14 +39,16 @@ function createLibrary(notify,read=readSources,watch=watchLibrary){
     }
   }
   function snapshot(roots){
-    const merged=new Map(),collections=new Map(),errors=[]
+    const merged=new Map(),collections=new Map(),errors=[],sourceInfo=[]
     for(const root of roots){
       const source=sources.get(root)
       errors.push(...source.errors)
+      sourceInfo.push({root,type:source.tracks[0]?.source,tracks:source.tracks.length,
+        maps:source.maps,scanned:source.scanned,errors:source.errors.length})
       for(const t of source.tracks)merged.set(t.audio,t)
       for(const c of source.collections)collections.set(c.id,c)
     }
-    return {tracks:[...merged.values()],collections:[...collections.values()],errors,roots}
+    return {tracks:[...merged.values()],collections:[...collections.values()],errors,roots,sourceInfo}
   }
   async function restore(roots,filename){
     try{
@@ -57,6 +59,8 @@ function createLibrary(notify,read=readSources,watch=watchLibrary){
       roots.forEach((root,i)=>{
         const source=sources.get(root)
         source.tracks=saved.tracks[i]
+        source.maps=saved.maps?.[i]
+        source.scanned=saved.scanned?.[i]
         source.collections=saved.collections?.[i]||[]
         source.errors=[]
       })
@@ -66,6 +70,7 @@ function createLibrary(notify,read=readSources,watch=watchLibrary){
   }
   async function save(roots,filename){
     const body=JSON.stringify({roots,tracks:roots.map(root=>sources.get(root).tracks),
+      maps:roots.map(root=>sources.get(root).maps),scanned:roots.map(root=>sources.get(root).scanned),
       collections:roots.map(root=>sources.get(root).collections)})
     await fs.writeFile(filename+'.tmp',body)
     await fs.rename(filename+'.tmp',filename)
@@ -102,6 +107,8 @@ function createLibrary(notify,read=readSources,watch=watchLibrary){
         if(t.map)t.map=pathToFileURL(t.map).href
       }
       source.tracks=tracks
+      source.maps=results[index].maps
+      source.scanned=Date.now()
       if(!warnings.length)source.collections=collections.map(c=>({...c,songs:c.songs.map(path=>urls.get(path))}))
     })
     return snapshot(roots)
