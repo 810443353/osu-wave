@@ -113,6 +113,7 @@ static class Launcher {
             }
             var start=new ProcessStartInfo(Exe){WorkingDirectory=Release,UseShellExecute=false};
             start.EnvironmentVariables["OSUWAVE_LAUNCHER"]=Application.ExecutablePath;
+            if(args.Length==1 && args[0]=="--wave-login")start.Arguments="--wave-login";
             if(args.Length==1 && args[0].StartsWith("--user-data-dir=") && !args[0].Contains("\""))
                 start.Arguments="\""+args[0]+"\"";
             Process.Start(start);

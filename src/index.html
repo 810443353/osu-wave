@@ -581,6 +581,17 @@
     <span>Показывать трек в Discord<small id="discordStatus" role="status"></small></span>
     <input id="discord" type="checkbox" aria-label="Показывать трек в Discord" aria-describedby="discordStatus">
   </label>
+  <div id="startupBlock" hidden>
+    <label for="startup">Запускать при входе в систему<input id="startup" type="checkbox" aria-describedby="startupInfo"></label>
+    <label id="startupLayout" hidden>Окно при входе
+      <select id="startupView">
+        <option value="full">Обычный плеер</option>
+        <option value="mini">Мини-плеер</option>
+        <option value="bar">Капсула на панели задач</option>
+      </select>
+    </label>
+    <small id="startupInfo" role="status"></small>
+  </div>
   <h3>Оформление</h3>
   <label id="powerRow">
     <span>Энергосбережение<small id="powerHint">Без анимаций, сторибордов и фонового сравнения треков.</small></span>

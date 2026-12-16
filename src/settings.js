@@ -359,6 +359,7 @@
       ['discord','Показывать трек в Discord','presence activity активность дискорд подключения connections 連携'],
       ['capsuleOpen','Плеер на панели задач','капсула цвет размер темы положение capsule taskbar color position size themes'],
       ['cursorOpen','Курсор osu!wave','skin trail скин след マウス'],
+      ['startup','Запускать при входе в систему','автозапуск вход пуск startup automatic launch login mini capsule 起動'],
       ['powerSave','Энергосбережение','экономия батареи анимации power saver battery energy animations 省電力'],
       ['spin','Вращение пластинки'],['grain','Зернистость'],['dots','Пиксельный фон']
     ],
@@ -456,6 +457,30 @@
     else if(!next)query.focus()
   })
   let release,checkState='',timer
+  const startupToggle=$('startup'),startupView=$('startupView')
+  if(player.platform!=='win32')startupView.querySelector('[value=bar]').remove()
+  let startupState
+  function drawStartup(){
+    if(!startupState?.supported)return
+    const {enabled,view,error,pending}=startupState
+    $('startupBlock').hidden=false
+    startupToggle.checked=enabled
+    startupView.value=view
+    $('startupLayout').hidden=!enabled
+    $('startupInfo').classList.toggle('warning',!!(pending||error))
+    $('startupInfo').textContent=error?tr('Не удалось изменить автозапуск.'):
+      pending?tr('Проверьте разрешение на автозапуск в настройках системы.'):enabled?tr('Музыка останется на паузе.'):''
+  }
+  async function startupAction(write=false){
+    startupToggle.disabled=startupView.disabled=true
+    try{startupState=write?await player.startup(startupToggle.checked,startupView.value):await player.startup()}
+    catch{if(startupState)startupState.error=true}
+    startupToggle.disabled=startupView.disabled=false
+    drawStartup()
+  }
+  startupToggle.onchange=startupView.onchange=()=>startupAction(true)
+  $('lang').addEventListener('change',()=>queueMicrotask(drawStartup))
+  startupAction()
   const auto=$('autoUpdates')
   auto.checked=localStorage.autoUpdates!=='false'
   player.updates('version').then(v=>{$('installedVersion').textContent=v}).catch(()=>{})

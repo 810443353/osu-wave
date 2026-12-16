@@ -1,4 +1,10 @@
 const translations=new Map(`Неофициальный плеер для osu!|Unofficial player for osu!|osu! 非公式プレイヤー
+Запускать при входе в систему|Launch at login|ログイン時に起動
+Окно при входе|Open at login in|起動時の画面
+Обычный плеер|Main player|メインプレイヤー
+Музыка останется на паузе.|Music stays paused until you press play.|再生するまで音楽は一時停止のままです。
+Проверьте разрешение на автозапуск в настройках системы.|Check your system settings to allow launch at login.|システム設定でログイン時の起動を許可してください。
+Не удалось изменить автозапуск.|Could not update launch at login.|自動起動の設定を変更できませんでした。
 Энергосбережение|Power saver|省電力モード
 Без анимаций, сторибордов и фонового сравнения треков.|Pauses animations, storyboards and background song matching.|アニメーション、ストーリーボード、バックグラウンドの楽曲照合を一時停止します。
 Отключено в режиме энергосбережения|Paused by power saver|省電力モードで停止中

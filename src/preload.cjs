@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('player',{
   profile:key=>ipc.invoke('profile',key),
   identity:(action,value)=>ipc.invoke('identity',action,value),
   saveCover:(audio,cover)=>ipc.invoke('save-cover',audio,cover),
+  startup:(enabled,view)=>ipc.invoke('startup',enabled,view),
   saveWrapped:png=>ipc.invoke('save-wrapped',png),
   lyrics:(audio,action,prefs)=>ipc.invoke('lyrics',audio,action,prefs),
   copyMap:id=>ipc.invoke('copy-map',id),

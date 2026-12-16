@@ -82,6 +82,11 @@ ipcMain.handle('backup-v2',(event,data)=>{
   }catch{return false}
 })
 const {createChecker,buildLabel}=require('./updates.cjs')
+const startup=require('./startup.cjs').create(app,process.env.OSUWAVE_LAUNCHER)
+ipcMain.handle('startup',(event,enabled,view)=>{
+  if(!trusted(event))return {supported:false}
+  return enabled===undefined?startup.read():startup.write(enabled,view)
+})
 const updates=createChecker({...require('../package.json'),platform:process.platform,arch:process.arch},process.env.OSUWAVE_LAUNCHER)
 delete process.env.OSUWAVE_LAUNCHER
 ipcMain.handle('updates',async(event,action)=>{
@@ -583,11 +588,12 @@ if(!app.requestSingleInstanceLock())app.quit()
 else app.whenReady().then(()=>{
   identity=require('./identity.cjs')(app.getPath('userData'),safeStorage,url=>shell.openExternal(url),undefined,undefined,(signal,ready)=>require('./site-login.cjs').siteLogin(win,signal,ready))
   const ses=session.defaultSession
-  ses.setPermissionRequestHandler((wc,permission,done)=>done(false))
   const playerPage=pathToFileURL(join(__dirname,'index.html')).href
+  const localPlayer=wc=>!!wc&&wc===win?.webContents&&wc.getURL()===playerPage
+  ses.setPermissionRequestHandler((wc,permission,done,details)=>
+    done(permission==='fullscreen'&&details.isMainFrame&&localPlayer(wc)))
   ses.setPermissionCheckHandler((wc,permission,origin,details)=>
-    permission==='speaker-selection'&&details.isMainFrame&&origin.startsWith('file:')&&
-    !!wc&&wc===win?.webContents&&wc.getURL()===playerPage)
+    ['speaker-selection','fullscreen'].includes(permission)&&details.isMainFrame&&origin.startsWith('file:')&&localPlayer(wc))
   ses.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*']},(details,done)=>{
     const url=new URL(details.url)
     const allowed=url.protocol==='https:'&&!url.port&&!url.username&&!url.password&&
@@ -601,7 +607,8 @@ else app.whenReady().then(()=>{
     if(!Array.isArray(saved))throw Error('Invalid folders')
     roots=distinctRoots(saved,downloads)
   }catch{roots=[];autoDiscover=true}
-  win=new BrowserWindow({width:1160,height:760,minWidth:820,minHeight:550,frame:false,icon,
+  const initialView=startup.atLogin()
+  win=new BrowserWindow({width:1160,height:760,minWidth:820,minHeight:550,frame:false,icon,show:!initialView,
     backgroundColor:'#141416',webPreferences:{preload:join(__dirname,'preload.cjs'),sandbox:true,backgroundThrottling:false}})
   miniLayout=miniWindow.layout(win,screen,join(app.getPath('userData'),'mini-position.json'),wayland)
   if(hasTaskbar){
@@ -647,6 +654,16 @@ else app.whenReady().then(()=>{
   tray=new Tray(icon)
   tray.on('click',()=>mode(win.isVisible() && view==='full'?'mini':'full'))
   updateTray()
-  app.on('second-instance',()=>mode('full'))
+  app.on('second-instance',(_,args)=>{if(!args.includes('--wave-login'))mode('full')})
+  if(initialView)win.webContents.once('did-finish-load',()=>{
+    if(win.isVisible())return
+    // Keep an empty/new library reachable for setup and never call play on login.
+    if(!freshProfile&&initialView==='bar'&&hasTaskbar){
+      barMode='visible'
+      syncBar()
+      updateTray()
+    }else if(!freshProfile&&initialView==='mini')mode('mini')
+    else win.showInactive()
+  })
   win.loadFile(join(__dirname,'index.html'))
 })

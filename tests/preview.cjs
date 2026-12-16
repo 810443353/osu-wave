@@ -96,6 +96,11 @@ async function run(){
     if(action==='prefs')Object.assign(textData,prefs)
     return textData
   })
+  let loginPrefs={supported:true,enabled:false,view:'full'}
+  ipcMain.handle('startup',(_,enabled,view)=>{
+    if(typeof enabled==='boolean')loginPrefs={...loginPrefs,enabled,view}
+    return loginPrefs
+  })
   let mockStory=false
   for(const name of ['identity','updates'])ipcMain.handle(name,()=>null)
   ipcMain.handle('story',(_,url,load)=>!mockStory?null:!load?true:{
@@ -681,6 +686,16 @@ async function run(){
   assert.ok(await js("surface.saving()&&!document.querySelector('.waveTrail')&&$('spin').disabled&&JSON.parse(localStorage.appearance).powerSave"))
   await capture('power-saver')
   await js("$('powerSave').click()")
+  assert.ok(await js("!$('startupBlock').hidden&&!$('startup').checked&&$('startupLayout').hidden"))
+  assert.equal(await js("!!$('startupView').querySelector('[value=bar]')"),process.platform==='win32')
+  await js("$('startup').click()")
+  await until("!$('startupLayout').hidden&&!$('startupView').disabled")
+  await js("$('startupView').value='mini';$('startupView').onchange()")
+  await until("!$('startupView').disabled&&$('startupView').value==='mini'")
+  assert.equal(loginPrefs.view,'mini')
+  await capture('startup')
+  await js("$('startup').click()")
+  await until("$('startupLayout').hidden&&!$('startup').checked")
   await js("$('cursorOpen').click()")
   await until("$('cursorEditor').open")
   await js("$('cursorReset').click()")
