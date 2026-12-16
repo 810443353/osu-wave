@@ -13,4 +13,10 @@ inspect.cjs
 .playwright-mcp/
 /Плеер/
 /Архив/
+/.mobile-tools/
+/mobile/android/out/
+/mobile/ios/out/
+*.keystore
+*.apk
+*.apk.idsig
 !/docs/*.png

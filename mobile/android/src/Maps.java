@@ -1,0 +1,177 @@
+package com.tohrumeow.osuwave.preview;
+
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.security.*;
+import java.util.*;
+import java.util.zip.*;
+
+// Pure Java so the exact same import code runs in the APK and the host tests.
+final class Maps {
+    static final int MB = 1024 * 1024;
+    interface Source { InputStream open() throws IOException; }
+
+    static final class Track {
+        String title, artist, file;
+        final Map<Integer, Set<Integer>> ids = new LinkedHashMap<>();
+        Track(String title, String artist, String file) {
+            this.title = title;
+            this.artist = artist;
+            this.file = file;
+        }
+        void add(int set, int map) {
+            if (set > 0) ids.computeIfAbsent(set, k -> new HashSet<>()).add(Math.max(0, map));
+        }
+    }
+
+    static int number(String value) {
+        try { return Integer.parseInt(value); }
+        catch (NumberFormatException e) { return 0; }
+    }
+
+    static String key(String path) {
+        String s = path.trim().replace('\\','/').toLowerCase(Locale.ROOT);
+        if (s.length() > 512 || s.contains(":") || s.startsWith("/") || s.indexOf(0) >= 0) return "";
+        for (String part : s.split("/")) if (part.equals("..") || part.equals(".")) return "";
+        return s;
+    }
+
+    static long copy(InputStream input, OutputStream output, int limit) throws IOException {
+        byte[] buffer = new byte[32768];
+        long count = 0;
+        for (int n; (n = input.read(buffer)) != -1;) {
+            if ((count += n) > limit) throw new IOException("Size limit");
+            output.write(buffer, 0, n);
+        }
+        return count;
+    }
+
+    static String text(Source source, int limit) throws IOException {
+        try (InputStream input = source.open()) {
+            ByteArrayOutputStream data = new ByteArrayOutputStream();
+            copy(input, data, limit);
+            return new String(data.toByteArray(), StandardCharsets.UTF_8);
+        }
+    }
+
+    static Map<String,String> metadata(String text) throws IOException {
+        Map<String,String> fields = new HashMap<>();
+        BufferedReader lines = new BufferedReader(new StringReader(text));
+        boolean reading = false;
+        for (String line; (line = lines.readLine()) != null;) {
+            String s = line.trim();
+            if (s.startsWith("[")) {
+                reading = s.equals("[General]") || s.equals("[Metadata]");
+                if (s.equals("[HitObjects]")) break;
+            }
+            int split = s.indexOf(':');
+            if (!reading || split <= 0 || s.length() > 1024) continue;
+            String name = s.substring(0, split).trim();
+            if (Arrays.asList("AudioFilename","Title","Artist","TitleUnicode","ArtistUnicode",
+                    "BeatmapID","BeatmapSetID").contains(name))
+                fields.put(name, s.substring(split+1).trim());
+        }
+        return fields;
+    }
+
+    private static String label(Map<String,String> data, String key) {
+        String value = data.getOrDefault(key+"Unicode", "");
+        if (value.isEmpty()) value = data.getOrDefault(key,"");
+        return value.isEmpty() ? "?" : value;
+    }
+
+    // Only the referenced audio is copied. Archive paths never become device paths.
+    static List<Track> charts(Map<String,Source> files, File dir) throws IOException {
+        Map<String, Track> found = new LinkedHashMap<>();
+        for (Map.Entry<String,Source> entry : files.entrySet()) {
+            String path = entry.getKey();
+            if (!path.endsWith(".osu")) continue;
+            Map<String,String> data = metadata(text(entry.getValue(), 8*MB));
+            String name = key(data.getOrDefault("AudioFilename",""));
+            if (!name.matches(".+\\.(mp3|ogg|wav|m4a|flac|opus|aac)")) continue;
+            String audio = path.substring(0, path.lastIndexOf('/')+1) + name;
+            Source source = files.get(audio);
+            if (source == null) continue;
+            Track track = found.get(audio);
+            if (track == null) {
+                String stored = save(source, dir);
+                track = new Track(label(data,"Title"), label(data,"Artist"), stored);
+                found.put(audio, track);
+            }
+            track.add(number(data.get("BeatmapSetID")), number(data.get("BeatmapID")));
+        }
+        return new ArrayList<>(found.values());
+    }
+
+    static String save(Source source, File dir) throws IOException {
+        MessageDigest sha;
+        try { sha = MessageDigest.getInstance("SHA-256"); }
+        catch (NoSuchAlgorithmException e) { throw new AssertionError(e); }
+        File part = File.createTempFile("wave-", ".part", dir);
+        try {
+            try (InputStream in = source.open(); OutputStream out = new DigestOutputStream(new FileOutputStream(part),sha)) {
+                if (copy(in,out,128*MB) == 0) throw new IOException("Empty audio");
+            }
+            StringBuilder name = new StringBuilder();
+            for (byte b : sha.digest()) name.append(Integer.toHexString((b & 255)+256).substring(1));
+            File to = new File(dir,name.toString());
+            if (!to.isFile()) Files.move(part.toPath(),to.toPath());
+            return to.getName();
+        } finally { part.delete(); }
+    }
+
+    static List<Track> archive(Source source, File cache, File dir) throws IOException {
+        File tmp = File.createTempFile("wave-", ".zip", cache);
+        try {
+            try (InputStream in = source.open(); OutputStream out = new FileOutputStream(tmp)) {
+                copy(in,out,256*MB);
+            }
+            try (ZipFile zip = new ZipFile(tmp)) {
+                if (zip.size() > 4096) throw new IOException("Entry count");
+                Map<String,Source> entries = new LinkedHashMap<>();
+                long remaining = 384*MB;
+                Enumeration<? extends ZipEntry> list = zip.entries();
+                while (list.hasMoreElements()) {
+                    ZipEntry e = list.nextElement();
+                    String name = key(e.getName());
+                    if (e.isDirectory() || name.isEmpty()) continue;
+                    if (e.getSize() < 0 || (remaining -= e.getSize()) < 0 || entries.containsKey(name))
+                        throw new IOException("Invalid archive");
+                    entries.put(name, () -> zip.getInputStream(e));
+                }
+                return charts(entries,dir);
+            }
+        } finally { tmp.delete(); }
+    }
+
+    static final class Index {
+        final Map<String,Track> tracks;
+        final Map<String,Track> lookup = new HashMap<>();
+        Index(Map<String,Track> tracks) {
+            this.tracks = tracks;
+            for (Track t : tracks.values()) {
+                put(keyFor(t), t);
+                t.ids.forEach((set,maps) -> {
+                    put("s"+set,t);
+                    for (int map : maps) if (map > 0) put(set+"/"+map,t);
+                });
+            }
+        }
+        private void put(String key, Track track) {
+            if (lookup.containsKey(key) && lookup.get(key) != track) lookup.put(key,null);
+            else lookup.put(key,track);
+        }
+        private String keyFor(Track t) {
+            return (t.artist+"\n"+t.title).toLowerCase(Locale.ROOT);
+        }
+        Track match(Track row) {
+            if (row.file != null) return tracks.get(row.file);
+            for (Map.Entry<Integer,Set<Integer>> group : row.ids.entrySet()) {
+                for (int id : group.getValue()) if (id > 0) return lookup.get(group.getKey()+"/"+id);
+                return lookup.get("s"+group.getKey());
+            }
+            return lookup.get(keyFor(row));
+        }
+    }
+}
