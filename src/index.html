@@ -33,6 +33,7 @@
   <script defer src="visuals.js"></script>
   <script defer src="account.js"></script>
   <script defer src="playlist-art.js"></script>
+  <script defer src="artists.js"></script>
   <script defer src="shelf.js"></script>
   <script defer src="tournaments.js"></script>
   <script defer src="guide.js"></script>
@@ -107,7 +108,7 @@
     <div id="caption">
       <div class="details">
         <h1 id="title">osu!wave</h1>
-        <div class="byline"><div id="artist">Выберите трек</div><span id="currentVersions"></span></div>
+        <div class="byline"><button id="artist" disabled>Выберите трек</button><span id="currentVersions"></span></div>
       </div>
       <button id="locateTrack" data-icon="locate" title="Показать в библиотеке" hidden></button>
       <button id="saveTrack" data-icon="addTrack" title="В плейлист"></button>
@@ -186,6 +187,10 @@
       <button id="downloads" data-icon="folder" title="Открыть загрузки" hidden></button>
       <button id="refresh" title="Обновить вручную" data-icon="refresh"></button>
     </div>
+    <div id="artistPane" hidden>
+      <div id="artistStats"></div>
+      <div id="artistChoices"></div>
+    </div>
     <div class="search" id="trackSearch">
       <label data-icon="search" for="query"></label>
       <input id="query" type="search" placeholder="Трек, исполнитель или маппер" aria-label="Поиск">
@@ -201,6 +206,7 @@
       <button data-filter="fav" data-icon="heart">Любимые</button>
       <button data-filter="hidden" data-icon="hide" title="Скрытые треки"><span>Скрытые</span></button>
     </div>
+    <button id="artistResult" hidden></button>
     <div id="pool" hidden>
       <select id="stage" aria-label="Этап"></select>
       <select id="mod" aria-label="Мод"></select>
@@ -268,6 +274,7 @@
   <button id="queueLast" data-icon="queue">В конец очереди</button>
   <button id="queueOpen" data-icon="list">Показать очередь</button>
   <button id="chooseVersion" data-icon="sliders" hidden>Версии трека</button>
+  <button id="openArtist" data-icon="user" hidden>К исполнителю</button>
   <button id="copyMap" data-icon="link" hidden>Скопировать ссылку на карту</button>
   <button id="hideTrack" data-icon="hide">Скрыть трек</button>
 </div>

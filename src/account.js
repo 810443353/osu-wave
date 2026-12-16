@@ -31,6 +31,7 @@ const account=(()=>{
     const sample=music.sample(state,audio.currentTime,performance.now(),audio.playbackRate,audio.duration)
     if(!sample)return
     music.record(stats,current,sample.seconds,sample.played,speed==='custom'?speeds.custom+'×':speed)
+    if(sample.played&&filter==='artist')shelf.updateArtistPlays()
     const newEntry=!state.logged&&(state.seconds>=2||sample.played)
     if(newEntry){
       state.logged=true
@@ -407,5 +408,13 @@ const account=(()=>{
     }
     root.append(tag('p',tr('Прослушивание засчитывается через 30 секунд или половину короткого трека. Превью не учитываются.')))
   }
-  return {draw,init,reset,tick,updateMenu,mixes:()=>journal.mixes(stats)}
+  function counts(){
+    const plays=new Map()
+    for(const row of Object.values(stats.tracks)){
+      const t=journal.resolve(row)
+      if(t&&row.plays>0)plays.set(t.audio,(plays.get(t.audio)||0)+row.plays)
+    }
+    return plays
+  }
+  return {draw,init,reset,tick,updateMenu,counts,mixes:()=>journal.mixes(stats)}
 })()

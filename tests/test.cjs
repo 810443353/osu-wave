@@ -561,6 +561,48 @@ test('stable exposes the identifiers used for matching tournament tracks',t=>{
   assert.equal(tracks[0].setId,123)
 })
 const music=require('../src/music.js')
+const artists=require('../src/artists.js')
+test('artist pages resolve local credits and aliases without substring collisions or hidden tracks',()=>{
+  const local=(artist,setId)=>({artist,setId,title:'Song',audio:'song'+setId,source:'lazer'})
+  const tracks=[local('かめりあ',1),local('Camellia feat. Example',2),local('Camellia2',3),local('Camellia',4)]
+  const info=artists.identify(artists.search('CAMELLIA',[]))
+  const data=artists.page(info,tracks,[],new Map([[tracks[1].audio,3]]),music,t=>t.setId===4)
+  assert.deepEqual(data.local.map(t=>t.setId),[2,1])
+  assert.equal(artists.search('icdd',[]).artist,'Imperial Circus Dead Decadence')
+  assert.equal(artists.search('DJSharpnel',[]).artist,'DJ SHARPNEL')
+  assert.equal(artists.search('No name',[]),undefined)
+  assert.equal(artists.identify({artist:'Other'}).albums.length,0)
+  const guest=artists.identify(artists.search('example',tracks))
+  assert.equal(guest.artist,'Example')
+  assert.ok(artists.matches(guest,tracks[1]))
+  assert.ok(!artists.matches(guest,tracks[0]))
+})
+test('albums use a curated map in release order, replace previews after installation and deduplicate OWC slots',()=>{
+  const artist='DJ SHARPNEL',info=artists.identify({artist})
+  const song={artist,title:'Entangle Night',setId:2216137}
+  const other={artist,title:'Gate Openerz',setId:99,source:'stable',audio:'another-edit'}
+  const make=all=>artists.page(info,all,[song,song],new Map(),music,()=>false)
+  const data=make([other])
+  assert.deepEqual(data.albums[0].songs.map(t=>t.albumNumber),[4,11])
+  assert.deepEqual(data.albums[0].songs.map(t=>t.source),['превью','превью'])
+  assert.equal(data.songs.length,2)
+  assert.equal(data.owc.length,1)
+  const loaded=make([{...song,source:'lazer',audio:'installed'}])
+  assert.equal(loaded.albums[0].songs[1].audio,'installed')
+  assert.equal(loaded.owc[0].audio,'installed')
+  assert.equal(loaded.songs.length,2)
+})
+test('artist overview omits duplicate previews without losing different recordings or OWC difficulties',()=>{
+  const artist='Camellia',info=artists.identify({artist})
+  const local={artist,title:'Flamewall',setId:1533028,mapId:3151177,audio:'local',source:'lazer'}
+  const variant={...local,title:'Flamewall (Cut Ver.)',mapId:3151178,audio:'edit'}
+  const second={...local,setId:1381606,mapId:2854691,audio:'second'}
+  const slot={artist:'CAMELLIA',title:'Flamewall',setId:1302799,mapId:2710000}
+  const data=artists.page(info,[local,variant,second],[slot,local],new Map(),music,()=>false)
+  assert.deepEqual(data.owc.map(t=>t.audio),['https://b.ppy.sh/preview/1302799.mp3','local'])
+  assert.deepEqual(data.songs.filter(t=>t.title==='Flamewall').map(t=>t.audio),['local','second'])
+  assert.ok(data.songs.includes(variant))
+})
 const share=require('../src/share.cjs')
 test('playlist exchange only exports public song details, preserves order and never shares local audio',async t=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'wave-share-'))

@@ -154,6 +154,7 @@ function createQueuePanel(order){
     function open(event){
       actionTrack=t
       $('copyMap').hidden=!(mapId(t)>0)
+      $('openArtist').hidden=!music.artist(t)
       $('chooseVersion').hidden=!t.versions&&!t.recordings
       const box=b.getBoundingClientRect()
       if(!menu.matches(':popover-open'))menu.showPopover()
@@ -177,6 +178,7 @@ function createQueuePanel(order){
   $('queueLast').onclick=()=>enqueue(false)
   $('queueOpen').onclick=()=>{menu.hidePopover();show(true)}
   $('chooseVersion').onclick=()=>{menu.hidePopover();chooseVersion(actionTrack)}
+  $('openArtist').onclick=()=>{menu.hidePopover();shelf.performer(actionTrack)}
   $('copyMap').onclick=async()=>{
     menu.hidePopover()
     const copied=await player.copyMap(mapId(actionTrack)).catch(()=>false)

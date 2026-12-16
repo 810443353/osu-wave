@@ -99,7 +99,7 @@ function drawRow(t,index){
   row.style.top=index*rowHeight+'px'
   row.classList.toggle('selected',music.sameTrack(t,current))
   row.title=[music.artist(t)+' — '+music.title(t),t.mapper].filter(Boolean).join(' · ')
-  const number=tag('span',String(index+1).padStart(2,'0'),'index')
+  const number=tag('span',String(t.albumNumber||index+1).padStart(2,'0'),'index')
   const thumb=tag('span','','thumb')
   row.append(number,thumb)
   if(t.cover){
@@ -206,9 +206,12 @@ function render(preserve=false,locate=false){
   const pool=tournaments.active()
   const bySource=filter==='stable'||filter==='lazer'
   const songs=filter==='hidden'?journal.list():pool?tournaments.tracks():shelf.tracks()
+  const alias=filter==='Все'&&artists.search(q,[])
+  const performer=alias&&artists.identify(alias)
   visible=music.distinct((bySource?songs.map(t=>music.forSource(t,filter)):songs)
-    .filter(t=>t&&(filter==='hidden'||!journal.hidden(t))&&(!q||music.matches(t,q))))
+    .filter(t=>t&&(filter==='hidden'||!journal.hidden(t))&&(!q||music.matches(t,q)||performer&&artists.matches(performer,t))))
   visible=chartFilters.apply(visible)
+  shelf.artistResult(q)
   chartFilters.display(visible.length)
   $('playList').disabled=!visible.length
   $('saveMix').disabled=!visible.length
@@ -499,6 +502,8 @@ function caption(){
   if(current?.cover)sample.src=current.cover
   else sample.removeAttribute('src')
   $('artist').textContent=$('artist').title=music.artist(current)||tr('Выберите трек')
+  $('artist').disabled=!music.artist(current)
+  if(!$('artist').disabled)$('artist').title=tr('К исполнителю')+' · '+music.artist(current)
   const versions=versionButton(current)
   $('currentVersions').replaceChildren(...(versions?[versions]:[]))
   themes.setTrack(current)

@@ -4,6 +4,10 @@ const translations=new Map(`Неофициальный плеер для osu!|Un
 Отмена|Cancel|キャンセル
 Скрытые|Hidden|非表示
 Версии трека|Track versions|曲のバージョン
+К исполнителю|View artist|アーティストを見る
+Все треки|All songs|すべての曲
+Мои прослушивания|My plays|自分の再生回数
+Альбом|Album|アルバム
 Скопировать ссылку на карту|Copy beatmap link|ビートマップのリンクをコピー
 Ссылка на карту скопирована|Beatmap link copied|リンクをコピーしました
 Не удалось скопировать ссылку|Could not copy link|リンクをコピーできませんでした

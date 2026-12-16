@@ -3,7 +3,7 @@ const shelf=(()=>{
   let selected,adding,editing,snapshot,confirmDelete=false,localOnly=false,scroll=0
   let collections=[],collectionSearch='',collectionsLoaded=false
   let art,replacing
-  const group=()=>['owc','profile','playlists','collections'].includes(filter)?filter:'Все'
+  const group=()=>['owc','profile','playlists','collections','artist'].includes(filter)?filter:'Все'
   const personal=()=>filter==='playlists'&&!!selected&&!selected.mix
   const mixes=[
     ['frequent','Часто слушаю','headphones','После первых прослушиваний'],
@@ -320,10 +320,84 @@ const shelf=(()=>{
     empty.append(folders)
     root.append(empty)
   }
+  let previousPage
+  function artistResult(q){
+    const b=$('artistResult')
+    const t=filter==='Все'&&artists.search(q,visible)
+    b.hidden=!t
+    if(!t)return
+    b.innerHTML=icon('user')
+    b.append(tag('span',artists.canonical(t.artist||t.artistUnicode)),tag('small',tr('К исполнителю')))
+    b.insertAdjacentHTML('beforeend',icon('chevron'))
+    b.onclick=()=>performer(t)
+  }
+  async function performer(t){
+    if(!music.artist(t))return
+    const info=artists.identify(t)
+    if(!info.artist)return
+    const queue=!$('queuePane').hidden
+    queuePanel.close()
+    if(filter!=='artist'){
+      previousPage={filter,selected,localOnly,queue,q:$('query').value,y:$('list').scrollTop,landing:$('landing').scrollTop}
+    }
+    const page={info,name:info.artist,catalogue:[],tab:'all',preview:t.source==='превью'&&t.setId?music.ref(t):null}
+    filter='artist'
+    selected=page
+    localOnly=false
+    $('query').value=''
+    render()
+    // The OWC catalogue is bundled. Opening an artist needs no API or login.
+    page.catalogue=await tournaments.prepare().catch(()=>[])||[]
+    if(selected===page)render(true)
+  }
+  function updateArtistPlays(counts){
+    if(filter!=='artist'||!selected?.installed)return
+    counts??=account.counts()
+    const installed=selected.installed
+    const summary=[tr('На диске')+' · '+installed.length]
+    if(selected.previews)summary.push(tr('Превью')+' · '+selected.previews)
+    summary.push(tr('Мои прослушивания')+' · '+installed.reduce((n,t)=>n+(counts.get(t.audio)||0),0))
+    $('artistStats').textContent=summary.join('     ')
+  }
+  function artistSongs(){
+    const p=selected
+    const counts=account.counts()
+    const data=artists.page(p.info,all,p.catalogue,counts,music,journal.hidden,p.preview)
+    const tabs=$('artistChoices')
+    const album=data.albums[p.tab]
+    tabs.replaceChildren()
+    function tab(key,text,shape){
+      const b=tag('button')
+      b.title=text
+      b.dataset.section=key
+      b.setAttribute('aria-pressed',String(p.tab===key))
+      if(shape)b.innerHTML=icon(shape)
+      b.append(tag('span',text))
+      b.onclick=()=>{
+        p.tab=key
+        $('query').value=''
+        render()
+        tabs.querySelector('[aria-pressed=true]')?.focus({preventScroll:true})
+      }
+      tabs.append(b)
+    }
+    tab('all',tr('Все треки'))
+    if(data.owc.length)tab('owc','OWC','cup')
+    data.albums.forEach((a,i)=>tab(i,tr('Альбом')+' · '+a.album+' ('+a.year+')','disc'))
+    tabs.hidden=tabs.childElementCount<2
+    p.listName=album?album.album:p.name+(p.tab==='owc'?' · OWC':'')
+    const songs=album?album.songs:p.tab==='owc'?data.owc:data.songs
+    p.installed=songs.filter(t=>t.source!=='превью')
+    p.previews=songs.length-p.installed.length
+    updateArtistPlays(counts)
+    return localOnly?p.installed:songs
+  }
   function layout(preserve){
     const page=group(),lib=page==='Все',owc=tournaments.active()
     const landing=!lib&&!owc&&!selected,game=page==='collections',browsing=game&&landing
-    for(const b of document.querySelectorAll('nav button'))b.classList.toggle('active',b.dataset.page===page)
+    for(const b of document.querySelectorAll('nav button'))b.classList.toggle('active',b.dataset.page===(page==='artist'?'Все':page))
+    $('artistResult').hidden=true
+    $('artistPane').hidden=page!=='artist'
     $('profileMenu').classList.toggle('active',page==='profile')
     for(const b of document.querySelectorAll('#sources button'))b.classList.toggle('active',b.dataset.filter===filter)
     $('landing').hidden=!landing
@@ -346,7 +420,7 @@ const shelf=(()=>{
     $('shareList').hidden=!personal()||!selected.songs.length
     $('reviewMissing').hidden=true
     $('addSongs').hidden=!personal()
-    $('saveMix').hidden=!selected?.mix
+    $('saveMix').hidden=!selected?.mix&&page!=='artist'
     $('localOnly').hidden=!selected||game||!!selected.mix
     $('localOnly').setAttribute('aria-pressed',String(localOnly))
     $('importMap').hidden=game||!!selected
@@ -356,7 +430,7 @@ const shelf=(()=>{
     if(filter==='hidden')heading=tr('Скрытые треки')
     else if(game)heading=selected?.name??tr('Коллекции')
     else if(owc)heading=tournaments.title()
-    else if(selected)heading=personal()?selected.name:tr(selected.name)
+    else if(selected)heading=personal()||page==='artist'?selected.name:tr(selected.name)
     $('libraryTitle').textContent=heading
     $('libraryTitle').title=$('libraryTitle').textContent
     if(landing){
@@ -379,6 +453,7 @@ const shelf=(()=>{
       return local.concat(remaining.map(music.index(all)).filter(Boolean))
     }
     if(!selected)return all
+    if(filter==='artist')return artistSongs()
     if(selected.mix)return account.mixes()[selected.mix]
     if(filter==='collections')return selected.songs
     const resolve=music.index(all)
@@ -396,6 +471,7 @@ const shelf=(()=>{
     return songs
   }
   function queueOrigin(track){
+    if(filter==='artist')return {kind:'artist',name:selected.listName}
     if(track?.pool)return {kind:'owc',year:track.pool.year}
     if(filter==='collections'&&selected)return {kind:'collection',id:selected.id,name:selected.name}
     if(filter==='playlists'&&selected){
@@ -407,6 +483,7 @@ const shelf=(()=>{
   function queueLabel(from){
     const name=typeof from?.name==='string'?from.name.slice(0,128):''
     if(from?.kind==='playlist'&&name)return tr('Плейлисты')+' · '+name
+    if(from?.kind==='artist'&&name)return name
     if(from?.kind==='collection'&&name)return tr('Коллекции')+' · '+(collections.find(c=>c.id===from.id)?.name||name)
     if(from?.kind==='mix')return tr(mixes.find(m=>m[0]===from.id)?.[1]||'Плейлисты')
     if(from?.kind==='owc')return Number.isInteger(from.year)?'OWC '+from.year:'OWC'
@@ -417,6 +494,7 @@ const shelf=(()=>{
   }
   async function navigate(page,query='',locate=false){
     queuePanel.close()
+    previousPage=null
     filter=page
     selected=null
     $('query').value=query
@@ -434,6 +512,7 @@ const shelf=(()=>{
   }
   function init(){
     art=createPlaylistArt()
+    $('artist').onclick=()=>performer(current)
     $('home').onclick=()=>navigate('Все')
     document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>navigate(b.dataset.page))
     document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{
@@ -447,10 +526,10 @@ const shelf=(()=>{
     $('shareList').onclick=()=>review(selected,'export')
     $('reviewMissing').onclick=()=>review(selected,'missing')
     $('saveMix').onclick=()=>{
-      if(!selected?.mix||!visible.length)return
+      if((!selected?.mix&&filter!=='artist')||!visible.length)return
       edit(null,null,visible)
       $('listHeading').textContent=tr('Сохранить как плейлист')
-      $('listName').value=tr(selected.name)
+      $('listName').value=(filter==='artist'?selected.listName:tr(selected.name)).slice(0,54)
       $('listName').select()
     }
     $('addSongs').onclick=()=>pickSongs()
@@ -462,6 +541,20 @@ const shelf=(()=>{
     }
     $('localOnly').onclick=()=>{localOnly=!localOnly;render()}
     $('back').onclick=async()=>{
+      if(filter==='artist'&&previousPage){
+        const from=previousPage
+        previousPage=null
+        filter=from.filter
+        selected=from.selected
+        localOnly=from.localOnly
+        $('query').value=from.q
+        render()
+        $('list').scrollTop=from.y
+        $('landing').scrollTop=from.landing
+        viewport()
+        if(from.queue)$('queueToggle').click()
+        return
+      }
       const y=tournaments.active()?tournaments.previous():scroll
       await navigate(group(),filter==='collections'?collectionSearch:'')
       $('landing').scrollTop=y
@@ -502,8 +595,16 @@ const shelf=(()=>{
       if(adding){
         if(!guide.saved(adding))toast(tr('Добавлено в плейлист')+' · '+p.name)
         if(filter==='playlists')render(true)
-      }else open(p)
+      }else{
+        if(filter==='artist'){
+          previousPage=null
+          filter='playlists'
+          selected=null
+          tournaments.reset()
+        }
+        open(p)
+      }
     }
   }
-  return {init,layout,tracks,button,group,personal,navigate,syncCollections,queueOrigin,queueLabel,emptyList:()=>personal()&&!selected.songs.length}
+  return {init,layout,tracks,button,group,personal,navigate,performer,artistResult,updateArtistPlays,syncCollections,queueOrigin,queueLabel,emptyList:()=>personal()&&!selected.songs.length}
 })()

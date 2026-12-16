@@ -136,7 +136,19 @@ nav svg{width:17px}
 .byline{display:flex;align-items:center;gap:10px;margin-top:5px}
 .meta small.recordingLine{display:flex;gap:4px;align-items:center}
 .recordingLine span{overflow:hidden;text-overflow:ellipsis}
-.byline #artist{margin:0}
+.byline #artist{display:block;margin:0;padding:0;min-width:0;max-width:100%;height:auto;text-align:left;background:none;opacity:1;transform:none;font-weight:inherit}
+.byline #artist:enabled:hover{color:var(--pink);text-decoration:underline;text-underline-offset:3px}
+#artistResult{width:100%;gap:8px;flex:none;justify-content:start;padding:0 6px;color:var(--pink);height:40px;border-bottom:1px solid var(--line);border-radius:0}
+#artistResult span,#artistChoices span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#artistResult small{margin-left:auto;color:var(--muted);white-space:nowrap}
+#artistResult svg:last-child{transform:rotate(-90deg)}
+#artistPane{flex:none}
+#artistStats{white-space:pre;font-size:12px;color:var(--muted);margin:7px 0 0}
+#artistChoices{display:flex;align-items:center;gap:4px;margin-top:12px}
+#artistChoices button{height:30px;font-size:12px;gap:5px;padding:0 8px;min-width:0}
+#artistChoices button:not(:last-child){flex:none}
+#artistChoices svg,#artistResult svg{width:15px;flex:none}
+#artistChoices [aria-pressed=true]{background:#ff80ab14;color:var(--pink)}
 #currentVersions:empty{display:none}
 button.versionSwitch,.row button.versionSwitch,.queueItem button.versionSwitch{
   flex:none;min-width:0;width:auto;height:26px;padding:0 6px 0 8px;gap:0;white-space:nowrap;
@@ -151,7 +163,7 @@ button.versionSwitch:hover,.row button.versionSwitch:hover{color:#ffe8f0;backgro
 }
 @media(max-width:600px){
   .byline{display:block;margin:0}
-  .byline #artist{margin-top:4px}
+  .byline #artist{margin:4px auto 0;text-align:center;pointer-events:none;text-shadow:inherit;font-weight:700}
   #currentVersions{display:none}
 }
 #versionList{margin-top:14px;max-height:46vh;overflow:auto}
