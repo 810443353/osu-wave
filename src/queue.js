@@ -179,6 +179,7 @@ function createQueuePanel(order){
   $('queueOpen').onclick=()=>{menu.hidePopover();show(true)}
   $('chooseVersion').onclick=()=>{menu.hidePopover();chooseVersion(actionTrack)}
   $('openArtist').onclick=()=>{menu.hidePopover();shelf.performer(actionTrack)}
+  $('editSongName').onclick=()=>{menu.hidePopover();editSongName(actionTrack)}
   $('copyMap').onclick=async()=>{
     menu.hidePopover()
     const copied=await player.copyMap(mapId(actionTrack)).catch(()=>false)

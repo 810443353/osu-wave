@@ -110,6 +110,7 @@
     <div id="caption">
       <div class="details">
         <h1 id="title">osu!wave</h1>
+        <div id="originalLine" hidden></div>
         <div class="byline"><button id="artist" disabled>Выберите трек</button><span id="currentVersions"></span></div>
       </div>
       <button id="locateTrack" data-icon="locate" title="Показать в библиотеке" hidden></button>
@@ -291,9 +292,23 @@
   <button id="queueOpen" data-icon="list">Показать очередь</button>
   <button id="chooseVersion" data-icon="sliders" hidden>Версии трека</button>
   <button id="openArtist" data-icon="user" hidden>К исполнителю</button>
+  <button id="editSongName" data-icon="edit">Название и язык</button>
   <button id="copyMap" data-icon="link" hidden>Скопировать ссылку на карту</button>
   <button id="hideTrack" data-icon="hide">Скрыть трек</button>
 </div>
+<dialog id="nameDialog" aria-labelledby="nameDialogHeading">
+  <button class="exit" data-icon="close" title="Закрыть"></button>
+  <h2 id="nameDialogHeading">Название и язык</h2>
+  <p id="mapNames"></p>
+  <form>
+    <label for="trackLanguage">Язык названия</label>
+    <select id="trackLanguage"></select>
+    <label for="customTitle">Своё название</label>
+    <input id="customTitle" type="text" autocomplete="off" maxlength="240" placeholder="Из карты">
+    <p>Меняется только отображение в плеере. Файлы osu! останутся прежними.</p>
+    <div class="line"><button type="button" id="clearName">Сбросить</button><button type="submit" class="pink">Сохранить</button></div>
+  </form>
+</dialog>
 <dialog id="versionDialog">
   <button class="exit" data-icon="close" title="Закрыть"></button>
   <h2>Версии трека</h2>
@@ -622,8 +637,17 @@
   <div id="roots"></div>
   <div class="line"><button id="add" class="pink">Добавить папку</button><button id="rescan" data-icon="refresh">Обновить вручную</button></div>
   <h3>Язык треков</h3>
-  <label>Оригинальные названия<input type="checkbox" id="originalTitles"></label>
+  <label>Названия треков<select id="titleMode">
+    <option value="map">Из карты</option>
+    <option value="original">Оригинал</option>
+    <option value="languages">По языкам</option>
+  </select></label>
+  <div id="languageRules" hidden>
+    <p>Для выбранных языков берём латиницу из карты. Для остальных оставляем оригинал.</p>
+    <div id="spellingLanguages"></div>
+  </div>
   <label>Имена исполнителей в оригинале<input type="checkbox" id="originalArtists"></label>
+  <label>Оригинал под названием<input type="checkbox" id="showOriginal"></label>
   <p id="nameExample" hidden></p>
   <p>Используем оба написания из карты. Поиск работает по каждому из них.</p>
 </dialog>

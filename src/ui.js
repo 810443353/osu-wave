@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id)
-music.setNames(localStorage.originalTitles==='true',localStorage.originalArtists==='true')
+const editSongName=bindNameSettings()
 document.querySelectorAll('[data-win]').forEach(el=>el.onclick=()=>player.window(el.dataset.win))
 document.querySelectorAll('.exit').forEach(el=>el.onclick=()=>el.parentNode.close())
 
@@ -485,20 +485,6 @@ async function load(action){
 $('refresh').onclick=()=>load('refresh')
 $('settings').onclick=$('librarySettings').onclick=()=>{sourcesPanel.draw();$('folders').showModal()}
 $('rescan').onclick=()=>load('refresh')
-for(const name of ['originalTitles','originalArtists']){
-  $(name).checked=localStorage[name]==='true'
-  $(name).onchange=()=>{
-    localStorage[name]=$(name).checked
-    music.setNames($('originalTitles').checked,$('originalArtists').checked)
-    sourcesPanel.draw()
-    sortLibrary()
-    render(true)
-    caption()
-    queuePanel.draw()
-    publish()
-    shareTrack()
-  }
-}
 $('add').onclick=()=>load('add')
 $('online').onclick=()=>$('web').showModal()
 document.querySelector('#web form').onsubmit=async e=>{
@@ -530,6 +516,8 @@ function caption(){
   nightcore.track(current?.map)
   $('locateTrack').hidden=!current||!all.some(t=>music.sameTrack(t,current))
   $('title').textContent=$('title').title=music.title(current)||'osu!wave'
+  $('originalLine').textContent=$('originalLine').title=music.subtitle(current)
+  $('originalLine').hidden=!$('originalLine').textContent
   for(const label of document.querySelectorAll('.miniLabel')){
     label.firstElementChild.textContent=$('title').textContent
     label.lastElementChild.textContent=music.artist(current)

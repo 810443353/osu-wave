@@ -462,6 +462,16 @@ NC   ×1,5|NC   ×1.5|NC   1.5倍速
 Проверьте папку|Check folder|フォルダーを確認
 Карты|Beatmaps|譜面数
 Язык треков|Track language|曲名の言語
+Названия треков|Track titles|曲名の表記
+Из карты|Beatmap spelling|譜面の表記
+Оригинал|Original|原語
+По языкам|By language|言語ごと
+Оригинал под названием|Show original below the title|曲名の下に原語を表示
+Для выбранных языков берём латиницу из карты. Для остальных оставляем оригинал.|Use the beatmap’s Latin spelling for selected languages. Keep the original for others.|選択した言語では譜面のローマ字表記を使い、それ以外は原語のまま表示します。
+Название и язык|Title and language|曲名と言語
+Язык названия|Title language|曲名の言語
+Своё название|Custom title|カスタム曲名
+Меняется только отображение в плеере. Файлы osu! останутся прежними.|Only changes how the player displays this song. Your osu! files stay untouched.|プレイヤーでの曲名表示のみを変更します。osu! のファイルには影響しません。
 Оригинальные названия|Use original titles|原語の曲名を表示
 Имена исполнителей в оригинале|Use original artist names|原語のアーティスト名を表示
 Используем оба написания из карты. Поиск работает по каждому из них.|Both spellings come from the beatmap. Search works with either one.|譜面に含まれるどちらの表記でも検索できます。

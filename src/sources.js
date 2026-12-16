@@ -1,3 +1,68 @@
+function bindNameSettings(){
+  const field=$('titleMode'),artist=$('originalArtists'),second=$('showOriginal')
+  const languages=['日本語','Русский','한국어','中文','English','Deutsch','Español','Français','Italiano',
+    'Polski','Português','Українська','ไทย','Bahasa Indonesia','Suomi','Svenska','Türkçe','Tiếng Việt']
+  const dialog=$('nameDialog'),lang=$('trackLanguage'),input=$('customTitle')
+  let edits=new Map(),settings={}
+  try{
+    settings=JSON.parse(localStorage.waveNames)||{}
+    edits=new Map(settings.edits||[])
+  }catch{}
+  field.value=['map','languages','original'].includes(settings.mode)?settings.mode:
+    localStorage.originalTitles==='true'?'original':'map'
+  artist.checked=localStorage.originalArtists==='true'
+  second.checked=settings.alternate===true
+  const rules=new Set(Array.isArray(settings.languages)?settings.languages:languages.slice(0,2))
+  for(const name of languages){
+    const b=tag('button',name)
+    b.setAttribute('aria-pressed',String(rules.has(name)))
+    b.onclick=()=>{
+      if(rules.has(name))rules.delete(name)
+      else rules.add(name)
+      b.setAttribute('aria-pressed',String(rules.has(name)))
+      apply()
+    }
+    $('spellingLanguages').append(b)
+  }
+  function apply(first=false){
+    $('languageRules').hidden=field.value!=='languages'
+    music.setNames(field.value,artist.checked,{languages:rules,alternate:second.checked,edits})
+    if(first)return
+    try{
+      localStorage.waveNames=JSON.stringify({mode:field.value,languages:[...rules],alternate:second.checked,edits:[...edits]})
+      localStorage.originalArtists=artist.checked
+    }catch{toast(tr('Не удалось сохранить изменения'))}
+    sourcesPanel.draw()
+    sortLibrary()
+    render(true)
+    caption()
+    queuePanel.draw(true)
+    publish()
+    shareTrack()
+  }
+  for(const element of [field,artist,second])element.onchange=()=>apply()
+  apply(true)
+  return track=>{
+    if(!track)return
+    const key=music.nameKey(track),edit=edits.get(key)
+    const spelling=track.titleUnicode||track.title
+    $('mapNames').textContent=[...new Set([spelling,track.title])].filter(Boolean).join(' · ')
+    const detected=music.detected(track)
+    lang.replaceChildren(new Option(tr('Автоматически')+' · '+(detected||tr('Не указано')),''),...languages.map(s=>new Option(s,s)))
+    lang.value=edit?.language||''
+    input.value=edit?.title||''
+    $('clearName').onclick=()=>{lang.value='';input.value='';input.focus()}
+    dialog.querySelector('form').onsubmit=e=>{
+      e.preventDefault()
+      const title=input.value.trim()
+      if(title||lang.value)edits.set(key,{title,language:lang.value})
+      else edits.delete(key)
+      dialog.close()
+      apply()
+    }
+    dialog.showModal()
+  }
+}
 function createSources(){
   const dialog=$('folders'),notice=$('folderNotice'),found=$('foundSources')
   const confirm=$('disconnectSource')
@@ -104,9 +169,10 @@ function createSources(){
       row.append(details,button)
       roots.append(row)
     }
-    const example=all.find(t=>t.titleUnicode&&t.artistUnicode)||all.find(t=>t.titleUnicode||t.artistUnicode)
+    const example=current?.titleUnicode?current:all.find(t=>t.titleUnicode&&t.artistUnicode)||all.find(t=>t.titleUnicode||t.artistUnicode)
     $('nameExample').hidden=!example
-    $('nameExample').textContent=example?[music.title(example),music.artist(example)].filter(Boolean).join(' — '):''
+    $('nameExample').textContent=example?[music.title(example),music.artist(example)].filter(Boolean).join(' — ')+
+      (music.subtitle(example)?'\n'+music.subtitle(example):''):''
     lock(busy)
   }
   function update(result){

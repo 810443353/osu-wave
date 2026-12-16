@@ -1,13 +1,41 @@
 const music=(()=>{
   // Display preferences are independent of identity, lookup and scrobbling.
-  let titles=false,artists=false
-  function setNames(originalTitles,originalArtists){
-    titles=originalTitles
+  let titles='map',artists=false,languages=new Set(),edits=new Map(),alternate=false
+  function setNames(mode,originalArtists,options={}){
+    titles=mode===true?'original':mode
     artists=originalArtists
+    languages=new Set(options.languages||[])
+    edits=options.edits||new Map()
+    alternate=!!options.alternate
   }
-  const title=t=>(titles&&t?.titleUnicode)||t?.title||t?.titleUnicode||''
+  // An override belongs to a recording, not all songs that share a mapset.
+  const nameKey=t=>JSON.stringify([key(t),t?.artist,t?.title])
+  const edit=t=>edits.size&&t?edits.get(nameKey(t)):undefined
+  function detected(t){
+    const tags=new Set()
+    for(const row of [t,t?.stableCopy]){
+      for(const chart of row?.charts||[])for(const lang of chart.lang||[])tags.add(lang)
+    }
+    if(tags.size)return tags.size===1?[...tags][0]:''
+    // Kana can distinguish Japanese. Han alone and Cyrillic alone are
+    // ambiguous, so keep the original spelling unless a user chooses.
+    const text=t?.titleUnicode||''
+    return /[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text)&&
+      !/[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Hangul}]/u.test(text)?'日本語':''
+  }
+  function title(t){
+    if(!t)return ''
+    const custom=edit(t)
+    if(custom?.title)return custom.title
+    const original=titles==='original'||titles==='languages'&&!languages.has(custom?.language||detected(t))
+    return (original&&t.titleUnicode)||t.title||t.titleUnicode||''
+  }
+  function subtitle(t){
+    const raw=t?.titleUnicode||t?.title
+    return alternate&&raw&&raw!==title(t)?raw:''
+  }
   const artist=t=>(artists&&t?.artistUnicode)||t?.artist||t?.artistUnicode||''
-  const matches=(t,q)=>[t.title,t.artist,t.titleUnicode,t.artistUnicode,t.mapper,t.stableCopy?.mapper,
+  const matches=(t,q)=>[t.title,edit(t)?.title,t.artist,t.titleUnicode,t.artistUnicode,t.mapper,t.stableCopy?.mapper,
     t.stableCopy?.titleUnicode,t.stableCopy?.artistUnicode].join(' ').toLowerCase().includes(q)||
     !!(t.recordings&&!t.split&&copies(t).some(row=>[row.title,row.titleUnicode,row.artistUnicode,row.mapper].join(' ').toLowerCase().includes(q)))
   const label=t=>[t.artist,t.title].map(s=>String(s||'').trim().toLowerCase()).join('|')
@@ -278,6 +306,6 @@ const music=(()=>{
     if(played)state.counted=true
     return {seconds,played}
   }
-  return {ref,key,keys,contains,featuredTrack,dedupe,defaultVersion,position,mergeRecordings,index,forSource,sameTrack,paths,day,record,sample,title,artist,setNames,matches,copies,distinct}
+  return {ref,key,keys,contains,featuredTrack,dedupe,defaultVersion,position,mergeRecordings,index,forSource,sameTrack,paths,day,record,sample,title,subtitle,nameKey,detected,artist,setNames,matches,copies,distinct}
 })()
 if(typeof module!=='undefined')module.exports=music

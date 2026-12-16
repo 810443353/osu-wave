@@ -562,6 +562,32 @@ test('stable exposes the identifiers used for matching tournament tracks',t=>{
 })
 const music=require('../src/music.js')
 const artists=require('../src/artists.js')
+test('spelling rules preserve ambiguous scripts, use tagged languages and keep edits out of shared metadata',()=>{
+  const song={artist:'Test',artistUnicode:'夢',title:'Hoshi no Umi',titleUnicode:'星の海',setId:1}
+  const ru={...song,title:'Zvezda',titleUnicode:'Звезда'}
+  const ua={...ru,charts:[{lang:['Українська']}]}
+  const mixed={...song,charts:[{lang:['日本語','English']}]}
+  const edits=new Map()
+  try{
+    music.setNames('languages',true,{languages:['日本語','Русский'],edits,alternate:true})
+    assert.equal(music.title(song),song.title)
+    assert.equal(music.subtitle(song),song.titleUnicode)
+    assert.equal(music.artist(song),'夢')
+    assert.equal(music.title(mixed),song.titleUnicode)
+    assert.equal(music.title(ru),ru.titleUnicode)
+    assert.equal(music.title(ua),ua.titleUnicode)
+    assert.equal(music.title({...ru,charts:[{lang:['Русский']}]}),ru.title)
+    assert.equal(music.title({...song,titleUnicode:'星'}),'星')
+    assert.equal(music.title({...song,titleUnicode:'海のStory'}),'海のStory')
+    edits.set(music.nameKey(ru),{language:'Русский'})
+    assert.equal(music.title(ru),ru.title)
+    edits.set(music.nameKey(song),{title:'Sea of Stars'})
+    assert.equal(music.title(song),'Sea of Stars')
+    assert.equal(music.ref(song).title,song.title)
+    assert.equal(music.title({...song,title:'Another',titleUnicode:'別'}),'別')
+    for(const q of ['sea of stars','hoshi','星の海'])assert.ok(music.matches(song,q))
+  }finally{music.setNames(false,false)}
+})
 test('only public artist audio for the selected artist can enter the queue, playlists and likes',async()=>{
   const {readAlbums,songs}=require('../src/artist-links.cjs')
   const track={title:'Aragami',id:5887,artist_id:727,album_id:1215,preview:'https://assets.ppy.sh/artists/727/World Fragments/xi - Aragami.mp3'}

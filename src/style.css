@@ -221,7 +221,17 @@ p{color:var(--muted);line-height:1.55}
 #folders p{line-height:1.55;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 #folders .line{margin:6px 0 26px;gap:12px}
 #folders label{display:flex;align-items:center;justify-content:space-between;margin:13px 0}
-#folders #nameExample{color:var(--pink);font-weight:680}
+#folders #nameExample{color:var(--pink);font-weight:680;white-space:pre-line}
+#originalLine{font-size:13px;margin-top:3px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){#originalLine{display:none}}
+#nameDialog form{display:grid;gap:8px}
+#nameDialog form :is(input,select),#titleMode{height:36px;font-size:13px}
+#nameDialog label{font-size:13px;color:var(--muted);margin-top:5px}
+#nameDialog .line{justify-content:end;gap:18px}
+#mapNames{overflow-wrap:anywhere;color:var(--pink)}
+#spellingLanguages{display:flex;flex-wrap:wrap;gap:3px}
+#spellingLanguages button{height:27px;font-size:12px;padding:0 8px}
+#spellingLanguages [aria-pressed=true]{color:var(--pink);background:#ff80ab1a}
 #librarySettings{padding:0 6px 0 0;color:var(--pink)}
 #rescan:disabled svg{animation:rotate 1s linear infinite}
 form{gap:12px}

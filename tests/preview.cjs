@@ -758,7 +758,17 @@ async function run(){
     assert.ok(await js("!audio.paused&&audio.currentTime>=16"))
   }
   await capture('sources')
-  await js("$('originalTitles').click()")
+  await js("$('titleMode').value='languages';$('titleMode').onchange();$('showOriginal').click()")
+  await capture('name-rules')
+  if(!local){
+    assert.ok(await js("$('title').textContent==='星'&&$('originalLine').hidden"))
+    await js("$('folders').close();editSongName(current);$('trackLanguage').value='日本語';$('nameDialog').querySelector('form').requestSubmit()")
+    assert.ok(await js("$('title').textContent==='Song 0'&&$('originalLine').textContent==='星'&&!$('originalLine').hidden"))
+    await js("editSongName(current);$('customTitle').value='My star';$('nameDialog').querySelector('form').requestSubmit()")
+    assert.ok(await js("$('title').textContent==='My star'&&music.matches(current,'my star')&&music.matches(current,'星')&&current.title==='Song 0'"))
+    await js("editSongName(current);$('clearName').click();$('nameDialog').querySelector('form').requestSubmit();$('settings').click()")
+  }
+  await js("$('showOriginal').click();$('titleMode').value='original';$('titleMode').onchange()")
   if(!local){
     assert.ok(await js("$('title').textContent==='星'&&$('artist').textContent==='Test'&&!audio.paused&&audio.currentTime>=16"))
     await js("$('originalArtists').click()")
