@@ -561,6 +561,27 @@ test('stable exposes the identifiers used for matching tournament tracks',t=>{
   assert.equal(tracks[0].setId,123)
 })
 const music=require('../src/music.js')
+test('Wrapped keeps undated history in all-time totals and only counts actual listening for dated charts',()=>{
+  const wrapped=require('../src/wrapped.js')
+  const old={setId:1,artist:'Test',title:'Old',time:55,plays:1}
+  const stats={tracks:{'set:1':old},days:{'2025-5-7':55},modes:{nm:55}}
+  assert.deepEqual(wrapped.periods(stats),['all'])
+  const song={setId:2,artist:'TEST',title:'One'}
+  music.record(stats,{...song,source:'превью'},122,true,'nc',new Date(2024,11,12))
+  music.record(stats,old,12,false,'ht',new Date(2025,11,10))
+  music.record(stats,old,30,true,'dt',new Date(2025,11,9))
+  music.record(stats,song,58,true,'nm',new Date(2026,0,1))
+  music.record(stats,song,4,false,'dt',new Date(2026,1,5))
+  music.record(stats,{setId:3,title:'Two',artist:'Other'},75,true,'nc',new Date(2026,1,5))
+  assert.deepEqual(wrapped.periods(stats),['all','2026','2026-02','2026-01','2025','2025-12'])
+  const all=wrapped.summarize(stats,'all'),year=wrapped.summarize(stats,'2026'),dec=wrapped.summarize(stats,'2025-12')
+  assert.deepEqual([all.plays,all.seconds,all.days,all.first,all.artist.artist,all.mode],[4,234,5,'2025-12-09','Test','nm'])
+  assert.deepEqual([year.seconds,year.plays,year.mode,year.artist.artist,year.days],[137,2,'nc','Other',2])
+  assert.deepEqual([dec.seconds,dec.plays,dec.mode,dec.days],[42,1,'dt',2])
+  assert.deepEqual([all.peak,dec.peak,all.artists.length],['2026-2-5','2025-12-09',2])
+  assert.equal(wrapped.summarize(stats,'2026',data=>[Object.values(data.tracks)[0]]).songs.length,1)
+  assert.equal(old.time,97)
+})
 const artists=require('../src/artists.js')
 test('spelling rules preserve ambiguous scripts, use tagged languages and keep edits out of shared metadata',()=>{
   const song={artist:'Test',artistUnicode:'夢',title:'Hoshi no Umi',titleUnicode:'星の海',setId:1}

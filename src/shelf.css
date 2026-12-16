@@ -186,6 +186,22 @@ button.versionSwitch:hover,.row button.versionSwitch:hover{color:#ffe8f0;backgro
 .osuLists button{flex:1;height:52px;font-size:13px;color:white;justify-content:flex-start;padding:0 5px}
 .osuLists svg{color:var(--pink);width:16px}
 .osuLists span{font-size:12px;color:var(--muted)}
+#wrappedButton{width:100%;margin:12px 0 2px;background:linear-gradient(105deg,#ff80a921,#ff80a907);color:var(--pink);border:1px solid #ff80a92b;border-radius:6px;justify-content:space-between;font-size:15px;letter-spacing:-.3px;font-weight:800;padding:0 12px;height:40px}
+#wrappedButton:hover{border-color:var(--pink)}
+#wrappedView{width:min(528px,calc(80vh - 116px));padding:18px 20px;min-width:355px}
+#wrappedView h2{margin:0 0 14px;font-size:20px}
+#wrappedView .exit{top:15px;right:14px}
+#wrappedArt{display:block;width:min(100%,calc(80vh - 156px));margin:auto;height:auto;border-radius:6px;outline:1px solid var(--line)}
+.wrappedTools{display:flex;align-items:center;gap:12px;margin:12px 0 0}
+.wrappedTools select{flex:1;min-width:0}
+#wrappedExport{height:34px;background:var(--pink);color:#17151b;font-weight:800;padding:0 11px;gap:5px}
+#wrappedInfo{font-size:12px;color:#c4bec7;text-align:center;margin:8px 0 0;min-height:16px}
+@media(max-height:610px){
+  #wrappedView{padding:10px 14px}
+  #wrappedView .exit{top:7px;right:9px}
+  #wrappedView h2{margin-bottom:8px;font-size:17px}
+  #wrappedArt{width:min(100%,calc(80vh - 130px))}
+}
 .totals,.facts{display:flex;gap:12px;border-bottom:1px solid var(--line);padding:17px 0}
 .totals div,.facts div{flex:1;display:grid;min-width:0;gap:3px}
 .totals div:first-child,.facts div:first-child{flex:1.4}

@@ -32,6 +32,7 @@
   <script defer src="queue.js"></script>
   <script defer src="storyboard.js"></script>
   <script defer src="visuals.js"></script>
+  <script defer src="wrapped.js"></script>
   <script defer src="account.js"></script>
   <script defer src="playlist-art.js"></script>
   <script defer src="artists.js"></script>
@@ -627,6 +628,16 @@
 </dialog>
 <dialog id="coverView"><button class="exit" data-icon="close" title="Закрыть"></button><img id="wideCover" alt="Фон карты">
   <button id="saveCover" data-icon="down" hidden>Сохранить оригинал</button><span id="coverStatus" role="status" hidden></span></dialog>
+<dialog id="wrappedView" aria-labelledby="wrappedTitle">
+  <button class="exit" data-icon="close" title="Закрыть"></button>
+  <h2 id="wrappedTitle">osu!wave Wrapped</h2>
+  <canvas id="wrappedArt" width="1080" height="1350" role="img"></canvas>
+  <div class="wrappedTools">
+    <select id="wrappedPeriod" aria-label="Период"></select>
+    <button id="wrappedExport" class="primary" data-icon="down">Сохранить PNG</button>
+  </div>
+  <p id="wrappedInfo" role="status"></p>
+</dialog>
 <dialog id="folders">
   <button class="exit" data-icon="close" title="Закрыть"></button>
   <h2>Библиотека</h2>

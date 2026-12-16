@@ -118,6 +118,21 @@ ipcMain.handle('playlist-file',async(event,action,data)=>{
     }
   }catch{return {error:true}}
 })
+ipcMain.handle('save-wrapped',async(event,png)=>{
+  if(!trusted(event)||typeof png!=='string'||png.length>9*1024*1024||!png.startsWith('data:image/png;base64,'))return 'error'
+  try{
+    const data=Buffer.from(png.slice(22),'base64')
+    if(data.toString('hex',0,16)!=='89504e470d0a1a0a0000000d49484452'||data.readUInt32BE(16)!==1080||data.readUInt32BE(20)!==1350)return 'error'
+    const result=await dialog.showSaveDialog(win,{
+      title:tr('Сохранить PNG'),defaultPath:join(app.getPath('pictures'),'osu-wave-wrapped.png'),
+      filters:[{name:'PNG',extensions:['png']}],properties:['showOverwriteConfirmation']
+    })
+    if(result.canceled)return
+    if(path.extname(result.filePath).toLowerCase()!=='.png')return 'error'
+    await fs.promises.writeFile(result.filePath,data)
+    return 'saved'
+  }catch{return 'error'}
+})
 ipcMain.handle('save-cover',async(event,audio,cover)=>{
   if(!trusted(event))return 'error'
   try{

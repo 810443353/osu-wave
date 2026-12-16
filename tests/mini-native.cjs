@@ -44,7 +44,7 @@ async function run(){
     BrowserWindow:{value:HiddenWindow},
     clipboard:{value:{writeText:s=>{copied=s}}},
     dialog:{value:{showOpenDialog:async()=>({canceled:false,filePaths:[selected]}),
-      showSaveDialog:async()=>({canceled:false,filePath:saved})}},
+      showSaveDialog:async(_,opts)=>({canceled:false,filePath:opts.defaultPath.endsWith('.png')?path.join(temp,'Wrapped.png'):saved})}},
     Tray:{value:class{setToolTip(){} setContextMenu(next){menu=next} on(){}}},
     globalShortcut:{value:{
       register(combo,action){
@@ -79,6 +79,11 @@ async function run(){
   assert.equal(await js("player.copyMap('file:///x')"),false)
   assert.equal(await js("player.artistData('open','xi',{group:'profile',label:'file:///bad'})"),false)
   assert.equal(await js("player.artistData('links','xi').then(d=>d.links[0].url)"),'https://osu.ppy.sh/beatmaps/artists/727')
+  assert.equal(await js("player.saveWrapped('data:image/png;base64,abc')"),'error')
+  assert.equal(await js("player.saveWrapped(document.createElement('canvas').toDataURL())"),'error')
+  assert.equal(await js("player.saveWrapped($('wrappedArt').toDataURL())"),'saved')
+  const png=fs.readFileSync(path.join(temp,'Wrapped.png'))
+  assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1080,1350])
   assert.deepEqual(await js("player.playlistFile('export',{name:'Test',songs:[{title:'Song',artist:'Test',audio:'file:///private',setId:1234}]})"),{saved:true})
   selected=saved
   assert.deepEqual(await js("player.playlistFile('import')"),{name:'Test',songs:[{title:'Song',artist:'Test',setId:1234}]})

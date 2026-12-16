@@ -286,13 +286,22 @@ const music=(()=>{
   }
   function record(data,t,seconds,played,mode,date){
     const id=key(t)
-    if(!id||t.source==='превью'||seconds<=0)return
+    if(!id||t.source==='превью'||!Number.isFinite(seconds)||seconds<=0)return
     const row=data.tracks[id]??={...ref(t),time:0,plays:0}
     row.time+=seconds
     if(played)row.plays++
     data.modes[mode]=(data.modes[mode]||0)+seconds
     const today=day(date)
     data.days[today]=(data.days[today]||0)+seconds
+    // Keep counters for new months. Older per-song totals cannot be dated reliably.
+    const [year,month,d]=today.split('-')
+    const periods=data.periods??={}
+    const bucket=periods[year+'-'+month.padStart(2,'0')]??={tracks:{},modes:{},days:{}}
+    const pair=bucket.tracks[id]??=[0,0]
+    pair[0]+=seconds
+    if(played)pair[1]++
+    bucket.modes[mode]=(bucket.modes[mode]||0)+seconds
+    bucket.days[d]=(bucket.days[d]||0)+seconds
   }
   function sample(state,position,now,speed,duration){
     const delta=position-state.position

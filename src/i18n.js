@@ -320,6 +320,14 @@ Discord не принял статус. Если ошибка повторитс
 Избранное osu!|osu! favorites|osu! お気に入り
 Часто играемые|Most played in osu!|よく遊ぶマップ
 Время прослушивания|Listening time|再生時間
+Период|Period|期間
+За всё время|All time|全期間
+Сохранить PNG|Save PNG|PNG で保存
+Подробная статистика с|Detailed stats since|詳細な集計の開始日
+Дней с музыкой|Listening days|音楽を聴いた日数
+Самый активный день|Busiest day|一番聴いた日
+Топ исполнителей|Top artists|トップアーティスト
+Не удалось сохранить PNG|Could not save PNG|PNG を保存できませんでした
 Прослушивания|Plays|再生回数
 Треки|Tracks|曲数
 За 7 дней|Last 7 days|過去7日間

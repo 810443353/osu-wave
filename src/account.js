@@ -346,6 +346,13 @@ const account=(()=>{
       summary.append(field)
     }
     root.append(summary)
+    if(total>0){
+      const recap=tag('button','osu!wave Wrapped')
+      recap.id='wrappedButton'
+      recap.insertAdjacentHTML('beforeend',icon('chevron'))
+      recap.onclick=()=>wrapped.open(stats,journal,duration)
+      root.append(recap)
+    }
     drawHistory(root)
     const days=Array.from({length:7},(_,i)=>{
       const date=new Date()
