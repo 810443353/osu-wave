@@ -3,6 +3,27 @@
 const artists=(()=>{
   const releases=[
     {
+      artist:'xi',aliases:[],album:'Parousia',year:2011,source:'https://diversesystem.bandcamp.com/album/parousia',
+      tracks:[
+        [1,'Parousia',37333,291380],
+        [2,'Finder Keepers',1291260],
+        [3,'Evolve Cybernation',1532363],
+        [5,'Blue Zenith',292301],
+        [6,'Mirage Garden',319940],
+        [7,'Ascension to Heaven',1301360,2198943,968656,2142914],
+        [9,'Halcyon',20871],
+        [12,'FREEDOM DiVE',39804,257607,147210,67277,2237410,1667560,1607703]
+      ]
+    },
+    {
+      artist:'xi',aliases:[],album:'World Fragments',year:2015,source:'https://worldfragments.diverse.jp/',
+      tracks:[
+        [1,'Aragami',225377],
+        [2,'Double Helix',492726],
+        [5,'over the top',479215,2072719,2298941,519505,1464866]
+      ]
+    },
+    {
       artist:'Camellia',aliases:['かめりあ','かめりあ (Camellia)','Camellia (かめりあ)'],
       album:'crystallized',year:2015,source:'https://cametek.jp/crystallized/',
       tracks:[
@@ -55,7 +76,7 @@ const artists=(()=>{
       if(name)return {artist:name}
     }
   }
-  function page(info,all,catalogue,plays,music,hidden,currentPreview){
+  function page(info,all,catalogue,plays,music,hidden,currentPreview,ranking=[]){
     const local=[],bySet=new Map(),used=new Set(),online=[]
     const installed=new Set()
     const songKey=t=>JSON.stringify([norm(canonical(t.artist)),norm(t.title)])
@@ -107,8 +128,13 @@ const artists=(()=>{
     // Omit redundant teasers in All songs only. Never merge local recordings
     // by name or substitute a different map for a specific OWC slot or album.
     const extra=online.filter(t=>!installed.has(songKey(t)))
-    return {local,albums,owc:unique(owc),songs:unique([...local,...extra])}
+    const popular=ranking.map(row=>{
+      const t=find(row.title,[row.setId])||preview(row)
+      return {...t,mapPlays:row.plays}
+    })
+    return {local,albums,owc:unique(owc),popular:unique(popular),songs:unique([...local,...extra])}
   }
-  return {identify,search,page,canonical:lead,matches}
+  const featured=[...new Set(releases.map(r=>r.artist))]
+  return {identify,search,page,canonical:lead,matches,featured}
 })()
 if(typeof module!=='undefined')module.exports=artists

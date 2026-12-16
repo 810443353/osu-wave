@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('player',{
   setup:(lang,keys)=>ipc.invoke('setup',lang,keys),
   updates:action=>ipc.invoke('updates',action),
   catalogue:()=>ipc.invoke('catalogue'),
+  artistData:(action,name,entry)=>ipc.invoke('artist-data',action,name,entry),
   profile:key=>ipc.invoke('profile',key),
   identity:(action,value)=>ipc.invoke('identity',action,value),
   saveCover:(audio,cover)=>ipc.invoke('save-cover',audio,cover),

@@ -87,7 +87,7 @@ function favorite(t){
   }
   localStorage.previewLikes=JSON.stringify(previewLikes)
   localStorage.favorites=JSON.stringify([...fav])
-  if(filter==='fav'||filter==='profile')render(true)
+  if(filter==='fav'||filter==='profile'||filter==='artist')render(true)
   update()
 }
 function drawRow(t,index){
@@ -118,6 +118,13 @@ function drawRow(t,index){
     const artist=tag('span',music.artist(t)+(t.split&&t.mapper?' · '+t.mapper:''))
     meta.lastChild.className='recordingLine'
     meta.lastChild.replaceChildren(artist,' · '+details)
+  }
+  if(filter==='artist'&&(t.mapPlays||t.myPlays)){
+    const amount=t.mapPlays||t.myPlays
+    const count=new Intl.NumberFormat(language(),{notation:'compact',maximumFractionDigits:1}).format(amount)
+    meta.lastChild.className='recordingLine'
+    meta.lastChild.replaceChildren(tag('span',music.artist(t)),' · '+count)
+    row.title+=' · '+tr(t.mapPlays?'Игры на карте osu!':'Мои прослушивания')+' '+amount.toLocaleString(language())
   }
   if(t.hiddenRef){
     row.tabIndex=-1

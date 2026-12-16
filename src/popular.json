@@ -1,0 +1,211 @@
+{
+  "date": "2026-12-16",
+  "artists": {
+    "xi": [
+      {
+        "artist": "xi",
+        "title": "Blue Zenith",
+        "setId": 292301,
+        "plays": 42326280
+      },
+      {
+        "artist": "xi",
+        "title": "FREEDOM DiVE",
+        "setId": 39804,
+        "plays": 22576601
+      },
+      {
+        "artist": "xi",
+        "title": ".357 Magnum",
+        "setId": 155749,
+        "plays": 4844671
+      },
+      {
+        "artist": "xi",
+        "title": "Wish upon Twin Stars",
+        "setId": 242462,
+        "plays": 3274398
+      },
+      {
+        "artist": "xi",
+        "title": "Aragami",
+        "setId": 225377,
+        "plays": 2903245
+      },
+      {
+        "artist": "Xi",
+        "title": "Shoujo Kisoukyoku ~ Speed Battle",
+        "setId": 1286282,
+        "plays": 2318215
+      },
+      {
+        "artist": "xi",
+        "title": "Halcyon",
+        "setId": 20871,
+        "plays": 1882826
+      },
+      {
+        "artist": "xi",
+        "title": "Bad Elixir",
+        "setId": 878944,
+        "plays": 1624086
+      },
+      {
+        "artist": "xi",
+        "title": "Ascension to Heaven",
+        "setId": 1301360,
+        "plays": 1602015
+      },
+      {
+        "artist": "xi",
+        "title": "Time files",
+        "setId": 49843,
+        "plays": 706041
+      }
+    ],
+    "Camellia": [
+      {
+        "artist": "Camellia feat. Nanahira",
+        "title": "Bassdrop Freaks (2018 \"Redrop\" ver.)",
+        "setId": 806859,
+        "plays": 5385087
+      },
+      {
+        "artist": "Camellia feat. Nanahira",
+        "title": "Tsukitourou",
+        "setId": 383147,
+        "plays": 4371073
+      },
+      {
+        "artist": "Camellia",
+        "title": "NUCLEAR-STAR",
+        "setId": 675779,
+        "plays": 3100878
+      },
+      {
+        "artist": "Camellia",
+        "title": "Fastest Crash",
+        "setId": 331025,
+        "plays": 2681400
+      },
+      {
+        "artist": "Camellia",
+        "title": "Proluvies",
+        "setId": 283815,
+        "plays": 1611965
+      },
+      {
+        "artist": "Camellia",
+        "title": "Light it up",
+        "setId": 514601,
+        "plays": 1357507
+      },
+      {
+        "artist": "Camellia",
+        "title": "Towards The Horizon",
+        "setId": 636393,
+        "plays": 948717
+      },
+      {
+        "artist": "Camellia",
+        "title": "d:for the DELTA",
+        "setId": 396370,
+        "plays": 837923
+      },
+      {
+        "artist": "Camellia",
+        "title": "kodama",
+        "setId": 488016,
+        "plays": 760005
+      },
+      {
+        "artist": "Camellia",
+        "title": "#1f1e33",
+        "setId": 1192060,
+        "plays": 604849
+      }
+    ],
+    "DJ SHARPNEL": [
+      {
+        "artist": "DJ Sharpnel",
+        "title": "Gate Openerz",
+        "setId": 1435435,
+        "plays": 1392542
+      },
+      {
+        "artist": "DJ Sharpnel",
+        "title": "Exciting Hyper Highspeed Star",
+        "setId": 16619,
+        "plays": 962846
+      },
+      {
+        "artist": "DJ Sharpnel",
+        "title": "IVALTEK",
+        "setId": 50429,
+        "plays": 649690
+      },
+      {
+        "artist": "DJ Sharpnel",
+        "title": "Entangle Night",
+        "setId": 2216137,
+        "plays": 523561
+      },
+      {
+        "artist": "DJ SHARPNEL",
+        "title": "Over the Fullereneshift",
+        "setId": 2401580,
+        "plays": 341142
+      },
+      {
+        "artist": "DJ SHARPNEL",
+        "title": "Mmmmmmm",
+        "setId": 2475283,
+        "plays": 332228
+      },
+      {
+        "artist": "DJ SHARPNEL",
+        "title": "Pacific girls",
+        "setId": 2475323,
+        "plays": 256590
+      },
+      {
+        "artist": "DJ SHARPNEL",
+        "title": "FAKE PROMISE",
+        "setId": 1604660,
+        "plays": 252199
+      },
+      {
+        "artist": "DJ SHARPNEL",
+        "title": "STRANGEPROGRAM",
+        "setId": 2468641,
+        "plays": 147571
+      }
+    ],
+    "Imperial Circus Dead Decadence": [
+      {
+        "artist": "Imperial Circus Dead Decadence",
+        "title": "Shinbatsu o Tadori Kyoukotsu ni Itaru",
+        "setId": 482382,
+        "plays": 6912036
+      },
+      {
+        "artist": "Imperial Circus Dead Decadence",
+        "title": "Yomi yori Kikoyu, Koukoku no Tou to Honoo no Shoujo.",
+        "setId": 461744,
+        "plays": 3017125
+      },
+      {
+        "artist": "Imperial Circus Dead Decadence",
+        "title": "Danzai No Honoo To Koibito-Tachi No Rondo",
+        "setId": 1012635,
+        "plays": 358708
+      },
+      {
+        "artist": "Imperial Circus Dead Decadence",
+        "title": "Yuuaku no Inori - Anima immortalis est. -",
+        "setId": 2475379,
+        "plays": 91047
+      }
+    ]
+  }
+}

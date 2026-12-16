@@ -6,6 +6,7 @@
   <title>osu!wave</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="shelf.css">
+  <link rel="stylesheet" href="artist-view.css">
   <link rel="stylesheet" href="filters.css">
   <link rel="stylesheet" href="profile.css">
   <link rel="stylesheet" href="queue.css">
@@ -34,6 +35,7 @@
   <script defer src="account.js"></script>
   <script defer src="playlist-art.js"></script>
   <script defer src="artists.js"></script>
+  <script defer src="artist-view.js"></script>
   <script defer src="shelf.js"></script>
   <script defer src="tournaments.js"></script>
   <script defer src="guide.js"></script>
@@ -173,6 +175,22 @@
       <button data-page="playlists" data-icon="playlists">Плейлисты</button>
       <button data-page="owc" data-icon="cup">OWC</button>
     </nav>
+    <div id="artistPane" hidden>
+      <div id="artistBanner">
+        <img id="artistImage" alt="">
+        <button id="artistBack" data-icon="back" title="Назад"></button>
+        <div class="artistIntro">
+          <div class="artistHeading"><h2 id="artistName"></h2><button id="starArtist" data-icon="star"></button></div>
+          <div id="artistStats"></div>
+        </div>
+        <button id="artistLinks" data-icon="link" aria-haspopup="dialog">Ссылки</button>
+      </div>
+      <div id="artistRail">
+        <button id="earlierLists" data-icon="chevron" title="Предыдущие подборки" hidden></button>
+        <div id="artistChoices"></div>
+        <button id="laterLists" data-icon="chevron" title="Следующие подборки" hidden></button>
+      </div>
+    </div>
     <div class="line">
       <button id="back" data-icon="back" title="Назад" hidden></button>
       <h2 id="libraryTitle">Библиотека</h2><span id="count"></span>
@@ -187,10 +205,7 @@
       <button id="downloads" data-icon="folder" title="Открыть загрузки" hidden></button>
       <button id="refresh" title="Обновить вручную" data-icon="refresh"></button>
     </div>
-    <div id="artistPane" hidden>
-      <div id="artistStats"></div>
-      <div id="artistChoices"></div>
-    </div>
+    <div id="artistNote" hidden></div>
     <div class="search" id="trackSearch">
       <label data-icon="search" for="query"></label>
       <input id="query" type="search" placeholder="Трек, исполнитель или маппер" aria-label="Поиск">
@@ -313,6 +328,11 @@
   <p id="songLabel"></p>
   <div id="myLists"></div>
   <button id="newList" data-icon="plus">Создать плейлист</button>
+</dialog>
+<dialog id="resourceDialog" aria-labelledby="resourceArtist">
+  <button class="exit" data-icon="close" title="Закрыть"></button>
+  <h2 id="resourceArtist"></h2>
+  <div id="resourceRows"></div>
 </dialog>
 <dialog id="playlistReview" aria-labelledby="reviewHeading">
   <button class="exit" data-icon="close" title="Закрыть"></button>

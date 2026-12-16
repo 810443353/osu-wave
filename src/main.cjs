@@ -143,6 +143,19 @@ ipcMain.handle('profile',async(event,key)=>{
   catch{return null}
   finally{syncing=false}
 })
+ipcMain.handle('artist-data',async(event,action,name,entry)=>{
+  if(!trusted(event))return
+  if(action==='popular')return require('./popular.json')
+  if(!['links','more','open'].includes(action))return
+  try{
+    const data=await require('./artist-links.cjs').resources(name,action==='more')
+    if(action!=='open')return data
+    const target=data?.links.find(t=>t.group===entry?.group&&t.label===entry?.label)
+    if(!target)return false
+    await shell.openExternal(target.url)
+    return true
+  }catch{return false}
+})
 ipcMain.handle('catalogue',()=>{
   const {rows,packs}=require('./owc.json')
   return rows.map(t=>({...t,downloadable:!!packs[t.year+' '+t.stage]}))

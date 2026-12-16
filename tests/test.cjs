@@ -562,6 +562,43 @@ test('stable exposes the identifiers used for matching tournament tracks',t=>{
 })
 const music=require('../src/music.js')
 const artists=require('../src/artists.js')
+test('xi album order and popularity use matching beatmaps, local audio and hidden tracks',()=>{
+  const info=artists.identify(artists.search('XI',[]))
+  const {artists:rank}=require('../src/popular.json')
+  const track={artist:'xi',title:'Blue Zenith',setId:292301,audio:'local',source:'lazer'}
+  const data=artists.page(info,[track],[],new Map(),music,t=>t.setId===39804,null,rank.xi)
+  assert.deepEqual(data.albums.map(a=>a.album),['Parousia','World Fragments'])
+  assert.deepEqual(data.albums.map(a=>a.songs.map(t=>t.albumNumber)),[[1,2,3,5,6,7,9],[1,2,5]])
+  assert.equal(data.popular[0].audio,'local')
+  assert.equal(data.popular[0].mapPlays,rank.xi[0].plays)
+  assert.ok(!data.popular.some(t=>t.setId===39804))
+  assert.ok(!track.mapPlays)
+  for(const name of artists.featured){
+    const list=rank[name]
+    assert.ok(list.length&&list.length<=10)
+    assert.ok(list.every((t,i)=>Number.isSafeInteger(t.plays)&&t.plays>0&&(!i||list[i-1].plays>=t.plays)))
+    assert.equal(new Set(list.map(t=>t.title.toLowerCase())).size,list.length)
+  }
+})
+test('artist links distinguish sources from search, and only request a known artist on demand',async()=>{
+  const {resources,readProfiles}=require('../src/artist-links.cjs')
+  const none=()=>assert.fail('unexpected request')
+  assert.equal(await resources('file:///example',false,none),undefined)
+  const xi=await resources('XI',false,none)
+  assert.equal(xi.links[0].url,'https://osu.ppy.sh/beatmaps/artists/727')
+  assert.equal(xi.links.filter(l=>l.group==='album').length,2)
+  const other=await resources('A & B #C',true,none)
+  assert.ok(other.links.every(l=>l.group==='search'&&l.url.endsWith('A%20%26%20B%20%23C')))
+  const html=['javascript:alert(0)','https://soundcloud.com.evil.example/a','https://soundcloud.com/valid','https://soundcloud.com/other'].map(url=>'<a class="artist-link-button" href="'+url+'"></a>').join('')
+  assert.deepEqual(readProfiles(html),[['SoundCloud','https://soundcloud.com/valid']])
+  assert.ok((await resources('nuphory',false,none)).canLoad)
+  const data=await resources('nuphory',true,async url=>{
+    assert.equal(url,'https://osu.ppy.sh/beatmaps/artists/587')
+    return {ok:true,text:async()=>html}
+  })
+  assert.ok(data.links.some(l=>l.label==='SoundCloud'&&l.group==='profile'))
+  assert.deepEqual(await resources('nuphory',false,none),data)
+})
 test('artist pages resolve local credits and aliases without substring collisions or hidden tracks',()=>{
   const local=(artist,setId)=>({artist,setId,title:'Song',audio:'song'+setId,source:'lazer'})
   const tracks=[local('かめりあ',1),local('Camellia feat. Example',2),local('Camellia2',3),local('Camellia',4)]

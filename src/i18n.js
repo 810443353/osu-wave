@@ -5,6 +5,25 @@ const translations=new Map(`Неофициальный плеер для osu!|Un
 Скрытые|Hidden|非表示
 Версии трека|Track versions|曲のバージョン
 К исполнителю|View artist|アーティストを見る
+Исполнители|Artists|アーティスト
+Любимые исполнители|Favorite artists|お気に入りのアーティスト
+Добавить в любимые исполнители|Add to favorite artists|お気に入りのアーティストに追加
+Убрать из любимых исполнителей|Remove from favorite artists|お気に入りのアーティストから削除
+Свернуть список|Show less|折りたたむ
+Предыдущие подборки|Previous playlists|前のプレイリスト
+Следующие подборки|More playlists|次のプレイリスト
+Популярные|Popular|人気曲
+Мой топ|My top tracks|よく聴く曲
+Игры на карте osu!|osu! beatmap plays|osu! 譜面のプレイ数
+По числу игр на картах каталога osu!wave|Ranked by osu! plays on maps in the osu!wave catalog|osu!wave 収録譜面の osu! プレイ数順
+По вашим прослушиваниям на этом устройстве|By your plays on this device|このデバイスでの再生回数順
+Ссылки|Links|リンク
+Альбомы|Albums|アルバム
+Найти исполнителя|Search for this artist|アーティストを検索
+Загрузить ссылки с osu!|Load links from osu!|osu! からリンクを取得
+Не удалось загрузить ссылки с osu!|Could not retrieve links from osu!|osu! からリンクを取得できませんでした
+Ссылки недоступны|Links unavailable|リンクを開けません
+Загрузка…|Loading…|読み込み中…
 Все треки|All songs|すべての曲
 Мои прослушивания|My plays|自分の再生回数
 Альбом|Album|アルバム

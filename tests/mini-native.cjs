@@ -77,6 +77,8 @@ async function run(){
   assert.equal(await js("player.copyMap(1234)"),true)
   assert.equal(copied,'https://osu.ppy.sh/beatmapsets/1234')
   assert.equal(await js("player.copyMap('file:///x')"),false)
+  assert.equal(await js("player.artistData('open','xi',{group:'profile',label:'file:///bad'})"),false)
+  assert.equal(await js("player.artistData('links','xi').then(d=>d.links[0].url)"),'https://osu.ppy.sh/beatmaps/artists/727')
   assert.deepEqual(await js("player.playlistFile('export',{name:'Test',songs:[{title:'Song',artist:'Test',audio:'file:///private',setId:1234}]})"),{saved:true})
   selected=saved
   assert.deepEqual(await js("player.playlistFile('import')"),{name:'Test',songs:[{title:'Song',artist:'Test',setId:1234}]})
