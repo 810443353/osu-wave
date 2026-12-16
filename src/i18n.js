@@ -8,6 +8,14 @@ const translations=new Map(`Неофициальный плеер для osu!|Un
 Темы|Themes|テーマ
 Открыть мини-плеер|Open mini player|ミニプレイヤーを開く
 Поверх окон|Always on top|常に最前面に表示
+Медиаклавиши и Fn|Media keys and Fn|メディアキーと Fn
+Проверить клавиши|Test keys|キーをテスト
+Нажмите клавишу или сочетание на любом слое Fn. Пока идёт проверка, команды плеера приостановлены.|Press a key or shortcut on any Fn layer. Player shortcuts are paused during this test.|任意の Fn レイヤーでキーを押してください。テスト中はプレイヤーのショートカットが一時停止します。
+Плеер получает команду от клавиатуры. Настройки Wootility и других профилей сохраняются.|The player reads the command sent by your keyboard. Your Wootility and other keyboard profiles stay unchanged.|キーボードが送ったコマンドを表示します。Wootility などのプロファイルは変更されません。
+Системная команда|System command|システム操作
+Отключено|Inactive|無効
+Конфликтующие назначения сохранены. Чтобы использовать их, отключите системные медиаклавиши.|Conflicting shortcuts are saved. Turn off media keys to use those shortcuts.|競合する設定は保存されています。使用するにはメディアキーをオフにしてください。
+Клавиша управляет системой. Выберите другую или отключите медиаклавиши.|This is a system key. Choose another or turn off media keys.|システムキーです。別のキーを選ぶかメディアキーをオフにしてください。
 Скрывать кнопки|Auto-hide controls|操作ボタンを自動で隠す
 Задержка|Hide after|非表示まで
 Название и исполнитель|Title and artist|曲名とアーティスト

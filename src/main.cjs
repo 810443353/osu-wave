@@ -42,7 +42,8 @@ ipcMain.handle('setup',(_,lang,bindings)=>{
     const combo=bindings?.[id]
     if(!combo)continue
     try{
-      if(keys.valid(combo)&&!registered.has(combo)&&globalShortcut.register(combo,()=>runKey(id))){
+      const invoke=()=>keys.mediaKey(combo)?send('mediaKey',combo):runKey(id)
+      if(keys.valid(combo)&&!registered.has(combo)&&globalShortcut.register(combo,invoke)){
         registered.add(combo)
         continue
       }

@@ -11,14 +11,19 @@
   $('global').checked=localStorage.global!=='false'
   let held='',typing=false,requested={}
   $('globalTyping').checked=localStorage.globalTyping==='true'
+  $('mediaKeys').checked=localStorage.mediaKeys!=='false'
+  const testing=()=>$('mediaHelp').open&&$('preferences').open&&!$('keyPane').hidden
+  const reserved=combo=>$('mediaKeys').checked&&shortcuts.systemKey(combo)
+  const conflict=(combo,id)=>reserved(combo)&&shortcuts.conflict(combo,id)
   const hint='Нажмите кнопку и любую клавишу. Повторный клик отменяет ввод. × снимает назначение.'
   function eligible(combo){
-    return shortcuts.valid(combo)&&(!shortcuts.typing(combo)||$('globalTyping').checked)
+    return !reserved(combo)&&shortcuts.valid(combo)&&(!shortcuts.typing(combo)||$('globalTyping').checked)
   }
   function draw(){
     $('keyList').replaceChildren()
     $('typingRow').hidden=!$('global').checked||!Object.values(bindings).some(shortcuts.typing)
     $('typingWarning').hidden=$('typingRow').hidden||!$('globalTyping').checked
+    $('reservedWarning').hidden=!Object.keys(names).some(id=>conflict(bindings[id],id))
     $('keyHint').textContent=tr(editing?'Нажмите сочетание':failed.length?'Клавиши уже заняты':hint)
     for(const [id,title] of Object.entries(names)){
       const row=tag('div'),button=tag('button',editing===id?'…':shortcuts.format(bindings[id]))
@@ -27,6 +32,7 @@
       button.classList.toggle('failed',failed.includes(id))
       button.title=tr(failed.includes(id)?'Клавиши уже заняты':'Нажмите сочетание')
       button.onclick=()=>{
+        $('mediaHelp').open=false
         editing=editing===id?null:id
         apply()
       }
@@ -36,7 +42,9 @@
       clear.disabled=!bindings[id]
       clear.onclick=()=>{bindings[id]='';editing=null;apply()}
       const label=tag('span',tr(title))
-      if(bindings[id]&&$('global').checked&&(!eligible(bindings[id])||failed.includes(id))){
+      if(conflict(bindings[id],id)){
+        label.append(tag('small',tr('Отключено')))
+      }else if(bindings[id]&&!reserved(bindings[id])&&$('global').checked&&(!eligible(bindings[id])||failed.includes(id))){
         label.append(tag('small',tr('В плеере')))
       }
       row.append(label,button,clear)
@@ -50,7 +58,7 @@
     localStorage.keys=JSON.stringify(bindings)
     localStorage.global=$('global').checked
     draw()
-    requested=$('global').checked&&!editing&&!typing?
+    requested=$('global').checked&&!editing&&!typing&&!testing()?
       Object.fromEntries(Object.entries(bindings).filter(([id,key])=>names[id]&&eligible(key))):{}
     const result=await player.setup(language(),requested)
     if(token===revision){
@@ -111,6 +119,7 @@
   updateMini()
   const panes=['look','mini','key','update']
   function tab(name){
+    if(name!=='key')$('mediaHelp').open=false
     for(const id of panes){
       $(id+'Tab').classList.toggle('active',name===id)
       $(id+'Pane').hidden=name!==id
@@ -165,7 +174,13 @@
   $('openRelease').onclick=()=>player.updates('open')
   schedule(12000)
   $('globalTyping').oninput=$('global').oninput=()=>{editing=null;apply()}
-  $('resetKeys').onclick=()=>{editing=null;$('globalTyping').checked=false;bindings={...shortcuts.defaults};apply()}
+  $('resetKeys').onclick=()=>{
+    editing=null
+    $('globalTyping').checked=false
+    $('mediaKeys').checked=true
+    bindings={...shortcuts.defaults}
+    $('mediaKeys').onchange()
+  }
   const field=el=>el?.matches?.('input,textarea,select,[contenteditable="true"]')
   function syncTyping(){
     const next=!!document.activeElement?.matches('input:not([type=checkbox],[type=range]),textarea,[contenteditable="true"]')&&document.hasFocus()
@@ -175,6 +190,10 @@
   for(const name of ['focusin','focusout','focus'])window.addEventListener(name,()=>queueMicrotask(syncTyping))
   function assign(combo){
     if(!combo){$('keyHint').textContent=tr('Клавиша недоступна');return}
+    if(conflict(combo,editing)){
+      $('keyHint').textContent=tr('Клавиша управляет системой. Выберите другую или отключите медиаклавиши.')
+      return
+    }
     if(Object.keys(bindings).some(id=>id!==editing&&bindings[id]===combo)){
       $('keyHint').textContent=tr('Клавиши уже заняты')
       return
@@ -183,26 +202,77 @@
     editing=null
     apply()
   }
+  function invoke(id){
+    if(id==='bar')player.window('toggleBar')
+    else if(id==='mini'||id==='full')player.window(id)
+    else if(Object.hasOwn(speeds,id))setSpeed(id)
+    else $(id).click()
+  }
+  const assigned=combo=>Object.keys(names).find(id=>bindings[id]===combo)
+  function showKey(combo){
+    const id=assigned(combo)
+    const label=reserved(combo)?tr('Системная команда'):id?tr(names[id]):''
+    $('mediaTest').textContent=[shortcuts.format(combo),label].filter(Boolean).join('  ·  ')
+  }
+  handleMedia=shortcuts.mediaRouter((combo,fallback,action)=>{
+    if(testing())return showKey(combo)
+    if(editing)return assign(combo)
+    const bound=reserved(combo)?null:assigned(combo)
+    if(bound&&bound!=='play')return invoke(bound)
+    if(!current||(!bound&&!$('mediaKeys').checked))return
+    if(bound==='play'&&fallback!=='play')return invoke('play')
+    if(action==='play'){if(audio.paused)start();return}
+    if(action==='pause')return audio.pause()
+    if(fallback==='stop'){
+      audio.pause()
+      if(audio.readyState)audio.currentTime=0
+      return
+    }
+    invoke(fallback)
+  })
+  $('mediaHelp').ontoggle=()=>{
+    if(testing()){
+      editing=null
+      $('mediaTest').textContent='…'
+    }
+    apply()
+  }
+  window.addEventListener('blur',()=>{if(testing())$('mediaHelp').open=false})
+  $('mediaKeys').onchange=()=>{
+    localStorage.mediaKeys=$('mediaKeys').checked
+    shortcuts.connectSession(navigator.mediaSession,handleMedia,$('mediaKeys').checked)
+    apply()
+  }
+  shortcuts.connectSession(navigator.mediaSession,handleMedia,$('mediaKeys').checked)
   function handle(event,combo){
+    if(testing()){
+      if(['Escape','Tab','Enter','Space'].includes(combo))return
+      if(combo&&!event.repeat)showKey(combo)
+      if(shortcuts.mediaKey(combo))event.preventDefault()
+      return
+    }
+    if(shortcuts.mediaKey(combo)&&(editing||assigned(combo)||$('mediaKeys').checked)){
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      if(!event.repeat)handleMedia(combo,'keyboard')
+      return
+    }
     if(editing){
       event.preventDefault()
       event.stopImmediatePropagation()
       if(!event.repeat)assign(combo)
       return
     }
-    if(!combo||field(event.target)||document.querySelector('dialog[open]'))return
-    const id=Object.keys(names).find(id=>bindings[id]===combo)
+    if(!combo||reserved(combo)||field(event.target)||document.querySelector('dialog[open]'))return
+    const id=assigned(combo)
     if(!id)return
     event.preventDefault()
     event.stopImmediatePropagation()
     if(event.repeat||(requested[id]&&!failed.includes(id)))return
-    if(id==='bar')player.window('toggleBar')
-    else if(id==='mini'||id==='full')player.window(id)
-    else if(Object.hasOwn(speeds,id))setSpeed(id)
-    else $(id).click()
+    invoke(id)
   }
   window.addEventListener('keydown',event=>{
-    if(event.isComposing)return
+    if(event.isComposing||['Fn','FnLock'].includes(event.key))return
     if(!event.repeat)held=''
     if(shortcuts.modifier(event.code)){
       if(!event.repeat&&[event.ctrlKey,event.shiftKey,event.altKey,event.metaKey].filter(Boolean).length===1)held=event.code

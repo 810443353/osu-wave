@@ -16,9 +16,45 @@ const shortcuts=(()=>{
   for(const key of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')codes['Key'+key]=key
   for(let i=1;i<=24;i++)codes['F'+i]='F'+i
   const native=new Set(Object.values(codes))
+  const media={
+    MediaNextTrack:'next',MediaPreviousTrack:'prev',MediaPlayPause:'play',MediaStop:'stop'
+  }
+  const actions={
+    nexttrack:'MediaNextTrack',previoustrack:'MediaPreviousTrack',
+    play:'MediaPlayPause',pause:'MediaPlayPause',stop:'MediaStop'
+  }
+  function mediaKey(key){return Object.hasOwn(media,key)}
+  function systemKey(combo){
+    return mediaKey(combo)||['VolumeMute','VolumeUp','VolumeDown'].includes(combo)
+  }
+  function conflict(combo,id){
+    return systemKey(combo)&&media[combo]!==id
+  }
+  // A single key can arrive via both the OS media session and a global binding.
+  // Keep fast, intentional consecutive presses from the same input channel.
+  function mediaRouter(dispatch,now=()=>performance.now()){
+    const last=new Map()
+    return (combo,source,action)=>{
+      if(!mediaKey(combo))return
+      const time=now(),previous=last.get(combo)
+      if(previous&&previous.source!==source&&time-previous.time<160)return
+      last.set(combo,{source,time})
+      dispatch(combo,media[combo],action)
+    }
+  }
+  function connectSession(session,route,enabled){
+    if(!session?.setActionHandler)return
+    for(const [action,combo] of Object.entries(actions)){
+      try{
+        session.setActionHandler(action,enabled?()=>route(combo,'session',action):null)
+      }catch{ /* Some platforms expose only a subset of transport controls. */ }
+    }
+  }
   const modifier=code=>/^(Control|Shift|Alt|Meta)(Left|Right)$/.test(code)
   function accelerator(e){
-    const code=e.code
+    // Firmware often sends a media command without a distinct Fn event.
+    const code=systemKey(codes[e.key])||systemKey(e.key)||!e.code||e.code==='Unidentified'?e.key:e.code
+    if(code==='Fn'||code==='FnLock')return ''
     if(!code||code==='Unidentified'||modifier(code))return ''
     const key=Object.hasOwn(codes,code)?codes[code]:/^[A-Za-z][A-Za-z0-9]{0,40}$/.test(code)?code:''
     if(!key)return ''
@@ -36,9 +72,10 @@ const shortcuts=(()=>{
     return key.length===1||key.startsWith('num')||['Tab','Space','Enter','Escape','Backspace','Delete','CapsLock','NumLock','ScrollLock','Insert','Left','Right','Up','Down','Home','End'].includes(key)
   }
   function format(key){
-    const names={PageUp:'Page Up',PageDown:'Page Down',Super:'Win',numdec:'Num .',numadd:'Num +',numsub:'Num -',nummult:'Num *',numdiv:'Num /',NumpadEnter:'Num Enter'}
+    const names={PageUp:'Page Up',PageDown:'Page Down',Super:'Win',numdec:'Num .',numadd:'Num +',numsub:'Num -',nummult:'Num *',numdiv:'Num /',NumpadEnter:'Num Enter',
+      MediaNextTrack:'Next Track',MediaPreviousTrack:'Previous Track',MediaPlayPause:'Play / Pause',MediaStop:'Stop'}
     return key?key.split('+').map(k=>names[k]||k.replace(/^num(\d)$/,'Num $1')).join(' + '):'—'
   }
-  return {defaults,valid,accelerator,typing,modifier,format}
+  return {defaults,valid,accelerator,typing,modifier,format,mediaKey,systemKey,conflict,mediaRouter,connectSession}
 })()
 if(typeof module!=='undefined')module.exports=shortcuts

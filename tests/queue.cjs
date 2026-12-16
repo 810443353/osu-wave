@@ -8,10 +8,52 @@ const {compareRelease,buildLabel}=require('../src/updates.cjs')
 const {saveBackup}=require('../src/backup.cjs')
 const music=require('../src/music.js')
 const scan=require('../src/scan.cjs')
+const keys=require('../src/shortcuts.js')
 const songs=[1,2,3,4,5].map(i=>({title:'t'+i,artist:'art',audio:'file:///'+i,source:'lazer',setId:1,mapId:i}))
 const [a,b,c,d,e]=songs
 const tail=q=>Array.from({length:q.remaining()},(_,i)=>q.at(i))
 const clone=x=>JSON.parse(JSON.stringify(x))
+test('Fn media reports, bare paging keys and programmable layer keys stay distinct',()=>{
+  assert.equal(keys.accelerator({key:'Fn',code:'Fn'}),'')
+  assert.equal(keys.accelerator({key:'PageUp',code:'PageUp'}),'PageUp')
+  assert.equal(keys.accelerator({key:'PageDown',code:'PageDown'}),'PageDown')
+  assert.equal(keys.accelerator({key:'MediaTrackNext',code:'PageUp'}),'MediaNextTrack')
+  assert.equal(keys.accelerator({key:'MediaTrackPrevious',code:'Unidentified'}),'MediaPreviousTrack')
+  for(const code of ['PageUp','PageDown','Home','End']){
+    assert.equal(keys.accelerator({code,getModifierState:name=>name==='Fn'}),code)
+    assert.equal(keys.systemKey(code),false)
+  }
+  assert.equal(keys.accelerator({key:'MediaTrackPrevious',code:'KeyJ'}),'MediaPreviousTrack')
+  assert.equal(keys.accelerator({key:'MediaPlayPause',code:'KeyK'}),'MediaPlayPause')
+  assert.equal(keys.accelerator({key:'AudioVolumeUp',code:'KeyL'}),'VolumeUp')
+  assert.equal(keys.conflict('MediaNextTrack','dt'),true)
+  assert.equal(keys.conflict('MediaNextTrack','next'),false)
+  assert.equal(keys.conflict('VolumeMute','prev'),true)
+  assert.equal(keys.conflict('PageDown','next'),false)
+})
+test('media session skips once on duplicate notifications and supports stop, play and pause',()=>{
+  const actions={},events=[]
+  const session={setActionHandler:(name,fn)=>{actions[name]=fn}}
+  let time=0
+  const route=keys.mediaRouter((key,id,action)=>events.push([key,id,action]),()=>time)
+  keys.connectSession(session,route,true)
+  actions.nexttrack()
+  time+=10
+  route('MediaNextTrack','keyboard')
+  route('MediaNextTrack','global')
+  assert.equal(events.length,1)
+  actions.nexttrack()
+  actions.previoustrack()
+  actions.pause()
+  actions.play()
+  actions.stop()
+  assert.deepEqual(events.map(x=>x[2]),['nexttrack','nexttrack','previoustrack','pause','play','stop'])
+  time+=200
+  route('MediaNextTrack','global')
+  assert.equal(events.length,7)
+  keys.connectSession(session,route,false)
+  assert.ok(Object.values(actions).every(fn=>fn===null))
+})
 function folder(t){
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'wave-test-'))
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true}))

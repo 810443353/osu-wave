@@ -411,6 +411,11 @@ select{height:34px;padding:0 6px;background:var(--base);cursor:var(--aim)}
 .tabs .active{color:var(--pink);border-bottom:2px solid currentColor}
 #preferences .tabs{gap:8px;justify-content:space-between}
 #preferences .tabs button{white-space:nowrap}
+#mediaHelp{font-size:12px;line-height:1.55;color:var(--muted);margin:-7px 0 15px}
+#mediaHelp summary{cursor:var(--aim);color:var(--pink)}
+#mediaHelp p{margin:8px 0}
+#mediaTest{font-weight:760;color:#fff}
+#reservedWarning{font-size:12px;line-height:1.55;color:var(--pink)}
 #updateNotice,.buildInfo{display:flex;align-items:center;justify-content:space-between;gap:6px}
 #updateNotice{flex:none;margin-top:8px;border-radius:6px;background:#ff80ab14;color:var(--pink)}
 #reviewUpdate{flex:1;justify-content:flex-start;padding:0 12px;color:inherit}

@@ -5,6 +5,7 @@ document.querySelectorAll('[data-win]').forEach(el=>el.onclick=()=>player.window
 document.querySelectorAll('.exit').forEach(el=>el.onclick=()=>el.parentNode.close())
 
 let all=[],visible=[],current,filter='Все',busy=false,pending=false,timer
+let handleMedia
 const lineup=createPlayOrder()
 const queuePanel=createQueuePanel(lineup)
 let hasDownloads=false
@@ -424,6 +425,15 @@ function update(){
   publish()
 }
 function publish(){
+  if(navigator.mediaSession){
+    const session=navigator.mediaSession
+    const title=music.title(current),artist=music.artist(current)
+    if(!current)session.metadata=null
+    else if(typeof MediaMetadata!=='undefined'&&(session.metadata?.title!==title||session.metadata?.artist!==artist)){
+      session.metadata=new MediaMetadata({title,artist})
+    }
+    session.playbackState=!current?'none':audio.paused?'paused':'playing'
+  }
   player.status({
     label:current?music.artist(current)+' — '+music.title(current):'osu!wave',
     playing:!audio.paused,speed,cover:current?.cover,
@@ -559,7 +569,8 @@ for(const name of ['playing','pause','ended','error','emptied','seeked','ratecha
   audio.addEventListener(name,shareTrack)
 drawDiscord()
 player.listen((id,value)=>{
-  if(id==='miniIdle')document.body.classList.toggle('mini-idle',value)
+  if(id==='mediaKey')handleMedia?.(value,'global')
+  else if(id==='miniIdle')document.body.classList.toggle('mini-idle',value)
   else if(id==='discordState'){discordState=value;drawDiscord()}
   else if(id==='sync')load('auto')
   else if(id==='barState'){

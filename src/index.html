@@ -273,6 +273,14 @@
   </div>
   <div id="keyPane" hidden>
     <label>Работают в фоне<input id="global" type="checkbox"></label>
+    <label>Медиаклавиши и Fn<input id="mediaKeys" type="checkbox"></label>
+    <details id="mediaHelp">
+      <summary>Проверить клавиши</summary>
+      <p>Нажмите клавишу или сочетание на любом слое Fn. Пока идёт проверка, команды плеера приостановлены.</p>
+      <p>Плеер получает команду от клавиатуры. Настройки Wootility и других профилей сохраняются.</p>
+      <output id="mediaTest" aria-live="polite">…</output>
+    </details>
+    <p id="reservedWarning" hidden>Конфликтующие назначения сохранены. Чтобы использовать их, отключите системные медиаклавиши.</p>
     <label id="typingRow" hidden>Клавиши ввода в фоне<input id="globalTyping" type="checkbox"></label>
     <p id="typingWarning" hidden>Назначенные клавиши могут перестать работать в других приложениях.</p>
     <p id="keyHint"></p>
