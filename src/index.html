@@ -8,12 +8,15 @@
   <link rel="stylesheet" href="shelf.css">
   <link rel="stylesheet" href="profile.css">
   <link rel="stylesheet" href="queue.css">
+  <link rel="stylesheet" href="playback.css">
   <script defer src="i18n.js"></script>
   <script defer src="shortcuts.js"></script>
   <script defer src="icons.js"></script>
   <script defer src="themes.js"></script>
   <script defer src="surface.js"></script>
   <script defer src="nightcore.js"></script>
+  <script defer src="audio-output.js"></script>
+  <script defer src="playback.js"></script>
   <script defer src="music.js"></script>
   <script defer src="play-order.js"></script>
   <script defer src="queue.js"></script>
@@ -86,7 +89,18 @@
     <div class="time">
       <canvas id="wave" aria-hidden="true"></canvas>
       <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Перемотка">
-      <span id="elapsed">0:00</span><span id="duration">0:00</span>
+      <div id="abRegion" hidden>
+        <i></i>
+        <input type="range" id="markA" min="0" step="any" aria-label="Начало фрагмента">
+        <input type="range" id="markB" min="0" step="any" aria-label="Конец фрагмента">
+      </div>
+      <span id="elapsed">0:00</span>
+      <div id="abControls" hidden>
+        <button id="abToggle" title="Повтор фрагмента"></button>
+        <span id="abInfo" role="status" hidden></span>
+        <button id="abClear" data-icon="close" title="Сбросить фрагмент">Отключить</button>
+      </div>
+      <span id="duration">0:00</span>
     </div>
     <div id="controls">
       <button id="shuffle" data-icon="shuffle" title="Перемешать"></button>
@@ -105,8 +119,14 @@
         <button id="nm" title="Обычная скорость">1×</button>
         <button id="dt" data-icon="dt" title="Double Time · ×1,5">DT</button>
         <button id="nc" data-icon="nc" title="Nightcore · ×1,5 с повышением тона">NC</button>
+        <button id="speedToggle" popovertarget="speedMenu" title="Скорость и повтор фрагмента" data-icon="chevron"><span></span></button>
       </div>
-      <div class="volume"><button id="queueToggle" data-icon="queue" title="Очередь" aria-controls="queuePane" aria-expanded="false"></button><button id="mute" data-icon="volume" title="Звук"></button><input id="volume" type="range" max="100" aria-label="Громкость"></div>
+      <div class="volume">
+        <button id="queueToggle" data-icon="queue" title="Очередь" aria-controls="queuePane" aria-expanded="false"></button>
+        <button id="mute" data-icon="volume" title="Звук"></button>
+        <input id="volume" type="range" max="100" aria-label="Громкость">
+        <button id="outputToggle" data-icon="headphones" title="Аудиовыход" popovertarget="outputMenu"></button>
+      </div>
     </div>
     <button id="miniSpeed" title="Переключить скорость">1×</button>
   </aside>
@@ -164,6 +184,26 @@
     <div id="queueEmpty" hidden><span data-icon="queue"></span><h3>Очередь пуста</h3><p>Откройте меню ··· рядом с песней, чтобы добавить её в очередь.</p><button id="queueBrowse" data-icon="back">Назад</button></div>
   </section>
 </main>
+<div id="outputMenu" class="soundMenu" popover>
+  <div class="soundRow"><b>Аудиовыход</b><button id="outputRefresh" title="Обновить список" data-icon="refresh"></button></div>
+  <div id="outputs" role="group" aria-label="Аудиовыход"></div>
+  <p id="outputWarning" role="status" hidden></p>
+  <button id="testOutput" data-icon="volume">Проверить звук</button>
+  <p id="outputHint">Сначала подключите наушники или колонку по Bluetooth в настройках системы.</p>
+</div>
+<div id="speedMenu" class="soundMenu" popover>
+  <div class="soundRow">
+    <b>Скорость воспроизведения</b>
+    <label class="rateBox"><input id="rateNumber" inputmode="decimal" maxlength="5" aria-label="Скорость воспроизведения">×</label>
+  </div>
+  <input id="rateSlider" type="range" min="25" max="200" step="1" aria-label="Скорость воспроизведения">
+  <div class="soundRow rateTicks"><span>0.25×</span><span>2×</span></div>
+  <div class="soundRow presets">
+    <button id="dc">Daycore</button><button id="normalRate">1×</button><button id="nightRate">Nightcore</button>
+  </div>
+  <label class="soundRow pitchRow"><input id="keepPitch" type="checkbox">Сохранять высоту звука</label>
+  <label class="soundRow pitchRow"><input id="enableAB" type="checkbox" disabled>Повтор фрагмента A–B</label>
+</div>
 <div id="songActions" popover>
   <button id="queueFirst" data-icon="playNext">Играть следующим</button>
   <button id="queueLast" data-icon="queue">В конец очереди</button>

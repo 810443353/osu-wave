@@ -1,0 +1,163 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const {createAudioOutput,outputList}=require('../src/audio-output.js')
+const {playbackRate,createSegment}=require('../src/playback.js')
+
+function fakePlayer(){
+  return Object.assign(new EventTarget(),{
+    paused:true,volume:.45,currentTime:0,playbackRate:1,duration:200,readyState:4,sinkId:'',
+    pause(){this.paused=true;this.dispatchEvent(new Event('pause'))},
+    async setSinkId(id){this.sinkId=id}
+  })
+}
+const device=(deviceId,groupId=deviceId)=>({kind:'audiooutput',deviceId,label:'Device '+deviceId,groupId})
+function rig(saved='',canRoute=true){
+  const audio=fakePlayer(),bus=fakePlayer(),storage={outputDevice:saved},notices=[]
+  const media=Object.assign(new EventTarget(),{
+    devices:[device('default','usb'),device('bt'),device('usb')],
+    async enumerateDevices(){return this.devices},
+    change(devices){this.devices=devices;this.dispatchEvent(new Event('devicechange'))}
+  })
+  const output=createAudioOutput({audio,media,storage,makeContext:()=>bus,canRoute,
+    changed:()=>{},notice:key=>notices.push(key)})
+  return {output,audio,bus,media,storage,notices}
+}
+
+test('Only selectable outputs appear beside the system default, without input names or aliases',()=>{
+  const devices=outputList([device('default','bt'),device('bt'),device('bt'),
+    {...device('input'),kind:'audioinput'},device('communications'),{...device('hidden'),label:''}])
+  assert.equal(devices.system,'Device bt')
+  assert.equal(devices.defaultId,'bt')
+  assert.deepEqual(devices.choices.map(d=>d.id),['bt'])
+})
+test('Restoring and switching an output routes music and effects together without changing volume',async()=>{
+  const {output,audio,bus,storage}=rig('bt')
+  assert.equal(output.effects(),undefined)
+  assert.equal(await output.ready(),true)
+  assert.equal(output.effects(),bus)
+  assert.equal(audio.sinkId,'bt')
+  assert.equal(bus.sinkId,'bt')
+  audio.paused=false
+  await Promise.all([output.select('usb'),output.select(''),output.select('bt'),output.select('usb')])
+  assert.equal(audio.sinkId,'usb')
+  assert.equal(bus.sinkId,'usb')
+  assert.deepEqual(storage,{outputDevice:'usb'})
+  assert.equal(audio.paused,false)
+  assert.equal(audio.volume,.45)
+})
+test('Disconnect pauses, blocks output while absent and never plays automatically on reconnect',async()=>{
+  const {audio,output,storage,media}=rig('bt')
+  await output.ready()
+  audio.paused=false
+  media.change([device('default','usb'),device('usb')])
+  assert.equal(await output.ready(),false)
+  assert.equal(audio.paused,true)
+  assert.equal(output.effects(),undefined)
+  assert.equal(storage.outputDevice,'bt')
+  media.change([device('bt'),device('usb')])
+  assert.equal(await output.ready(),true)
+  assert.equal(output.effects().sinkId,'bt')
+  assert.equal(audio.paused,true)
+})
+test('A missing saved output can be cleared even without per-app audio routing',async()=>{
+  const {output,storage}=rig('missing',false)
+  assert.equal(await output.ready(),false)
+  assert.equal(await output.select('bt'),false)
+  assert.equal(await output.select(''),true)
+  assert.equal(storage.outputDevice,'')
+  assert.equal(await output.ready(),true)
+})
+test('Removal of the active default pauses, removing an unrelated device does not',async()=>{
+  const {audio,output,media}=rig()
+  await output.ready()
+  audio.paused=false
+  media.change([device('default','usb'),device('usb')])
+  await output.ready()
+  assert.equal(audio.paused,false)
+  media.change([device('default','bt'),device('bt')])
+  await output.ready()
+  assert.equal(audio.paused,true)
+  assert.equal(output.state().blocked,false)
+})
+test('A failed switch rolls effects back and retains the last working output',async()=>{
+  const {audio,bus,output,storage}=rig('usb')
+  await output.ready()
+  audio.setSinkId=async()=>{throw Error('Missing device')}
+  assert.equal(await output.select('bt'),false)
+  assert.equal(bus.sinkId,'usb')
+  assert.equal(storage.outputDevice,'usb')
+  assert.equal(output.state().blocked,false)
+  bus.setSinkId=async()=>{throw Error('No audio context')}
+  assert.equal(await output.select('bt'),false)
+  assert.equal(audio.sinkId,'usb')
+  assert.equal(output.state().busy,false)
+})
+test('Test sound follows output and volume, and stops on mute',async()=>{
+  const {output,bus,audio}=rig('bt')
+  await output.ready()
+  let tones=0,stopped=0
+  bus.resume=async()=>{}
+  bus.currentTime=20
+  bus.createGain=()=>({connect(){},disconnect(){stopped++},gain:{
+    setValueAtTime(){},linearRampToValueAtTime(value){assert.ok(value>=0&&value<=audio.volume)}
+  }})
+  bus.createOscillator=()=>({connect(){},frequency:{setValueAtTime(){}},start(){tones++},stop(){}})
+  await output.test()
+  assert.equal(tones,1)
+  audio.muted=true
+  audio.dispatchEvent(new Event('volumechange'))
+  await output.test()
+  assert.equal(stopped,1)
+  assert.equal(tones,1)
+})
+test('Custom speed handles decimal commas, bad stored values, rounding and bounds',()=>{
+  for(const [input,expected] of [['1,38',1.38],[1.108,1.11],['bad',1],[undefined,1],
+    [Infinity,1],[0,1],[.01,.25],[2,2],[9,2]])assert.equal(playbackRate(input),expected)
+})
+test('A–B rejects invalid endpoints and clamps dragging before and after the other mark',()=>{
+  const audio=fakePlayer()
+  let marks
+  const loop=createSegment(audio,(...args)=>{marks=args})
+  audio.currentTime=199.9
+  assert.equal(loop.mark(),false)
+  audio.currentTime=16
+  assert.equal(loop.mark(),true)
+  for(const t of [5,16,16.2]){
+    audio.currentTime=t
+    assert.equal(loop.mark(),false)
+  }
+  audio.currentTime=27
+  assert.equal(loop.mark(),true)
+  assert.equal(audio.currentTime,16)
+  loop.move('A',90)
+  assert.deepEqual(marks,[26.75,27])
+  loop.move('B',5)
+  assert.deepEqual(marks,[26.75,27])
+  loop.move('A',-7)
+  loop.move('B',210)
+  assert.deepEqual(marks,[0,200])
+  loop.clear()
+  assert.equal(loop.active(),false)
+  assert.equal(loop.restart(),false)
+})
+test('Playback speed does not move the loop in the audio source, seeking past B restarts at A',()=>{
+  const audio=fakePlayer()
+  const loop=createSegment(audio,()=>{})
+  audio.currentTime=14
+  loop.mark()
+  audio.currentTime=35
+  loop.mark()
+  audio.paused=false
+  audio.playbackRate=1.38
+  audio.dispatchEvent(new Event('ratechange'))
+  audio.currentTime=35.1
+  audio.dispatchEvent(new Event('seeked'))
+  assert.equal(audio.currentTime,14)
+  assert.equal(loop.active(),true)
+  audio.currentTime=200
+  assert.equal(loop.restart(),true)
+  assert.equal(audio.currentTime,14)
+  audio.duration=NaN
+  audio.dispatchEvent(new Event('durationchange'))
+  assert.equal(loop.active(),false)
+})

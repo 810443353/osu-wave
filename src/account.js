@@ -25,7 +25,7 @@ const account=(()=>{
     if(audio.loop&&state.position>audio.duration-1&&audio.currentTime<1&&state.position>audio.currentTime)reset()
     const sample=music.sample(state,audio.currentTime,performance.now(),audio.playbackRate,audio.duration)
     if(!sample)return
-    music.record(stats,current,sample.seconds,sample.played,speed)
+    music.record(stats,current,sample.seconds,sample.played,speed==='custom'?speeds.custom+'×':speed)
     dirty=true
     if(sample.played||performance.now()-previous>5000){
       previous=performance.now()

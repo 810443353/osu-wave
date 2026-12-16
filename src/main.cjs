@@ -275,7 +275,7 @@ function status(_,state){
 }
 function updateTray(){
   const {label,playing,speed}=media
-  const key=JSON.stringify([label,playing,speed,barMode])
+  const key=JSON.stringify([label,playing,speed,barMode,media.rate])
   if(key===menuKey)return
   menuKey=key
   win.webContents.send('action','barState',barMode==='visible')
@@ -284,7 +284,8 @@ function updateTray(){
     {label,enabled:false},
     ...[['Назад','prev'],[playing?'Пауза':'Играть','play'],['Дальше','next']].map(([label,id])=>({label:tr(label),click:()=>send(id)})),
     {type:'separator'},
-    ...[['HT   ×0,75','ht'],['Обычная   ×1','nm'],['DT   ×1,5','dt'],['NC   ×1,5','nc']].map(([label,id])=>({
+    ...[['DC   ×0.75','dc'],['HT   ×0,75','ht'],['Обычная   ×1','nm'],['DT   ×1,5','dt'],['NC   ×1,5','nc'],
+      ...speed==='custom'?[[media.rate+'×','custom']]:[]].map(([label,id])=>({
       label:tr(label),type:'radio',checked:(speed||'nm')===id,click:()=>send(id)
     })),
     {type:'separator'},{label:tr('Библиотека'),click:()=>mode('full')},
@@ -364,7 +365,10 @@ else app.whenReady().then(()=>{
   identity=require('./identity.cjs')(app.getPath('userData'),safeStorage,url=>shell.openExternal(url),undefined,undefined,(signal,ready)=>require('./site-login.cjs').siteLogin(win,signal,ready))
   const ses=session.defaultSession
   ses.setPermissionRequestHandler((wc,permission,done)=>done(false))
-  ses.setPermissionCheckHandler(()=>false)
+  const playerPage=pathToFileURL(join(__dirname,'index.html')).href
+  ses.setPermissionCheckHandler((wc,permission,origin,details)=>
+    permission==='speaker-selection'&&details.isMainFrame&&origin.startsWith('file:')&&
+    !!wc&&wc===win?.webContents&&wc.getURL()===playerPage)
   ses.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*']},(details,done)=>{
     const url=new URL(details.url)
     const allowed=url.protocol==='https:'&&!url.port&&!url.username&&!url.password&&

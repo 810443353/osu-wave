@@ -7,7 +7,7 @@ function ipcPath(index,platform=process.platform,env=process.env){
   const dir=env.XDG_RUNTIME_DIR||env.TMPDIR||env.TMP||env.TEMP||'/tmp'
   return path.posix.join(dir,'discord-ipc-'+index)
 }
-const rates={nm:1,ht:.75,dt:1.5,nc:1.5}
+const rates={nm:1,ht:.75,dc:.75,dt:1.5,nc:1.5}
 function clean(value){
   if(typeof value!=='string'||/^(file:|[a-z]:[\\/]|\\\\|\/)/i.test(value.trim()))return ''
   return value.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim()
@@ -22,7 +22,9 @@ function activityFor(track,now=Date.now()){
   if(!title)return null
   const speed=Object.hasOwn(rates,track.speed)?track.speed:'nm'
   const artist=clean(track.artist)
-  const mod=speed==='nm'?'':' · '+speed.toUpperCase()
+  const custom=track.speed==='custom'&&Number.isFinite(track.rate)&&track.rate>=.25&&track.rate<=2
+  const rate=custom?Math.round(track.rate*100)/100:rates[speed]
+  const mod=custom?' · '+rate+'×':speed==='nm'?'':' · '+speed.toUpperCase()
   const activity={type:2,status_display_type:2,details:field(title)}
   if(artist||mod)activity.state=field(artist||'osu!wave',mod)
   // Discord fetches the square thumbnail. Never forward a local path or a renderer-supplied URL.
@@ -32,7 +34,7 @@ function activityFor(track,now=Date.now()){
   }
   const {duration,position}=track
   if(Number.isFinite(duration)&&duration>0&&duration<86400&&Number.isFinite(position)&&position>=0&&position<duration){
-    const ms=1000/rates[speed]
+    const ms=1000/rate
     activity.timestamps={start:Math.round(now-position*ms),end:Math.round(now+(duration-position)*ms)}
   }
   return activity

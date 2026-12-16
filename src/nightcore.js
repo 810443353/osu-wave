@@ -32,17 +32,20 @@ function nextHit(points,at){
   return {time,kick:(index%meter)%2===0,crash:index%(4*meter)===0}
 }
 
-function createNightcore(audio,toggle){
+function createNightcore(audio,toggle,effects){
   let active=false,source,points=[],context,out,noise,timer,cursor=0,load
   toggle.checked=localStorage.ncDrums!=='off'
 
   function setup(){
-    if(context)return
-    context=new AudioContext()
+    const bus=effects()
+    if(!bus)return false
+    if(context===bus)return true
+    context=bus
     const rate=context.sampleRate
     noise=context.createBuffer(1,Math.ceil(rate*.65),rate)
     const data=noise.getChannelData(0)
     for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+    return true
   }
   function drum(when,kind){
     const kick=kind==='kick',crash=kind==='crash'
@@ -92,7 +95,7 @@ function createNightcore(audio,toggle){
   function sync(){
     stop()
     if(!points.length||!active||!toggle.checked||audio.paused||audio.seeking||audio.readyState<3)return
-    setup()
+    if(!setup())return
     context.resume()
     out=context.createGain()
     out.connect(context.destination)
@@ -125,13 +128,18 @@ function createNightcore(audio,toggle){
     refresh()
   }
   return {
+    sync,
     track(map){
       if(source===map)return
       source=map
       points=[]
       refresh()
     },
-    enable(on){active=on;refresh()},
+    enable(on){
+      if(active===on)return
+      active=on
+      refresh()
+    },
     get timingCount(){return points.length}
   }
 }

@@ -8,7 +8,7 @@ const delay=n=>new Promise(resolve=>setTimeout(resolve,n))
 
 test('Discord listening activity shares only metadata and adjusts progress for mods',()=>{
   const now=1000000
-  for(const [speed,rate] of [['dt',1.5],['nc',1.5],['ht',.75],['nm',1]]){
+  for(const [speed,rate] of [['dt',1.5],['nc',1.5],['ht',.75],['dc',.75],['nm',1]]){
     const value=activityFor({...song,speed,audio:'file:///secret',cover:'file:///cover',user:'private'},now)
     assert.deepEqual(value,{
       type:2,status_display_type:2,details:'Humble Mumble',
@@ -16,6 +16,13 @@ test('Discord listening activity shares only metadata and adjusts progress for m
       timestamps:{start:now-24000/rate,end:now+267000/rate}
     })
   }
+})
+test('Discord shows the custom rate and scales timestamps without trusting arbitrary labels',()=>{
+  const track={...song,speed:'custom',rate:1.38,position:13.8,duration:138}
+  const activity=activityFor(track,100000)
+  assert.equal(activity.state,'Outkast · 1.38×')
+  assert.deepEqual(activity.timestamps,{start:90000,end:190000})
+  assert.equal(activityFor({...track,rate:'1.38 or anything'}).state,'Outkast')
 })
 test('Discord only uses public osu! cover URLs made from a positive numeric beatmap set ID',()=>{
   const track={...song,cover:'file:///C:/Users/private.jpg',mapId:8,assets:{large_image:'https://example.com'}}

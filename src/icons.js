@@ -1,4 +1,5 @@
 const shapes={
+  headphones:'M3 16V12a9 9 0 0 1 18 0v4M3 14h4v7H5a2 2 0 0 1-2-2ZM21 14h-4v7h2a2 2 0 0 0 2-2Z',
   queue:'M3 5H21M3 11H13M3 17H10M16 11L22 15.5 16 20Z',
   playNext:'M4 5L14 12 4 19ZM18 5V19',
   dots:'M5 12h.2M12 12h.2M19 12h.2',

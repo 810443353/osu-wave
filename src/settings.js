@@ -80,6 +80,7 @@
     editing=null
     localStorage.lang=$('lang').value
     setLanguage(localStorage.lang)
+    segment.redraw()
     drawDiscord()
     drawUpdate()
     drawSound()

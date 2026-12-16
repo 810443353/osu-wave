@@ -61,6 +61,32 @@ const translations=new Map(`Неофициальный плеер для osu!|Un
 Библиотека|Library|ライブラリ
 На панель задач|Capsule only|カプセルのみ
 Скорость воспроизведения|Playback speed|再生速度
+Скорость и повтор фрагмента|Speed and A–B loop|再生速度と区間リピート
+Повтор фрагмента A–B|Loop a section (A–B)|A–B 区間リピート
+Поставить A|Set start (A)|開始点 A を指定
+Отключить|Turn off|解除
+Сохранять высоту звука|Keep original pitch|音程を維持
+Повтор фрагмента|Loop a section|区間リピート
+Повтор|Loop|リピート
+Начало фрагмента|Loop start|開始位置
+Конец фрагмента|Loop end|終了位置
+Поставить A для повтора фрагмента|Set loop start (A)|リピートの開始点 A を指定
+Поставить B|Set end (B)|終了点 B を指定
+Поставьте A раньше конца трека|Set A before the end of the track|曲の終了前に A を指定してください
+Поставьте B позже A|Set B after A|A より後に B を指定してください
+Сбросить фрагмент|Clear loop|区間リピートを解除
+Аудиовыход|Audio output|出力デバイス
+Обновить список|Refresh devices|デバイスを更新
+Как в системе|System default|システムの既定
+Проверить звук|Test sound|テスト音を再生
+Сначала подключите наушники или колонку по Bluetooth в настройках системы.|Pair your Bluetooth headphones or speaker in system settings first.|先にシステム設定で Bluetooth イヤホンやスピーカーを接続してください。
+Выберите выход в настройках звука системы|Choose a device in system sound settings|システムのサウンド設定で出力先を選択してください
+Выбранное устройство недоступно|Selected device unavailable|選択したデバイスは利用できません
+Не удалось сохранить аудиовыход|Could not save audio output|出力先を保存できませんでした
+Не удалось переключить аудиовыход|Could not switch audio output|出力先を変更できませんでした
+Не удалось проверить звук|Could not play test sound|テスト音を再生できませんでした
+Выход отключён. Музыка на паузе|Device disconnected. Playback paused.|デバイスが切断されたため一時停止しました
+Выберите доступный аудиовыход у громкости|Choose an available output next to the volume slider|音量バーの横から利用できる出力先を選択してください
 Обычная скорость|Normal speed|通常速度
 Nightcore · ×1,5 с повышением тона|Nightcore · ×1.5 with higher pitch|Nightcore · ピッチを上げて1.5倍速
 Звук|Mute / unmute|ミュート切替

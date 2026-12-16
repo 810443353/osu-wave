@@ -12,8 +12,15 @@ let hasDownloads=false
 let order=localStorage.order||'recent'
 const fav=new Set(JSON.parse(localStorage.favorites||'[]'))
 const previewLikes=JSON.parse(localStorage.previewLikes||'{}')
-const speeds={ht:0.75,nm:1,dt:1.5,nc:1.5}
-const nightcore=createNightcore(audio,$('drums'))
+const speeds={ht:.75,nm:1,dt:1.5,nc:1.5,dc:.75,custom:playbackRate(localStorage.customRate)}
+const nightcore=createNightcore(audio,$('drums'),()=>outputs.effects())
+const outputs=createAudioOutput({
+  audio,media:navigator.mediaDevices,storage:localStorage,makeContext:()=>new AudioContext(),
+  canRoute:typeof AudioContext!=='undefined'&&typeof AudioContext.prototype.setSinkId==='function',
+  changed:outputRenderer(),notice:key=>toast(tr(key))
+})
+const segment=bindSegment()
+bindSoundMenus()
 let speed=Object.hasOwn(speeds,localStorage.speed)?localStorage.speed:'nm'
 function toast(s){
   $('toast').textContent=s
@@ -253,6 +260,7 @@ async function load(action){
     }
     const replacement=current&&lineup.refresh(refreshed)
     if(current&&!replacement){
+      segment.clear()
       audio.pause()
       current=null
       audio.removeAttribute('src')
@@ -351,7 +359,7 @@ let sessionReady=false,sessionWarning=false,lastPosition=0,restorePosition
 function saveOrder(){
   if(!sessionReady||!current)return
   try{
-    localStorage.waveQueue=JSON.stringify({...lineup.snapshot(),repeat:audio.loop})
+    localStorage.waveQueue=JSON.stringify({...lineup.snapshot(),repeat:$('repeat').classList.contains('active')})
     savePosition()
   }catch{
     if(!sessionWarning)toast(tr('Не удалось сохранить очередь'))
@@ -391,6 +399,7 @@ function startList(list,track){
 }
 function select(t,play=false,position){
   account.tick()
+  segment.clear()
   current=t
   restorePosition=position
   account.reset()
@@ -436,11 +445,20 @@ function publish(){
   }
   player.status({
     label:current?music.artist(current)+' — '+music.title(current):'osu!wave',
-    playing:!audio.paused,speed,cover:current?.cover,
+    playing:!audio.paused,speed,rate:audio.playbackRate,cover:current?.cover,
     volume:audio.muted?0:Math.round(audio.volume*100)
   })
 }
-function start(){audio.play().catch(e=>{if(e.name!=='AbortError')toast(tr('Не удалось воспроизвести трек'))})}
+async function start(){
+  const track=current
+  const {blocked,busy}=outputs.state()
+  if(blocked||busy){
+    const ready=await outputs.ready()
+    if(track!==current)return
+    if(!ready)return toast(tr('Выберите доступный аудиовыход у громкости'))
+  }
+  try{await audio.play()}catch(e){if(e.name!=='AbortError')toast(tr('Не удалось воспроизвести трек'))}
+}
 function step(n){
   const next=lineup.step(n)
   if(next)select(next,true)
@@ -458,9 +476,18 @@ $('shuffle').onclick=()=>{
   queuePanel.draw(true)
   saveOrder()
 }
-$('repeat').onclick=()=>{audio.loop=$('repeat').classList.toggle('active');saveOrder()}
+$('repeat').onclick=()=>{
+  const wasSegment=segment.active()
+  segment.clear()
+  audio.loop=wasSegment||!audio.loop
+  $('repeat').classList.toggle('active',audio.loop)
+  saveOrder()
+}
 audio.onplay=audio.onpause=update
-audio.onended=()=>{if(current?.ref||current?.source!=='превью'||lineup.remaining())step(1)}
+audio.onended=()=>{
+  if(segment.restart())return start()
+  if(current?.ref||current?.source!=='превью'||lineup.remaining())step(1)
+}
 audio.onerror=()=>{if(current)toast(tr('Файл недоступен или формат не поддерживается'))}
 function clock(s){return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
 function paint(el){el.style.setProperty('--progress',el.value/el.max*100+'%')}
@@ -476,20 +503,22 @@ audio.ontimeupdate=audio.ondurationchange=audio.onemptied=progress
 $('seek').oninput=()=>{if(audio.duration)audio.currentTime=audio.duration*$('seek').value/1000}
 function setSpeed(id){
   localStorage.speed=speed=id
-  audio.preservesPitch=id!=='nc'
+  audio.preservesPitch=id==='custom'?localStorage.keepPitch!=='false':id!=='nc'&&id!=='dc'
   audio.defaultPlaybackRate=audio.playbackRate=speeds[id]
-  nightcore.enable(id==='nc')
-  for(const key of Object.keys(speeds)){
+  nightcore.enable(id==='nc'||id==='custom'&&!audio.preservesPitch&&speeds[id]>1)
+  for(const key of ['ht','nm','dt','nc']){
     $(key).classList.toggle('active',key===id)
     $(key).setAttribute('aria-pressed',String(key===id))
   }
-  $('miniSpeed').textContent=id==='nm'?'1×':id.toUpperCase()
+  drawRate(id,speeds[id])
+  segment.redraw()
+  $('miniSpeed').textContent=id==='nm'||id==='custom'?speeds[id]+'×':id.toUpperCase()
   $('miniSpeed').classList.toggle('active',id!=='nm')
   progress()
   update()
 }
-for(const id of Object.keys(speeds))$(id).onclick=()=>setSpeed(id===speed?'nm':id)
-$('miniSpeed').onclick=()=>setSpeed({nm:'dt',dt:'nc',nc:'ht',ht:'nm'}[speed])
+for(const id of ['ht','nm','dt','nc'])$(id).onclick=()=>setSpeed(id===speed?'nm':id)
+$('miniSpeed').onclick=()=>setSpeed({nm:'dt',dt:'nc',nc:'ht'}[speed]||'nm')
 const miniSound=$('miniSound'),miniVolume=$('miniVolume')
 function drawSound(){
   const value=audio.muted?0:Math.round(audio.volume*100)
@@ -555,7 +584,7 @@ function shareTrack(){
   const playing=current&&!audio.paused&&!audio.ended&&!audio.error&&audio.readyState>=2
   player.presence(playing?{
     title:music.title(current),artist:music.artist(current),speed,setId:current.setId,
-    duration:audio.duration,position:audio.currentTime
+    duration:audio.duration,position:audio.currentTime,rate:audio.playbackRate
   }:null)
 }
 discordToggle.onchange=()=>{
