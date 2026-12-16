@@ -48,6 +48,8 @@
   <script defer src="sources.js"></script>
   <script defer src="ui.js"></script>
   <script defer src="settings.js"></script>
+  <script defer src="transfer.js"></script>
+  <script defer src="transfer-view.js"></script>
   <script defer src="cursor.js"></script>
 </head>
 <body>
@@ -577,6 +579,7 @@
   <div id="lookPane">
   <h3>Библиотека</h3>
   <button id="librarySettings" data-icon="folder">Папки и названия треков</button>
+  <button id="transferOpen" data-icon="down">Перенос данных</button>
   <div class="connectionHead"><h3>Подключения</h3><button id="discordHelp" data-icon="help" title="Как показать трек в Discord?"></button></div>
   <label id="discordRow">
     <span>Показывать трек в Discord<small id="discordStatus" role="status"></small></span>
@@ -701,6 +704,27 @@
 </dialog>
 <dialog id="coverView"><button class="exit" data-icon="close" title="Закрыть"></button><img id="wideCover" alt="Фон карты">
   <button id="saveCover" data-icon="down" hidden>Сохранить оригинал</button><span id="coverStatus" role="status" hidden></span></dialog>
+<dialog id="transferView" aria-labelledby="transferTitle">
+  <button class="exit" data-icon="close" title="Закрыть"></button>
+  <h2 id="transferTitle">Перенос данных</h2>
+  <p>Плейлисты, избранное, история, очередь, обложки и настройки в одном файле. Музыка, логины и пути к папкам не переносятся.</p>
+  <div class="actions">
+    <button id="dataExport" data-icon="down">Экспорт</button>
+    <button id="dataImport" data-icon="folder">Импорт</button>
+    <button id="dataRestore" hidden>Предыдущая копия</button>
+  </div>
+  <div id="dataReview" hidden>
+    <div id="dataCounts"></div>
+    <select id="dataMode" aria-label="Импорт">
+      <option value="merge">Объединить библиотеки</option>
+      <option value="replace">Заменить данные и настройки</option>
+    </select>
+    <p id="dataNote"></p>
+    <p>Перед импортом сохраним копию. Плеер перезапустится на паузе.</p>
+    <button id="dataApply">Применить</button>
+  </div>
+  <p id="dataStatus" role="status"></p>
+</dialog>
 <dialog id="wrappedView" aria-labelledby="wrappedTitle">
   <button class="exit" data-icon="close" title="Закрыть"></button>
   <h2 id="wrappedTitle">osu!wave Wrapped</h2>

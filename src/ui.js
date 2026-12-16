@@ -420,7 +420,7 @@ async function load(action){
     // in the Featured Artists directory. Ambiguous titles stay previews.
     let updatedLikes=false
     for(const [key,row] of Object.entries(previewLikes)){
-      if(!row.featureId||!fav.has(key))continue
+      if(!(row.featureId||row.shared)||!fav.has(key))continue
       const local=resolve(row)
       if(!local||local.source==='превью')continue
       fav.add(music.key(local))
@@ -554,7 +554,9 @@ function saveOrder(){
     sessionWarning=true
   }
 }
+let restoringData=false
 function savePosition(){
+  if(restoringData)return
   if(!sessionReady||!current||current.source==='превью'||restorePosition!=null||!audio.readyState||audio.error)return
   try{
     localStorage.wavePosition=JSON.stringify({id:music.key(current),map:current.mapId,audio:current.audio,title:music.title(current),

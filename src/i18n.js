@@ -53,6 +53,18 @@ const translations=new Map(`Неофициальный плеер для osu!|Un
 Ссылка на карту скопирована|Beatmap link copied|リンクをコピーしました
 Не удалось скопировать ссылку|Could not copy link|リンクをコピーできませんでした
 Поделиться плейлистом|Share playlist|プレイリストを共有
+Перенос данных|Transfer data|データ移行
+Экспорт|Export|書き出す
+Предыдущая копия|Previous backup|前回のバックアップ
+Плейлисты, избранное, история, очередь, обложки и настройки в одном файле. Музыка, логины и пути к папкам не переносятся.|Save playlists, likes, history, queue, artwork and preferences in one file. Music, logins and folder paths stay on this computer.|プレイリスト、お気に入り、履歴、キュー、画像、設定を保存します。音楽、ログイン情報やフォルダーのパスは含まれません。
+Объединить библиотеки|Merge libraries|ライブラリを統合
+Заменить данные и настройки|Replace data and settings|データと設定を置き換える
+Перед импортом сохраним копию. Плеер перезапустится на паузе.|Your current data will be backed up first. The player will reload paused.|現在のデータをバックアップしてから、一時停止した状態で再読み込みします。
+Плейлисты с одинаковым названием объединятся. Для общих счётчиков берём большее значение. Ваши настройки останутся.|Matching playlists are combined. Overlapping counters keep the higher value. Your preferences stay unchanged.|同名のプレイリストを統合します。重複する集計は大きい値を採用し、現在の設定を維持します。
+Текущая библиотека плеера и оформление будут заменены. Глобальные клавиши нужно включить заново. Файлы osu! останутся на месте.|This replaces your player data and themes. Re-enable global shortcuts manually. Your osu! files stay intact.|プレイヤーのデータとテーマを置き換えます。グローバルキーは再度有効にしてください。osu! のファイルは変更されません。
+Плейлисты с тем же именем|Matching playlists|同名リスト
+Любимые песни|Liked songs|お気に入り曲
+Ошибка переноса. Проверьте файл и свободное место.|Transfer failed. Check the file and available storage.|転送できませんでした。ファイルと空き容量を確認してください。
 Импорт|Import|読み込む
 Импорт плейлиста|Import playlist|プレイリストを読み込む
 Не удалось открыть файл .osuwave|Could not open this .osuwave file|.osuwave ファイルを開けませんでした

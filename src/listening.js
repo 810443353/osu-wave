@@ -3,7 +3,7 @@ function createListening(storage,music,failed=()=>{}){
   function read(key){
     try{
       const data=JSON.parse(storage[key])
-      if(Array.isArray(data))return data.filter(r=>r&&typeof r.title==='string'&&(r.audio||r.setId))
+      if(Array.isArray(data))return data.filter(r=>r&&typeof r.title==='string'&&(r.audio||r.setId||r.shared))
     }catch{}
     return []
   }
@@ -12,7 +12,7 @@ function createListening(storage,music,failed=()=>{}){
     catch{failed();return false}
   }
   let blocked=read('waveHidden'),history=read('waveHistory').filter(r=>Number.isFinite(r.when)).slice(0,1000)
-  let library=[],paths,maps,names,hiddenPaths,hiddenSets
+  let library=[],paths,maps,names,hiddenPaths,hiddenSets,portable
   const mapKey=t=>t.setId+':'+t.mapId
   const nameKey=t=>JSON.stringify([t.setId,t.artist,t.title]).toLowerCase()
   function unique(index,key,t){
@@ -21,6 +21,7 @@ function createListening(storage,music,failed=()=>{}){
   }
   function sync(songs){
     library=songs
+    portable=null
     paths=new Map()
     maps=new Map()
     names=new Map()
@@ -36,6 +37,11 @@ function createListening(storage,music,failed=()=>{}){
     rebuild()
   }
   function resolve(r){
+    if(r.shared&&!r.setId){
+      portable??=music.index(library)
+      const local=portable(r)
+      if(local?.audio)return paths.get(local.audio)
+    }
     const file=paths.get(r.audio)||paths.get(r.alternate)
     if(file)return file
     if(!r.setId)return

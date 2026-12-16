@@ -648,6 +648,53 @@ test('only the selected indexed difficulty and its safe sample files are playabl
   assert.equal(await load(song,-1),undefined)
   assert.equal(await load({...song,charts:[{file:'../b.osu'}]},0),undefined)
 })
+test('portable backup omits local paths and account, restores the queue by id and merges twice without doubling listens',()=>{
+  const transfer=require('../src/transfer.js')(music,require('../src/shortcuts.js'),require('../src/sound.js'),require('../src/capsule.js'))
+  const song={setId:716,mapId:91,artist:'Artist',title:'Track',audio:'file:///home/private.mp3',source:'stable'}
+  const target={...song,audio:'file:///other/audio.mp3',source:'lazer'}
+  const later={title:'Offline',artist:'Artist',audio:'file:///unavailable.mp3',setId:44}
+  const stats={tracks:{},days:{},modes:{}}
+  music.record(stats,song,46,true,'dt',new Date(2026,1,1))
+  const from={lang:'ja',discordPresence:'true',globalTyping:'true',listening:JSON.stringify(stats),identity:'sensitive',
+    keys:JSON.stringify({prev:'PageDown',next:'PageUp',unknown:'secret'}),
+    playlists:JSON.stringify([{name:'DJ',songs:[song,later],cover:'file:///no.jpg'}]),
+    designs:JSON.stringify([{id:'theme',name:'Custom',motif:'cat',photo:'file:///private.jpg'}]),
+    waveHistory:JSON.stringify([{...song,when:123}]),waveHidden:JSON.stringify([later]),
+    waveQueue:JSON.stringify({rows:[[716,91,song.audio,song.source,0,1]],cursor:0,activeAudio:song.audio}),
+    wavePosition:JSON.stringify({audio:song.audio,time:22}),favorites:JSON.stringify(['set:716'])}
+  const data=transfer.pack(from,[song])
+  const raw=JSON.stringify(data)
+  assert.doesNotMatch(raw,/file:|identity|sensitive|secret|globalTyping|discordPresence/)
+  const imported=transfer.read(raw)
+  const first=transfer.plan(imported,{},[target],true)
+  assert.equal(first.missing,1)
+  assert.equal(first.values.global,'false')
+  assert.equal(JSON.parse(first.values.keys).prev,'PageDown')
+  assert.equal(JSON.parse(first.values.wavePosition).time,22)
+  assert.equal(JSON.parse(first.values.waveQueue).activeAudio,target.audio)
+  const second=transfer.plan(imported,first.values,[target],false)
+  assert.equal(second.conflicts,1)
+  assert.equal(JSON.parse(second.values.playlists)[0].songs.length,2)
+  assert.equal(JSON.parse(second.values.waveHistory).length,1)
+  assert.equal(JSON.parse(second.values.listening).tracks['set:716'].time,46)
+  assert.deepEqual(JSON.parse(second.values.listening).periods['2026-02'].tracks['set:716'],[46,1])
+  assert.equal(second.values.lang,undefined)
+  assert.throws(()=>transfer.read('{"version":2}'))
+  assert.throws(()=>transfer.read('{"format":"osu-wave-data","version":1}'))
+  assert.throws(()=>transfer.read('not JSON'))
+})
+test('restore rolls back only its own keys on storage errors',()=>{
+  const transfer=require('../src/transfer.js')()
+  const data=new Map([['playlists','old'],['account','untouched']])
+  const storage={getItem:k=>data.get(k),removeItem:k=>data.delete(k),setItem:(k,v)=>{
+    if(v==='overflow')throw Error('quota')
+    data.set(k,v)
+  }}
+  assert.throws(()=>transfer.apply(storage,{playlists:'new',favorites:'overflow'}))
+  assert.equal(data.get('playlists'),'old')
+  assert.ok(!data.has('favorites'))
+  assert.equal(data.get('account'),'untouched')
+})
 const music=require('../src/music.js')
 test('LRC follows source time, supports offset, repeated timestamps, plain text and same-time translations',()=>{
   const {parse,position,pair}=require('../src/lyrics.js')

@@ -423,5 +423,5 @@ const account=(()=>{
     }
     return plays
   }
-  return {draw,init,reset,tick,updateMenu,counts,mixes:()=>journal.mixes(stats)}
+  return {draw,init,reset,tick,save,updateMenu,counts,mixes:()=>journal.mixes(stats)}
 })()

@@ -44,7 +44,8 @@ async function run(){
     BrowserWindow:{value:HiddenWindow},
     clipboard:{value:{writeText:s=>{copied=s}}},
     dialog:{value:{showOpenDialog:async()=>({canceled:false,filePaths:[selected]}),
-      showSaveDialog:async(_,opts)=>({canceled:false,filePath:opts.defaultPath.endsWith('.png')?path.join(temp,'Wrapped.png'):saved})}},
+      showSaveDialog:async(_,opts)=>({canceled:false,filePath:opts.defaultPath.endsWith('.png')?path.join(temp,'Wrapped.png'):
+        opts.defaultPath.endsWith('.wavebackup')?path.join(temp,'Test.wavebackup'):saved})}},
     Tray:{value:class{setToolTip(){} setContextMenu(next){menu=next} on(){}}},
     globalShortcut:{value:{
       register(combo,action){
@@ -86,6 +87,13 @@ async function run(){
   const png=fs.readFileSync(path.join(temp,'Wrapped.png'))
   assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1080,1350])
   assert.deepEqual(await js("player.playlistFile('export',{name:'Test',songs:[{title:'Song',artist:'Test',audio:'file:///private',setId:1234}]})"),{saved:true})
+  const payload='{"format":"osu-wave-data","version":1}'
+  assert.deepEqual(await js("player.transfer('export','"+payload+"')"),{saved:true})
+  selected=path.join(temp,'Test.wavebackup')
+  assert.deepEqual(await js("player.transfer('import')"),{data:payload})
+  assert.deepEqual(await js("player.transfer('backup','"+payload+"')"),{saved:true})
+  assert.ok(await js("player.transfer('has')"))
+  assert.deepEqual(await js("player.transfer('restore')"),{data:payload})
   selected=saved
   assert.deepEqual(await js("player.playlistFile('import')"),{name:'Test',songs:[{title:'Song',artist:'Test',setId:1234}]})
   selected=marker

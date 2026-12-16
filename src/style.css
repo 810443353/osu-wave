@@ -502,6 +502,17 @@ select{height:34px;padding:0 6px;background:var(--base);cursor:var(--aim)}
 #updatePane p{color:var(--muted);font-size:13px;line-height:1.55;margin-bottom:0}
 #preferences label{margin:17px 0}
 #lookPane h3{margin:0;color:var(--muted);font-size:12px;font-weight:720}
+#lookPane #transferOpen{margin:0 0 15px}
+#transferView p{font-size:13px;color:#c5bec8;line-height:1.55}
+#transferView .actions{justify-content:flex-start;gap:12px;flex-wrap:wrap}
+#transferView .actions button{padding:0 10px;background:#ffffff0b}
+#dataCounts{border-block:1px solid var(--line);margin:18px 0;padding:14px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px}
+#dataCounts div{display:flex;align-items:center;justify-content:space-between;font-size:13px;gap:10px}
+#dataCounts b{color:var(--pink)}
+#dataMode{width:100%;color:white}
+#dataApply{background:var(--pink);color:#17131a;font-weight:780;padding:0 14px}
+#transferView #dataStatus{color:var(--pink);margin-bottom:0}
+#dataStatus:empty{display:none}
 #lookPane #librarySettings{margin:3px 0 7px}
 .connectionHead{display:flex;align-items:center;gap:4px;padding-top:8px;border-top:1px solid var(--line)}
 #discordHelp{min-width:24px;width:24px;height:24px;padding:3px}

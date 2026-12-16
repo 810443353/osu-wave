@@ -106,6 +106,39 @@ ipcMain.handle('copy-map',(event,id)=>{
   if(!url)return false
   try{clipboard.writeText(url);return true}catch{return false}
 })
+ipcMain.handle('transfer',async(event,action,payload)=>{
+  if(!trusted(event))return {error:true}
+  const filters=[{name:'osu!wave',extensions:['wavebackup']}]
+  const last=join(app.getPath('userData'),'before-transfer.wavebackup')
+  const max=24*1024*1024
+  try{
+    if(action==='has')return fs.existsSync(last)
+    if(action==='import'||action==='restore'){
+      const file=action==='restore'?last:(await dialog.showOpenDialog(win,{title:tr('Импорт'),filters,properties:['openFile']})).filePaths[0]
+      if(!file)return
+      const stat=await fs.promises.lstat(file)
+      if(!stat.isFile()||stat.size>max||!file.toLowerCase().endsWith('.wavebackup'))return {error:true}
+      return {data:await fs.promises.readFile(file,'utf8')}
+    }
+    if(typeof payload!=='string'||Buffer.byteLength(payload)>max||JSON.parse(payload)?.format!=='osu-wave-data')return {error:true}
+    if(action==='backup'){
+      const tmp=last+'.'+require('node:crypto').randomUUID()+'.tmp'
+      try{
+        await fs.promises.writeFile(tmp,payload,{mode:0o600,flag:'wx'})
+        await fs.promises.rename(tmp,last)
+      }finally{await fs.promises.unlink(tmp).catch(()=>{})}
+      return {saved:true}
+    }
+    if(action==='export'){
+      const result=await dialog.showSaveDialog(win,{title:tr('Экспорт'),filters,properties:['showOverwriteConfirmation'],
+        defaultPath:join(app.getPath('documents'),'osu-wave.wavebackup')})
+      if(result.canceled)return
+      if(!result.filePath.toLowerCase().endsWith('.wavebackup'))return {error:true}
+      await fs.promises.writeFile(result.filePath,payload,{mode:0o600})
+      return {saved:true}
+    }
+  }catch{return {error:true}}
+})
 ipcMain.handle('playlist-file',async(event,action,data)=>{
   if(!trusted(event))return
   const share=require('./share.cjs'),filters=[{name:'osu!wave',extensions:['osuwave']}]

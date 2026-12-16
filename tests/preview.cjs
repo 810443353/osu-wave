@@ -116,6 +116,13 @@ async function run(){
     if(typeof enabled==='boolean')loginPrefs={...loginPrefs,enabled,view}
     return loginPrefs
   })
+  let exported,rollback
+  ipcMain.handle('transfer',(_,action,payload)=>{
+    if(action==='has')return !!rollback
+    if(action==='export'){exported=payload;return {saved:true}}
+    if(action==='backup'){rollback=payload;return {saved:true}}
+    return {data:action==='restore'?rollback:exported}
+  })
   let hitsRead=0
   ipcMain.handle('hit-objects',async(_,url,index)=>{
     hitsRead++
@@ -1272,7 +1279,21 @@ async function run(){
     await until("visible.length===1&&current.rate.bpm===160&&audio.readyState>=2&&audio.duration>190")
     await js("audio.pause()")
   }
+  await js("audio.pause();$('transferOpen').click();$('dataExport').click()")
+  await until("!$('dataExport').disabled")
+  assert.ok(exported&&exported.includes('osu-wave-data'))
+  assert.doesNotMatch(exported,/file:|discordPresence|waveOutput|osuProfile|userData/)
+  await js("$('dataImport').click()")
+  await until("!$('dataReview').hidden")
+  await capture('transfer')
+  if(local)await js("$('transferView').close()")
   if(!local){
+    const reloaded=new Promise(resolve=>wc.once('did-finish-load',resolve))
+    await js("$('dataApply').click()")
+    await reloaded
+    await until("!busy&&all.length===8500&&current&&audio.paused")
+    assert.ok(rollback&&JSON.parse(rollback).format==='osu-wave-data')
+    console.log('PASS · portable backup review, local pre-import snapshot and paused reload')
     // Exercise hide last. showInactive is deliberately simulated, so the
     // renderer will stay hidden and cannot be used for later resize checks.
     await js("startList([all[0]],all[0]);void 0")
