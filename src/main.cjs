@@ -147,8 +147,9 @@ ipcMain.handle('artist-data',async(event,action,name,entry)=>{
   if(!trusted(event))return
   if(action==='popular')return require('./popular.json')
   if(action==='directory')return require('./featured.json')
-  if(!['links','more','open'].includes(action))return
+  if(!['links','more','open','songs'].includes(action))return
   try{
+    if(action==='songs')return await require('./artist-links.cjs').songs(name)
     const data=await require('./artist-links.cjs').resources(name,action==='more')
     if(action!=='open')return data
     const target=data?.links.find(t=>t.group===entry?.group&&t.label===entry?.label)

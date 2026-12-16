@@ -19,6 +19,11 @@ const translations=new Map(`Неофициальный плеер для osu!|Un
 По вашим прослушиваниям на этом устройстве|By your plays on this device|このデバイスでの再生回数順
 Ссылки|Links|リンク
 Альбомы|Albums|アルバム
+Все альбомы|All albums|すべてのアルバム
+Отдельные треки|Singles|シングル
+Музыка с osu!|Music on osu!|osu! の楽曲
+Получить список альбомов и превью с osu!|Load albums and previews from osu!|osu! からアルバムと試聴曲を取得
+Не удалось получить музыку с osu!. Попробуйте ещё раз.|Could not load music from osu!. Try again.|osu! から楽曲を取得できませんでした。もう一度お試しください。
 Найти исполнителя|Search for this artist|アーティストを検索
 Исполнители не найдены|No artists found|アーティストが見つかりません
 Смотреть карты на osu!|Browse beatmaps on osu!|osu! で譜面を探す
@@ -339,7 +344,7 @@ NC   ×1,5|NC   ×1.5|NC   1.5倍速
 Этап|Round|ラウンド
 Мод|Mod|MOD
 Только полные треки|Show full tracks only|フル音源のみ表示
-На диске|Offline|保存済み
+На диске|On disk|保存済み
 Читаем карты…|Loading beatmaps…|読み込み中…
 Закрыть|Close|閉じる
 Настройки|Settings|設定

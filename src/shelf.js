@@ -359,6 +359,7 @@ const shelf=(()=>{
     $('artistResult').hidden=true
     $('artistPane').hidden=page!=='artist'
     $('artistNote').hidden=true
+    $('officialAlbums').hidden=true
     $('profileMenu').classList.toggle('active',page==='profile')
     for(const b of document.querySelectorAll('#sources button'))b.classList.toggle('active',b.dataset.filter===filter)
     $('landing').hidden=!landing

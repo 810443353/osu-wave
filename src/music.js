@@ -11,15 +11,34 @@ const music=(()=>{
     t.stableCopy?.titleUnicode,t.stableCopy?.artistUnicode].join(' ').toLowerCase().includes(q)||
     !!(t.recordings&&!t.split&&copies(t).some(row=>[row.title,row.titleUnicode,row.artistUnicode,row.mapper].join(' ').toLowerCase().includes(q)))
   const label=t=>[t.artist,t.title].map(s=>String(s||'').trim().toLowerCase()).join('|')
-  const key=t=>t?.setId?'set:'+t.setId:t?.shared&&!t.audio?'shared:'+label(t):t?.audio
+  const key=t=>t?.setId?'set:'+t.setId:t?.featureId?'artist:'+t.featureId:t?.shared&&!t.audio?'shared:'+label(t):t?.audio
   const keys=t=>t?.recordings&&!t.split?[...new Set(copies(t).map(key))]:[key(t)]
   const contains=(set,t)=>keys(t).some(id=>set.has(id))
   function ref(t){
     const {setId,mapId,title,artist,mapper}=t
+    if(t.featureId)return {artist,title,featureId:t.featureId,artistId:t.artistId,audio:t.audio,cover:t.cover}
     const row=setId?{setId,mapId,title,artist,mapper}:{audio:t.audio,title,artist,mapper}
     if(t.titleUnicode)row.titleUnicode=t.titleUnicode
     if(t.artistUnicode)row.artistUnicode=t.artistUnicode
     return row
+  }
+  // Only Featured Artist assets on the matching public osu! artist path may
+  // become a playable preview. Re-check saved references when reopening.
+  function featuredTrack(row){
+    const {artistId,featureId}=row
+    if(!Number.isSafeInteger(artistId)||artistId<1||!Number.isSafeInteger(featureId)||featureId<1)return null
+    function asset(raw,extension){
+      if(typeof raw!=='string'||raw.length>2048)return
+      try{
+        const url=new URL(raw)
+        if(url.origin!=='https://assets.ppy.sh'||url.username||url.password||url.search||url.hash||
+          !url.pathname.startsWith('/artists/'+artistId+'/')||!extension.test(url.pathname)||/%(?:2f|5c|00)/i.test(url.pathname))return
+        return url.href
+      }catch{}
+    }
+    const audio=asset(row.audio,/\.mp3$/i)
+    if(!audio||!row.title||!row.artist)return null
+    return {...ref(row),audio,cover:asset(row.cover,/\.(?:jpg|jpeg|png|webp)$/i),source:'превью'}
   }
   // A set may contain several different recordings with identical titles.
   // The two clients can also pick different difficulties for a single file.
@@ -219,6 +238,12 @@ const music=(()=>{
       names.set((t.setId||'')+':'+label(t),t)
     }
     return row=>{
+      if(row.featureId){
+        const preview=featuredTrack(row)
+        if(!preview)return null
+        const match=byTitle(row)
+        return {...(match||preview),ref:row}
+      }
       const local=row.shared&&!row.setId?byTitle(row):byPath.get(row.audio)||maps.get(row.setId+':'+row.mapId)||
         names.get(row.setId+':'+label(row))||sets.get(row.setId)||
         (row.setId&&names.get(':'+label(row)))
@@ -253,6 +278,6 @@ const music=(()=>{
     if(played)state.counted=true
     return {seconds,played}
   }
-  return {ref,key,keys,contains,dedupe,defaultVersion,position,mergeRecordings,index,forSource,sameTrack,paths,day,record,sample,title,artist,setNames,matches,copies,distinct}
+  return {ref,key,keys,contains,featuredTrack,dedupe,defaultVersion,position,mergeRecordings,index,forSource,sameTrack,paths,day,record,sample,title,artist,setNames,matches,copies,distinct}
 })()
 if(typeof module!=='undefined')module.exports=music

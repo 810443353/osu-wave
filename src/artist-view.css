@@ -59,6 +59,7 @@
 #laterLists{right:0}
 #artistRail>button svg{rotate:-90deg;width:16px}
 #artistNote{color:var(--muted);font-size:12px;flex:none;margin-top:3px}
+#officialAlbums{width:100%;flex:none;min-width:0;margin-top:8px;font-size:13px;height:34px;text-overflow:ellipsis}
 #resourceArtist{overflow-wrap:anywhere;padding-right:34px}
 #resourceRows h3{margin:20px 0 5px 0;font-size:12px;color:var(--muted)}
 #resourceRows p{color:var(--muted);font-size:13px}

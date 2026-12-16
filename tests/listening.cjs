@@ -8,6 +8,19 @@ const [a,b,c]=[1,2,3].map(i=>({title:'Song '+i,artist:'Author',source:'lazer',se
 const stable={...a,source:'stable',mapId:11,audio:'file:///stable/song.mp3'}
 const merged={...a,stableCopy:stable}
 const preview={...a,source:'превью',audio:'https://b.ppy.sh/preview/1.mp3'}
+test('hiding a featured artist preview persists and leaves unrelated map previews available',()=>{
+  const storage={}
+  const t=music.featuredTrack({title:'Aragami',artist:'xi',artistId:727,featureId:1,audio:'https://assets.ppy.sh/artists/727/xi.mp3'})
+  const first=create(storage,music)
+  first.sync([])
+  first.hide(t)
+  const next=create(storage,music)
+  next.sync([])
+  assert.ok(next.hidden(t))
+  assert.ok(!next.hidden(preview))
+  next.restore(next.list()[0].hiddenRef)
+  assert.ok(!next.hidden(t))
+})
 
 test('recording comparison checks the full overlap, ignoring level, padding and chart tempo',async()=>{
   const sound=new Float32Array(8000*18)

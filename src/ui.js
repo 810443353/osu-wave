@@ -83,7 +83,7 @@ function favorite(t){
     }
   }else{
     fav.add(key)
-    if(t.setId&&t.source==='превью')previewLikes[key]=music.ref(t)
+    if((t.setId||t.featureId)&&t.source==='превью')previewLikes[key]=music.ref(t)
   }
   localStorage.previewLikes=JSON.stringify(previewLikes)
   localStorage.favorites=JSON.stringify([...fav])
@@ -168,6 +168,7 @@ function drawRow(t,index){
     const source=(t.stableCopy||t.lazerCopy)&&!['lazer','stable'].includes(filter)?'stable · lazer':tr(t.source)
     row.append(meta,tag('small',source))
     if(t.source==='превью'&&t.setId)row.append(tournaments.button('site','Открыть на osu!',()=>player.map('set',t.setId)))
+    if(t.featureId)row.append(tournaments.button('site','Открыть на osu!',()=>player.artistData('open',t.artist,{group:'profile',label:'osu! Featured Artist'})))
     heart.classList.add('heart')
     row.append(heart)
   }
@@ -409,6 +410,22 @@ async function load(action){
     shelf.syncCollections(collections,byPath)
     collectionSnapshot=snapshot
     const resolve=music.index(all)
+    // Keep a heart on the local copy after installing a song first heard
+    // in the Featured Artists directory. Ambiguous titles stay previews.
+    let updatedLikes=false
+    for(const [key,row] of Object.entries(previewLikes)){
+      if(!row.featureId||!fav.has(key))continue
+      const local=resolve(row)
+      if(!local||local.source==='превью')continue
+      fav.add(music.key(local))
+      fav.delete(key)
+      delete previewLikes[key]
+      updatedLikes=true
+    }
+    if(updatedLikes){
+      localStorage.favorites=JSON.stringify([...fav])
+      localStorage.previewLikes=JSON.stringify(previewLikes)
+    }
     const refreshed=t=>{
       const preferred=action==='versions'&&alias.get(t.audio)
       const found=t.ref?resolve(t.ref):preferred||byPath.get(t.audio)||alias.get(t.audio)||resolve(music.ref(t))

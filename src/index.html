@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' file:; img-src file: data: https://assets.ppy.sh https://a.ppy.sh; media-src file: https://b.ppy.sh; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' file:; img-src file: data: https://assets.ppy.sh https://a.ppy.sh; media-src file: https://b.ppy.sh https://assets.ppy.sh/artists/; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
   <title>osu!wave</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="shelf.css">
@@ -206,6 +206,7 @@
       <button id="refresh" title="Обновить вручную" data-icon="refresh"></button>
     </div>
     <div id="artistNote" hidden></div>
+    <select id="officialAlbums" aria-label="Альбомы" hidden></select>
     <div class="search" id="trackSearch">
       <label data-icon="search" for="query"></label>
       <input id="query" type="search" placeholder="Трек, исполнитель или маппер" aria-label="Поиск">

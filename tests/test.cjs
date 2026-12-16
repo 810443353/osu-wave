@@ -562,6 +562,38 @@ test('stable exposes the identifiers used for matching tournament tracks',t=>{
 })
 const music=require('../src/music.js')
 const artists=require('../src/artists.js')
+test('only public artist audio for the selected artist can enter the queue, playlists and likes',async()=>{
+  const {readAlbums,songs}=require('../src/artist-links.cjs')
+  const track={title:'Aragami',id:5887,artist_id:727,album_id:1215,preview:'https://assets.ppy.sh/artists/727/World Fragments/xi - Aragami.mp3'}
+  const group=(key,rows)=>'<script id="'+key+'" type="application/json">'+JSON.stringify(rows)+'</script>'
+  const page='<span class="artist-album__title">A &amp; B</span>'+group('album-json-1215',[track,track,
+    {...track,id:1,artist_id:587},{...track,id:2,preview:'file:///private.mp3'},{...track,id:3,album_id:12}])+
+    group('singles-json-727',[{...track,id:10,album_id:null,title:'Song',version:'(Long Ver.)'}])
+  const albums=readAlbums(page,727,'xi')
+  assert.deepEqual(albums.map(a=>[a.title,a.songs.length]),[['A & B',1],['',1]])
+  assert.equal(albums[1].songs[0].title,'Song (Long Ver.)')
+  const row=music.ref(albums[0].songs[0])
+  const resolve=music.index([])
+  assert.equal(resolve(row).audio,track.preview.replaceAll(' ','%20'))
+  for(const audio of ['file:///x.mp3','https://assets.ppy.sh/other.mp3','https://assets.ppy.sh/artists/727/../8/t.mp3',
+    'https://assets.ppy.sh@other.test/artists/727/x.mp3','https://assets.ppy.sh/artists/727/file.osz']){
+    assert.equal(resolve({...row,audio}),null)
+  }
+  const local={artist:'xi',title:'Aragami',source:'lazer',audio:'local',setId:225377}
+  assert.equal(music.index([local])(row).audio,'local')
+  assert.equal(music.index([local,{...local,audio:'other'}])(row).source,'превью')
+  let requests=0
+  const load=()=>songs('xi',async url=>{
+    assert.equal(url,'https://osu.ppy.sh/beatmaps/artists/727')
+    requests++
+    return {ok:true,text:async()=>page}
+  })
+  const results=await Promise.all([load(),load()])
+  assert.deepEqual(results,[albums,albums])
+  await load()
+  assert.equal(requests,1)
+  assert.equal(await songs('https://example.test/',()=>assert.fail()),undefined)
+})
 test('the offline Featured Artists directory matches official aliases and counts each local recording once',()=>{
   const entries=require('../src/featured.json')
   artists.install(entries)

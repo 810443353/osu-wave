@@ -59,13 +59,13 @@ function createListening(storage,music,failed=()=>{}){
       const t=resolve(r)
       if(t){
         hiddenPaths.add(t.audio)
-        for(const row of music.copies(t))if(row.setId)hiddenSets.add(row.setId)
+        for(const row of music.copies(t))if(row.setId)hiddenSets.add(music.key(row))
       }
-      if(r.setId)hiddenSets.add(r.setId)
+      if(r.setId||r.featureId)hiddenSets.add(music.key(r))
     }
   }
   function hidden(t){
-    return t.source==='превью'?hiddenSets.has(t.setId):hiddenPaths.has(paths.get(t.audio)?.audio||t.audio)
+    return t.source==='превью'?hiddenSets.has(music.key(t)):hiddenPaths.has(paths.get(t.audio)?.audio||t.audio)
   }
   function hide(t){
     if(hidden(t))return

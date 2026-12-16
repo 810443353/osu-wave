@@ -1,6 +1,7 @@
 // Artist references are looked up in the main process. The renderer never
 // supplies a destination, protocol or a URL to be opened.
 const artists=require('./artists.js')
+const music=require('./music.js')
 artists.install(require('./featured.json'))
 const profiles=new Map([
   ['xi',[
@@ -26,6 +27,53 @@ const profiles=new Map([
   ]]
 ])
 const more=new Map()
+const catalogue=new Map(),pending=new Map()
+function readAlbums(html,artistId,artist){
+  const albums=[],seen=new Set()
+  let title=''
+  const elements=/<span class="artist-album__title">([^<]+)<\/span>|<script id="(album|singles)-json-(\d+)" type="application\/json">([\s\S]*?)<\/script>/gi
+  for(const [,heading,kind,number,body] of html.matchAll(elements)){
+    if(heading){
+      title=heading.trim().replace(/&(?:amp|quot|#039|lt|gt);/g,s=>({'&amp;':'&','&quot;':'"','&#039;':"'",'&lt;':'<','&gt;':'>'})[s])
+      continue
+    }
+    let rows
+    try{rows=JSON.parse(body)}catch{continue}
+    if(!Array.isArray(rows))continue
+    const songs=[]
+    for(const row of rows){
+      if(row?.artist_id!==artistId||seen.has(row.id)||typeof row.title!=='string')continue
+      if(kind==='album'?row.album_id!==Number(number):row.album_id!=null||Number(number)!==artistId)continue
+      const version=typeof row.version==='string'?row.version.trim():''
+      const track=music.featuredTrack({artistId,artist,featureId:row.id,audio:row.preview,cover:row.cover_url,
+        title:row.title.trim()+(version?' '+version:'')})
+      if(track){songs.push(track);seen.add(row.id)}
+    }
+    if(songs.length)albums.push({title:kind==='album'?title:'',songs})
+    title=''
+  }
+  return albums
+}
+async function loadPage(artist,id,request){
+  if(pending.has(id))return pending.get(id)
+  const task=(async()=>{
+    const res=await request('https://osu.ppy.sh/beatmaps/artists/'+id,{redirect:'error',signal:AbortSignal.timeout(12000)})
+    if(!res.ok)throw Error('Artist lookup failed')
+    const html=await res.text()
+    const albums=readAlbums(html,id,artist)
+    if(albums.length)catalogue.set(id,albums)
+    more.set(id,readProfiles(html))
+    return albums
+  })()
+  pending.set(id,task)
+  try{return await task}finally{pending.delete(id)}
+}
+async function songs(name,request=fetch){
+  if(typeof name!=='string'||name.length>256)return
+  const artist=artists.canonical(name),id=artists.featuredId(artist)
+  if(!id)return
+  return catalogue.get(id)||loadPage(artist,id,request)
+}
 function readProfiles(html){
   const found=new Map()
   for(const [,url] of html.matchAll(/<a\b[^>]*\bclass=["'][^"']*\bartist-link-button\b[^"']*["'][^>]*\bhref=["'](https:\/\/[^"'<> ]+)["']/gi)){
@@ -45,9 +93,7 @@ async function resources(name,load=false,request=fetch){
   const id=artists.featuredId(artist)
   const url=id&&'https://osu.ppy.sh/beatmaps/artists/'+id
   if(url&&load&&!profiles.has(artist)&&!more.has(id)){
-    const res=await request(url,{redirect:'error',signal:AbortSignal.timeout(6000)})
-    if(!res.ok)throw Error('Artist lookup failed')
-    more.set(id,readProfiles(await res.text()))
+    await loadPage(artist,id,request)
   }
   const links=[]
   const add=(label,url,group='profile')=>links.push({label,url,group})
@@ -61,4 +107,4 @@ async function resources(name,load=false,request=fetch){
   if(!links.some(t=>t.label==='YouTube'))add('YouTube','https://www.youtube.com/results?search_query='+query,'search')
   return {links,canLoad:!!url&&!profiles.has(artist)&&!more.has(id)}
 }
-module.exports={resources,readProfiles}
+module.exports={resources,readProfiles,readAlbums,songs}

@@ -1,5 +1,6 @@
 // Optional UI test. Run with Electron from the project root.
-// Uses a temporary profile, muted audio, no external requests and no Discord client.
+// Uses a temporary profile, muted audio and no Discord. Only --artist-online
+// opts into a public osu! artist lookup and preview, with a synthetic library.
 const {app,BrowserWindow,session,ipcMain}=require('electron')
 // A test runner may disappear while Electron is still logging. Fail the
 // headless check instead of opening a desktop exception dialog on EPIPE.
@@ -15,6 +16,7 @@ const fresh=process.argv.includes('--first-library')
 const recordingsOnly=process.argv.includes('--recordings')
 const local=fresh||recordingsOnly||process.argv.includes('--local-library')
 const tour=process.argv.includes('--guide')
+const online=process.argv.includes('--artist-online')&&!local&&!tour
 const resources=process.platform==='darwin'?'osu!wave.app/Contents/Resources':'resources'
 const source=path.resolve(process.argv.includes('--packed')?'dist/osu-wave/'+resources+'/app/src':'src')
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
@@ -95,6 +97,12 @@ async function run(){
   ipcMain.handle('artist-data',(_,action,name)=>{
     if(action==='popular')return require(path.join(source,'popular.json'))
     if(action==='directory')return require(path.join(source,'featured.json'))
+    if(action==='songs'){
+      if(online&&name==='xi')return require(path.join(source,'artist-links.cjs')).songs(name)
+      if(name==='nuphory')return [1,2].map(n=>({title:'Album '+n,songs:[{artist:name,artistId:587,
+        title:'Song '+n,featureId:300+n,audio:'https://assets.ppy.sh/artists/587/Songs/'+n+'.mp3'}]}))
+      return []
+    }
     if(action==='links')return require(path.join(source,'artist-links.cjs')).resources(name)
     return false
   })
@@ -109,7 +117,9 @@ async function run(){
   const skins=cache?await cursors.installedCursors(cache.roots):[]
   ipcMain.handle('list-cursors',()=>skins.map(item=>item.name))
   ipcMain.handle('pick-cursor',(_,index)=>cursors.readCursor(skins[index]?.path||path.resolve('docs/favicon.png')))
-  session.defaultSession.webRequest.onBeforeRequest({urls:['https://*/*','http://*/*']},(_,done)=>done({cancel:true}))
+  session.defaultSession.webRequest.onBeforeRequest({urls:['https://*/*','http://*/*']},(req,done)=>{
+    done({cancel:!(online&&req.method==='GET'&&req.url.startsWith('https://assets.ppy.sh/artists/727/'))})
+  })
   const win=new BrowserWindow({width:1160,height:760,frame:false,show:false,
     webPreferences:{sandbox:true,backgroundThrottling:false,preload:path.join(source,'preload.cjs')}})
   const wc=win.webContents
@@ -120,14 +130,14 @@ async function run(){
   })
   const js=code=>wc.executeJavaScript(code,true)
   async function until(code){
-    for(let i=0;i<80;i++){
+    for(let i=0;i<(online?240:80);i++){
       if(await js(code))return
       await delay(80)
     }
     throw Error('Timed out waiting for '+code+' · '+await js("$('toast').textContent"))
   }
   async function capture(name){
-    if(!local&&(!tour||process.env.CI))return
+    if(!local&&!online&&(!tour||process.env.CI))return
     fs.mkdirSync(path.resolve('Архив'),{recursive:true})
     await wc.capturePage()
     await delay(800)
@@ -136,6 +146,22 @@ async function run(){
   async function load(){
     await win.loadFile(path.join(source,'index.html'))
     await until("typeof current!=='undefined'&&!busy&&audio.readyState>=1&&rows.children.length>0")
+  }
+  if(online){
+    await load()
+    await js("shelf.navigate('Все','xi')")
+    await js("$('artistResult').click()")
+    await until("!!document.querySelector('#artistChoices [data-section=online]')")
+    await js("document.querySelector('#artistChoices [data-section=online]').click()")
+    await until("!$('officialAlbums').hidden&&visible.length>1")
+    await js("$('officialAlbums').value='0';$('officialAlbums').onchange();rows.firstElementChild.click()")
+    await until("current.featureId>0&&audio.currentTime>.25&&!audio.paused")
+    console.log('PASS · muted official artist preview',await js("[current.artist,current.title,audio.duration,$('officialAlbums').options.length]"))
+    await capture('official-songs')
+    await js("audio.pause();$('saveMix').click();$('nameList').querySelector('form').requestSubmit()")
+    assert.ok(await js("shelf.personal()&&visible.length>1&&visible[0].featureId===current.featureId"))
+    assert.deepEqual(errors,[])
+    return
   }
   if(fresh){
     await load()
@@ -460,10 +486,26 @@ async function run(){
     await until("filter==='artist'&&$('artistName').textContent==='Sewerslvt / Cynthoni'")
     await js("$('artistBack').click()")
     await until("$('artistDirectory').open&&$('directoryRows').childElementCount===1")
+    await js("$('artistDirectory').dispatchEvent(new Event('close'))")
+    assert.equal(await js("$('directoryRows').childElementCount"),1)
     assert.equal(await js("$('findArtist').value"),'cynthoni')
     await js("$('artistDirectory').close();shelf.navigate('Все','nuphory')")
     assert.ok(await js("!$('artistResult').hidden&&audio.paused"))
     console.log('PASS · browse all featured artists offline, aliases, disk filter, return and library search')
+    await js("$('artistResult').click()")
+    await until("!!document.querySelector('#artistChoices [data-section=online]')")
+    await js("document.querySelector('#artistChoices [data-section=online]').click()")
+    await until("!$('officialAlbums').hidden&&visible.length===2")
+    await js("$('officialAlbums').value='1';$('officialAlbums').onchange();favorite(visible[0]);$('saveMix').click()")
+    assert.equal(await js("$('listName').value"),'nuphory · Album 2')
+    await js("$('nameList').querySelector('form').requestSubmit()")
+    assert.ok(await js("shelf.personal()&&visible.length===1&&visible[0].featureId===302&&$('officialAlbums').hidden"))
+    await js("shelf.navigate('fav')")
+    assert.ok(await js("visible.some(t=>t.featureId===302)&&audio.paused"))
+    tracks.push({artist:'nuphory',title:'Song 2',source:'lazer',setId:98456,mapId:98457,audio:tracks[1].audio.split('#')[0]+'#nuphory',added:33000})
+    await js("load('auto')")
+    assert.ok(await js("visible.filter(t=>t.artist==='nuphory').length===1&&fav.has('set:98456')&&!fav.has('artist:302')"))
+    console.log('PASS · artist album selection, save playlist and like official preview, no autoplay')
     assert.deepEqual(errors,[])
     console.log('PASS · first run, skip, replay, help shortcuts, add folder, playlists, disconnect, resume and skip')
     return
