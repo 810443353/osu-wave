@@ -167,7 +167,7 @@ function logo(){
 // The draggable area of the mini window does not receive DOM mouse events.
 let hoverTimer,miniDelay=1600,miniPinned=true,miniLayout,fullMaximized=false
 let dimensions=miniWindow.size(),passing=false,inside=false
-let fullscreenMonitor,hideFullscreen=false
+let fullscreenMonitor,hideFullscreen=false,pinRecovery
 const wayland=process.platform==='linux'&&app.commandLine.getSwitchValue('ozone-platform')!=='x11'&&
   (process.env.XDG_SESSION_TYPE==='wayland'||!!process.env.WAYLAND_DISPLAY)
 const alphaSupported=process.platform==='win32'||process.platform==='darwin'
@@ -176,7 +176,10 @@ function watchFullscreen(){
   if(view==='mini'&&hideFullscreen)fullscreenMonitor?.watch()
 }
 function applyPin(){
-  if(view==='mini'&&!win.isDestroyed()&&!wayland)win.setAlwaysOnTop(miniPinned,'floating')
+  if(view!=='mini'||win.isDestroyed()||wayland)return
+  win.setAlwaysOnTop(miniPinned,'floating')
+  if(miniPinned)pinRecovery?.schedule()
+  else pinRecovery?.cancel()
 }
 function restoreClicks(){
   if(!passing)return
@@ -247,6 +250,7 @@ function watchMini(){
 }
 function mode(next){
   restoreClicks()
+  if(next!=='mini')pinRecovery?.cancel()
   if(next!=='mini'||fullscreenMonitor?.hidden())fullscreenMonitor?.stop()
   if(next==='bar'){
     if(!hasTaskbar)return
@@ -537,7 +541,10 @@ else app.whenReady().then(()=>{
   win=new BrowserWindow({width:1160,height:760,minWidth:820,minHeight:550,frame:false,icon,
     backgroundColor:'#141416',webPreferences:{preload:join(__dirname,'preload.cjs'),sandbox:true,backgroundThrottling:false}})
   miniLayout=miniWindow.layout(win,screen,join(app.getPath('userData'),'mini-position.json'),wayland)
-  if(hasTaskbar)fullscreenMonitor=require('./mini-fullscreen.cjs').monitor(win,screen)
+  if(hasTaskbar){
+    fullscreenMonitor=require('./mini-fullscreen.cjs').monitor(win,screen)
+    pinRecovery=miniWindow.pinRecovery(win,()=>view==='mini'&&miniPinned)
+  }
   win.on('move',()=>{
     if(view==='mini'){
       miniLayout.moved()

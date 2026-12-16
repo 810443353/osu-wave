@@ -92,4 +92,30 @@ function layout(win,screen,positionFile,wayland){
   }
   return {apply,reset,moved,flush,leave(){flush();target=null}}
 }
-module.exports={size,anchor,valid,place,resize,restoreLibrary,layout}
+// Windows can temporarily decline the topmost flag during a display switch.
+// Verify once after a transition. Retry only while the requested pin is lost.
+function pinRecovery(win,wanted,initialDelay=180){
+  let timer,delay=initialDelay
+  const active=()=>!win.isDestroyed()&&wanted()&&win.isVisible()&&!win.isMinimized()
+  function cancel(){
+    clearTimeout(timer)
+    timer=null
+    delay=initialDelay
+  }
+  function schedule(){
+    if(!timer&&active())timer=setTimeout(verify,delay)
+  }
+  function verify(){
+    timer=null
+    if(!active()||win.isAlwaysOnTop())return cancel()
+    delay=Math.min(4000,delay*2)
+    win.setAlwaysOnTop(true,'floating')
+    if(!active()||win.isAlwaysOnTop())cancel()
+    else schedule()
+  }
+  win.on('always-on-top-changed',(_,pinned)=>{if(!pinned)schedule()})
+  for(const name of ['focus','blur','show','restore'])win.on(name,schedule)
+  for(const name of ['hide','minimize','closed'])win.on(name,cancel)
+  return {schedule,cancel}
+}
+module.exports={size,anchor,valid,place,resize,restoreLibrary,layout,pinRecovery}

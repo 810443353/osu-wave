@@ -1,11 +1,63 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os')
-const {size,anchor,place,resize,restoreLibrary,layout}=require('../src/mini-window.cjs')
+const {size,anchor,place,resize,restoreLibrary,layout,pinRecovery}=require('../src/mini-window.cjs')
 const primary={id:1,workArea:{x:0,y:0,width:1920,height:1040}}
 const monitor={id:2,workArea:{x:-1280,y:-100,width:1280,height:960}}
 const both=[primary,monitor]
 const fullscreen=require('../src/mini-fullscreen.cjs')
+
+test('Windows mini recovers a lost pin without taking focus or polling a healthy window',async t=>{
+  let pinned=false,wanted=true,visible=true,attempts=0,reads=0,allow=false
+  const events={}
+  const win={
+    on:(name,fn)=>{events[name]=fn},
+    isDestroyed:()=>false,isVisible:()=>visible,isMinimized:()=>false,
+    isAlwaysOnTop:()=>{reads++;return pinned},
+    setAlwaysOnTop:(value,level)=>{
+      assert.equal(value,true)
+      assert.equal(level,'floating')
+      attempts++
+      pinned=allow
+      events['always-on-top-changed']({},pinned)
+    }
+  }
+  const guard=pinRecovery(win,()=>wanted,5)
+  t.after(guard.cancel)
+  const settle=()=>new Promise(r=>setTimeout(r,40))
+  events.show()
+  await settle()
+  assert.ok(attempts>0&&!pinned)
+  allow=true
+  for(let i=0;i<10&&!pinned;i++)await settle()
+  assert.ok(pinned)
+  const checks=reads,first=attempts
+  await settle()
+  assert.equal(reads,checks)
+  pinned=false
+  events.blur()
+  events.focus()
+  events['always-on-top-changed']({},false)
+  await settle()
+  assert.ok(pinned)
+  assert.equal(attempts,first+1)
+  pinned=false
+  events.blur()
+  wanted=false
+  await settle()
+  assert.equal(attempts,first+1)
+  wanted=true
+  for(const name of ['hide','minimize','closed']){
+    events.restore()
+    events[name]()
+    await settle()
+    assert.equal(attempts,first+1)
+  }
+  visible=false
+  events['always-on-top-changed']({},false)
+  await settle()
+  assert.equal(attempts,first+1)
+})
 
 test('only a foreground window covering the actual mini display hides the player',()=>{
   const display={x:-1920,y:-150,width:1920,height:1440}
