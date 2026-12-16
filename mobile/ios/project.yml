@@ -1,0 +1,47 @@
+name: Wave
+options:
+  deploymentTarget:
+    iOS: "16.0"
+packages:
+  ZIPFoundation:
+    url: https://github.com/weichsel/ZIPFoundation.git
+    exactVersion: 0.9.20
+settings:
+  SWIFT_VERSION: "5.0"
+  TARGETED_DEVICE_FAMILY: "1,2"
+targets:
+  Wave:
+    type: application
+    platform: iOS
+    sources: [Sources]
+    dependencies:
+      - package: ZIPFoundation
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.tohrumeow.osuwave.preview
+    info:
+      path: out/Info.plist
+      properties:
+        CFBundleDisplayName: osu!wave
+        CFBundleShortVersionString: "2.0"
+        CFBundleVersion: "32"
+        UIBackgroundModes: [audio]
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+  WaveTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.tohrumeow.osuwave.preview.tests
+      GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: Wave
+      - package: ZIPFoundation
+schemes:
+  Wave:
+    build:
+      targets:
+        Wave: all
+    test:
+      targets:
+        - WaveTests

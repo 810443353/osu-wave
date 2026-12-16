@@ -16,6 +16,7 @@ inspect.cjs
 /.mobile-tools/
 /mobile/android/out/
 /mobile/ios/out/
+/mobile/ios/Wave.xcodeproj/
 *.keystore
 *.apk
 *.apk.idsig

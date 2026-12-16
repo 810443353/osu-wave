@@ -1,0 +1,248 @@
+import SwiftUI
+import AVFoundation
+import MediaPlayer
+import UniformTypeIdentifiers
+
+final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
+    @Published var current: Song?
+    @Published var playing = false
+    @Published var error = ""
+    private var audio: AVAudioPlayer?
+    private var queue: [Song] = []
+    private var index = 0
+
+    static var folder: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Wave", isDirectory: true)
+    }
+
+    override init() {
+        super.init()
+        let controls = MPRemoteCommandCenter.shared()
+        func bind(_ command: MPRemoteCommand, _ action: @escaping (Player) -> Void) {
+            command.isEnabled = true
+            command.addTarget { [weak self] _ in
+                DispatchQueue.main.async { if let self { action(self) } }
+                return .success
+            }
+        }
+        bind(controls.playCommand) { $0.resume() }
+        bind(controls.pauseCommand) { $0.pause() }
+        bind(controls.nextTrackCommand) { $0.skip(1) }
+        bind(controls.previousTrackCommand) { $0.skip(-1) }
+        NotificationCenter.default.addObserver(self, selector: #selector(route),
+            name: AVAudioSession.routeChangeNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(interrupted),
+            name: AVAudioSession.interruptionNotification, object: nil)
+    }
+
+    @objc private func route(_ note: Notification) {
+        if note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue {
+            DispatchQueue.main.async { self.pause() }
+        }
+    }
+    @objc private func interrupted(_ note: Notification) {
+        if note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue {
+            DispatchQueue.main.async { self.pause() }
+        }
+    }
+
+    func start(_ rows: [Song], at offset: Int) {
+        queue = rows.filter { $0.file != nil }
+        index = rows.prefix(offset).filter { $0.file != nil }.count
+        load()
+    }
+
+    private func load() {
+        guard queue.indices.contains(index), let file = queue[index].file else { return }
+        audio?.stop()
+        audio = nil
+        current = nil
+        playing = false
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        do {
+            audio = try AVAudioPlayer(contentsOf: Self.folder.appendingPathComponent(file))
+            audio?.delegate = self
+            current = queue[index]
+            resume()
+        } catch { self.error = "Не удалось открыть аудио" }
+    }
+    func skip(_ by: Int) {
+        guard !queue.isEmpty else { return }
+        index = (index + by + queue.count) % queue.count
+        load()
+    }
+    func pause() {
+        audio?.pause()
+        playing = false
+        publish()
+    }
+    func resume() {
+        guard let audio else { return }
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback)
+            try session.setActive(true)
+            playing = audio.play()
+            if !playing { error = "Не удалось запустить трек" }
+            publish()
+        } catch { self.error = "Аудиовыход недоступен" }
+    }
+    private func publish() {
+        guard let song = current, let audio else { return }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = [
+            MPMediaItemPropertyTitle: song.title, MPMediaItemPropertyArtist: song.artist,
+            MPMediaItemPropertyPlaybackDuration: audio.duration,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: audio.currentTime,
+            MPNowPlayingInfoPropertyPlaybackRate: playing ? 1.0 : 0.0
+        ]
+    }
+    func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        guard player === audio else { return }
+        if flag && index + 1 < queue.count { skip(1) }
+        else {
+            playing = false
+            current = nil
+            audio = nil
+            MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
+    }
+}
+
+@main struct WaveApp: App {
+    @StateObject private var player = Player()
+    var body: some Scene {
+        WindowGroup { LibraryView(player: player).preferredColorScheme(.dark) }
+    }
+}
+
+struct LibraryView: View {
+    @ObservedObject var player: Player
+    @State private var catalog = Catalog()
+    @State private var rows: [Song] = []
+    @State private var list = -1
+    @State private var query = ""
+    @State private var picker = false
+    @State private var busy = true
+    @State private var failed = false
+    private let pink = Color(red: 1, green: 0.50, blue: 0.67)
+    private var indexURL: URL { Player.folder.appendingPathComponent("library.json") }
+
+    private func show(_ value: Int) {
+        list = value
+        query = ""
+        if catalog.lists.indices.contains(value) {
+            let index = Catalog.Index(catalog.music)
+            rows = catalog.lists[value].songs.map(index.resolve)
+        } else {
+            var seen = Set<String>()
+            rows = catalog.music.filter { seen.insert($0.file ?? "").inserted }
+        }
+    }
+
+    private func receive(_ urls: [URL]) {
+        busy = true
+        let dest = indexURL, original = catalog
+        DispatchQueue.global(qos: .userInitiated).async {
+            var updated = original
+            var skipped = 0
+            for url in urls {
+                do { try updated.add(url, folder: Player.folder) }
+                catch { skipped += 1 }
+            }
+            do {
+                try JSONEncoder().encode(updated).write(to: dest, options: .atomic)
+                let value = updated, count = skipped
+                DispatchQueue.main.async {
+                    catalog = value
+                    show(value.lists.count > original.lists.count ? value.lists.count-1 : list)
+                    busy = false
+                    if count > 0 { player.error = "Пропущено файлов · \(count). Проверь формат карты и аудио." }
+                }
+            } catch {
+                DispatchQueue.main.async { player.error = "Ошибка сохранения библиотеки"; busy = false }
+            }
+        }
+    }
+
+    private var capsule: some View {
+        HStack(spacing: 16) {
+            Button { player.skip(-1) } label: { Image(systemName: "backward.fill") }
+            VStack(alignment: .leading) {
+                Text(player.current?.title ?? "").bold()
+                Text(player.current?.artist ?? "").font(.caption).foregroundStyle(.secondary)
+            }.lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+            Button { player.playing ? player.pause() : player.resume() } label: {
+                Image(systemName: player.playing ? "pause.fill" : "play.fill")
+                    .foregroundStyle(.black).frame(width: 44, height: 44).background(pink, in: Circle())
+            }
+            Button { player.skip(1) } label: { Image(systemName: "forward.fill") }
+        }.padding(.horizontal, 18).padding(.vertical, 7).background(Color(white: 0.16), in: Capsule())
+    }
+
+    var body: some View {
+        let visible = query.isEmpty ? rows : rows.filter { ($0.artist + " " + $0.title).localizedCaseInsensitiveContains(query) }
+        VStack(spacing: 14) {
+            if player.current != nil { capsule }
+            HStack {
+                Label("osu!wave", systemImage: "opticaldisc").font(.title2.bold())
+                Spacer()
+                Button("＋ Импорт") { picker = true }.buttonStyle(.borderedProminent)
+                    .foregroundStyle(.black).disabled(busy || failed)
+            }
+            Menu {
+                Button("Вся музыка") { show(-1) }
+                ForEach(catalog.lists.indices, id: \.self) { i in
+                    Button(catalog.lists[i].name) { show(i) }
+                }
+            } label: {
+                Label(list < 0 ? "Вся музыка" : catalog.lists[list].name, systemImage: "chevron.down")
+                    .font(.headline).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            TextField("Название или артист", text: $query).textFieldStyle(.roundedBorder)
+            if busy { ProgressView() }
+            if visible.isEmpty {
+                Spacer()
+                Text(rows.isEmpty ? "Добавь карты .osz из lazer и плейлист .osuwave с ПК" : "Нет совпадений")
+                    .multilineTextAlignment(.center).foregroundStyle(.secondary)
+                Spacer()
+            } else {
+                List(visible.indices, id: \.self) { i in
+                    let song = visible[i]
+                    Button {
+                        if song.file != nil { player.start(visible, at: i) }
+                        else if !busy && !failed { picker = true }
+                    } label: {
+                        VStack(alignment: .leading) {
+                            Text(song.title).font(.headline).foregroundStyle(.white)
+                            Text((song.file == nil ? "Нет карты · " : "") + song.artist)
+                                .font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }.listRowBackground(Color.clear)
+                }.listStyle(.plain)
+            }
+        }
+        .frame(maxWidth: 700).padding().tint(pink)
+        .onAppear {
+            do {
+                try FileManager.default.createDirectory(at: Player.folder, withIntermediateDirectories: true)
+                if FileManager.default.fileExists(atPath: indexURL.path) {
+                    catalog = try JSONDecoder().decode(Catalog.self, from: Data(contentsOf: indexURL))
+                }
+                show(-1)
+            } catch {
+                failed = true
+                player.error = "Ошибка чтения библиотеки. Импорт приостановлен для сохранности данных."
+            }
+            busy = false
+        }
+        .fileImporter(isPresented: $picker, allowedContentTypes: [.data], allowsMultipleSelection: true) { result in
+            do { receive(try result.get()) }
+            catch { player.error = "Нет доступа к выбранному файлу" }
+        }
+        .alert(player.error, isPresented: Binding(get: { !player.error.isEmpty }, set: { if !$0 { player.error = "" } })) {
+            Button("OK") { player.error = "" }
+        }
+    }
+}

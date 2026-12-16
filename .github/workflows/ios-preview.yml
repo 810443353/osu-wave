@@ -1,0 +1,24 @@
+name: iOS preview
+on:
+  push:
+    branches: [codex/osu-wave-v2]
+    paths: ['mobile/ios/**', '.github/workflows/ios-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build and test on iPhone simulator
+        working-directory: mobile/ios
+        run: |
+          brew install xcodegen
+          mkdir -p out
+          xcodegen generate
+          device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for group in json.load(sys.stdin)["devices"].values() for d in group if d["name"].startswith("iPhone")))')
+          xcodebuild -quiet -project Wave.xcodeproj -scheme Wave -destination "id=$device" -parallel-testing-enabled NO test
