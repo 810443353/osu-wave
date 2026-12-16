@@ -52,6 +52,10 @@ async function run(){
     return true
   })
   for(const name of ['identity','updates','story'])ipcMain.handle(name,()=>null)
+  const cursors=require(path.join(source,'skin-cursor.cjs'))
+  const skins=local?await cursors.installedCursors(cache.roots):[]
+  ipcMain.handle('list-cursors',()=>skins.map(item=>item.name))
+  ipcMain.handle('pick-cursor',(_,index)=>cursors.readCursor(skins[index]?.path||path.resolve('docs/favicon.png')))
   session.defaultSession.webRequest.onBeforeRequest({urls:['https://*/*','http://*/*']},(_,done)=>done({cancel:true}))
   const win=new BrowserWindow({width:1160,height:760,frame:false,show:false,
     webPreferences:{sandbox:true,backgroundThrottling:false,preload:path.join(source,'preload.cjs')}})
@@ -82,6 +86,44 @@ async function run(){
   }
   await load()
   assert.equal(await js("language()"),'en')
+  await js("$('appearance').click();$('cursorOpen').click()")
+  await until("$('cursorEditor').open")
+  if(skins.length){
+    await until("!$('cursorSkins').hidden")
+    let loaded=0
+    for(let i=0;i<skins.length;i++){
+      await js("$('cursorSkins').value='"+i+"';$('cursorSkins').onchange()")
+      await until("!$('cursorSkins').disabled")
+      if(await js("$('cursorError').hidden"))loaded++
+    }
+    console.log('Skin cursors rendered',loaded,'/',skins.length)
+    if(loaded)await capture('skin')
+  }
+  await js("$('cursorImport').click()")
+  await until("$('cursorName').textContent==='favicon.png'")
+  await js("$('cursorSize').value='36';$('cursorSize').oninput({target:$('cursorSize')});$('cursorTrail').click()")
+  await capture('cursor')
+  await js("$('cursorApply').click()")
+  await until("!$('cursorEditor').open&&document.documentElement.classList.contains('skinCursor')")
+  assert.ok(await js("getComputedStyle($('play')).cursor.includes('data:image/png')&&JSON.parse(localStorage.waveCursor).size===36"))
+  if(process.platform==='win32'){
+    const pill=new BrowserWindow({width:162,height:32,frame:false,show:false,
+      webPreferences:{sandbox:true,backgroundThrottling:false,preload:path.join(source,'pill-preload.cjs')}})
+    await pill.loadFile(path.join(source,'pill.html'))
+    pill.webContents.send('media',{customCursor:true,language:'en',volume:40})
+    await delay(350)
+    assert.ok(await pill.webContents.executeJavaScript("getComputedStyle(document.getElementById('barPlay')).cursor.includes('data:image/png')"))
+    pill.destroy()
+  }
+  await js("$('lang').dispatchEvent(new PointerEvent('pointermove',{bubbles:true,clientX:240,clientY:120}))")
+  assert.equal(await js("document.querySelectorAll('.waveTrail').length"),1)
+  await until("!document.querySelector('.waveTrail')")
+  await js("$('cursorOpen').click()")
+  await until("$('cursorEditor').open")
+  await js("$('cursorReset').click()")
+  await until("$('cursorName').textContent==='osu!wave'")
+  await js("$('cursorEditor').close();$('preferences').close()")
+  assert.ok(await js("JSON.parse(localStorage.waveCursor).size===36"))
   console.log('Library',await js('all.length'))
   if(local)assert.equal(await js("all.filter(t=>t.title==='down'&&t.artist==='yax03').length"),1)
   await js("rows.firstChild.click()")
@@ -158,6 +200,7 @@ async function run(){
   assert.equal(await js("$('miniPin').getAttribute('aria-pressed')"),'false')
   win.setSize(420,150)
   await until("innerWidth===420")
+  await until("getComputedStyle($('expand')).cursor.includes('data:image/png')")
   assert.ok(await js("document.elementFromPoint(16,16)?.closest('button')?.id==='miniPin'"))
   assert.ok(await js("$('miniSpeed').textContent==='1.11×'&&!$('abControls').offsetWidth"))
   await capture('mini')
@@ -294,6 +337,10 @@ async function run(){
   await js("audio.pause();lineup.clear();saveOrder()")
   await load()
   assert.ok(await js("audio.paused&&audio.prefs.fade===4.5&&audio.prefs.normalize&&audio.prefs.eq&&$('eqEnabled').checked"))
+  await js("$('customCursor').click()")
+  assert.ok(await js("!getComputedStyle($('play')).cursor.includes('data:image/png')"))
+  await js("$('defaults').click()")
+  assert.ok(await js("!localStorage.waveCursor&&getComputedStyle($('play')).cursor.includes('target.svg')"))
   // Measure samples from the actual processing chain offline. Nothing plays on the user's speakers.
   const amplitudes=await js(`(async()=>{
     const run=async(eq,db,volume)=>{
@@ -316,7 +363,7 @@ async function run(){
   const [flat,cut,trim,mute]=amplitudes
   assert.ok(flat>.09&&flat<.11&&cut/flat>.45&&cut/flat<.55&&trim/flat>.45&&trim/flat<.55&&mute===0)
   assert.deepEqual(errors,[])
-  console.log('PASS · muted playback, EQ, crossfade, normalization, speed, A–B loop, outputs, queue, search, restore, languages, small window, Fn and media controls')
+  console.log('PASS · cursor, muted playback, EQ, crossfade, normalization, speed, A–B loop, outputs, queue, search, restore, languages, small window, Fn and media controls')
 }
 setTimeout(()=>app.exit(2),75000)
 app.whenReady().then(run).then(()=>app.exit(0),err=>{console.error(err);app.exit(1)})

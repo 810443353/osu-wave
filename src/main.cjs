@@ -326,6 +326,30 @@ ipcMain.handle('library',async(_,action)=>{
   if(result && !result.errors.length)await library.save(paths,cache).catch(()=>{})
   return visibleLibrary(result)
 })
+let cursorFiles=[]
+ipcMain.handle('list-cursors',async event=>{
+  if(!trusted(event))return []
+  cursorFiles=await require('./skin-cursor.cjs').installedCursors(roots)
+  return cursorFiles.map(item=>item.name)
+})
+ipcMain.handle('pick-cursor',async(event,index)=>{
+  if(!trusted(event))return
+  if(index!==undefined){
+    if(!Number.isInteger(index)||!cursorFiles[index])return {error:true}
+    try{return await require('./skin-cursor.cjs').readCursor(cursorFiles[index].path)}
+    catch{return {error:true}}
+  }
+  const stable=roots.find(folder=>path.basename(folder).toLowerCase()==='songs')
+  const skins=stable&&path.join(path.dirname(stable),'Skins')
+  const result=await dialog.showOpenDialog(win,{
+    title:tr('Выбрать курсор'),properties:['openFile'],
+    defaultPath:skins&&fs.existsSync(skins)?skins:undefined,
+    filters:[{name:'osu! / PNG',extensions:['osk','png']}]
+  })
+  if(result.canceled)return
+  try{return await require('./skin-cursor.cjs').readCursor(result.filePaths[0])}
+  catch{return {error:true}}
+})
 ipcMain.handle('wallpaper',async()=>{
   const result=await dialog.showOpenDialog(win,{title:tr('Фон мини-плеера'),properties:['openFile'],
     filters:[{name:tr('Изображения'),extensions:['png','jpg','jpeg','webp']}]})

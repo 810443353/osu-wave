@@ -227,6 +227,19 @@ NC   ×1,5|NC   ×1.5|NC   1.5倍速
 Горячие клавиши|Shortcuts|ショートカット
 Плеер на панели задач|Taskbar capsule|タスクバーのカプセル
 Курсор osu!wave|osu!wave cursor|osu!wave カーソル
+Настроить|Customize|カスタマイズ
+Выбрать курсор|Choose cursor|カーソルを選択
+Установленные скины osu!|Installed osu! skins|インストール済みの osu! スキン
+Откройте скин .osk, cursor.png из папки скина или свой PNG.|Open an .osk skin, cursor.png from a skin folder or your own PNG.|.osk スキン、スキン内の cursor.png、またはお好きな PNG を開きます。
+Проведите мышью здесь|Move your mouse here|ここでカーソルを動かしてください
+Точка клика|Click point|クリック位置
+По центру|Center|中央
+В верхнем левом углу|Top left|左上
+Своя точка|Custom point|カスタム
+Нажмите на изображение, чтобы задать точку клика|Click the image to set the click point|画像をクリックしてクリック位置を指定
+След за курсором|Cursor trail|カーソルの軌跡
+Не удалось открыть курсор. Выберите скин с cursor.png или видимый PNG до 1024 × 1024 и 2 МБ.|Could not load cursor. Choose a skin with cursor.png or a visible PNG up to 1024 × 1024 and 2 MB.|スキン内の cursor.png または 1024 × 1024、2 MB 以内の透明でない PNG を選択してください。
+Не удалось сохранить курсор|Could not save cursor|カーソルを保存できませんでした
 Вращение пластинки|Spin the record|レコードを回転
 Ударные в Nightcore|Nightcore drums|Nightcore のドラム
 Аудио|Audio|オーディオ

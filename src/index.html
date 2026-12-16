@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="profile.css">
   <link rel="stylesheet" href="queue.css">
   <link rel="stylesheet" href="playback.css">
+  <link rel="stylesheet" href="cursor.css">
   <script defer src="i18n.js"></script>
   <script defer src="shortcuts.js"></script>
   <script defer src="icons.js"></script>
@@ -29,6 +30,7 @@
   <script defer src="tournaments.js"></script>
   <script defer src="ui.js"></script>
   <script defer src="settings.js"></script>
+  <script defer src="cursor.js"></script>
 </head>
 <body>
 <header>
@@ -293,7 +295,11 @@
     <input id="discord" type="checkbox" aria-label="Показывать трек в Discord" aria-describedby="discordStatus">
   </label>
   <label>Плеер на панели задач<input id="taskbar" type="checkbox" checked></label>
-  <label>Курсор osu!wave<input id="customCursor" type="checkbox" checked></label>
+  <div class="cursorRow">
+    <label for="customCursor">Курсор osu!wave</label>
+    <button id="cursorOpen" data-icon="sliders">Настроить</button>
+    <input id="customCursor" type="checkbox" checked>
+  </div>
   <label>Вращение пластинки<input id="spin" type="checkbox" checked></label>
   <label>Зернистость<input type="range" min="0" max="100" id="grain" value="48"></label>
   <label>Пиксельный фон<input type="range" min="0" max="100" id="dots" value="55"></label>
@@ -421,6 +427,38 @@
       </div>
       <div class="actions"><button id="removeTheme">Удалить тему</button><span id="themeStatus" role="status"></span><button id="apply" class="pink">Применить</button></div>
     </div>
+  </div>
+</dialog>
+<dialog id="cursorEditor">
+  <button class="exit" data-icon="close" title="Закрыть"></button>
+  <h2>Курсор osu!wave</h2>
+  <div class="cursorRow">
+    <b id="cursorName"></b>
+    <button id="cursorImport" data-icon="folder">Выбрать курсор</button>
+  </div>
+  <p>Откройте скин .osk, cursor.png из папки скина или свой PNG.</p>
+  <select id="cursorSkins" aria-label="Установленные скины osu!" hidden>
+    <option value="">Установленные скины osu!</option>
+  </select>
+  <div class="cursorStage">
+    <button id="cursorPoint" title="Нажмите на изображение, чтобы задать точку клика">
+      <img alt="" draggable="false"><i></i>
+    </button>
+    <div id="cursorTry">Проведите мышью здесь</div>
+  </div>
+  <label class="cursorRow">Точка клика
+    <select id="cursorAnchor">
+      <option value="center">По центру</option>
+      <option value="corner">В верхнем левом углу</option>
+      <option value="manual" disabled>Своя точка</option>
+    </select>
+  </label>
+  <label class="cursorRow">Размер<input type="range" id="cursorSize" min="16" max="72" step="1"><output id="cursorValue" for="cursorSize"></output></label>
+  <label class="cursorRow">След за курсором<input type="checkbox" id="cursorTrail"></label>
+  <p id="cursorError" role="status" hidden></p>
+  <div class="cursorRow cursorActions">
+    <button id="cursorReset">По умолчанию</button>
+    <button class="pink" id="cursorApply">Применить</button>
   </div>
 </dialog>
 <div id="toast" role="status" hidden></div><audio></audio>

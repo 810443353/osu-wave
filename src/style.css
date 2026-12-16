@@ -330,10 +330,10 @@ select{height:34px;padding:0 6px;background:var(--base);cursor:var(--aim)}
 
 
 #preferences label{display:flex;align-items:center;justify-content:space-between;margin:21px 0;font-weight:600}
-:is(#preferences,#folders) input[type=checkbox]{appearance:none;width:36px;height:20px;padding:3px;margin:0;border-radius:20px;background:#424146}
-:is(#preferences,#folders) input[type=checkbox]:before{content:'';display:block;width:14px;height:14px;border-radius:50%;background:white}
-:is(#preferences,#folders) input:checked{background:var(--pink)}
-:is(#preferences,#folders) input:checked:before{transform:translateX(16px);background:#20161c}
+:is(#preferences,#folders,#cursorEditor) input[type=checkbox]{appearance:none;width:36px;height:20px;padding:3px;margin:0;border-radius:20px;background:#424146}
+:is(#preferences,#folders,#cursorEditor) input[type=checkbox]:before{content:'';display:block;width:14px;height:14px;border-radius:50%;background:white}
+:is(#preferences,#folders,#cursorEditor) input:checked{background:var(--pink)}
+:is(#preferences,#folders,#cursorEditor) input:checked:before{transform:translateX(16px);background:#20161c}
 #preferences input[type=range]{width:46%}
 #defaults{padding:0;color:var(--pink)}
 #coverView{padding:0;border:none;background:none;width:max-content;max-width:95vw;max-height:92vh}

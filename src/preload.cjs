@@ -24,6 +24,8 @@ contextBridge.exposeInMainWorld('player',{
   map:(action,id)=>ipc.invoke('map',action,id),
   preview:id=>ipc.invoke('preview',id),
   wallpaper:()=>ipc.invoke('wallpaper'),
+  listCursors:()=>ipc.invoke('list-cursors'),
+  pickCursor:index=>ipc.invoke('pick-cursor',index),
   status:state=>ipc.send('status',state),
   presence:track=>ipc.send('discord',track),
   appearance:(enabled,cursor)=>ipc.send('appearance',enabled,cursor),
