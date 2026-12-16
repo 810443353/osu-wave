@@ -115,7 +115,8 @@ const icons = {
 const icon = name => `<svg class="icon ${name}" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[name]}"/></svg>`
 const locales = Object.keys(contents)
 const url = lang => site+page(lang)
-const download = repo+'/releases/latest/download/ozu-wave.exe'
+const review = entries[0].preview || version==='v1.02'
+const report = lang => repo+'/blob/main/SECURITY-CHECK'+(lang==='ru'?'.ru':'')+'.md'
 const views = [['library','library'],['mini','mini-hd'],['capsule','capsule-hd'],['movie','owc']]
 // Keep the site icons in sync with the artwork used by the desktop player.
 if (!releasesFile) {
@@ -133,6 +134,9 @@ for(const [lang,t] of Object.entries(contents)) for(const route of routes){
   const root = route ? (lang==='en'?'../':'../../') : (lang==='en'?'./':'../')
   const home = route ? '../' : ''
   const current = url(lang)+route
+  const download=review ? report(lang) : repo+'/releases/latest/download/ozu-wave.exe'
+  const label=review ? {en:'Windows file checks',ru:'Проверка EXE',ja:'検査結果を見る'}[lang] : t.download
+  const caption=entries[0].preview ? {en:'Pre-release',ru:'Предрелиз',ja:'プレビュー'}[lang] : t.note
   const updateLink = route ? './' : './updates/'
   const localeLinks = [...locales,'x-default'].map(l=>`<link rel="alternate" hreflang="${l}" href="${url(l==='x-default'?'en':l)+route}">`).join('\n')
   const name=route ? words[lang].heading+' · ozu!wave' : t.title
@@ -145,7 +149,7 @@ for(const [lang,t] of Object.entries(contents)) for(const route of routes){
     '@context':'https://schema.org','@type':'SoftwareApplication',name:'ozu!wave',
     operatingSystem:'Windows x64',applicationCategory:'MultimediaApplication',
     description:t.description,url:url(lang),inLanguage:lang,
-    downloadUrl:download,image:site+'library.png',
+    ...(review ? {} : {downloadUrl:download}),image:site+'library.png',
     offers:{'@type':'Offer',price:'0',priceCurrency:'USD'},
     author:{'@type':'Person',name:'tohrumeow',url:author}
   }
@@ -201,10 +205,10 @@ ${route ? updates({entries,lang,repo,root,icon,zoom:t.zoom}) : `<main id="top">
         <h1>${t.headline[0]}<br>${t.headline[1]}<span>${lang==='ja'?'。':'.'}</span></h1>
         <p>${t.intro}</p>
         <div class="actions">
-          <a class="download" href="${download}">${icon('windows')}${t.download}</a>
+          <a class="download" href="${download}">${icon('windows')}${label}</a>
           <a class="github" href="${repo}"><img width="21" height="21" src="${root}site/github.svg" alt="">${t.source}</a>
         </div>
-        <div class="meta"><a href="${updateLink}" data-version>${version}</a><i></i>Windows x64<i></i>${t.note}</div>
+        <div class="meta"><a href="${updateLink}" data-version>${version}</a><i></i>Windows x64<i></i>${caption}</div>
       </div>
       <div class="player" aria-label="${t.demo}" role="group">
         <div class="jacket">

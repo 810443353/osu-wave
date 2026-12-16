@@ -1,10 +1,10 @@
 ![ozu!wave · Music from your osu! beatmaps · Created by tohrumeow](docs/banner.svg)
 
-**[Скачать для Windows x64](https://github.com/tohrumeow/ozu-wave/releases/latest/download/ozu-wave.exe)** · [Сайт](https://tohrumeow.github.io/ozu-wave/ru/) · [Все версии](https://github.com/tohrumeow/ozu-wave/releases) · [English](README.md) · **Русский** · [Автор — tohrumeow](https://osu.ppy.sh/users/12764986) · [Telegram](https://t.me/osuwave)
+**[Проверка EXE](https://github.com/tohrumeow/ozu-wave/blob/main/SECURITY-CHECK.ru.md)** · [Сайт](https://tohrumeow.github.io/ozu-wave/ru/) · [Все версии](https://github.com/tohrumeow/ozu-wave/releases) · [English](README.md) · **Русский** · [Автор — tohrumeow](https://osu.ppy.sh/users/12764986) · [Telegram](https://t.me/osuwave)
 
 # ozu!wave — бесплатный музыкальный плеер для osu! на Windows
 
-**Переходишь с osu!wave?** Один раз скачай **ozu-wave.exe** из [нового репозитория](https://github.com/tohrumeow/ozu-wave/releases/latest). После переезда старый плеер может пропустить обновление. Закрой его и запусти новый под той же учётной записью Windows, чтобы сохранить библиотеку и плейлисты.
+**osu!wave теперь называется ozu!wave.** [v1.03](https://github.com/tohrumeow/ozu-wave/releases/tag/v1.03) пока предварительная. Для v1.02 три движка VirusTotal выдали предупреждения. [Результаты и контрольные суммы](SECURITY-CHECK.ru.md). Старый плеер может пропустить обновление после переезда.
 
 Слушайте музыку из карт **osu!stable** и **osu!lazer** без запуска игры. Открывайте свои коллекции, собирайте плейлисты и смотрите сториборды в мини-плеере. Скачанные треки играют без интернета и входа в аккаунт.
 

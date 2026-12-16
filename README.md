@@ -1,10 +1,10 @@
 ![ozu!wave · Music from your osu! beatmaps · Created by tohrumeow](docs/banner.svg)
 
-**English** · [Русский](README.ru.md)　 |　 **[Download for Windows x64](https://github.com/tohrumeow/ozu-wave/releases/latest/download/ozu-wave.exe)** · [Website](https://tohrumeow.github.io/ozu-wave/) · [All releases](https://github.com/tohrumeow/ozu-wave/releases) · [By tohrumeow](https://osu.ppy.sh/users/12764986) · [Telegram](https://t.me/osuwave)
+**English** · [Русский](README.ru.md)　 |　 **[Windows file checks](https://github.com/tohrumeow/ozu-wave/blob/main/SECURITY-CHECK.md)** · [Website](https://tohrumeow.github.io/ozu-wave/) · [All releases](https://github.com/tohrumeow/ozu-wave/releases) · [By tohrumeow](https://osu.ppy.sh/users/12764986) · [Telegram](https://t.me/osuwave)
 
 # ozu!wave — a free osu! music player for Windows
 
-**Moving from osu!wave?** Download **ozu-wave.exe** once from the [new repository](https://github.com/tohrumeow/ozu-wave/releases/latest). Earlier builds may miss the update after the move. Quit the old player and start the new one under the same Windows account to keep your library and playlists.
+**osu!wave is now ozu!wave.** [v1.03](https://github.com/tohrumeow/ozu-wave/releases/tag/v1.03) is a pre-release. Three VirusTotal engines flagged v1.02. [Read the findings and compare hashes](SECURITY-CHECK.md). Earlier builds may miss updates after the move.
 
 Play songs from your **osu!stable** and **osu!lazer** beatmaps without opening the game. Listen offline, browse your in-game collections, or watch a storyboard in the mini player. Your playlists and listening history stay on your PC. No account is required.
 

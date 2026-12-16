@@ -51,10 +51,10 @@ function sections(body) {
 }
 
 function history(rows) {
-  const entries = rows.flat().filter(r => !r.draft && !r.prerelease && r.published_at &&
+  const entries = rows.flat().filter(r => !r.draft && (!r.prerelease || r.tag_name==='v1.03') && r.published_at &&
     /^v\d{1,6}\.\d{1,6}(?:\.\d{1,6})?$/.test(r.tag_name))
     .map(r => ({
-      tag:r.tag_name, name:(r.name || '').replace(/^o[sz]u!wave\s*/i,'').replace(r.tag_name,'').replace(/^[\s:–—-]+/,''),
+      preview:!!r.prerelease, tag:r.tag_name, name:(r.name || '').replace(/^o[sz]u!wave\s*/i,'').replace(r.tag_name,'').replace(/^[\s:–—-]+/,''),
       date:new Date(r.published_at).toISOString().slice(0,10), notes:sections(r.body || ''),
       attachment:(r.body || '').match(/!\[[^\]]*\]\((https:\/\/github\.com\/user-attachments\/assets\/[a-f0-9-]{36})\)/i)?.[1]
     }))
@@ -84,11 +84,12 @@ function updates({entries,lang,repo,root,icon,zoom}) {
       const {notes,tag,date}=entry
       const rows=tag==='v1.0' ? t.first : [notes[lang],notes.en,notes.other,notes.ru,notes.ja].find(list=>list.length) || []
       const heading=escape(title(entry,lang))
+      const badge=entry.preview ? {en:'Pre-release',ru:'Предрелиз',ja:'プレビュー'}[lang] : t.latest
       const image=screenshot(entry,lang,root)
       const formatted=new Date(date).toLocaleDateString(lang,{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})
       return `<article id="${tag}" class="release">
       <div>
-        <div class="stamp"><a href="#${tag}">${tag}</a><time datetime="${date}">${formatted}</time>${i===0?'<strong>'+t.latest+'</strong>':''}</div>
+        <div class="stamp"><a href="#${tag}">${tag}</a><time datetime="${date}">${formatted}</time>${entry.preview||i===0?'<strong>'+badge+'</strong>':''}</div>
         <h2>${heading}</h2>
         ${rows.length?'<ul>'+rows.map(line=>'<li>'+escape(line)+'</li>').join('')+'</ul>':''}
         <a class="source" href="${repo}/releases/tag/${tag}">${t.link}${icon('external')}</a>
