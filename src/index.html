@@ -156,6 +156,10 @@
     <button id="miniSpeed" title="Переключить скорость">1×</button>
   </aside>
   <section id="browsePane">
+    <div id="resumeSource" hidden>
+      <div role="status"><div class="resumeHeading"><b>Подключите диск с музыкой</b><small id="resumeTrack" dir="auto"></small></div><span>Очередь и позиция сохранены. Можно выбрать другой трек.</span></div>
+      <div class="resumeActions"><button id="resumeRetry" data-icon="refresh">Проверить снова</button><button id="resumeSkip">Пропустить</button></div>
+    </div>
     <div id="updateNotice" hidden>
       <button id="reviewUpdate" data-icon="down"><span id="updateLabel"></span> <b id="newVersion"></b></button>
       <button id="dismissUpdate" data-icon="close" title="Скрыть это обновление"></button>
@@ -208,7 +212,7 @@
       <button id="queueClear">Очистить</button>
     </div>
     <div id="queueNow">
-      <div class="queueSub"><span class="meter" aria-hidden="true"><i></i><i></i><i></i></span><span>Сейчас играет</span></div>
+      <div class="queueSub"><span class="meter" aria-hidden="true"><i></i><i></i><i></i></span><span>Сейчас играет</span><span id="queueOrigin"></span></div>
       <div id="queueCurrent"></div>
     </div>
     <div class="queueSub"><span>Далее в очереди</span><span id="queueCount"></span></div>

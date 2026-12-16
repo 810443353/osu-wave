@@ -284,6 +284,26 @@ const shelf=(()=>{
       return t
     }).filter(t=>t&&(!localOnly||t.source!=='превью'))
   }
+  function queueOrigin(track){
+    if(track?.pool)return {kind:'owc',year:track.pool.year}
+    if(filter==='collections'&&selected)return {kind:'collection',id:selected.id,name:selected.name}
+    if(filter==='playlists'&&selected){
+      if(selected.mix)return {kind:'mix',id:selected.mix}
+      return {kind:'playlist',name:selected.name}
+    }
+    return {kind:filter}
+  }
+  function queueLabel(from){
+    const name=typeof from?.name==='string'?from.name.slice(0,128):''
+    if(from?.kind==='playlist'&&name)return tr('Плейлисты')+' · '+name
+    if(from?.kind==='collection'&&name)return tr('Коллекции')+' · '+(collections.find(c=>c.id===from.id)?.name||name)
+    if(from?.kind==='mix')return tr(mixes.find(m=>m[0]===from.id)?.[1]||'Плейлисты')
+    if(from?.kind==='owc')return Number.isInteger(from.year)?'OWC '+from.year:'OWC'
+    if(from?.kind==='fav')return tr('Любимые')
+    if(from?.kind==='profile')return tr('Профиль')
+    if(from?.kind==='stable'||from?.kind==='lazer')return 'osu!'+from.kind
+    return tr('Библиотека')
+  }
   async function navigate(page,query=''){
     queuePanel.close()
     filter=page
@@ -368,5 +388,5 @@ const shelf=(()=>{
       }else open(p)
     }
   }
-  return {init,layout,tracks,button,group,personal,navigate,syncCollections,emptyList:()=>personal()&&!selected.songs.length}
+  return {init,layout,tracks,button,group,personal,navigate,syncCollections,queueOrigin,queueLabel,emptyList:()=>personal()&&!selected.songs.length}
 })()

@@ -1,5 +1,6 @@
 const {fork}=require('node:child_process')
-const {join}=require('node:path')
+const {join,resolve,sep}=require('node:path')
+const {existsSync}=require('node:fs')
 const {pathToFileURL}=require('node:url')
 const watchLibrary=require('./watch.cjs')
 const fs=require('node:fs/promises')
@@ -40,18 +41,22 @@ function createLibrary(notify,read=readSources,watch=watchLibrary){
     }
     return removed
   }
-  function snapshot(roots){
-    const merged=new Map(),collections=new Map(),errors=[],sourceInfo=[]
+  function snapshot(roots,warm=false){
+    const merged=new Map(),collections=new Map(),errors=[],sourceInfo=[],offlineRoots=[]
     for(const root of roots){
       const source=sources.get(root)
+      const missing=source.problem==='missing'||(warm&&!existsSync(root))
       errors.push(...source.errors)
       sourceInfo.push({root,type:source.type||source.tracks[0]?.source,tracks:source.count??source.tracks.length,
-        maps:source.maps,scanned:source.scanned,errors:source.errors.length,problem:source.problem,
+        maps:source.maps,scanned:source.scanned,errors:source.errors.length,problem:missing?'missing':source.problem,
         details:source.errors,skipped:source.skipped})
-      for(const t of source.tracks)merged.set(t.audio,t)
+      // Retain the last good scan for diagnostics, but never offer its stale
+      // files to the audio element, even during the first cached render.
+      if(missing)offlineRoots.push(pathToFileURL(resolve(root)+sep).href)
+      else for(const t of source.tracks)merged.set(t.audio,t)
       for(const c of source.collections)collections.set(c.id,c)
     }
-    return {tracks:[...merged.values()],collections:[...collections.values()],errors,roots,sourceInfo}
+    return {tracks:[...merged.values()],collections:[...collections.values()],errors,roots,sourceInfo,offlineRoots}
   }
   async function restore(roots,filename){
     try{
@@ -71,8 +76,8 @@ function createLibrary(notify,read=readSources,watch=watchLibrary){
         source.collections=saved.collections?.[i]||[]
         source.errors=[]
       })
-      const result=snapshot(roots)
-      if(result.tracks.length||result.collections.length)return result
+      const result=snapshot(roots,true)
+      if(result.tracks.length||result.collections.length||result.offlineRoots.length)return result
     }catch{ /* Missing or incomplete snapshots are replaced by the initial scan. */ }
   }
   async function save(roots,filename){

@@ -115,9 +115,12 @@ function drawRow(t,index){
   row.onclick=()=>{
     if(music.sameTrack(t,current) && !audio.paused)return audio.pause()
     if(t.audio===current?.audio && t.pool===current.pool){
-      if(lineup.active()?.playlist!==t.playlist||lineup.active()?.pool!==t.pool||!sessionReady){
-        lineup.start(visible,t)
+      const from=shelf.queueOrigin(t)
+      if(lineup.active()?.playlist!==t.playlist||lineup.active()?.pool!==t.pool||!sessionReady||
+        JSON.stringify(lineup.origin())!==JSON.stringify(from)){
+        lineup.start(visible,t,from)
         saveOrder()
+        queuePanel.draw(true)
       }
       start()
     }else startList(visible,t)
@@ -195,6 +198,7 @@ function render(preserve=false){
   list.scrollTop=i>=0?i*rowHeight+top%rowHeight:preserve?top:0
   viewport()
   if(!visible.length){
+    if(!all.length&&waitingForDrive&&filter==='Все')return
     let message='Треков не найдено'
     if(filter==='hidden'&&!q)message='Скрывайте треки через меню «…». Вернуть их можно здесь.'
     else if(filter==='collections'&&!q)message='В этой коллекции нет доступных треков'
@@ -266,6 +270,7 @@ async function load(action){
     return
   }
   busy=true
+  $('resumeRetry').disabled=true
   $('refresh').classList.add('busy')
   if(!automatic&&action!=='versions')sourcesPanel.reset()
   sourcesPanel.lock(true)
@@ -297,7 +302,7 @@ async function load(action){
     const incoming=tracks.filter(t=>!previousPaths.has(t.audio)&&!previousPaths.has(t.stableCopy?.audio))
     const collections=result.collections||[]
     const snapshot=JSON.stringify(collections)
-    if(automatic && snapshot===collectionSnapshot && !incoming.length && tracks.length===all.filter(t=>t.source!=='превью').length &&
+    if(automatic && !waitingForDrive && snapshot===collectionSnapshot && !incoming.length && tracks.length===all.filter(t=>t.source!=='превью').length &&
       tracks.every(t=>{
         const prev=old.get(t.audio)
         return sameEntry(prev,t)&&sameEntry(prev?.stableCopy,t.stableCopy)
@@ -316,21 +321,22 @@ async function load(action){
       if(!found||journal.hidden(found)||found.source==='превью'&&t.source!=='превью')return
       return t.pool||t.playlist?{...found,pool:t.pool,playlist:t.playlist}:found
     }
-    const replacement=current&&lineup.refresh(refreshed)
-    if(current&&!replacement){
-      segment.clear()
-      audio.pause()
-      current=null
-      audio.removeAttribute('src')
-      audio.load()
+    // Keep the entire sequence intact while its current drive is missing.
+    // A playable duplicate on another drive can still resolve immediately.
+    const disconnected=offline(current?.audio)
+    if(disconnected){
+      saveOrder()
+      sessionReady=false
     }
+    const replacement=current&&!disconnected&&lineup.refresh(refreshed)
     render(loaded)
-    if(!current&&all.length)restoreSession()
+    if(disconnected||!current&&(all.length||waitingForDrive||offline(localStorage.last)))restoreSession()
     else if(!current){caption();update();queuePanel.draw(true)}
+    else if(!replacement)select(undefined)
     else if(current.audio!==replacement.audio){
       if(current.rate&&replacement.rate&&current.rate.bpm!==replacement.rate.bpm){
         select(replacement,!audio.paused,audio.currentTime*current.rate.bpm/replacement.rate.bpm)
-      }else if(current.source!=='превью'&&replacement.source!=='превью'&&music.key(current)===music.key(replacement)){
+      }else if(!audio.error&&current.source!=='превью'&&replacement.source!=='превью'&&music.key(current)===music.key(replacement)){
         // Keep playing the current audio buffer when lazer imports the same song.
         current=replacement
         localStorage.last=current.audio
@@ -352,6 +358,7 @@ async function load(action){
   }catch(e){sourcesPanel.message(e.message);render(true)}
   finally{
     busy=false
+    $('resumeRetry').disabled=false
     sourcesPanel.draw()
     $('refresh').classList.remove('busy')
     guide.sync()
@@ -414,12 +421,19 @@ function caption(){
   $('artist').textContent=$('artist').title=music.artist(current)||tr('Выберите трек')
   themes.setTrack(current)
 }
-let sessionReady=false,sessionWarning=false,lastPosition=0,restorePosition
+let sessionReady=false,sessionWarning=false,lastPosition=0,restorePosition,waitingForDrive=false
+function offline(url){
+  return typeof url==='string'&&lastResult?.offlineRoots?.some(root=>url.startsWith(root))
+}
+$('resumeRetry').onclick=()=>load('refresh')
+$('resumeSkip').onclick=()=>restoreSession(true)
 function saveOrder(){
   audio.reconcile()
-  if(!sessionReady||!current)return
+  if(!sessionReady||!current||current.source==='превью')return
   try{
-    localStorage.waveQueue=JSON.stringify({...lineup.snapshot(),repeat:$('repeat').classList.contains('active')})
+    // The two clients can identify the same recording by different difficulties.
+    const alternate=current.source==='stable'?all.find(t=>t.stableCopy?.audio===current.audio)?.audio:undefined
+    localStorage.waveQueue=JSON.stringify({...lineup.snapshot(alternate),repeat:$('repeat').classList.contains('active')})
     savePosition()
   }catch{
     if(!sessionWarning)toast(tr('Не удалось сохранить очередь'))
@@ -427,39 +441,65 @@ function saveOrder(){
   }
 }
 function savePosition(){
-  if(!sessionReady||!current||current.source==='превью'||restorePosition!=null||!audio.readyState)return
+  if(!sessionReady||!current||current.source==='превью'||restorePosition!=null||!audio.readyState||audio.error)return
   try{
-    localStorage.wavePosition=JSON.stringify({id:music.key(current),map:current.mapId,
+    localStorage.wavePosition=JSON.stringify({id:music.key(current),map:current.mapId,audio:current.audio,title:music.title(current),
+      family:current.rate?.id,bpm:current.rate?.bpm,
       time:audio.ended?0:audio.currentTime})
     lastPosition=Date.now()
   }catch{}
 }
-function restoreSession(){
+function restoreSession(skip=false){
   let restored,position
   const available=all.filter(t=>!journal.hidden(t)&&t.source!=='превью')
   if(!sessionReady){
-    try{
-      const saved=JSON.parse(localStorage.waveQueue||'null')
-      restored=lineup.restore(saved,available)
-      if(restored){
-        audio.loop=saved.repeat===true
-        $('repeat').classList.toggle('active',audio.loop)
-        $('shuffle').classList.toggle('active',lineup.shuffled())
+    let saved,p
+    try{saved=JSON.parse(localStorage.waveQueue)}catch{}
+    try{p=JSON.parse(localStorage.wavePosition)}catch{}
+    const wait=!skip&&offline(saved?.activeAudio||localStorage.last)
+    if(!Number.isFinite(p?.time)||p.time<0)p=undefined
+    try{restored=lineup.restore(saved,available,wait)}catch{}
+    if(restored===null||(!restored&&wait)){
+      if(!waitingForDrive){
+        waitingForDrive=true
+        const label=p?.title&&p.audio===(saved?.activeAudio||localStorage.last)?clock(p.time)+' · '+p.title:''
+        $('resumeTrack').textContent=$('resumeTrack').title=label
+        $('resumeSource').hidden=false
+        queuePanel.close()
+        lineup.start([])
+        select(undefined)
+        render(true)
       }
-      const p=JSON.parse(localStorage.wavePosition||'null')
-      if(restored&&p?.id===music.key(restored)&&p.map===restored.mapId&&Number.isFinite(p.time)&&p.time>0)position=p.time
-    }catch{}
+      return
+    }
+    if(restored){
+      audio.loop=saved.repeat===true
+      $('repeat').classList.toggle('active',audio.loop)
+      $('shuffle').classList.toggle('active',lineup.shuffled())
+    }
+    if(restored&&p?.time>0){
+      if(p.family&&p.family===restored.rate?.id&&p.bpm>0&&restored.rate.bpm>0)position=p.time*p.bpm/restored.rate.bpm
+      else if(p.audio===restored.audio||p.id===music.key(restored)&&p.map===restored.mapId||
+        p.audio===saved.activeAudio&&saved.alternate===restored.audio)position=p.time
+    }
   }
-  if(!restored)lineup.start(available,available.find(t=>t.audio===localStorage.last)||available.find(t=>t.cover)||available[0])
+  if(!restored)lineup.start(available,available.find(t=>t.audio===localStorage.last)||available.find(t=>t.cover)||available[0],{kind:'Все'})
+  waitingForDrive=false
+  $('resumeSource').hidden=true
   sessionReady=true
   select(lineup.active(),false,position)
+  if(!all.length)render(true)
 }
 function startList(list,track){
   if(!track||journal.hidden(track))return toast(tr('Трек скрыт'))
-  sessionReady=true
-  select(lineup.start(list.filter(t=>!journal.hidden(t)),track),true)
+  select(lineup.start(list.filter(t=>!journal.hidden(t)),track,shelf.queueOrigin(track)),true)
 }
 function select(t,play=false,position){
+  if(t){
+    waitingForDrive=false
+    $('resumeSource').hidden=true
+    sessionReady=true
+  }
   account.tick()
   segment.clear()
   current=t
@@ -475,7 +515,7 @@ function select(t,play=false,position){
     audio.pause()
     audio.removeAttribute('src')
     audio.load()
-    for(const key of ['waveQueue','wavePosition','last'])localStorage.removeItem(key)
+    if(!waitingForDrive)for(const key of ['waveQueue','wavePosition','last'])localStorage.removeItem(key)
   }
   update()
   queuePanel.draw(true)
@@ -535,6 +575,7 @@ $('prev').onclick=()=>step(-1)
 $('play').onclick=()=>{
   if(current)return audio.paused?start():audio.pause()
   if(innerWidth<600)player.window('full')
+  else if(waitingForDrive)load('refresh')
   else if(all.length){
     if(all.every(t=>journal.hidden(t)))shelf.navigate('hidden')
     else{restoreSession();if(current)start()}

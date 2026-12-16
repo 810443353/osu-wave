@@ -62,7 +62,7 @@ async function run(){
   const candidate={root:'Games/osu!/Songs',type:'stable'}
   let attached=false
   ipcMain.handle('find-sources',()=>attached?[]:[candidate])
-  let empty=tour
+  let empty=tour,unavailable
   ipcMain.handle('first-run',()=>tour||fresh)
   ipcMain.handle('library',(_,action,imports)=>{
     if(fresh)return action==='cache'?undefined:{...scanned,tracks}
@@ -71,7 +71,9 @@ async function run(){
     if(action?.disconnect===candidate.root)attached=false
     const info=sourceInfo.map(s=>s.managed&&!imports?{...s,disabled:true}:s)
     if(attached)info.unshift({...candidate,scanned:scannedAt,tracks:13,problem:'missing',details:['ENOENT']})
-    return {tracks:empty?[]:tracks,sourceInfo:empty?[]:info,roots:[],collections:scanned?.collections||[],errors:[]}
+    const available=unavailable?tracks.filter(t=>!t.audio.startsWith(unavailable)):tracks
+    return {tracks:empty?[]:available,offlineRoots:unavailable?[unavailable]:[],
+      sourceInfo:empty?[]:info,roots:[],collections:scanned?.collections||[],errors:[]}
   })
   let registered={}
   const presence=[]
@@ -218,8 +220,56 @@ async function run(){
     }
     await js("document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))")
     assert.ok(await js("$('guideStrip').hidden&&!document.querySelector('.guideTarget')"))
+    await js("shelf.navigate('playlists')")
+    await js("document.querySelector('.playlistTile').click();$('playList').click()")
+    await until("!audio.paused&&audio.readyState>=2&&lineup.remaining()===1")
+    await js("audio.pause();audio.currentTime=12;$('repeat').click()")
+    await until("!audio.seeking&&Math.abs(JSON.parse(localStorage.wavePosition).time-12)<.2")
+    const [active,next,order]=await js("[current.audio,lineup.at(0).audio,localStorage.waveQueue]")
+    unavailable=active
+    await open()
+    await until("!busy&&!current&&!$('resumeSource').hidden")
+    assert.ok(await js("$('resumeTrack').textContent.startsWith('0:12 · Song')"))
+    assert.ok(await js("audio.paused&&!audio.src&&!lineup.active()&&$('guideStrip').hidden"))
+    assert.ok(await js("$('resumeSkip').getBoundingClientRect().right<=innerWidth&&$('list').clientHeight>60"))
+    await js("$('resumeRetry').click()")
+    await until("!busy&&!current&&!$('resumeSource').hidden")
+    assert.equal(await js("localStorage.waveQueue"),order)
+    win.setSize(1160,760)
+    await until("innerWidth===1160")
+    await capture('reconnect')
+    unavailable=undefined
+    await js("$('resumeRetry').click()")
+    await until("!busy&&current&&audio.paused&&!audio.seeking&&Math.abs(audio.currentTime-12)<.2")
+    assert.deepEqual(await js("[current.audio,lineup.at(0).audio]"),[active,next])
+    await js("$('queueToggle').click()")
+    assert.ok(await js("audio.loop&&$('resumeSource').hidden&&$('queueOrigin').textContent.includes('First playlist')"))
+    await capture('restored-queue')
+    unavailable=active
+    await js("load('auto')")
+    await until("!busy&&!current&&!$('resumeSource').hidden&&!$('browsePane').hidden")
+    await js("$('resumeSkip').click()")
+    await until("current&&audio.readyState>=1&&audio.paused&&audio.currentTime===0")
+    assert.equal(await js("current.audio"),next)
+    unavailable=next.split('#')[0]
+    await open()
+    await until("!busy&&!current&&!$('resumeSource').hidden&&!all.length")
+    unavailable=undefined
+    await js("load('auto')")
+    await until("!busy&&current&&audio.paused&&$('resumeSource').hidden")
+    assert.equal(await js("current.audio"),next)
+    // Older versions could quit on a network preview. Resume only local files.
+    await js(`{
+      const saved=JSON.parse(localStorage.waveQueue)
+      saved.rows.unshift([99999,0,'https://b.ppy.sh/preview/99999.mp3','превью',0,0])
+      delete saved.activeAudio
+      delete saved.origin
+      localStorage.waveQueue=JSON.stringify(saved)
+    }`)
+    await load()
+    assert.equal(await js("audio.paused&&audio.src"),next)
     assert.deepEqual(errors,[])
-    console.log('PASS · first run, skip, replay, help shortcuts, add folder, cancel, new and existing playlists')
+    console.log('PASS · first run, skip, replay, help shortcuts, add folder, playlists, disconnect, resume and skip')
     return
   }
   await load()

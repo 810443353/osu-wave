@@ -16,6 +16,15 @@
 #queueClear{font-size:13px;margin-left:auto;padding-inline:8px}
 .queueSub{gap:9px;font-size:13px;font-weight:700;color:#d0ccd2;margin:20px 0 10px}
 #queueNow .queueSub,#queueCount{color:var(--pink)}
+#queueOrigin{margin-left:auto;max-width:54%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;color:var(--muted);font-weight:550}
+#resumeSource{flex:none;padding:12px 14px 8px;margin:12px 0 0;background:#ff80ab0e;border-left:2px solid var(--pink);border-radius:0 6px 6px 0}
+.resumeHeading{display:flex;align-items:baseline;gap:12px}
+.resumeHeading b{flex:none;font-size:13px}
+#resumeTrack{margin-left:auto;color:var(--pink);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#resumeSource span{display:block;color:#cbc6cd;font-size:12px;line-height:1.45;margin:3px 0}
+.resumeActions{display:flex;gap:6px}
+#resumeSource button{font-size:13px;height:30px}
+#resumeRetry{color:var(--pink);margin-left:-5px}
 #queueCount{font-variant-numeric:tabular-nums;font-weight:600}
 #queueCurrent{gap:16px;padding-bottom:19px;border-bottom:1px solid var(--line)}
 #queueCurrent .thumb{width:68px;height:68px;border-radius:5px}

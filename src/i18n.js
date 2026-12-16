@@ -101,6 +101,9 @@ const translations=new Map(`Неофициальный плеер для osu!|Un
 Выход|Quit|終了
 Посмотреть обложку|View artwork|背景を表示
 Выберите трек|Choose a song|曲を選択
+Подключите диск с музыкой|Reconnect your music drive|音楽の入ったドライブを再接続
+Очередь и позиция сохранены. Можно выбрать другой трек.|Your queue and position are saved. You can also pick another song.|キューと再生位置は保存されています。別の曲も選べます。
+Проверить снова|Try again|再確認
 Музыка уже в библиотеке. Нажмите на любую песню, чтобы слушать.|Your music is ready. Click any song to play it.|ライブラリに曲が追加されました。好きな曲をクリックして再生しましょう。
 В любимые|Favorite|お気に入り
 Перемотка|Seek|再生位置

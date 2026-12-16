@@ -195,6 +195,34 @@ test('session restore maps local IDs to moved files and rejects URLs outside the
   assert.equal(create().restore({rows:[null],cursor:0},songs),undefined)
   assert.equal(create().restore(saved,[preview]),undefined)
 })
+test('a disconnected source suspends the queue until reconnect or explicit skip',()=>{
+  const q=create(),origin={kind:'collection',name:'+DT',id:'lazer:123'}
+  q.start([a,b,c,d],b,origin)
+  const saved=clone(q.snapshot())
+  const other=create()
+  assert.equal(other.restore(saved,[a,c,d],true),null)
+  assert.equal(other.active(),undefined)
+  assert.equal(other.restore(saved,[a,b,c,d,{...b,audio:'file:///other'}],true),b)
+  assert.deepEqual(other.origin(),origin)
+  assert.deepEqual(tail(other),[c,d])
+  assert.equal(other.restore(saved,[a,c,d],false),c)
+  assert.deepEqual(tail(other),[d])
+  assert.equal(other.restore(saved,[a,{...b,source:'stable',audio:'file:///stable'},c,d],true).source,'stable')
+  delete saved.activeAudio
+  delete saved.origin
+  assert.equal(other.restore(saved,[a,b,c,d]),b)
+  assert.equal(other.origin(),undefined)
+})
+test('paired stable and lazer files can use different difficulty IDs on the two drives',()=>{
+  const stable={...b,source:'stable',audio:'file:///stable',mapId:1002}
+  const lazer={...b,stableCopy:stable}
+  const q=create(),restored=create()
+  q.start([lazer,d],lazer)
+  assert.equal(restored.restore(clone(q.snapshot()),[stable,d],true),stable)
+  q.start([stable,d],stable)
+  assert.equal(restored.restore(clone(q.snapshot(lazer.audio)),[b,d],true),b)
+  assert.equal(restored.restore(clone(q.snapshot('https://example.org/song')),[d],true),null)
+})
 test('stable copies, shuffle and an intentionally empty queue survive restart',()=>{
   const copy={...b,source:'stable',audio:'file:///stable'}
   const merged={...b,stableCopy:copy}

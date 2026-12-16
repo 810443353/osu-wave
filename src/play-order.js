@@ -1,6 +1,6 @@
 // The playing sequence owns its order. It never mutates a library view or a playlist.
 function createPlayOrder(random=Math.random){
-  let entries=[],cursor=-1,mixed=false,stopAtEnd=false
+  let entries=[],cursor=-1,mixed=false,stopAtEnd=false,origin
   const active=()=>entries[cursor]?.track
   const remaining=()=>Math.max(0,entries.length-cursor-1)
   const at=i=>entries[cursor+1+i]?.track
@@ -21,7 +21,8 @@ function createPlayOrder(random=Math.random){
     let k=0
     for(let i=0;i<tail.length;i++)if(!tail[i].fixed)entries[cursor+1+i]=pool[k++]
   }
-  function start(tracks,track){
+  function start(tracks,track,from){
+    origin=from
     let index=tracks.indexOf(track)
     if(index<0)index=tracks.findIndex(t=>same(t,track))
     entries=tracks.map((track,rank)=>({track,rank,fixed:false}))
@@ -117,13 +118,15 @@ function createPlayOrder(random=Math.random){
     return active()
   }
   // Store references only. Never assign an arbitrary saved path or URL to the audio element.
-  function snapshot(){
+  function snapshot(alternate){
     const rows=entries.map(({track:t,rank,fixed})=>[
       t.setId||0,t.mapId||0,t.setId&&t.mapId?'':t.audio,t.source,rank,+fixed
     ])
-    return {rows,cursor,mixed,stopAtEnd}
+    const t=active()
+    return {rows,cursor,mixed,stopAtEnd,origin,activeAudio:t?.source==='превью'?undefined:t?.audio,
+      alternate:t?.stableCopy?.audio||alternate}
   }
-  function restore(saved,library){
+  function restore(saved,library,waitForCurrent=false){
     if(!Array.isArray(saved?.rows)||!Number.isInteger(saved.cursor)||!saved.rows[saved.cursor])return
     const lookup=new Map()
     for(const t of library){
@@ -145,7 +148,12 @@ function createPlayOrder(random=Math.random){
       if(!Array.isArray(row))continue
       const [set,map,path,source,rank,fixed]=row
       const id=set+':'+map
-      const t=lookup.get(path)||lookup.get(id+':'+source)||lookup.get(id)
+      const exact=i===saved.cursor&&lookup.get(saved.activeAudio)
+      const copy=i===saved.cursor&&lookup.get(saved.alternate)
+      const t=exact||lookup.get(path)||lookup.get(id+':'+source)||copy||lookup.get(id)
+      // A detached drive may come back. Don't replace its queue with the
+      // first playable item unless the listener chose to skip this track.
+      if(i===saved.cursor&&!t&&waitForCurrent&&source!=='превью')return null
       if(!t)continue
       if(i>=saved.cursor&&pos<0)pos=resolved.length
       resolved.push({track:t,rank:Number.isInteger(rank)?rank:i,fixed:fixed===1})
@@ -154,11 +162,12 @@ function createPlayOrder(random=Math.random){
     if(pos<0)pos=resolved.length-1
     entries=resolved
     cursor=pos
+    origin=saved.origin
     mixed=saved.mixed===true
     stopAtEnd=saved.stopAtEnd===true
     return collapseVersions()
   }
-  return {start,active,remaining,at,nextTrack,enqueue,move,remove,clear,step,jump,refresh,exclude,snapshot,restore,
+  return {start,active,remaining,at,nextTrack,enqueue,move,remove,clear,step,jump,refresh,exclude,snapshot,restore,origin:()=>origin,
     shuffle(on){mixed=on;arrange()},shuffled:()=>mixed}
 }
 if(typeof module!=='undefined')module.exports=createPlayOrder

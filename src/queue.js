@@ -126,6 +126,7 @@ function createQueuePanel(order){
     if(pane.hidden)return
     const n=order.remaining()
     $('queueNow').hidden=!current
+    $('queueOrigin').textContent=$('queueOrigin').title=shelf.queueLabel(order.origin())
     $('queueCurrent').replaceChildren(...(current?song(current):[]))
     if(current)attach($('queueCurrent'),current)
     $('queueCount').textContent=n.toLocaleString(language())
