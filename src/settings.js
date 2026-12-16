@@ -365,6 +365,7 @@
     ],
     audio:[
       ['fadeTime','Плавный переход','cross fade кроссфейд'],['normalize','Выравнивать громкость треков','нормализация normalization'],
+      ['hits','Хитсаунды карты','hit sounds hitsounds hitsample сложность громкость 音 ヒットサウンド'],
       ['drums','Ударные в Nightcore','nc найткор'],['eqEnabled','Эквалайзер','eq bass пресет бас']
     ],
     mini:[

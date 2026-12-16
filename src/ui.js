@@ -31,6 +31,7 @@ const fav=new Set(JSON.parse(localStorage.favorites||'[]'))
 const previewLikes=JSON.parse(localStorage.previewLikes||'{}')
 const speeds={ht:.75,nm:1,dt:1.5,nc:1.5,dc:.75,custom:playbackRate(localStorage.customRate)}
 const nightcore=createNightcore(audio,$('drums'),()=>outputs.effects())
+const hitPlayer=createHitPlayer(audio,()=>outputs.effects())
 const outputs=createAudioOutput({
   audio,media:navigator.mediaDevices,storage:localStorage,makeContext:()=>new AudioContext(),
   canRoute:typeof AudioContext!=='undefined'&&typeof AudioContext.prototype.setSinkId==='function',
@@ -38,7 +39,7 @@ const outputs=createAudioOutput({
 })
 const segment=bindSegment()
 audio.init({
-  context:()=>outputs.effects(),changed:()=>nightcore.sync(),
+  context:()=>outputs.effects(),changed:()=>{nightcore.sync();hitPlayer.sync()},
   unavailable:()=>toast(tr('Обработка звука недоступна')),
   level:surface.level,analyze:surface.analyze,
   next:()=>lineup.nextTrack()?.audio,advance:()=>step(1),
@@ -515,6 +516,7 @@ function caption(){
   visuals.track(current)
   theater.track(current)
   nightcore.track(current?.map)
+  hitPlayer.track(current)
   $('locateTrack').hidden=!current||!all.some(t=>music.sameTrack(t,current))
   $('title').textContent=$('title').title=music.title(current)||'osu!wave'
   $('originalLine').textContent=$('originalLine').title=music.subtitle(current)

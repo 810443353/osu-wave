@@ -1,0 +1,146 @@
+// An independent, optional percussion bus following the transport's source time.
+function createHitPlayer(audio,effects){
+  const enabled=$('hits'),volume=$('hitVolume'),chart=$('hitChart')
+  const fallback=new Map(),choices=new Map()
+  enabled.checked=localStorage.waveHits==='on'
+  if(localStorage.waveHitVolume!=null)volume.value=localStorage.waveHitVolume
+  $('hitOptions').hidden=!enabled.checked
+  let source='',song,revision=0,abort,context,output,timer,data,cursor=0,loaded=false
+  function stop(){
+    clearInterval(timer)
+    output?.disconnect()
+    output=null
+  }
+  function level(){
+    if(output)output.gain.value=(volume.value/100)*(audio.processed?1:audio.muted?0:audio.volume)
+  }
+  function voice(sound){
+    // Original synthetic taps. No osu! samples ship in the app.
+    const {bank,kind}=sound,key=bank+kind
+    if(fallback.has(key))return fallback.get(key)
+    const fx={normal:[1060,.055,.14],clap:[420,.08,.9],whistle:[1720,.15,.04],finish:[2460,.35,.82]}[kind]
+    if(!fx)return
+    const [hz,length,noise]=fx,rate=context.sampleRate
+    const f=hz*(bank==='soft'?.78:bank==='drum'?.34:1)
+    const buffer=context.createBuffer(1,Math.ceil(rate*length),rate)
+    const samples=buffer.getChannelData(0)
+    for(let i=0;i<samples.length;i++){
+      const t=i/rate
+      const tone=Math.sin(2*Math.PI*f*t*(1+.25*Math.exp(-t*150)))
+      samples[i]=.6*Math.min(1,t*4000)*Math.exp(-t*5/length)*(tone*(1-noise)+noise*(Math.random()*2-1))
+    }
+    fallback.set(key,buffer)
+    return buffer
+  }
+  function schedule(){
+    if(!output||!data||audio.seeking||audio.paused)return stop()
+    const pos=audio.currentTime*1000,rate=audio.playbackRate
+    let notes=0
+    while(cursor<data.events.length){
+      const [at,amount,keys]=data.events[cursor]
+      if(at>pos+rate*96)break
+      cursor++
+      if(at<pos-rate*26||!amount||++notes>48)continue
+      const gain=context.createGain()
+      gain.gain.value=amount/100
+      gain.connect(output)
+      const when=context.currentTime+Math.max(0,(at-pos)/(1000*rate))
+      for(const id of keys){
+        const sample=data.sounds[id],buffer=sample.buffer||voice(sample)
+        if(!buffer)continue
+        const src=context.createBufferSource()
+        src.buffer=buffer
+        src.connect(gain)
+        src.start(when,0,Math.min(buffer.duration,4))
+      }
+    }
+    if(cursor>=data.events.length)clearInterval(timer)
+  }
+  async function decode(set,bus,signal){
+    let bytes=0
+    for(const sound of set.sounds){
+      if(signal.aborted||bytes>24*1024*1024)return
+      if(!sound.url)continue
+      try{
+        const response=await fetch(sound.url,{signal})
+        if(!response.ok||Number(response.headers.get('content-length'))>1048576)continue
+        const raw=await response.arrayBuffer()
+        if(raw.byteLength>1048576||signal.aborted)continue
+        const buffer=await bus.decodeAudioData(raw)
+        if(buffer.duration<=4&&!signal.aborted){
+          sound.buffer=buffer
+          bytes+=buffer.length*buffer.numberOfChannels*4
+        }
+      }catch{ /* corrupt or missing sample: keep using the built-in voice */ }
+    }
+  }
+  function sync(){
+    stop()
+    if(!enabled.checked||!data?.events.length||audio.paused||audio.seeking||audio.readyState<3||audio.src!==song?.audio)return
+    const bus=effects()
+    if(!bus)return
+    context=bus
+    context.resume().catch(()=>{})
+    output=context.createGain()
+    output.connect(audio.effectTarget(context))
+    if(!loaded){
+      loaded=true
+      abort=new AbortController()
+      decode(data,bus,abort.signal)
+    }
+    level()
+    let lo=0,hi=data.events.length
+    const from=audio.currentTime*1000-12
+    while(lo<hi){
+      const mid=(lo+hi)>>1
+      if(data.events[mid][0]<from)lo=mid+1
+      else hi=mid
+    }
+    cursor=lo
+    timer=setInterval(schedule,32)
+    schedule()
+  }
+  async function refresh(){
+    stop()
+    abort?.abort()
+    const id=++revision
+    data=null
+    loaded=false
+    $('hitOptions').hidden=!enabled.checked
+    if(!enabled.checked)return
+    chart.replaceChildren()
+    const charts=song?.map&&song.audio?.startsWith('file:')?song.charts||[]:[]
+    charts.forEach((c,i)=>chart.add(new Option(c.name||'#'+(i+1),String(i))))
+    chart.disabled=volume.disabled=!charts.length
+    const info=$('hitInfo')
+    info.textContent=charts.length?'…':tr('Выберите локальный трек с картой.')
+    if(!charts.length)return
+    chart.selectedIndex=Math.max(0,charts.findIndex(c=>c.file&&c.file===choices.get(source)))
+    const result=await player.hits(song.audio,chart.selectedIndex).catch(()=>null)
+    if(id!==revision)return
+    data=result
+    info.textContent=tr(data?.events.length?'Удары по таймингам карты. Для отсутствующих звуков используется встроенный набор.':'Нет объектов для этой сложности. Попробуйте обновить библиотеку.')
+    sync()
+  }
+  chart.onchange=()=>{
+    choices.set(source,song.charts[chart.selectedIndex]?.file)
+    refresh()
+  }
+  volume.oninput=()=>{
+    localStorage.waveHitVolume=volume.value
+    level()
+  }
+  enabled.onchange=()=>{
+    localStorage.waveHits=enabled.checked?'on':'off'
+    refresh()
+  }
+  for(const name of ['pause','waiting','seeking','emptied','ended'])audio.addEventListener(name,stop)
+  for(const name of ['playing','seeked','ratechange'])audio.addEventListener(name,sync)
+  audio.addEventListener('volumechange',level)
+  return {sync,track(t){
+    if(source===t?.audio&&song?.charts===t?.charts)return
+    source=t?.audio
+    song=t
+    refresh()
+  }}
+}

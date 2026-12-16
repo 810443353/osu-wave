@@ -44,7 +44,22 @@ async function run(){
     library.close()
     assert.equal(scanned.errors.length,0)
   }
-  const tracks=local?scanned.tracks.map(({assets,...t})=>t):demo()
+  const tracks=local?scanned.tracks.map(({assets,samples,...t})=>t):demo()
+  if(local&&!fresh&&!recordingsOnly){
+    const read=require(path.join(source,'hitsounds.cjs')).load
+    for(const source of ['stable','lazer']){
+      const candidates=scanned.tracks.filter(t=>t.source===source&&(source!=='lazer'||t.samples?.length))
+      let found=0
+      for(const row of candidates.slice(0,40)){
+        const result=await read(row,0).catch(()=>null)
+        const hits=result?.sounds.filter(s=>s.url).length||0
+        if(hits){
+          console.log('Local custom samples',source,hits,'events',result.events.length)
+          if(++found>=2)break
+        }
+      }
+    }
+  }
   if(!local){
     tracks[0].titleUnicode='星'
     tracks[0].artistUnicode='夢'
@@ -100,6 +115,15 @@ async function run(){
   ipcMain.handle('startup',(_,enabled,view)=>{
     if(typeof enabled==='boolean')loginPrefs={...loginPrefs,enabled,view}
     return loginPrefs
+  })
+  let hitsRead=0
+  ipcMain.handle('hit-objects',async(_,url,index)=>{
+    hitsRead++
+    if(!local)return
+    const record=scanned.tracks.find(t=>t.audio===url)
+    const result=await require(path.join(source,'hitsounds.cjs')).load(record,index)
+    console.log('Beatmap hits',record?.source,index,result?.events.length,result?.sounds.filter(s=>s.url).length)
+    return result
   })
   let mockStory=false
   for(const name of ['identity','updates'])ipcMain.handle(name,()=>null)
@@ -1025,6 +1049,20 @@ async function run(){
   await js("$('fadeTime').value='4.5';$('fadeTime').oninput();$('normalize').click();$('eqEnabled').click();$('eqPreset').value='punch';$('eqPreset').onchange()")
   assert.ok(await js("audio.processed&&audio.prefs.fade===4.5&&audio.prefs.normalize&&$('band0').value==='3'&&$('audioPane').offsetWidth>0"))
   await capture('audio')
+  assert.equal(hitsRead,0)
+  if(local){
+    await js("$('hits').click()")
+    await until("$('hitInfo').textContent.startsWith('Удары')&&!$('hitChart').disabled")
+    await capture('hitsounds')
+    if(await js("$('hitChart').options.length>1")){
+      await js("$('hitChart').selectedIndex=1;$('hitChart').onchange()")
+      await until("$('hitInfo').textContent.startsWith('Удары')&&$('hitChart').selectedIndex===1")
+    }
+    await js("$('hitVolume').value=17;$('hitVolume').oninput();$('dt').click();audio.currentTime=20")
+    await until("!audio.paused&&!audio.seeking&&audio.playbackRate===1.5")
+    await js("$('hits').click();$('nm').click()")
+    assert.ok(await js("$('hitOptions').hidden&&localStorage.waveHitVolume==='17'"))
+  }
   await js("$('band2').value=2;$('band2').oninput();$('eqEnabled').click();$('eqEnabled').click()")
   assert.ok(await js("audio.prefs.preset==='custom'&&$('band2').value==='2'&&JSON.parse(localStorage.waveSound).custom[2]===2"))
   await js("$('preferences').close();audio.currentTime=audio.duration-3.2")

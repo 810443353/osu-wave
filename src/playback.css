@@ -5,6 +5,10 @@
 #audioPane .fadeLabel{margin-bottom:5px}
 #fadeValue{color:var(--pink);font-variant-numeric:tabular-nums}
 .fadeScale{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:2px 0 18px}
+#hitOptions{border-radius:8px;padding:8px 14px 14px;background:#ffffff06}
+#hitChart,#hitVolume{max-width:60%;min-width:120px}
+#preferences #hitOptions label{margin:8px 0}
+#audioPane #hitInfo{margin:8px 0 0}
 #audioPane .eqLabel{border-top:1px solid var(--line);padding-top:16px}
 #audioPane p{margin:16px 0 0;font-size:12px;line-height:1.55;color:var(--muted)}
 #eqPreset{min-width:166px;font-size:13px}

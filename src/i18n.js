@@ -5,6 +5,12 @@ const translations=new Map(`Неофициальный плеер для osu!|Un
 Музыка останется на паузе.|Music stays paused until you press play.|再生するまで音楽は一時停止のままです。
 Проверьте разрешение на автозапуск в настройках системы.|Check your system settings to allow launch at login.|システム設定でログイン時の起動を許可してください。
 Не удалось изменить автозапуск.|Could not update launch at login.|自動起動の設定を変更できませんでした。
+Хитсаунды карты|Beatmap hitsounds|マップのヒットサウンド
+Сложность карты|Beatmap difficulty|マップの難易度
+Громкость хитсаундов|Hitsound volume|ヒットサウンド音量
+Удары по таймингам карты. Для отсутствующих звуков используется встроенный набор.|Follows the beatmap timing. Missing samples use the built-in sounds.|マップに合わせて再生します。音源がない場合は内蔵音を使います。
+Нет объектов для этой сложности. Попробуйте обновить библиотеку.|No objects for this difficulty. Try refreshing the library.|この難易度にはオブジェクトがありません。ライブラリを更新してください。
+Выберите локальный трек с картой.|Choose a local song with a beatmap.|ローカルのマップ付き楽曲を選択してください。
 Энергосбережение|Power saver|省電力モード
 Без анимаций, сторибордов и фонового сравнения треков.|Pauses animations, storyboards and background song matching.|アニメーション、ストーリーボード、バックグラウンドの楽曲照合を一時停止します。
 Отключено в режиме энергосбережения|Paused by power saver|省電力モードで停止中

@@ -608,6 +608,46 @@ test('Linux login entry stays in the test config, escapes paths and protects unr
   assert.equal(fs.readFileSync(file,'utf8'),'unrelated')
   assert.throws(()=>entry('/test\nInjected=x'))
 })
+test('beatmap hitsounds follow timing, inherited velocity, edges, holds, spinner end and separate addition banks',()=>{
+  const {parse}=require('../src/hitsounds.cjs')
+  const text='[General]\r\nMode:0\r\n[Difficulty]\r\nSliderMultiplier:1.5\r\n[TimingPoints]\r\n0,500,4,2,2,65,1,0\r\n500,-50,4,1,3,80,0,0\r\n[HitObjects]\r\n'+
+    '0,0,250,1,10,0:3:0:0:\n0,0,1000,2,0,L|100:0,2,300,0|8|4,0:0|3:2|2:2,0:0:1:50:\n'+
+    '0,0,2200,8,2,2500,0:0:0:0:\n0,0,2700,128,0,2890:1:2:0:80:custom.wav'
+  const {events,sounds}=parse(text)
+  assert.deepEqual(events.map(([pos,v])=>[pos,v]),[[250,65],[1000,50],[1500,50],[2000,50],[2500,80],[2700,80]])
+  const names=i=>events[i][2].map(n=>sounds[n].bank+'-'+sounds[n].kind)
+  assert.deepEqual(names(0),['soft-normal','drum-whistle','drum-clap'])
+  assert.deepEqual(names(2),['drum-normal','soft-clap'])
+  assert.deepEqual(names(3),['soft-normal','soft-finish'])
+  assert.equal(sounds[events[5][2][0]].filename,'custom.wav')
+  const mania=parse('[General]\nMode:3\n[HitObjects]\n0,0,25,1,8,0:0:0:0:')
+  assert.equal(mania.sounds.length,1)
+  assert.equal(mania.sounds[0].kind,'clap')
+})
+test('only the selected indexed difficulty and its safe sample files are playable',async t=>{
+  const {pathToFileURL:url}=require('node:url')
+  const {load}=require('../src/hitsounds.cjs')
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'wave-hits-'))
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
+  const dir=path.join(root,'Songs','one')
+  fs.mkdirSync(dir,{recursive:true})
+  const text='[General]\nAudioFilename: audio.mp3\n[TimingPoints]\n0,500,4,1,2,100,1,0\n[HitObjects]\n'
+  fs.writeFileSync(path.join(dir,'audio.mp3'),'')
+  fs.writeFileSync(path.join(dir,'normal-hitclap2.WAV'),'')
+  fs.writeFileSync(path.join(dir,'custom.wav'),'')
+  fs.writeFileSync(path.join(dir,'a.osu'),text+'0,0,10,1,8,0:0:0:0:custom.wav')
+  fs.writeFileSync(path.join(dir,'b.osu'),text+'0,0,20,1,0,0:0:0:0:../private.wav')
+  const song=scan([root]).tracks[0]
+  for(const key of ['audio','map'])song[key]=url(song[key]).href
+  const hits=await load(song,song.charts.findIndex(c=>c.file==='a.osu'))
+  assert.equal(hits.events[0][0],10)
+  assert.equal(hits.sounds.filter(s=>s.url).length,2)
+  const other=await load(song,song.charts.findIndex(c=>c.file==='b.osu'))
+  assert.equal(other.events[0][0],20)
+  assert.equal(other.sounds[0].url,undefined)
+  assert.equal(await load(song,-1),undefined)
+  assert.equal(await load({...song,charts:[{file:'../b.osu'}]},0),undefined)
+})
 const music=require('../src/music.js')
 test('LRC follows source time, supports offset, repeated timestamps, plain text and same-time translations',()=>{
   const {parse,position,pair}=require('../src/lyrics.js')

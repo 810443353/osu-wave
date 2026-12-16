@@ -182,6 +182,7 @@ function outputRenderer(){
     if(bus!==signature){
       bus=signature
       nightcore.sync()
+      hitPlayer.sync()
     }
     const list=$('outputs')
     const key=JSON.stringify([language(),choices,system,selected,supported])

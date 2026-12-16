@@ -42,7 +42,7 @@ function stable(root, add, warnings,skipped) {
           ...(Number(get('BeatmapID'))>0?{mapId:Number(get('BeatmapID'))}:{}),
           ...names(get('Artist'),get('Title')||get('TitleUnicode')||name,get('ArtistUnicode'),get('TitleUnicode')),
           mapper:get('Creator'),source:'stable',added,map,
-          charts:[{name:get('Version')||'',mode:Number(get('Mode')||0),...rates.tempo(data),
+          charts:[{name:get('Version')||'',file:name,mode:Number(get('Mode')||0),...rates.tempo(data),
             ...chartTags([get('Tags'),get('Genre'),get('Language')].join(' '))}]})
       }
     } catch { skipped.folders++ }
@@ -67,7 +67,7 @@ function lazer(root,add,warnings,skipped){
       for(const beat of set.Beatmaps){
         const m=beat.Metadata, key=m?.AudioFile?.toLowerCase()
         if(!key)continue
-        const chart={name:beat.DifficultyName||'',mode:beat.Ruleset?.OnlineID,...chartTags(m.Tags),
+        const chart={name:beat.DifficultyName||'',file:beat.Hash,mode:beat.Ruleset?.OnlineID,...chartTags(m.Tags),
           ...(beat.BPM>0?{bpm:Math.round(beat.BPM*100)/100}:{}),
           ...(beat.StarRating>0?{stars:Math.round(beat.StarRating*100)/100}:{})}
         if(wanted.has(key)){
@@ -84,9 +84,14 @@ function lazer(root,add,warnings,skipped){
           hashes:collections.active?[[beat.MD5Hash,beat.OnlineMD5Hash]]:[],
           image:m.BackgroundFile?.toLowerCase(),source:'lazer',added})
       }
-      const files=new Map(),assets=[]
+      const files=new Map(),assets=[],samples=[]
       for(const item of set.Files){
         const name=item.Filename.toLowerCase()
+        if(!wanted.has(name)&&/\.(wav|ogg|mp3)$/i.test(name)&&samples.length<1024){
+          const h=item.File.Hash
+          if(/^[a-f0-9]{64}$/i.test(h))samples.push([name,h])
+          continue
+        }
         if(!wanted.has(name) && !/\.(jpe?g|png|webp|gif|osb|mp4|m4v|avi|mkv|webm|mov|mpg|wmv)$/i.test(name)) continue
         const h=item.File.Hash
         if(!/^[a-f0-9]{64}$/i.test(h))continue
@@ -99,6 +104,7 @@ function lazer(root,add,warnings,skipped){
         if(!stat?.isFile()){skipped.audio+=difficulties;continue}
         for(const [hash,original] of hashes)collections.match(hash,audio,original)
         add({...track,audio,audioBytes:stat.size,cover:files.get(image),
+          ...(samples.length?{samples}:{}),
           ...(assets.length>1||assets.some(([name])=>name!==image)?{assets}:{})},difficulties)
       }
     }

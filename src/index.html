@@ -23,6 +23,7 @@
   <script defer src="decks.js"></script>
   <script defer src="surface.js"></script>
   <script defer src="nightcore.js"></script>
+  <script defer src="hit-player.js"></script>
   <script defer src="audio-output.js"></script>
   <script defer src="playback.js"></script>
   <script defer src="music.js"></script>
@@ -618,6 +619,12 @@
     <div class="fadeScale"><span>Выкл.</span><span id="fadeMax"></span></div>
     <label>Выравнивать громкость треков<input id="normalize" type="checkbox"></label>
     <label>Ударные в Nightcore<input id="drums" type="checkbox" checked></label>
+    <label>Хитсаунды карты<input id="hits" type="checkbox" aria-controls="hitOptions"></label>
+    <div id="hitOptions" hidden>
+      <label>Сложность карты<select id="hitChart"></select></label>
+      <label>Громкость хитсаундов<input id="hitVolume" type="range" min="0" max="100" step="1" value="35"></label>
+      <p id="hitInfo" role="status"></p>
+    </div>
     <label class="eqLabel">Эквалайзер<input id="eqEnabled" type="checkbox" aria-controls="equalizer"></label>
     <div id="equalizer" hidden>
       <div class="soundRow">
