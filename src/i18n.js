@@ -1,4 +1,7 @@
 const translations=new Map(`Неофициальный плеер для osu!|Unofficial player for osu!|osu! 非公式プレイヤー
+Энергосбережение|Power saver|省電力モード
+Без анимаций, сторибордов и фонового сравнения треков.|Pauses animations, storyboards and background song matching.|アニメーション、ストーリーボード、バックグラウンドの楽曲照合を一時停止します。
+Отключено в режиме энергосбережения|Paused by power saver|省電力モードで停止中
 Не удалось сохранить изменения|Could not save changes|変更を保存できませんでした
 Отменить|Undo|元に戻す
 Отмена|Cancel|キャンセル

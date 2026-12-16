@@ -91,7 +91,12 @@ async function run(){
     require(path.join(source,'backup.cjs')).saveBackup(temp,data,['Songs'])
     return true
   })
-  for(const name of ['identity','updates','story'])ipcMain.handle(name,()=>null)
+  let mockStory=false
+  for(const name of ['identity','updates'])ipcMain.handle(name,()=>null)
+  ipcMain.handle('story',(_,url,load)=>!mockStory?null:!load?true:{
+    text:'[Events]\nSprite,Foreground,Centre,"art.png",320,240\n F,0,0,30000,0,1',
+    urls:{'art.png':pathToFileURL(path.resolve('docs/favicon.png')).href}
+  })
   const share=require(path.join(source,'share.cjs'))
   ipcMain.handle('catalogue',()=>require(path.join(source,'owc.json')).rows)
   ipcMain.handle('artist-data',(_,action,name)=>{
@@ -609,6 +614,7 @@ async function run(){
     return
   }
   assert.equal(await js("language()"),'en')
+  assert.ok(await js("!surface.saving()&&!$('powerSave').checked"))
   assert.ok(await js("$('guideStrip').hidden&&!localStorage.waveGuide"))
   await js("$('appearance').click();$('cursorOpen').click()")
   await until("$('cursorEditor').open")
@@ -666,6 +672,10 @@ async function run(){
   await js("$('lang').dispatchEvent(new PointerEvent('pointermove',{bubbles:true,clientX:240,clientY:120}))")
   assert.equal(await js("document.querySelectorAll('.waveTrail').length"),1)
   await until("!document.querySelector('.waveTrail')")
+  await js("$('powerSave').click();$('lang').dispatchEvent(new PointerEvent('pointermove',{bubbles:true,clientX:240,clientY:120}))")
+  assert.ok(await js("surface.saving()&&!document.querySelector('.waveTrail')&&$('spin').disabled&&JSON.parse(localStorage.appearance).powerSave"))
+  await capture('power-saver')
+  await js("$('powerSave').click()")
   await js("$('cursorOpen').click()")
   await until("$('cursorEditor').open")
   await js("$('cursorReset').click()")
@@ -676,6 +686,24 @@ async function run(){
   if(local)assert.equal(await js("all.filter(t=>t.title==='down'&&t.artist==='yax03').length"),1)
   await js("rows.firstChild.click()")
   await until("!audio.paused&&audio.readyState>=2")
+  if(!local){
+    mockStory=true
+    await js("visuals.track({...current,map:'test.osu'})")
+    await js("$('artLive').click()")
+    await until("!$('stageView').hidden")
+    const time=await js("audio.currentTime")
+    const queue=await js("lineup.remaining()")
+    await js("$('powerSave').click()")
+    assert.ok(await js("$('artModes').hidden&&$('stageView').hidden&&document.documentElement.classList.contains('saving')"))
+    await until("!audio.paused&&audio.currentTime>"+(time+.15))
+    await js("$('powerSave').click()")
+    assert.ok(await js("!$('stageView').hidden&&!$('artModes').hidden&&!$('spin').disabled&&!audio.paused"))
+    assert.equal(await js("lineup.remaining()"),queue)
+    await js("$('powerSave').click();visuals.track(null);$('powerSave').click()")
+    assert.ok(await js("$('stageView').hidden&&$('artModes').hidden"))
+    mockStory=false
+    console.log('PASS · power saver pauses the active storyboard and restores only the same song while the queue plays')
+  }
   await js("audio.pause();audio.currentTime=16;$('lang').value='ru';$('lang').onchange()")
   await until('!audio.seeking')
   await js("audio.pause();$('speedToggle').click()")

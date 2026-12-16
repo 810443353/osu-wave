@@ -498,6 +498,12 @@ select{height:34px;padding:0 6px;background:var(--base);cursor:var(--aim)}
 #discordHelp svg{width:16px;height:16px}
 #preferences #discordRow{gap:16px;border-bottom:1px solid var(--line);margin:7px 0 14px;padding-bottom:14px}
 #discordRow input{flex-shrink:0}
+#preferences #powerRow{gap:14px;margin:12px 0}
+#powerHint{display:block;color:var(--muted);font-size:12px;font-weight:550;margin-top:3px;line-height:1.35}
+#powerSave{flex:none}
+.saving *,.saving *:before,.saving *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+.saving .waveTrail{display:none}
+.saving label:has(#spin){opacity:.55}
 #discordStatus{display:block;color:var(--muted);font-size:12px;font-weight:550;margin-top:4px;line-height:1.45}
 #discordStatus[data-state=connected]{color:var(--pink)}
 #discordStatus:is([data-state=error],[data-state=offline]){color:#fac98b}

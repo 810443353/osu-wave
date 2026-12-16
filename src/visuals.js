@@ -1,5 +1,6 @@
 const visuals=(()=>{
   let key='',revision=0,scene,handle,drawn=-1,last=0,active=false
+  let suspended=false
   const screenSmall=matchMedia('(max-width:600px)')
   const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d',{alpha:false})
   const video=document.getElementById('mapVideo')
@@ -60,12 +61,13 @@ const visuals=(()=>{
   async function track(t){
     const id=t?.map?t.map+'|'+t.visuals+'|'+t.added:''
     if(key===id)return
+    suspended=false
     key=id
     const token=++revision
     reset()
     $('artModes').hidden=true
     $('artLive').disabled=false
-    if(!id)return
+    if(!id||surface.saving())return
     const exists=await player.story(t.audio,false).catch(()=>false)
     if(token!==revision)return
     $('artModes').hidden=!exists
@@ -111,6 +113,7 @@ const visuals=(()=>{
     toast(tr('Сториборд недоступен или формат видео не поддерживается'))
   }
   async function show(){
+    if(surface.saving())return toast(tr('Отключено в режиме энергосбережения'))
     if(scene)return display(true)
     const token=revision
     $('artLive').disabled=true
@@ -142,6 +145,27 @@ const visuals=(()=>{
     finally{if(token===revision)$('artLive').disabled=false}
   }
   function init(){
+    window.addEventListener('wave-power',()=>{
+      if(surface.saving()){
+        suspended=active
+        $('artModes').hidden=true
+        if(suspended){
+          $('sceneView').close()
+          display(false)
+        }else{
+          revision++
+          reset()
+        }
+      }else if(suspended&&scene){
+        suspended=false
+        $('artModes').hidden=false
+        display(true)
+      }else{
+        // A map may have changed or a pending story load may have been cancelled.
+        key=''
+        track(current)
+      }
+    })
     $('artStatic').title=tr('Обложка')
     $('artLive').title=tr('Сториборд')
     $('artStatic').onclick=()=>display(false)

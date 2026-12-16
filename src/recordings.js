@@ -264,7 +264,7 @@ const recordings=(()=>{
   function create(storage,decode,changed){
     let cache=new Map()
     try{cache=new Map(JSON.parse(storage.waveRecordings))}catch{}
-    let pending=new Map(),timer,running=false
+    let pending=new Map(),timer,running=false,paused=false
     const priority=new Set()
     function prepare(tracks){
       const matches=[]
@@ -300,20 +300,28 @@ const recordings=(()=>{
       priority.delete(name)
       priority.add(name)
       while(priority.size>12)priority.delete(priority.values().next().value)
-      if(!running&&!timer)timer=setTimeout(run,350)
+      if(!paused&&!running&&!timer)timer=setTimeout(run,350)
+    }
+    function pause(value){
+      paused=value
+      if(paused){
+        clearTimeout(timer)
+        timer=null
+      }else if(priority.size&&!running&&!timer)timer=setTimeout(run,350)
     }
     async function run(){
       timer=null
       if(running)return
       running=true
       try{
-        while(priority.size){
+        while(!paused&&priority.size){
           const name=priority.values().next().value
           priority.delete(name)
           const group=pending.get(name)
           if(!group)continue
-          const valid=()=>group.stamp===pending.get(name)?.stamp
+          const valid=()=>!paused&&group.stamp===pending.get(name)?.stamp
           const result=await check(group,decode,valid)
+          if(paused)priority.add(name)
           if(!valid())continue
           pending.delete(name)
           if(!result)continue
@@ -328,10 +336,10 @@ const recordings=(()=>{
       }catch{ /* Unreadable sources stay independent and playable. */ }
       finally{
         running=false
-        if(priority.size)timer=setTimeout(run,350)
+        if(!paused&&priority.size)timer=setTimeout(run,350)
       }
     }
-    return {prepare,request}
+    return {prepare,request,pause}
   }
   return {create,label,candidates,sample,same,check}
 })()

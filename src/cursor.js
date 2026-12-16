@@ -61,6 +61,7 @@
   // Keep the real pointer. Only short-lived, non-interactive trail marks are painted.
   let previous=0
   document.addEventListener('pointermove',event=>{
+    if(root.classList.contains('saving'))return
     const preview=event.target.id==='cursorTry'
     const state=preview?draft:saved
     if(!state?.trail||!preview&&!root.classList.contains('custom')||event.timeStamp-previous<15)return

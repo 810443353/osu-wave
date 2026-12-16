@@ -4,8 +4,9 @@ const surface=(()=>{
   const root=document.documentElement
   const wave=el('wave')
   const style=root.style
-  const defaults={taskbar:true,customCursor:true,spin:!matchMedia('(prefers-reduced-motion: reduce)').matches,grain:38,dots:55}
+  const defaults={taskbar:true,customCursor:true,powerSave:false,spin:!matchMedia('(prefers-reduced-motion: reduce)').matches,grain:38,dots:55}
   const prefs={...defaults,...JSON.parse(localStorage.appearance||'{}')}
+  const saving=()=>prefs.powerSave===true
 
   // A single, tiled noise layer keeps the grain still and cheap during playback.
   const tile=document.createElement('canvas')
@@ -21,8 +22,11 @@ const surface=(()=>{
   style.setProperty('--paper','url('+tile.toDataURL()+')')
 
   function appearance(){
+    const changed=root.classList.contains('saving')!==saving()
+    root.classList.toggle('saving',saving())
     root.classList.toggle('custom',prefs.customCursor)
-    root.classList.toggle('spin',prefs.spin)
+    root.classList.toggle('spin',prefs.spin&&!saving())
+    el('spin').disabled=saving()
     style.setProperty('--grain',prefs.grain/860)
     style.setProperty('--dots',prefs.dots/100)
     for(const key of Object.keys(defaults)){
@@ -34,6 +38,7 @@ const surface=(()=>{
     }
     localStorage.appearance=JSON.stringify(prefs)
     player.appearance(prefs.taskbar,prefs.customCursor)
+    if(changed)window.dispatchEvent(new Event('wave-power'))
   }
   for(const key of Object.keys(defaults)){
     const input=el(key)
@@ -204,12 +209,23 @@ const surface=(()=>{
     peaks=null
     draw()
   })
-  audio.addEventListener('loadedmetadata',async()=>{
+  async function waveform(){
     const src=audio.src
-    if(audio.duration>1200)return
+    if(saving()||!src||audio.duration>1200)return
     const result=await analyze(src)
-    if(!result||src!==audio.src)return
+    if(!result||src!==audio.src||saving())return
     peaks=result.peaks
+    draw()
+  }
+  audio.addEventListener('loadedmetadata',waveform)
+  window.addEventListener('wave-power',()=>{
+    if(!saving())return waveform()
+    // Keep an explicitly enabled audio normalizer working, including during a crossfade.
+    if(!audio.prefs.normalize){
+      for(const request of pending.values())request.abort()
+      pending.clear()
+    }
+    peaks=null
     draw()
   })
   async function samples(t){
@@ -224,5 +240,5 @@ const surface=(()=>{
     }
     return mono
   }
-  return {draw,analyze,level,samples}
+  return {draw,analyze,level,samples,saving}
 })()

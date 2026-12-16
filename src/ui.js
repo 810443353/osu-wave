@@ -19,6 +19,11 @@ function applyMatches(){
   load('matches')
 }
 const audioMatches=recordings.create(localStorage,surface.samples,applyMatches)
+audioMatches.pause(surface.saving())
+window.addEventListener('wave-power',()=>{
+  audioMatches.pause(surface.saving())
+  publish()
+})
 const queuePanel=createQueuePanel(lineup)
 let hasDownloads=false
 let order=localStorage.order||'recent'
@@ -671,7 +676,7 @@ function publish(){
   }
   player.status({
     label:current?music.artist(current)+' — '+music.title(current):'osu!wave',
-    playing:!audio.paused,speed,rate:audio.playbackRate,cover:current?.cover,
+    playing:!audio.paused,saving:surface.saving(),speed,rate:audio.playbackRate,cover:current?.cover,
     volume:audio.muted?0:Math.round(audio.volume*100)
   })
 }

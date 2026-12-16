@@ -359,6 +359,7 @@
       ['discord','Показывать трек в Discord','presence activity активность дискорд подключения connections 連携'],
       ['capsuleOpen','Плеер на панели задач','капсула цвет размер темы положение capsule taskbar color position size themes'],
       ['cursorOpen','Курсор osu!wave','skin trail скин след マウス'],
+      ['powerSave','Энергосбережение','экономия батареи анимации power saver battery energy animations 省電力'],
       ['spin','Вращение пластинки'],['grain','Зернистость'],['dots','Пиксельный фон']
     ],
     audio:[
@@ -419,7 +420,7 @@
         const node=target(id)
         if(!node||node.closest('[hidden]:not(#'+pane+'Pane)'))continue
         const own=clean(words(key)+' '+extra)
-        const appearance=pane==='look'&&['capsuleOpen','cursorOpen','spin','grain','dots'].includes(id)
+        const appearance=pane==='look'&&['capsuleOpen','cursorOpen','powerSave','spin','grain','dots'].includes(id)
         const full=own+' '+clean(context+(appearance?' '+words('Оформление'):''))
         if(!terms.every(term=>full.includes(term)))continue
         const button=tag('button')
@@ -477,7 +478,7 @@
   }
   function schedule(ms){
     clearTimeout(timer)
-    if(auto.checked)timer=setTimeout(()=>check(true),ms)
+    if(auto.checked&&!surface.saving())timer=setTimeout(()=>check(true),ms)
   }
   async function check(automatic=false){
     if(checkState==='checking')return
@@ -499,6 +500,7 @@
   $('dismissUpdate').onclick=()=>{localStorage.dismissedUpdate=release.revision;drawUpdate()}
   $('openRelease').onclick=()=>player.updates('open')
   schedule(12000)
+  window.addEventListener('wave-power',()=>schedule(12000))
   $('globalTyping').oninput=$('global').oninput=()=>{editing=null;apply()}
   $('resetKeys').onclick=()=>{
     editing=null

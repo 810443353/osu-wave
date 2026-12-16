@@ -8,6 +8,19 @@ const [a,b,c]=[1,2,3].map(i=>({title:'Song '+i,artist:'Author',source:'lazer',se
 const stable={...a,source:'stable',mapId:11,audio:'file:///stable/song.mp3'}
 const merged={...a,stableCopy:stable}
 const preview={...a,source:'превью',audio:'https://b.ppy.sh/preview/1.mp3'}
+test('power saver defers recording comparisons without forgetting pending candidates',async()=>{
+  const rows=[a,b].map(t=>({...t,title:'Test',audioBytes:300000}))
+  let decodes=0
+  const engine=recordings.create({},async()=>{decodes++},()=>{})
+  engine.prepare(rows)
+  engine.request(rows[0])
+  engine.pause(true)
+  await new Promise(resolve=>setTimeout(resolve,410))
+  assert.equal(decodes,0)
+  engine.pause(false)
+  await new Promise(resolve=>setTimeout(resolve,410))
+  assert.equal(decodes,2)
+})
 test('hiding a featured artist preview persists and leaves unrelated map previews available',()=>{
   const storage={}
   const t=music.featuredTrack({title:'Aragami',artist:'xi',artistId:727,featureId:1,audio:'https://assets.ppy.sh/artists/727/xi.mp3'})

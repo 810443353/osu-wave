@@ -48,6 +48,7 @@ capsule.listen(state=>{
   appearance(state.capsuleDisplay)
   if(state.language!==language())setLanguage(state.language)
   document.documentElement.classList.toggle('custom',state.customCursor)
+  document.documentElement.classList.toggle('saving',!!state.saving)
   document.body.classList.toggle('playing',state.playing)
   $('barReturn').title=state.label+' · '+tr('Библиотека')+' · '+tr('Потяните за обложку для перемещения')
   $('barMini').title=state.label+' · '+tr('Мини-плеер')
