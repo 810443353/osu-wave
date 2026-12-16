@@ -3,7 +3,13 @@
 
 **Three engines flagged the public v1.02 file on VirusTotal.** The source comparison and a separate ClamAV scan did not confirm a Trojan. The detections remain unresolved. These checks cannot certify either file as safe.
 
-**[osu!wave v1.03 · build 2](https://github.com/tohrumeow/osu-wave/releases/tag/v1.03-r2)** is an unsigned Windows preview. Its SHA-256 is `02af66448c6bb6207044a9877f3268f55c6b6bf2e7c027ff0b0196c311b430fc`. The two earlier scans below do not cover this rebuild.
+## [osu!wave v1.03 · build 2](https://github.com/tohrumeow/osu-wave/releases/tag/v1.03-r2)
+
+Unsigned Windows x64 preview. The file `osu-wave.exe` is 165,147,136 bytes.
+
+SHA-256 · `02af66448c6bb6207044a9877f3268f55c6b6bf2e7c027ff0b0196c311b430fc`
+
+GitHub Actions verified the uploaded EXE against this hash. [ClamAV 1.5.5 reported zero infections across 1,253 files](https://github.com/tohrumeow/osu-wave/actions/runs/49774423380/job/153342215928). The scan included the launcher, extracted payload and source tree. All 59 files in `resources/app/src` matched the [v1.03-r2 source](https://github.com/tohrumeow/osu-wave/tree/v1.03-r2/src) after allowing for line endings. This report has no VirusTotal result for this build. A single scanner cannot guarantee safety.
 
 ## Earlier builds
 
