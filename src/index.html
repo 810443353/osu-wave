@@ -329,6 +329,19 @@
   <div id="myLists"></div>
   <button id="newList" data-icon="plus">Создать плейлист</button>
 </dialog>
+<dialog id="artistDirectory" aria-labelledby="directoryTitle">
+  <button class="exit" data-icon="close" title="Закрыть"></button>
+  <h2 id="directoryTitle">osu! Featured Artists</h2>
+  <div class="directoryTools">
+    <div class="search">
+      <label data-icon="search" for="findArtist"></label>
+      <input id="findArtist" type="search" placeholder="Найти исполнителя" aria-label="Найти исполнителя" autofocus>
+    </div>
+    <button id="artistOffline" data-icon="check" aria-pressed="false">На диске</button>
+  </div>
+  <div id="directoryCount" role="status"></div>
+  <div id="directoryRows"></div>
+</dialog>
 <dialog id="resourceDialog" aria-labelledby="resourceArtist">
   <button class="exit" data-icon="close" title="Закрыть"></button>
   <h2 id="resourceArtist"></h2>

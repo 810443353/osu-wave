@@ -243,6 +243,13 @@ function render(preserve=false,locate=false){
     else if(shelf.group()==='Все'&&!all.length)message='Укажите папку с картами osu!'
     else if(filter==='fav'&&!q)message='Отметьте любимые треки сердечком.'
     list.append(tag('p',tr(message)))
+    const name=shelf.featuredArtist()
+    if(name&&!q){
+      const maps=tag('button',tr('Смотреть карты на osu!'))
+      maps.insertAdjacentHTML('beforeend',icon('site'))
+      maps.onclick=()=>player.artistData('open',name,{group:'profile',label:'osu! Beatmaps'})
+      list.append(maps)
+    }
     if(shelf.emptyList())list.append(Object.assign(tag('button',tr('Добавить треки'),'pink'),{onclick:()=>$('addSongs').click()}))
     if(shelf.group()==='Все'&&!all.length&&filter!=='hidden')list.append(Object.assign(tag('button',tr('Добавить папку'),'pink'),{onclick:()=>load('add')}))
   }

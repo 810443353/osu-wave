@@ -1,7 +1,12 @@
 function createArtistView({playlists,open}){
   let active,expanded=false,ranking,requests=0
   let pins=[]
-  const id=name=>artists.canonical(name).normalize('NFKC').trim().toLowerCase()
+  const id=name=>artists.norm(artists.canonical(name))
+  const directory=player.artistData('directory').then(entries=>{
+    artists.install(entries)
+    if(filter==='Все'&&$('query').value)render(true)
+    return true
+  }).catch(()=>false)
   try{
     const rows=JSON.parse(localStorage.waveArtists||'[]')
     if(Array.isArray(rows))pins=rows.filter(t=>typeof t?.artist==='string'&&t.artist.trim())
@@ -14,22 +19,81 @@ function createArtistView({playlists,open}){
     b.title=tr(on?'Убрать из любимых исполнителей':'Добавить в любимые исполнители')
     b.setAttribute('aria-label',b.title+' · '+active.name)
   }
-  $('starArtist').onclick=()=>{
-    const p=active
+  function togglePin(p){
     const next=saved(p.name)?pins.filter(r=>id(r.artist)!==id(p.name)):
       [{artist:p.name,artistUnicode:p.unicode},...pins]
     try{localStorage.waveArtists=JSON.stringify(next)}
     catch{return toast(tr('Не удалось сохранить изменения'))}
     pins=next
-    star()
   }
+  $('starArtist').onclick=()=>{togglePin(active);star()}
   $('artistBack').onclick=()=>$('back').click()
+
+  const box=$('artistDirectory'),query=$('findArtist'),only=$('artistOffline'),rows=$('directoryRows')
+  let entries=[],restoreY=0
+  async function showDirectory(returning=false){
+    if(!await directory)return toast(tr('Ссылки недоступны'))
+    if(!returning){
+      query.value=''
+      only.setAttribute('aria-pressed','false')
+      restoreY=0
+    }
+    entries=artists.browse(all,journal.hidden)
+    listArtists()
+    box.showModal()
+    rows.scrollTop=restoreY
+    query.focus()
+  }
+  function listArtists(){
+    const q=artists.norm(query.value),offline=only.getAttribute('aria-pressed')==='true'
+    const visible=entries.filter(a=>(!offline||a.count)&&a.keywords.some(s=>s.includes(q)))
+    $('directoryCount').textContent=visible.length?tr('Исполнители')+' · '+visible.length+' / '+entries.length:tr('Исполнители не найдены')
+    const fragment=document.createDocumentFragment()
+    const savedIds=new Set(pins.map(t=>id(t.artist)))
+    for(const a of visible){
+      const b=tag('button','','directoryArtist'),cover=tag('span',a.artist.slice(0,2),'directoryThumb')
+      if(a.cover){
+        const img=new Image()
+        img.loading='lazy'
+        img.alt=''
+        img.src=a.cover
+        img.onerror=()=>img.remove()
+        cover.append(img)
+      }
+      b.title=a.artist
+      b.append(cover,tag('span',a.artist))
+      if(savedIds.has(id(a.artist)))b.insertAdjacentHTML('beforeend',icon('star'))
+      if(a.count)b.append(tag('small',tr('На диске')+' · '+a.count))
+      b.insertAdjacentHTML('beforeend',icon('chevron'))
+      b.onclick=()=>{
+        restoreY=rows.scrollTop
+        box.close()
+        open(a,true)
+      }
+      fragment.append(b)
+    }
+    rows.replaceChildren(fragment)
+    rows.scrollTop=0
+  }
+  query.oninput=listArtists
+  query.onkeydown=e=>{
+    if(e.key==='Enter'&&!e.isComposing){e.preventDefault();rows.firstElementChild?.click()}
+  }
+  only.onclick=()=>{
+    only.setAttribute('aria-pressed',String(only.getAttribute('aria-pressed')!=='true'))
+    listArtists()
+  }
+  box.onclose=()=>{rows.replaceChildren();entries=[]}
 
   // Use local beatmap artwork. An empty shelf suggests artists without pinning any.
   function gallery(root){
     const choices=pins.length?pins:artists.featured.map(artist=>({artist}))
     const heading=tag('div','','performerHeading')
     heading.append(tag('h2',tr(pins.length?'Любимые исполнители':'Исполнители')))
+    const browse=tag('button','Featured Artists','browseArtists')
+    browse.insertAdjacentHTML('beforeend',icon('chevron'))
+    browse.onclick=()=>showDirectory()
+    heading.append(browse)
     const strip=tag('div','','performerShelf')
     const covers=new Map()
     const targets=new Set(choices.map(t=>id(t.artist)))
@@ -58,17 +122,17 @@ function createArtistView({playlists,open}){
         strip.append(b)
       }
     }
+    root.append(heading,strip)
     if(choices.length>4){
-      const toggle=tag('button',expanded?tr('Свернуть список'):tr('Все')+' ('+choices.length+')')
+      const toggle=tag('button',expanded?tr('Свернуть список'):tr('Все')+' ('+choices.length+')','expandArtists')
       toggle.onclick=()=>{
         expanded=!expanded
         toggle.textContent=expanded?tr('Свернуть список'):tr('Все')+' ('+choices.length+')'
         draw()
       }
-      heading.append(toggle)
+      root.append(toggle)
     }
     draw()
-    root.append(heading,strip)
   }
   function arrows(){
     if($('artistPane').hidden||tabs.hidden)return
@@ -144,7 +208,7 @@ function createArtistView({playlists,open}){
   }
   async function prepare(p){
     ranking??=player.artistData('popular').catch(()=>null)
-    const [catalogue,snapshot]=await Promise.all([tournaments.prepare().catch(()=>[]),ranking])
+    const [catalogue,snapshot]=await Promise.all([tournaments.prepare().catch(()=>[]),ranking,directory])
     p.catalogue=catalogue||[]
     p.ranking=snapshot?.artists?.[p.name]
     p.date=snapshot?.date
@@ -227,5 +291,5 @@ function createArtistView({playlists,open}){
     }
   }
   $('artistLinks').onclick=()=>links(active.name)
-  return {gallery,songs,prepare,summary}
+  return {gallery,songs,prepare,summary,showDirectory}
 }

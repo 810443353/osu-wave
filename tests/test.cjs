@@ -562,6 +562,21 @@ test('stable exposes the identifiers used for matching tournament tracks',t=>{
 })
 const music=require('../src/music.js')
 const artists=require('../src/artists.js')
+test('the offline Featured Artists directory matches official aliases and counts each local recording once',()=>{
+  const entries=require('../src/featured.json')
+  artists.install(entries)
+  const local={artist:'Cynthoni',artistUnicode:'Sewerslvt',source:'lazer',cover:'image'}
+  const list=artists.browse([local,{...local,source:'превью'},{artist:'Test feat. Cynthoni'},{artist:'xi',hidden:true},{artist:'Xion'}],t=>t.hidden)
+  assert.equal(list.length,entries.length)
+  for(const [id,name] of entries)assert.equal(artists.featuredId(name),id)
+  assert.equal(artists.featuredId('CYNTHONI'),169)
+  assert.equal(artists.search('Sewerslvt',[]).artist,'Sewerslvt / Cynthoni')
+  assert.equal(artists.search('nuphory',[]).artist,'nuphory')
+  assert.ok(artists.matches(artists.identify({artist:'Sewerslvt'}),local))
+  assert.equal(list.find(a=>a.id===169).count,2)
+  assert.equal(list.find(a=>a.id===727).count,0)
+  assert.equal(artists.featuredId('AC/DC'),undefined)
+})
 test('xi album order and popularity use matching beatmaps, local audio and hidden tracks',()=>{
   const info=artists.identify(artists.search('XI',[]))
   const {artists:rank}=require('../src/popular.json')

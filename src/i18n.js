@@ -20,6 +20,8 @@ const translations=new Map(`Неофициальный плеер для osu!|Un
 Ссылки|Links|リンク
 Альбомы|Albums|アルバム
 Найти исполнителя|Search for this artist|アーティストを検索
+Исполнители не найдены|No artists found|アーティストが見つかりません
+Смотреть карты на osu!|Browse beatmaps on osu!|osu! で譜面を探す
 Загрузить ссылки с osu!|Load links from osu!|osu! からリンクを取得
 Не удалось загрузить ссылки с osu!|Could not retrieve links from osu!|osu! からリンクを取得できませんでした
 Ссылки недоступны|Links unavailable|リンクを開けません

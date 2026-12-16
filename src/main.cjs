@@ -146,6 +146,7 @@ ipcMain.handle('profile',async(event,key)=>{
 ipcMain.handle('artist-data',async(event,action,name,entry)=>{
   if(!trusted(event))return
   if(action==='popular')return require('./popular.json')
+  if(action==='directory')return require('./featured.json')
   if(!['links','more','open'].includes(action))return
   try{
     const data=await require('./artist-links.cjs').resources(name,action==='more')

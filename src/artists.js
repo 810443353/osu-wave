@@ -54,6 +54,42 @@ const artists=(()=>{
   const credits=s=>String(s||'').split(/\s+(?:feat(?:uring)?|ft)\.?\s+/i).map(s=>s.trim())
   const names=new Map()
   for(const record of releases)for(const alias of [record.artist,...record.aliases])names.set(norm(alias),record.artist)
+  const directory=new Map()
+  function install(entries){
+    const aliases=new Map()
+    // osu! explicitly pairs some artist names with an alias using " / ".
+    // A credit such as AC/DC, a substring or a conflicting alias is not a match.
+    for(const [id,artist] of entries){
+      if(!Number.isSafeInteger(id)||id<1||!artist)continue
+      directory.set(artist,id)
+      names.set(norm(artist),artist)
+      for(const token of artist.split(' / ')){
+        const key=norm(token)
+        aliases.set(key,aliases.has(key)?null:artist)
+      }
+    }
+    for(const [alias,name] of aliases)if(name&&!names.has(alias))names.set(alias,name)
+  }
+  function browse(tracks,hidden){
+    const entries=new Map()
+    for(const [artist,id] of directory)entries.set(artist,{id,artist,count:0,keywords:[]})
+    for(const [key,name] of names)entries.get(name)?.keywords.push(key)
+    for(const t of tracks){
+      if(t.source==='превью'||hidden(t))continue
+      const creditsHere=new Set()
+      for(const credit of [t.artist,t.artistUnicode]){
+        if(!credit)continue
+        for(const name of credits(credit)){
+          const entry=entries.get(canonical(name))
+          if(!entry||creditsHere.has(entry))continue
+          creditsHere.add(entry)
+          entry.count++
+          entry.cover||=t.cover
+        }
+      }
+    }
+    return [...entries.values()].sort((a,b)=>a.artist.localeCompare(b.artist,'en',{sensitivity:'base',numeric:true}))
+  }
   const canonical=s=>names.get(norm(s))||s
   const lead=s=>canonical(credits(s)[0])
   function identify(t){
@@ -135,6 +171,6 @@ const artists=(()=>{
     return {local,albums,owc:unique(owc),popular:unique(popular),songs:unique([...local,...extra])}
   }
   const featured=[...new Set(releases.map(r=>r.artist))]
-  return {identify,search,page,canonical:lead,matches,featured}
+  return {identify,search,page,canonical:lead,matches,featured,install,browse,norm,featuredId:name=>directory.get(lead(name))}
 })()
 if(typeof module!=='undefined')module.exports=artists

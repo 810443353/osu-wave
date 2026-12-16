@@ -332,14 +332,14 @@ const shelf=(()=>{
     b.insertAdjacentHTML('beforeend',icon('chevron'))
     b.onclick=()=>performer(t)
   }
-  async function performer(t){
+  async function performer(t,directory=false){
     if(!music.artist(t))return
     const info=artists.identify(t)
     if(!info.artist)return
     const queue=!$('queuePane').hidden
     queuePanel.close()
     if(filter!=='artist'){
-      previousPage={filter,selected,localOnly,queue,q:$('query').value,y:$('list').scrollTop,landing:$('landing').scrollTop}
+      previousPage={filter,selected,localOnly,queue,directory,q:$('query').value,y:$('list').scrollTop,landing:$('landing').scrollTop}
     }
     const page={info,name:info.artist,unicode:t.artistUnicode,catalogue:[],tab:'all',preview:t.source==='превью'&&t.setId?music.ref(t):null}
     filter='artist'
@@ -515,6 +515,7 @@ const shelf=(()=>{
         $('landing').scrollTop=from.landing
         viewport()
         if(from.queue)$('queueToggle').click()
+        if(from.directory)artistView.showDirectory(true)
         return
       }
       const y=tournaments.active()?tournaments.previous():scroll
@@ -568,5 +569,6 @@ const shelf=(()=>{
       }
     }
   }
-  return {init,layout,tracks,button,group,personal,navigate,performer,artistResult,updateArtistPlays,syncCollections,queueOrigin,queueLabel,emptyList:()=>personal()&&!selected.songs.length}
+  const featuredArtist=()=>filter==='artist'&&artists.featuredId(selected.name)?selected.name:null
+  return {init,layout,tracks,button,group,personal,navigate,performer,artistResult,featuredArtist,updateArtistPlays,syncCollections,queueOrigin,queueLabel,emptyList:()=>personal()&&!selected.songs.length}
 })()

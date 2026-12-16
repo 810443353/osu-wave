@@ -1,12 +1,7 @@
 // Artist references are looked up in the main process. The renderer never
 // supplies a destination, protocol or a URL to be opened.
 const artists=require('./artists.js')
-const featured=new Map()
-const key=s=>s.normalize('NFKC').toLowerCase().trim().replace(/\s+/g,' ')
-for(const [id,name] of require('./featured.json')){
-  const k=key(name)
-  if(Number.isSafeInteger(id)&&id>0)featured.set(k,featured.has(k)?null:id)
-}
+artists.install(require('./featured.json'))
 const profiles=new Map([
   ['xi',[
     ['SoundCloud','https://soundcloud.com/xi_com_giko_31'],
@@ -37,7 +32,7 @@ function readProfiles(html){
     for(const [label,pattern] of [
       ['SoundCloud',/^https:\/\/soundcloud\.com\/[\w-]+\/?$/i],
       ['Spotify',/^https:\/\/open\.spotify\.com\/artist\/[a-z0-9]+\/?$/i],
-      ['YouTube',/^https:\/\/(?:www\.)?youtube\.com\/(?:(?:channel|user|c)\/|@)[\w.-]+\/?$/i],
+      ['YouTube',/^https:\/\/(?:www\.)?youtube\.com\/(?:(?:channel|user|c)\/|@)?[\w-][\w.-]*\/?$/i],
       ['Bandcamp',/^https:\/\/[\w-]+\.bandcamp\.com\/(?:music\/?)?$/i],
       ['X',/^https:\/\/(?:twitter|x)\.com\/\w+\/?$/i]
     ])if(pattern.test(url)&&!found.has(label))found.set(label,url)
@@ -47,7 +42,7 @@ function readProfiles(html){
 async function resources(name,load=false,request=fetch){
   if(typeof name!=='string'||!name.trim()||name.length>256||/[\x00-\x1f\\]|:\/|^\s*\//.test(name))return
   const {artist,albums}=artists.identify({artist:name})
-  const id=featured.get(key(artist))
+  const id=artists.featuredId(artist)
   const url=id&&'https://osu.ppy.sh/beatmaps/artists/'+id
   if(url&&load&&!profiles.has(artist)&&!more.has(id)){
     const res=await request(url,{redirect:'error',signal:AbortSignal.timeout(6000)})
@@ -57,6 +52,7 @@ async function resources(name,load=false,request=fetch){
   const links=[]
   const add=(label,url,group='profile')=>links.push({label,url,group})
   if(url)add('osu! Featured Artist',url)
+  if(url)add('osu! Beatmaps','https://osu.ppy.sh/beatmapsets?q=featured_artist%3D'+id)
   for(const [title,href] of profiles.get(artist)||more.get(id)||[])add(title,href)
   for(const album of albums)add(album.album,album.source,'album')
   const query=encodeURIComponent(artist)

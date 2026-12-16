@@ -2,6 +2,26 @@
 .performerHeading{justify-content:space-between;margin-bottom:12px}
 #landing .performerHeading h2{margin:0}
 .performerHeading button{color:var(--pink);padding:0 8px;font-size:12px}
+.performerHeading h2{font-size:clamp(18px,1.9vw,23px)}
+.browseArtists{flex:none;gap:3px}
+.browseArtists svg,.directoryArtist svg:last-child{width:15px;transform:rotate(-90deg)}
+.expandArtists{margin:-16px auto 10px;font-size:12px}
+#artistDirectory{width:540px;height:min(662px,94vh);overflow:hidden}
+#artistDirectory[open]{display:flex;flex-direction:column}
+.directoryTools{display:flex;align-items:center;margin-top:18px;gap:12px}
+.directoryTools .search{margin:0;min-width:0;flex:1}
+#artistOffline{padding:0 11px;font-size:13px;border:1px solid var(--line)}
+#artistOffline[aria-pressed=true]{color:var(--pink);background:#ff80ab14;border-color:#ff80ab52}
+#directoryCount{font-size:12px;color:var(--muted);margin:16px 0 7px}
+#directoryRows{overflow-y:auto;scrollbar-gutter:stable;margin-right:-11px;padding-right:6px;min-height:0}
+.directoryArtist{height:51px;gap:11px;width:100%;padding:0 8px;justify-content:start;color:inherit;content-visibility:auto}
+.directoryArtist>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.directoryArtist svg{width:15px;flex:none;color:var(--pink);fill:currentColor}
+.directoryArtist svg:last-child{fill:none;color:var(--muted);margin-left:auto}
+.directoryArtist small{margin-left:auto;white-space:nowrap;color:var(--muted)}
+.directoryArtist small+svg:last-child{margin-left:0}
+.directoryThumb{flex:none;position:relative;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#ff80ab17;color:var(--pink);font-size:12px;overflow:hidden}
+.directoryThumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .performerShelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 5px;padding-bottom:19px;border-bottom:1px solid var(--line);margin-bottom:20px}
 .performerTile{flex-direction:column;min-width:0;height:auto;padding:6px 0;gap:9px;color:inherit;font-size:12px}
 .performerTile>span:last-child{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
