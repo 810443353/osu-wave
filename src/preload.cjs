@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld('player',{
   catalogue:()=>ipc.invoke('catalogue'),
   artistData:(action,name,entry)=>ipc.invoke('artist-data',action,name,entry),
   gallery:(action,group,index)=>ipc.invoke('gallery',action,group,index),
+  lastfm:(action,value)=>ipc.invoke('lastfm',action,value),
   profile:key=>ipc.invoke('profile',key),
   identity:(action,value)=>ipc.invoke('identity',action,value),
   saveCover:(audio,cover)=>ipc.invoke('save-cover',audio,cover),

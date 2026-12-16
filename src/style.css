@@ -358,10 +358,10 @@ select{height:34px;padding:0 6px;background:var(--base);cursor:var(--aim)}
 
 
 #preferences label{display:flex;align-items:center;justify-content:space-between;margin:21px 0;font-weight:600}
-:is(#preferences,#folders,#cursorEditor) input[type=checkbox]{appearance:none;width:36px;height:20px;padding:3px;margin:0;border-radius:20px;background:#424146}
-:is(#preferences,#folders,#cursorEditor) input[type=checkbox]:before{content:'';display:block;width:14px;height:14px;border-radius:50%;background:white}
-:is(#preferences,#folders,#cursorEditor) input:checked{background:var(--pink)}
-:is(#preferences,#folders,#cursorEditor) input:checked:before{transform:translateX(16px);background:#20161c}
+:is(#preferences,#folders,#cursorEditor,#lastDialog) input[type=checkbox]{appearance:none;width:36px;height:20px;padding:3px;margin:0;border-radius:20px;background:#424146}
+:is(#preferences,#folders,#cursorEditor,#lastDialog) input[type=checkbox]:before{content:'';display:block;width:14px;height:14px;border-radius:50%;background:white}
+:is(#preferences,#folders,#cursorEditor,#lastDialog) input:checked{background:var(--pink)}
+:is(#preferences,#folders,#cursorEditor,#lastDialog) input:checked:before{transform:translateX(16px);background:#20161c}
 #preferences input[type=range]{width:46%}
 #defaults{padding:0;color:var(--pink)}
 #coverView{padding:0;border:none;background:none;width:max-content;max-width:95vw;max-height:92vh}
@@ -525,6 +525,11 @@ select{height:34px;padding:0 6px;background:var(--base);cursor:var(--aim)}
 #startupInfo:empty{display:none}
 #startupInfo.warning{color:#fac98b}
 #discordRow input{flex-shrink:0}
+#preferences #lastButton{width:100%;justify-content:flex-start;background:#ffffff06;padding:0 12px;color:#fff;margin:-5px 0 15px}
+#lastDialog p{color:var(--muted);line-height:1.55;font-size:13px}
+#lastDialog #lastState{color:var(--pink)}
+#lastOptions label{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+#lastActions{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:16px}
 #preferences #powerRow{gap:14px;margin:12px 0}
 #powerHint{display:block;color:var(--muted);font-size:12px;font-weight:550;margin-top:3px;line-height:1.35}
 #powerSave{flex:none}

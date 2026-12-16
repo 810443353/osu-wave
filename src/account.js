@@ -30,6 +30,7 @@ const account=(()=>{
     if(audio.loop&&state.position>audio.duration-1&&audio.currentTime<1&&state.position>audio.currentTime)reset()
     const sample=music.sample(state,audio.currentTime,performance.now(),audio.playbackRate,audio.duration)
     if(!sample)return
+    scrobbler.tick(state,current,sample.seconds,audio.duration)
     music.record(stats,current,sample.seconds,sample.played,speed==='custom'?speeds.custom+'×':speed)
     if(sample.played&&filter==='artist')shelf.updateArtistPlays()
     const newEntry=!state.logged&&(state.seconds>=2||sample.played)

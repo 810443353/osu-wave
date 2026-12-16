@@ -49,6 +49,7 @@
   <script defer src="guide.js"></script>
   <script defer src="sources.js"></script>
   <script defer src="ui.js"></script>
+  <script defer src="scrobble.js"></script>
   <script defer src="settings.js"></script>
   <script defer src="transfer.js"></script>
   <script defer src="transfer-view.js"></script>
@@ -495,6 +496,7 @@
   <p>Поиск отправляет ник или ID на osu!. Плеер хранит на устройстве копию профиля и публичных подборок. Чтобы удалить её, откройте меню профиля и выйдите из osu!wave. При запуске данные старше суток обновляются автоматически.</p>
   <h3>Обновления</h3>
   <p>Проверка обновлений запрашивает публичный релиз на api.github.com. GitHub видит ваш IP. Профиль, музыка и пути к файлам не передаются. Автопроверку можно отключить в настройках.</p>
+  <p id="lastPrivacy" hidden>После подключения Last.fm можно отдельно разрешить передачу текущего трека и истории. Уходят только данные прослушивания — исполнитель, название, длительность и время начала. Превью и пути к файлам не передаются.</p>
   <h3>Discord Rich Presence</h3>
   <p>Если включить статус, Discord получит название трека, исполнителя, мод и время воспроизведения. Для карт с публичным ID также передаются ссылки на обложку и карту osu!. Локальные файлы, пути и данные профиля osu! не передаются.</p>
   <h3>Медиа и карты</h3>
@@ -589,6 +591,7 @@
     <span>Показывать трек в Discord<small id="discordStatus" role="status"></small></span>
     <input id="discord" type="checkbox" aria-label="Показывать трек в Discord" aria-describedby="discordStatus">
   </label>
+  <button id="lastButton" data-icon="headphones" hidden>Last.fm</button>
   <div id="startupBlock" hidden>
     <label for="startup">Запускать при входе в систему<input id="startup" type="checkbox" aria-describedby="startupInfo"></label>
     <label id="startupLayout" hidden>Окно при входе
@@ -728,6 +731,22 @@
     <button id="dataApply">Применить</button>
   </div>
   <p id="dataStatus" role="status"></p>
+</dialog>
+<dialog id="lastDialog" aria-labelledby="lastTitle">
+  <button class="exit" data-icon="close" title="Закрыть"></button>
+  <h2 id="lastTitle">Last.fm</h2>
+  <p id="lastInfo"></p>
+  <p id="lastState" role="status"></p>
+  <div id="lastOptions" hidden>
+    <label>Сейчас играет в Last.fm<input type="checkbox" id="lastLive"></label>
+    <label>Сохранять прослушивания<input type="checkbox" id="lastSave"></label>
+    <p id="lastQueued"></p>
+    <button id="lastRetry" hidden>Отправить повторно</button>
+  </div>
+  <div id="lastActions">
+    <button id="lastCancel">Отмена</button>
+    <button id="lastAction" class="pink"></button>
+  </div>
 </dialog>
 <dialog id="artGallery" aria-labelledby="galleryTitle">
   <button class="exit" data-icon="close" title="Закрыть"></button>

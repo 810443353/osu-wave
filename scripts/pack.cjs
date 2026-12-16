@@ -48,6 +48,7 @@ const files=[
   'profile.cjs','music.js','recordings.js','listening.js','playlist-art.js','artists.js','shelf.js','shelf.css','wrapped.js','account.js',
   'artist-links.cjs','artist-view.js','artist-view.css','featured.json','popular.json',
   'gallery.cjs','gallery.js','gallery.css','gallery.json',
+  'lastfm.cjs','scrobble.js',
   'i18n.js','shortcuts.js','settings.js','tournaments.js','owc.json','packs.cjs',
   'main.cjs','mini-window.cjs','mini-fullscreen.cjs','preload.cjs','updates.cjs','discord.cjs','scan.cjs','rates.cjs','collections.cjs','library.cjs','watch.cjs','taskbar.cjs',
   'index.html','ui.js','style.css','guide.js','guide.css','themes.js','surface.js','nightcore.js','icons.js',

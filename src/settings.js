@@ -133,6 +133,7 @@
     drawAudio()
     segment.redraw()
     drawDiscord()
+    scrobbler.draw()
     drawUpdate()
     drawSound()
     account.updateMenu()
@@ -357,6 +358,7 @@
       ['helpOpen','Справка','обучение подсказки помощь guide tour help getting started 使い方 チュートリアル'],
       ['librarySettings','Папки и названия треков','stable lazer maps songs источники карты библиотека метаданные оригинал sources metadata library ライブラリ'],
       ['discord','Показывать трек в Discord','presence activity активность дискорд подключения connections 連携'],
+      ['lastButton','Last.fm','lastfm scrobble scrobbling скробблинг подключения 連携'],
       ['capsuleOpen','Плеер на панели задач','капсула цвет размер темы положение capsule taskbar color position size themes'],
       ['cursorOpen','Курсор osu!wave','skin trail скин след マウス'],
       ['startup','Запускать при входе в систему','автозапуск вход пуск startup automatic launch login mini capsule 起動'],

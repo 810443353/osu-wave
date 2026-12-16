@@ -18,6 +18,7 @@ const local=fresh||recordingsOnly||process.argv.includes('--local-library')
 const tour=process.argv.includes('--guide')
 const online=process.argv.includes('--artist-online')&&!local&&!tour
 const galleryOnline=process.argv.includes('--gallery-online')&&!local&&!tour
+const lastTest=process.argv.includes('--lastfm-test')&&!local&&!tour
 const resources=process.platform==='darwin'?'osu!wave.app/Contents/Resources':'resources'
 const source=path.resolve(process.argv.includes('--packed')?'dist/osu-wave/'+resources+'/app/src':'src')
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
@@ -135,6 +136,12 @@ async function run(){
   })
   let mockStory=false
   for(const name of ['identity','updates'])ipcMain.handle(name,()=>null)
+  const fm=lastTest&&require(path.join(source,'lastfm.cjs')).create({
+    env:{OSUWAVE_LASTFM_KEY:'a'.repeat(32),OSUWAVE_LASTFM_SECRET:'b'.repeat(32)},
+    dir:temp,storage:{isEncryptionAvailable:()=>false},open:()=>{},
+    request:async url=>({ok:true,json:async()=>url.includes('auth.getToken')?{token:'temporary'}:{session:{name:'demo',key:'test-session'}}})
+  })
+  ipcMain.handle('lastfm',(_,action,value)=>fm?fm.handle(action,value):null)
   ipcMain.handle('story',(_,url,load)=>!mockStory?null:!load?true:{
     text:'[Events]\nSprite,Foreground,Centre,"art.png",320,240\n F,0,0,30000,0,1',
     urls:{'art.png':pathToFileURL(path.resolve('docs/favicon.png')).href}
@@ -189,7 +196,7 @@ async function run(){
     throw Error('Timed out waiting for '+code+' · '+await js("$('toast').textContent"))
   }
   async function capture(name){
-    if(!local&&!online&&!galleryOnline&&(!tour||process.env.CI))return
+    if(!local&&!online&&!galleryOnline&&!lastTest&&(!tour||process.env.CI))return
     fs.mkdirSync(path.resolve('Архив'),{recursive:true})
     await wc.capturePage()
     await delay(800)
@@ -198,6 +205,23 @@ async function run(){
   async function load(){
     await win.loadFile(path.join(source,'index.html'))
     await until("typeof current!=='undefined'&&!busy&&audio.readyState>=1&&rows.children.length>0")
+  }
+  if(lastTest){
+    await load()
+    await until("!$('lastButton').hidden")
+    await js("$('preferences').showModal();$('lastButton').click();$('lastAction').click()")
+    await until("!$('lastCancel').hidden")
+    await js("$('lastAction').click()")
+    await until("!$('lastOptions').hidden")
+    assert.ok(await js("!$('lastSave').checked&&!$('lastLive').checked&&!$('lastDialog').textContent.includes('test-session')"))
+    await js("$('lastSave').click()")
+    await until("$('lastSave').checked")
+    await capture('lastfm-test')
+    await js("$('lastAction').click()")
+    await until("$('lastOptions').hidden")
+    console.log('PASS · simulated Last.fm linking, opt-in and disconnect')
+    assert.deepEqual(errors,[])
+    return
   }
   if(galleryOnline){
     await load()
@@ -813,6 +837,7 @@ async function run(){
   assert.ok(await js('audio.playbackRate===1&&audio.preservesPitch&&!audio.loop'))
   await js("$('settings').click()")
   assert.equal(await js("$('roots').querySelectorAll('button').length"),3)
+  assert.ok(await js("$('lastButton').hidden"))
   assert.ok(await js("$('roots').innerText.includes('osu!stable')&&$('roots').innerText.includes('osu!lazer')&&$('roots').innerText.includes('osu!wave')"))
   if(!local){
     await js("$('findSources').click()")

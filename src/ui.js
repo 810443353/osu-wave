@@ -840,6 +840,7 @@ player.listen((id,value)=>{
     document.body.classList.toggle('mini-idle',!!value)
   }
   else if(id==='discordState'){discordState=value;drawDiscord()}
+  else if(id==='lastfm')scrobbler.update(value)
   else if(id==='sync')load('auto')
   else if(id==='capsuleAlign'){
     Array.from($('capsuleAlign').children).find(button=>button.dataset.align===value)?.click()

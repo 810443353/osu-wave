@@ -4,6 +4,94 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os')
 const scan=require('../src/scan.cjs')
 const {compareRelease,createChecker,notes,releaseTag}=require('../src/updates.cjs')
 
+test('Last.fm counts listened time only, separates Now Playing and ignores remote previews',()=>{
+  const events=[],meter=require('../src/scrobble.js')((type,value)=>events.push({type,value}),()=>{},()=>1000)
+  const song={artist:'Artist',title:'Title',audio:'file:///private',setId:1}
+  const session={},enabled={name:'test',live:true,save:true}
+  meter.tick(session,song,180,180)
+  meter.update(enabled)
+  meter.tick(session,{...song,source:'превью'},55,60)
+  meter.tick(session,{...song,featureId:7},55,60)
+  assert.equal(events.length,0)
+  const music=require('../src/music.js')
+  const state={now:0,position:0,seconds:0,counted:false}
+  const listen=(pos,ms)=>{
+    const part=music.sample(state,pos,ms,1.5,120)
+    if(part)meter.tick(session,song,part.seconds,120)
+  }
+  listen(15,10000)
+  listen(15,20000)
+  listen(45,20100)
+  listen(115.5,67100)
+  assert.deepEqual(events.map(x=>x.type),['now'])
+  listen(120,70100)
+  meter.tick(session,song,80,120)
+  assert.deepEqual(events.map(x=>x.type),['now','scrobble'])
+  assert.deepEqual(events[1].value,{track:'Title',artist:'Artist',duration:120,timestamp:990})
+  meter.update({...enabled,live:false})
+  meter.tick({},song,30,30)
+  meter.tick({},song,240,900)
+  assert.equal(events.length,3)
+  assert.equal(events[2].type,'scrobble')
+})
+
+test('Last.fm keeps credentials in the main process and retries a single cached play across restart',async t=>{
+  const {create,track}=require('../src/lastfm.cjs')
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'wave-lastfm-'))
+  const storage={isEncryptionAvailable:()=>true,encryptString:s=>Buffer.from(s),decryptString:b=>b.toString(),
+    getSelectedStorageBackend:()=>'kwallet6'}
+  const key='a'.repeat(32),secret='b'.repeat(32),calls=[]
+  const env={OSUWAVE_LASTFM_KEY:key,OSUWAVE_LASTFM_SECRET:secret}
+  let link='',offline=true,service
+  const config={dir,storage,env,open:url=>{link=url},now:()=>1000,request:async(url,options)=>{
+    assert.ok(url.startsWith('https://ws.audioscrobbler.com/2.0/'))
+    const params=options.body||new URL(url).searchParams
+    const name=params.get('method')
+    assert.match(params.get('api_sig'),/^[a-f0-9]{32}$/)
+    assert.ok(!params.toString().includes(secret))
+    calls.push(name)
+    if(name==='track.scrobble'&&offline)throw Error('offline')
+    return {ok:true,json:async()=>name==='auth.getToken'?{token:'valid_token'}:name==='auth.getSession'?
+      {session:{name:'demo',key:'demo-session'}}:{scrobbles:{'@attr':{accepted:1,ignored:0}}}}
+  }}
+  assert.equal(create({...config,env:{}}),null)
+  t.after(()=>{service?.stop();fs.rmSync(dir,{recursive:true,force:true})})
+  service=create(config)
+  const call=(...args)=>service.handle(...args)
+  assert.equal((await call('connect')).pending,true)
+  assert.ok(link.startsWith('https://www.last.fm/api/auth/?')&&!link.includes(secret))
+  const state=await call('confirm')
+  assert.ok(!JSON.stringify(state).includes('demo-session')&&!state.live&&!state.save)
+  const entry={artist:'ユニット',track:'Test',duration:80,timestamp:920}
+  assert.equal(track({...entry,track:'file:///private'},1000),undefined)
+  await call('now',entry)
+  assert.equal(calls.length,2)
+  await call('save',true)
+  const wait=async test=>{
+    for(let i=0;i<100;i++){
+      if(test(await call('status')))return
+      await new Promise(resolve=>setTimeout(resolve,10))
+    }
+    assert.fail('queue timeout')
+  }
+  await call('scrobble',entry)
+  await wait(r=>r.failure==='retry')
+  assert.equal((await call('scrobble',entry)).queued,1)
+  service.stop()
+  offline=false
+  service=create(config)
+  assert.equal((await call('status')).queued,1)
+  await call('retry')
+  await wait(r=>r.queued===0)
+  assert.equal(calls.filter(s=>s==='track.scrobble').length,2)
+  await call('disconnect')
+  assert.ok(!fs.existsSync(path.join(dir,'lastfm.bin')))
+  service=create({...config,platform:'linux',storage:{...storage,getSelectedStorageBackend:()=>'basic_text'}})
+  await call('connect')
+  assert.equal((await call('confirm')).persistent,false)
+  assert.ok(!fs.existsSync(path.join(dir,'lastfm.bin')))
+})
+
 test('contest catalog keeps credits, distinct aliases, source URLs and no duplicate works',()=>{
   const {catalog,link}=require('../src/gallery.cjs')
   const seen=new Set()

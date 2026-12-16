@@ -1,5 +1,22 @@
 const translations=new Map(`Неофициальный плеер для osu!|Unofficial player for osu!|osu! 非公式プレイヤー
 Галерея osu!|osu! gallery|osu! ギャラリー
+После подключения Last.fm можно отдельно разрешить передачу текущего трека и истории. Уходят только данные прослушивания — исполнитель, название, длительность и время начала. Превью и пути к файлам не передаются.|After linking Last.fm, choose whether to share now playing or save listens. Only the artist, title, duration and start time are shared. Previews and file paths stay private.|Last.fm との連携後、再生中の曲の表示と履歴の記録を個別に選べます。送信するのはアーティスト名、曲名、長さ、再生開始時刻のみです。試聴とファイルパスは送信しません。
+Сейчас играет в Last.fm|Show now playing on Last.fm|Last.fm に再生中の曲を表示
+Сохранять прослушивания|Scrobble tracks|再生履歴を送信
+Отправить повторно|Retry now|再送信
+Сначала разрешите доступ на Last.fm.|Please grant access on Last.fm first.|先に Last.fm でアクセスを許可してください。
+Не удалось подключиться. Проверьте сеть и повторите вход.|Could not connect. Check your connection and sign in again.|接続を確認し、もう一度ログインしてください。
+Last.fm отозвал доступ. Подключитесь снова.|Last.fm access expired. Please reconnect.|Last.fm へのアクセスが切れました。もう一度連携してください。
+Прослушивания в очереди. Повторим отправку позже.|Listens queued. Retrying later.|送信待ちです。あとで再試行します。
+Last.fm пропустил запись.|Last.fm skipped a listen.|Last.fm が履歴をスキップしました。
+Очередь Last.fm заполнена.|Last.fm queue full.|Last.fm の送信待ちが上限に達しました。
+Не удалось обновить сохранённое подключение.|Could not update the saved connection.|接続情報を更新できませんでした。
+Не удалось обновить текущий трек.|Could not update now playing.|再生中の曲を更新できませんでした。
+Разрешите доступ в браузере, затем подтвердите вход.|Approve in your browser, then confirm here.|ブラウザで許可し、ここでログインを確認してください。
+Подключение и очередь сохранятся только до закрытия плеера.|This connection and queue last only until you quit the player.|連携と送信待ちの履歴はアプリ終了時に消去されます。
+Подтвердить вход|Confirm sign-in|ログインを確認
+Ожидают отправки|Pending listens|送信待ち
+Удалить неотправленные прослушивания?|Delete unsent listens?|未送信の履歴を削除しますか？
 Галерея загружает изображения с osu! при просмотре. Поиск по художникам работает на устройстве. Ссылки на архив сообщества открывают Google Drive в браузере.|Gallery images load from osu! as you browse. The artist search runs on this device. Community archive links open Google Drive in your browser.|閲覧時に osu! から画像を読み込みます。作者名の検索は端末内で行います。コミュニティのアーカイブを選ぶとブラウザで Google Drive が開きます。
 Художник или конкурс|Artist or contest|作者名・コンテスト名
 Все сезоны|All seasons|すべての季節

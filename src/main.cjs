@@ -68,6 +68,8 @@ ipcMain.handle('setup',(event,lang,bindings)=>{
 })
 let working=false
 let identity,libraryIndex=new Map()
+let lastfm
+ipcMain.handle('lastfm',(event,action,value)=>trusted(event)&&lastfm?lastfm.handle(action,value):null)
 const trusted=event=>win&&!win.isDestroyed()&&event.sender===win.webContents&&event.senderFrame===win.webContents.mainFrame
 ipcMain.handle('first-run',event=>trusted(event)&&freshProfile)
 const discord=require('./discord.cjs').createPresence('1582377552784261264',state=>send('discordState',state))
@@ -631,6 +633,9 @@ ipcMain.on('window',(event,cmd)=>{
 })
 if(!app.requestSingleInstanceLock())app.quit()
 else app.whenReady().then(()=>{
+  lastfm=require('./lastfm.cjs').create({dir:app.getPath('userData'),storage:safeStorage,
+    open:url=>shell.openExternal(url),notify:state=>send('lastfm',state)})
+  app.on('before-quit',()=>lastfm?.stop())
   identity=require('./identity.cjs')(app.getPath('userData'),safeStorage,url=>shell.openExternal(url),undefined,undefined,(signal,ready)=>require('./site-login.cjs').siteLogin(win,signal,ready))
   const ses=session.defaultSession
   const playerPage=pathToFileURL(join(__dirname,'index.html')).href
