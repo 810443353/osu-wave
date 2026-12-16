@@ -135,7 +135,7 @@ function createPlayOrder(random=Math.random){
       const copies=group?group.flatMap(v=>[v,v.stableCopy]):[t,t.stableCopy]
       for(const row of copies){
         if(!row)continue
-        const target=row.source==='stable'?t.stableCopy||t:row.source==='lazer'?t.lazerCopy||t:t
+        const target=t.fileRate?t:row.source==='stable'?t.stableCopy||t:row.source==='lazer'?t.lazerCopy||t:t
         lookup.set(row.audio,target)
         if(!row.setId||!row.mapId)continue
         const id=row.setId+':'+row.mapId

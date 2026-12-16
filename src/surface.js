@@ -212,5 +212,17 @@ const surface=(()=>{
     peaks=result.peaks
     draw()
   })
-  return {draw,analyze,level,samples:async t=>(await readAudio(t.audio))?.getChannelData(0)}
+  async function samples(t){
+    const buffer=await readAudio(t.audio)
+    if(!buffer)return
+    // decodeAudioData retains the file's channel count. Compare the same
+    // mono signal even if one of the speed edits was exported in stereo.
+    const mono=buffer.getChannelData(0)
+    if(buffer.numberOfChannels>1){
+      const right=buffer.getChannelData(1)
+      for(let i=0;i<mono.length;i++)mono[i]=(mono[i]+right[i])*.5
+    }
+    return mono
+  }
+  return {draw,analyze,level,samples}
 })()

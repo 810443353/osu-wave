@@ -25,6 +25,7 @@ const translations=new Map(`Неофициальный плеер для osu!|Un
 Автоматически|Automatic|自動
 Показать все версии|Show every version|全バージョンを表示
 Выберите файл для скорости 1×. Остальные версии останутся в папке игры.|Choose the file to play at 1×. All versions stay in your game folder.|1× で再生するファイルを選択します。ほかのバージョンはゲームフォルダーに残ります。
+Не удалось определить оригинальную скорость. Выберите версию по умолчанию.|The original speed is unknown. Choose which version to play by default.|元の速度を判別できませんでした。通常再生するバージョンを選んでください。
 Скрытые треки|Hidden tracks|非表示の曲
 Скрыть трек|Hide track|曲を非表示にする
 Трек скрыт|Track hidden|曲を非表示にしました

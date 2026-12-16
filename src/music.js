@@ -78,8 +78,7 @@ const music=(()=>{
         for(const t of versions)primary.set(t.audio,{...t,versions,split:true})
         continue
       }
-      const pick=versions.find(t=>preference===(t.mapId||t.audio))||
-        versions.find(t=>t.rate.preferred)||versions[0]
+      const pick=versions.find(t=>preference===(t.mapId||t.audio))||defaultVersion(versions)
       const main={...pick,versions,added:Math.max(...versions.map(t=>t.added||0))}
       if(pick.stableCopy)main.stableCopy={...pick.stableCopy,rate:pick.rate,versions}
       primary.set(pick.audio,main)
@@ -92,31 +91,74 @@ const music=(()=>{
     const unique=rows.filter(t=>!alias.has(t.audio)).map(t=>primary.get(t.audio)||t)
     return {unique,alias}
   }
+  function defaultVersion(versions){
+    return versions.find(t=>t.rate.ratio===1)||versions.find(t=>t.rate.original)||
+      versions.find(t=>t.rate.preferred)||versions[0]
+  }
+  // An existing speed pack can itself match another map. Keep every
+  // underlying file available in the same version picker.
+  function expand(t){
+    if(!t.versions)return [{...t}]
+    return t.versions.map(v=>{
+      const factor=v.rate.bpm/t.rate.bpm
+      return {...v,seconds:t.seconds/factor,fileRate:(t.fileRate||1)*factor,
+        markedRate:v.rate.ratio,original:v.rate.original||t.original&&factor===1}
+    })
+  }
+  function position(from,to,time){
+    if(!time||from.audio===to.audio)return time
+    const files=to.recordings||from.recordings
+    if(files){
+      const rate=t=>files.find(v=>v.audio===t.audio||v.stableCopy?.audio===t.audio)?.fileRate||1
+      return time*rate(from)/rate(to)
+    }
+    if(from.rate&&to.rate&&from.rate.id===to.rate.id)return time*from.rate.bpm/to.rate.bpm
+    return time
+  }
   // Apply audio matches after pairing stable/lazer and resolving rate packs.
   // Keep the original rows for mapping playlists, collections and history.
   function mergeRecordings(library,groups,choices={},playing){
     if(!groups.length)return library
-    const {unique}=library,alias=new Map(library.alias),replace=new Map()
+    const {unique}=library,alias=new Map(library.alias),replace=new Map(),extra=[]
     for(const group of groups){
-      const recordings=group.slice()
-      const recordingId='audio:'+recordings[0].audio
+      const recordings=group.flatMap(expand)
+      const recordingId='audio:'+recordings.map(r=>r.audio).sort()[0]
       const choice=choices[recordingId]
-      recordings.sort((a,b)=>Number(!!b.visuals)-Number(!!a.visuals)||b.seconds-a.seconds||
+      const scaled=recordings.some(r=>r.fileRate&&r.fileRate!==1)
+      if(scaled)for(const r of recordings)r.fileRate??=1
+      recordings.sort((a,b)=>Number(b.fileRate===1)-Number(a.fileRate===1)||
+        Number(!!b.original)-Number(!!a.original)||
+        (a.fileRate||1)-(b.fileRate||1)||Number(!!b.visuals)-Number(!!a.visuals)||b.seconds-a.seconds||
         Number(b.source==='lazer')-Number(a.source==='lazer'))
+      // The old pack resolves aliases to one file. Rebuild them after
+      // expanding so that choosing a different speed (or splitting) works.
+      for(const row of recordings){
+        if(alias.delete(row.audio))extra.push(row)
+      }
       if(choice==='split'){
-        for(const row of recordings)replace.set(row.audio,{...row,recordings,recordingId,split:true})
+        for(const row of recordings){
+          const item={...row,recordings,recordingId,split:true}
+          replace.set(row.audio,item)
+          if(row.stableCopy){
+            item.stableCopy={...row.stableCopy,recordings,recordingId,split:true,seconds:row.seconds,fileRate:row.fileRate}
+            alias.set(row.stableCopy.audio,item)
+          }
+        }
         continue
       }
-      const pick=recordings.find(r=>choice===r.audio)||recordings.find(r=>playing&&(r.audio===playing.audio||r.stableCopy?.audio===playing.audio))||recordings[0]
+      const pick=recordings.find(r=>choice===r.audio)||
+        recordings.find(r=>r.rate&&choices[r.rate.id]===(r.mapId||r.audio))||
+        recordings.find(r=>!scaled&&playing&&(r.audio===playing.audio||r.stableCopy?.audio===playing.audio))||recordings[0]
       const root={...pick,recordings,recordingId,added:Math.max(...recordings.map(t=>t.added||0))}
       const raw=copies(root)
       const other=raw.find(t=>t.source!==root.source&&['stable','lazer'].includes(t.source))
-      if(other)root[other.source+'Copy']={...other,recordings,recordingId,seconds:other.seconds||pick.seconds}
+      if(other)root[other.source+'Copy']={...other,recordings,recordingId,seconds:other.seconds||pick.seconds,
+        fileRate:other.fileRate||recordings.find(v=>v.stableCopy?.audio===other.audio)?.fileRate}
       replace.set(pick.audio,root)
       for(const row of raw)if(row.audio!==pick.audio)alias.set(row.audio,root)
     }
     for(const [path,t] of alias)alias.set(path,replace.get(t.audio)||alias.get(t.audio)||t)
-    return {unique:unique.filter(t=>!alias.has(t.audio)).map(t=>replace.get(t.audio)||t),alias}
+    return {unique:unique.concat(extra).filter(t=>!alias.has(t.audio)).map(t=>replace.get(t.audio)||t),alias}
   }
   function copies(t){
     if(t.recordings&&!t.split)return t.recordings.flatMap(v=>v.stableCopy?[v,v.stableCopy]:[v])
@@ -144,7 +186,7 @@ const music=(()=>{
   function paths(tracks){
     const result=new Map()
     for(const t of tracks){
-      for(const copy of copies(t))result.set(copy.audio,forSource(t,copy.source)||t)
+      for(const copy of copies(t))result.set(copy.audio,t.fileRate?t:forSource(t,copy.source)||t)
     }
     return result
   }
@@ -196,6 +238,6 @@ const music=(()=>{
     if(played)state.counted=true
     return {seconds,played}
   }
-  return {ref,key,keys,contains,dedupe,mergeRecordings,index,forSource,sameTrack,paths,day,record,sample,title,artist,setNames,matches,copies,distinct}
+  return {ref,key,keys,contains,dedupe,defaultVersion,position,mergeRecordings,index,forSource,sameTrack,paths,day,record,sample,title,artist,setNames,matches,copies,distinct}
 })()
 if(typeof module!=='undefined')module.exports=music

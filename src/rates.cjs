@@ -41,11 +41,12 @@ function signature(t){
   const rateText=(version+' '+audio+' '+t.title).replace(/(\d),(\d)/g,'$1.$2')
   const speed=rateText.match(/(?:^|[\s([_-])(?:(\d(?:\.\d+)?)\s*[x×]|[x×]\s*(\d(?:\.\d+)?))(?=[\s)\]._-]|$)/i)
   const ratio=Number(speed?.[1]||speed?.[2])
-  const base=/\b(?:original|normal speed|standard speed)\b/i.test(version)||/^(?:audio|song|original)\.\w+$/i.test(audio)
+  const original=/\b(?:original|normal speed|standard speed)\b/i.test(version)||/^original\.\w+$/i.test(audio)
+  const base=original||/^(?:audio|song)\.\w+$/i.test(audio)
   const stem=audio.toLowerCase().replace(/\.\w+$/,'').replace(/(?:[ _-]+\d+(?:[.,]\d+)?x(?: \(pitch (?:raised|lowered)\))?)+$/,'')
   const collection=/^various\b/i.test(t.artist)||/\b(pack|compilation)\b/i.test(t.title)
   const song=collection?version.toLowerCase().replace(/(?:\d+[.,]?\d*\s*(?:x|bpm)|\bx\d+[.,]?\d*|\bar\d+(?:\.\d+)?|\b\d+\b)/g,'').replace(/[^\p{L}\p{N}]+/gu,''):''
-  return {t,bpm,version,span,base,stem,song,ratio:ratio>=.25&&ratio<=3?ratio:undefined,
+  return {t,bpm,version,span,base,original,stem,song,ratio:ratio>=.25&&ratio<=3?ratio:undefined,
     hash:createHash('sha256').update(pattern.join(';')).digest('hex').slice(0,24),
     times:times.map(time=>(time-times[0])/span)}
 }
@@ -66,13 +67,15 @@ function scaled(a,b){
   return true
 }
 function choose(group){
-  const stated=group.find(r=>r.ratio===1)
+  const stated=group.find(r=>r.ratio===1)||group.find(r=>!r.ratio&&r.original)
   if(stated)return stated
   const marked=group.filter(r=>r.ratio)
   if(marked.length){
     const normal=marked[0].bpm/marked[0].ratio
     if(marked.every(r=>Math.abs(r.bpm/r.ratio/normal-1)<.015)){
-      return group.reduce((a,b)=>Math.abs(a.bpm-normal)<=Math.abs(b.bpm-normal)?a:b)
+      const closest=group.reduce((a,b)=>Math.abs(a.bpm-normal)<=Math.abs(b.bpm-normal)?a:b)
+      if(Math.abs(closest.bpm/normal-1)<.005)closest.original=true
+      return closest
     }
   }
   const base=group.filter(r=>r.base)
@@ -112,6 +115,7 @@ function annotate(tracks){
       seen.add(id)
       for(const row of group){
         row.t.rate={id,bpm:row.bpm,version:row.version,preferred:row===chosen}
+        if(row===chosen&&(row.ratio===1||!row.ratio&&row.original))row.t.rate.original=true
         if(row.ratio)row.t.rate.ratio=row.ratio
       }
     }

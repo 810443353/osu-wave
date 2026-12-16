@@ -112,8 +112,11 @@ function drawRow(t,index){
   }
   const meta=tag('div','','meta'),heart=tag('button')
   meta.append(tag('div',music.title(t)),tag('small',music.artist(t)))
-  if(t.rate&&t.versions)meta.lastChild.textContent+=' · '+t.rate.bpm+' BPM'
-  if(t.recordings)meta.lastChild.textContent+=' · '+clock(t.seconds)+(t.split&&t.mapper?' · '+t.mapper:'')
+  if(t.rate&&t.versions)meta.lastChild.textContent+=' · '+t.rate.bpm+' BPM'+(t.rate.original?' · 1×':'')
+  if(t.recordings){
+    const ratio=recordingRate(t)
+    meta.lastChild.textContent+=' · '+clock(t.seconds)+(ratio?' · '+ratio:'')+(t.split&&t.mapper?' · '+t.mapper:'')
+  }
   if(t.hiddenRef){
     row.tabIndex=-1
     const restore=tag('button',tr('Восстановить'),'restoreTrack')
@@ -252,18 +255,30 @@ sortLibrary()
 const sourcesPanel=createSources()
 let loaded=false,installPending=false,collectionSnapshot='',lastResult
 const versionChoices=JSON.parse(localStorage.waveVersions||'{}')
+function recordingRate(t,files=t.recordings){
+  const ratio=files.some(v=>v.original&&v.fileRate===1)?t.fileRate:t.markedRate
+  return ratio?Number(ratio.toFixed(3))+'×':''
+}
 function chooseVersion(track){
   const box=$('versionDialog'),list=$('versionList'),id=track.recordingId||track.rate.id
-  $('rateHint').hidden=!!track.recordings
-  $('recordingHint').hidden=!track.recordings
+  const rates=!!track.versions||track.recordings?.some(v=>v.fileRate)
+  const known=track.versions?track.versions.some(v=>v.rate.original||v.rate.ratio===1):
+    track.recordings.some(v=>v.original&&v.fileRate===1)
+  $('rateHint').hidden=!rates||!known
+  $('unknownRateHint').hidden=!rates||known
+  $('recordingHint').hidden=!!rates
   $('versionTitle').textContent=music.title(track)
   list.replaceChildren()
   function option(label,detail,value,checked){
     const b=tag('button','','versionChoice')
     b.setAttribute('aria-pressed',String(checked))
     b.append(tag('span',label),tag('small',detail))
+    b.title=[label,detail].filter(Boolean).join(' · ')
     if(checked)b.insertAdjacentHTML('beforeend',icon('check'))
     b.onclick=()=>{
+      if(track.recordings){
+        for(const row of track.recordings)if(row.rate)delete versionChoices[row.rate.id]
+      }
       if(value==null)delete versionChoices[id]
       else versionChoices[id]=value
       localStorage.waveVersions=JSON.stringify(versionChoices)
@@ -273,12 +288,15 @@ function chooseVersion(track){
     list.append(b)
   }
   if(track.recordings){
-    const details=v=>[v.mapper,v.source,v.setId&&'#'+v.setId].filter(Boolean).join(' · ')
-    option(tr('Автоматически'),details(track.recordings[0]),null,versionChoices[id]==null)
-    for(const v of track.recordings)option(clock(v.seconds),details(v),v.audio,versionChoices[id]===v.audio)
+    const tempo=v=>v.rate?.bpm||v.charts?.[0]?.bpm
+    const label=v=>recordingRate(v,track.recordings)||(rates&&tempo(v)?tempo(v)+' BPM':clock(v.seconds))
+    const details=v=>[rates&&label(v)!==clock(v.seconds)&&clock(v.seconds),(known||v.markedRate)&&tempo(v)&&tempo(v)+' BPM',v.mapper,v.source,v.setId&&'#'+v.setId].filter(Boolean).join(' · ')
+    const auto=track.recordings[0]
+    option(tr('Автоматически'),(rates?label(auto)+' · ':'')+details(auto),null,versionChoices[id]==null)
+    for(const v of track.recordings)option(label(v),details(v),v.audio,versionChoices[id]===v.audio)
   }else{
-    const auto=track.versions.find(v=>v.rate.preferred)||track.versions[0]
-    option(tr('Автоматически'),auto.rate.bpm+' BPM',null,versionChoices[id]==null)
+    const auto=music.defaultVersion(track.versions)
+    option(tr('Автоматически'),(auto.rate.original||auto.rate.ratio===1?'1× · ':'')+auto.rate.bpm+' BPM',null,versionChoices[id]==null)
     for(const v of track.versions){
       const value=v.mapId||v.audio
       const info=v.rate.ratio?v.rate.ratio+'× · ':''
@@ -374,10 +392,8 @@ async function load(action){
     else if(!current){caption();update();queuePanel.draw(true)}
     else if(!replacement)select(undefined)
     else if(current.audio!==replacement.audio){
-      if(replacement.recordings&&music.sameTrack(current,replacement)){
-        select(replacement,!audio.paused,restorePosition??audio.currentTime)
-      }else if(current.rate&&replacement.rate&&current.rate.bpm!==replacement.rate.bpm){
-        select(replacement,!audio.paused,audio.currentTime*current.rate.bpm/replacement.rate.bpm)
+      if(replacement.recordings&&music.sameTrack(current,replacement)||current.rate&&current.rate.id===replacement.rate?.id){
+        select(replacement,!audio.paused,music.position(current,replacement,restorePosition??audio.currentTime))
       }else if(!audio.error&&current.source!=='превью'&&replacement.source!=='превью'&&music.key(current)===music.key(replacement)){
         // Keep playing the current audio buffer when lazer imports the same song.
         current=replacement
@@ -523,9 +539,9 @@ function restoreSession(skip=false){
       $('shuffle').classList.toggle('active',lineup.shuffled())
     }
     if(restored&&p?.time>0){
-      if(p.family&&p.family===restored.rate?.id&&p.bpm>0&&restored.rate.bpm>0)position=p.time*p.bpm/restored.rate.bpm
-      else if(p.audio===restored.audio||restored.recordings&&!restored.split&&music.copies(restored).some(t=>t.audio===p.audio)||
-        p.id===music.key(restored)&&p.map===restored.mapId||
+      if(restored.recordings&&!restored.split&&music.copies(restored).some(t=>t.audio===p.audio))position=music.position(p,restored,p.time)
+      else if(p.family&&p.family===restored.rate?.id&&p.bpm>0&&restored.rate.bpm>0)position=p.time*p.bpm/restored.rate.bpm
+      else if(p.audio===restored.audio||p.id===music.key(restored)&&p.map===restored.mapId||
         p.audio===saved.activeAudio&&saved.alternate===restored.audio)position=p.time
     }
   }

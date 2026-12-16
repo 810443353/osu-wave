@@ -32,9 +32,93 @@ test('recording comparison checks the full overlap, ignoring level, padding and 
   assert.deepEqual(cache.prepare(rows.reverse())[0].map(t=>t.setId),[1,2])
   rows[0].audioModified=8
   assert.deepEqual(cache.prepare(rows),[])
-  assert.equal(recordings.candidates(rows.map(t=>({...t,setId:1}))).size,0)
+  // Unlinked speed ladders may also occur within one set.
+  assert.equal(recordings.candidates(rows.map(t=>({...t,setId:1}))).size,1)
   assert.equal(recordings.candidates(rows.map(t=>({...t,versions:rows}))).size,0)
   assert.equal(await recordings.check(group,()=>sound,()=>false),undefined)
+})
+
+function recording(rate){
+  const pcm=new Float32Array(Math.round(24*8000/rate))
+  for(let i=0;i<pcm.length;i++){
+    const n=i*rate,x=n*.000125
+    pcm[i]=.33*Math.sin(x*(378+x*17))+.23*Math.sin(x*1093)+.2*Math.sin(x*239+Math.floor(n/500))
+  }
+  return pcm
+}
+
+test('duration and BPM alone cannot merge edits, 1x wins over longer HT and a currently playing DT copy',async()=>{
+  const rows=[.75,1,1.11,1.38,1.38].map((rate,i)=>({
+    ...a,title:['Tune (HT)','Tune','Tune (1.11x)','Tune [1,38×]','Tune (Speed up ver.)'][i],
+    audio:'file:///'+i,setId:i+10,mapId:i+100,audioBytes:300000,charts:[{bpm:rate*180}],
+    visuals:i===0,rateValue:rate
+  }))
+  const [g]=recordings.candidates(rows).values()
+  assert.equal(g.rows.length,5)
+  const hit=await recordings.check(g,t=>{
+    const pcm=recording(t.rateValue)
+    if(t.setId===14)pcm.subarray(pcm.length/2).reverse()
+    return pcm
+  },()=>true)
+  assert.deepEqual(hit.groups,[[0,1,2,3]])
+  const matches=recordings.create({waveRecordings:JSON.stringify([[g.name,hit]])}).prepare(rows)
+  const local=music.dedupe(rows)
+  const {unique}=music.mergeRecordings(local,matches,{},rows[3])
+  assert.deepEqual(unique.map(t=>t.setId),[11,14])
+  const [main]=unique
+  assert.ok(main.original&&main.fileRate===1)
+  assert.ok(!music.matches(main,'speed up'))
+  assert.ok(music.matches(main,'1.11x'))
+  assert.ok(Math.abs(music.position(rows[3],main,10)-13.8)<.001)
+  const changed=music.mergeRecordings(local,matches,{[main.recordingId]:rows[0].audio}).unique[0]
+  assert.equal(changed.audio,rows[0].audio)
+  assert.equal(music.position(main,changed,12),16)
+  assert.equal(music.paths(unique).get(rows[3].audio),main)
+  const q=queue(),saved=queue()
+  q.start(rows,rows[3])
+  assert.equal(saved.restore(q.snapshot(),unique),main)
+  assert.equal(saved.remaining(),1)
+})
+
+test('only altered files never acquire a fabricated original, while an explicit 1x wins over plain files',async()=>{
+  const rows=[1.11,1.38,1].map((rate,i)=>({
+    ...a,title:['Tune - 1.11x','Tune x1.38','Tune [1.0x]'][i],
+    audio:'file:///'+i,setId:1,mapId:10+i,audioBytes:300000,rateValue:rate
+  }))
+  const match=async tracks=>{
+    const [g]=recordings.candidates(tracks).values()
+    const hit=await recordings.check(g,t=>recording(t.rateValue),()=>true)
+    const matches=recordings.create({waveRecordings:JSON.stringify([[g.name,hit]])}).prepare(tracks)
+    const {unique}=music.mergeRecordings(music.dedupe(tracks),matches)
+    assert.equal(unique.length,1)
+    return unique[0]
+  }
+  const onlyFast=await match(rows.slice(0,2))
+  assert.equal(onlyFast.markedRate,1.11)
+  assert.ok(!onlyFast.recordings.some(r=>r.original))
+  const original=await match([...rows,{...rows[0],audio:'file:///5',mapId:15,title:'Tune',rateValue:.8}])
+  assert.ok(original.original&&original.audio===rows[2].audio)
+})
+
+test('a speed ladder can join a separate original without losing maps or overwriting manual choices',()=>{
+  const slower={...a,rate:{id:'local',bpm:150,preferred:true}}
+  const faster={...a,audio:'file:///4',mapId:40,rate:{id:'local',bpm:250}}
+  const normal={...b,title:a.title}
+  const local=music.dedupe([slower,faster,normal])
+  const matches=[[{...local.unique[0],fileRate:.75,seconds:32},{...normal,fileRate:1,original:true,seconds:24}]]
+  const [main]=music.mergeRecordings(local,matches).unique
+  assert.equal(main.audio,normal.audio)
+  assert.equal(main.recordings.length,3)
+  assert.equal(main.recordings.find(r=>r.audio===faster.audio).fileRate,1.25)
+  const select=value=>music.mergeRecordings(local,matches,{[main.recordingId]:value})
+  const changed=select(faster.audio)
+  assert.deepEqual(changed.unique.map(t=>t.audio),[faster.audio])
+  assert.equal(changed.alias.get(normal.audio).audio,faster.audio)
+  assert.equal(music.index(changed.unique)(music.ref(slower)).audio,faster.audio)
+  const split=select('split')
+  assert.equal(split.unique.length,3)
+  assert.equal(split.alias.size,0)
+  assert.equal(music.defaultVersion([slower,{...faster,rate:{ratio:1}}]).audio,faster.audio)
 })
 
 test('cross-set matches preserve saved references, favorites, playback, profile totals and reversible choices',()=>{
