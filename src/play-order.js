@@ -97,6 +97,23 @@ function createPlayOrder(random=Math.random){
     entries=next
     if(!entries.length)cursor=-1
     else cursor=Math.min(Math.max(0,cursor),entries.length-1)
+    return collapseVersions()
+  }
+  // Old queues can contain one entry per rate. Keep the current occurrence
+  // even when an earlier, faster file now points to the same song.
+  function collapseVersions(){
+    const seen=new Set(),keep=entries[cursor]
+    const family=t=>t?.versions&&!t.split?t.rate.id:null
+    const id=family(active())
+    if(id)seen.add(id)
+    entries=entries.filter(e=>{
+      const key=family(e.track)
+      if(!key||e===keep)return true
+      if(seen.has(key))return false
+      seen.add(key)
+      return true
+    })
+    cursor=entries.indexOf(keep)
     return active()
   }
   // Store references only. Never assign an arbitrary saved path or URL to the audio element.
@@ -111,12 +128,14 @@ function createPlayOrder(random=Math.random){
     const lookup=new Map()
     for(const t of library){
       if(t.source==='превью')continue
-      for(const row of [t,t.stableCopy]){
+      const copies=t.versions&&!t.split?t.versions.flatMap(v=>[v,v.stableCopy]):[t,t.stableCopy]
+      for(const row of copies){
         if(!row)continue
-        lookup.set(row.audio,row)
+        const target=row.source==='stable'&&t.stableCopy?t.stableCopy:t
+        lookup.set(row.audio,target)
         if(!row.setId||!row.mapId)continue
         const id=row.setId+':'+row.mapId
-        lookup.set(id+':'+row.source,row)
+        lookup.set(id+':'+row.source,target)
         lookup.set(id,t)
       }
     }
@@ -137,7 +156,7 @@ function createPlayOrder(random=Math.random){
     cursor=pos
     mixed=saved.mixed===true
     stopAtEnd=saved.stopAtEnd===true
-    return active()
+    return collapseVersions()
   }
   return {start,active,remaining,at,nextTrack,enqueue,move,remove,clear,step,jump,refresh,exclude,snapshot,restore,
     shuffle(on){mixed=on;arrange()},shuffled:()=>mixed}

@@ -2,6 +2,8 @@ const fs = require('node:fs'), path = require('node:path'), os = require('node:o
 const {join,resolve} = path
 const {createHash}=require('node:crypto')
 const {collectionIndex}=require('./collections.cjs')
+const rates=require('./rates.cjs')
+const chartTags=require('./chart-tags.cjs')
 
 function names(artist,title,originalArtist,originalTitle){
   const out={artist:artist||originalArtist,title:title||originalTitle}
@@ -39,7 +41,9 @@ function stable(root, add, warnings) {
           ...(Number(get('BeatmapSetID'))>0?{setId:Number(get('BeatmapSetID'))}:{}),
           ...(Number(get('BeatmapID'))>0?{mapId:Number(get('BeatmapID'))}:{}),
           ...names(get('Artist'),get('Title')||get('TitleUnicode')||name,get('ArtistUnicode'),get('TitleUnicode')),
-          mapper:get('Creator'),source:'stable',added,map})
+          mapper:get('Creator'),source:'stable',added,map,
+          charts:[{name:get('Version')||'',mode:Number(get('Mode')||0),...rates.tempo(data),
+            ...chartTags([get('Tags'),get('Genre'),get('Language')].join(' '))}]})
       }
     } catch { /* A broken map folder should not abort the library. */ }
   }
@@ -63,14 +67,19 @@ function lazer(root,add,warnings){
       for(const beat of set.Beatmaps){
         const m=beat.Metadata, key=m?.AudioFile?.toLowerCase()
         if(!key)continue
+        const chart={name:beat.DifficultyName||'',mode:beat.Ruleset?.OnlineID,...chartTags(m.Tags),
+          ...(beat.BPM>0?{bpm:Math.round(beat.BPM*100)/100}:{}),
+          ...(beat.StarRating>0?{stars:Math.round(beat.StarRating*100)/100}:{})}
         if(wanted.has(key)){
           wanted.get(key).difficulties++
+          wanted.get(key).charts.push(chart)
           if(collections.active)wanted.get(key).hashes.push([beat.MD5Hash,beat.OnlineMD5Hash])
           continue
         }
         const h=beat.Hash
         const map=/^[a-f0-9]{64}$/i.test(h)?join(root,'files',h[0],h.slice(0,2),h):undefined
-        wanted.set(key,{...(set.OnlineID>0?{setId:set.OnlineID}:{}),...(beat.OnlineID>0?{mapId:beat.OnlineID}:{}),
+        wanted.set(key,{...(set.OnlineID>0?{setId:set.OnlineID}:{localSet:String(set.ID)}),...(beat.OnlineID>0?{mapId:beat.OnlineID}:{}),
+          charts:[chart],
           ...names(m.Artist,m.Title,m.ArtistUnicode,m.TitleUnicode),mapper:m.Author?.Username,map,difficulties:1,
           hashes:collections.active?[[beat.MD5Hash,beat.OnlineMD5Hash]]:[],
           image:m.BackgroundFile?.toLowerCase(),source:'lazer',added})
@@ -110,11 +119,12 @@ function scan(roots){
       const rows=read(dir,(t,count=1)=>{
         maps+=count
         if(!tracks.has(t.audio))tracks.set(t.audio,t)
+        else tracks.get(t.audio).charts.push(...t.charts)
       },warnings)
       for(const row of rows)collections.set(row.id,row)
     }catch(e){errors.push(root+' — '+e.message)}
   }
-  return {tracks:[...tracks.values()],errors,collections:[...collections.values()],warnings,maps}
+  return {tracks:rates.annotate([...tracks.values()]),errors,collections:[...collections.values()],warnings,maps}
 }
 module.exports=scan
 if(require.main===module) process.once('message',roots=>{

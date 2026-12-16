@@ -143,7 +143,7 @@ const shelf=(()=>{
     return sleeve
   }
   function tile(root,p,resolve){
-    const tracks=p.songs.map(resolve).filter(t=>t&&!journal.hidden(t))
+    const tracks=music.distinct(p.songs.map(resolve).filter(t=>t&&!journal.hidden(t)))
     const details=tr('Треки')+' · '+tracks.length.toLocaleString(language())+
       (filter==='collections'?'  ·  '+tr('Карт в osu!')+' '+p.count.toLocaleString(language()):'')
     const button=tag('button','','playlistTile')
@@ -195,7 +195,7 @@ const shelf=(()=>{
   }
   function syncCollections(lists,byPath){
     collectionsLoaded=true
-    collections=lists.map(c=>({...c,songs:c.songs.map(audio=>byPath.get(audio)).filter(Boolean)}))
+    collections=lists.map(c=>({...c,songs:music.distinct(c.songs.map(audio=>byPath.get(audio)).filter(Boolean))}))
       .sort((a,b)=>collator.compare(a.name,b.name))
     if(filter==='collections'&&selected){
       selected=collections.find(c=>c.id===selected.id)

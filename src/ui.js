@@ -6,6 +6,7 @@ document.querySelectorAll('.exit').forEach(el=>el.onclick=()=>el.parentNode.clos
 let all=[],visible=[],current,filter='Все',busy=false,pending=false,timer
 let handleMedia
 const journal=createListening(localStorage,music,()=>toast(tr('Не удалось сохранить изменения')))
+const chartFilters=bindChartFilters()
 const lineup=createPlayOrder()
 const queuePanel=createQueuePanel(lineup)
 let hasDownloads=false
@@ -97,6 +98,7 @@ function drawRow(t,index){
   }
   const meta=tag('div','','meta'),heart=tag('button')
   meta.append(tag('div',music.title(t)),tag('small',music.artist(t)))
+  if(t.rate&&t.versions)meta.lastChild.textContent+=' · '+t.rate.bpm+' BPM'
   if(t.hiddenRef){
     row.tabIndex=-1
     const restore=tag('button',tr('Восстановить'),'restoreTrack')
@@ -171,6 +173,7 @@ function render(preserve=false){
   const top=list.scrollTop
   const anchor=visible[Math.floor(top/rowHeight)]?.audio
   if(shelf.layout(preserve)){
+    chartFilters.display(0)
     visible=[]
     rows.replaceChildren()
     return
@@ -178,8 +181,10 @@ function render(preserve=false){
   const pool=tournaments.active()
   const bySource=filter==='stable'||filter==='lazer'
   const songs=filter==='hidden'?journal.list():pool?tournaments.tracks():shelf.tracks()
-  visible=(bySource?songs.map(t=>music.forSource(t,filter)):songs)
-    .filter(t=>t&&(filter==='hidden'||!journal.hidden(t))&&(!q||music.matches(t,q)))
+  visible=music.distinct((bySource?songs.map(t=>music.forSource(t,filter)):songs)
+    .filter(t=>t&&(filter==='hidden'||!journal.hidden(t))&&(!q||music.matches(t,q))))
+  visible=chartFilters.apply(visible)
+  chartFilters.display(visible.length)
   $('playList').disabled=!visible.length
   $('saveMix').disabled=!visible.length
   $('count').textContent=visible.length.toLocaleString(language())
@@ -240,13 +245,44 @@ function showFolders(){
   $('nameExample').hidden=!example
   $('nameExample').textContent=example?[music.title(example),music.artist(example)].filter(Boolean).join(' — '):''
 }
-let loaded=false,installPending=false,collectionSnapshot=''
+let loaded=false,installPending=false,collectionSnapshot='',lastResult
+const versionChoices=JSON.parse(localStorage.waveVersions||'{}')
+function chooseVersion(track){
+  const box=$('versionDialog'),list=$('versionList'),id=track.rate.id
+  $('versionTitle').textContent=music.title(track)
+  list.replaceChildren()
+  function option(label,detail,value,checked){
+    const b=tag('button','','versionChoice')
+    b.setAttribute('aria-pressed',String(checked))
+    b.append(tag('span',label),tag('small',detail))
+    if(checked)b.insertAdjacentHTML('beforeend',icon('check'))
+    b.onclick=()=>{
+      if(value==null)delete versionChoices[id]
+      else versionChoices[id]=value
+      localStorage.waveVersions=JSON.stringify(versionChoices)
+      box.close()
+      load('versions')
+    }
+    list.append(b)
+  }
+  const auto=track.versions.find(v=>v.rate.preferred)||track.versions[0]
+  option(tr('Автоматически'),auto.rate.bpm+' BPM',null,versionChoices[id]==null)
+  for(const v of track.versions){
+    const value=v.mapId||v.audio
+    const info=v.rate.ratio?v.rate.ratio+'× · ':''
+    option(v.rate.bpm+' BPM',info+v.rate.version,value,versionChoices[id]===value)
+  }
+  option(tr('Показать все версии'),'', 'split',track.split===true)
+  box.showModal()
+}
 function sameEntry(a,b){
   if(!a||!b)return a===b
   return a.audio===b.audio && a.title===b.title && a.cover===b.cover && a.artist===b.artist &&
     a.added===b.added && a.mapper===b.mapper && a.map===b.map && a.visuals===b.visuals &&
     a.setId===b.setId && a.mapId===b.mapId && a.source===b.source && a.audioBytes===b.audioBytes &&
-    a.titleUnicode===b.titleUnicode && a.artistUnicode===b.artistUnicode
+    a.titleUnicode===b.titleUnicode && a.artistUnicode===b.artistUnicode &&
+    JSON.stringify(a.charts)===JSON.stringify(b.charts)&&
+    JSON.stringify(a.versions?.map(v=>v.audio))===JSON.stringify(b.versions?.map(v=>v.audio))
 }
 async function load(action){
   const automatic=action==='auto'
@@ -260,11 +296,16 @@ async function load(action){
   $('rescan').disabled=true
   $('add').disabled=true
   try{
-    const result=await player.library(action)
+    const result=action==='versions'?lastResult:await player.library(action)
     if(!result)return
+    if(action==='cache'&&result.tracks.length&&!result.tracks.some(t=>t.charts)){
+      list.replaceChildren(tag('p',tr('Читаем карты…')))
+      return
+    }
+    lastResult=result
     const {errors,roots}=result
     hasDownloads=!!result.hasDownloads
-    const {unique:tracks,alias}=music.dedupe(result.tracks)
+    const {unique:tracks,alias}=music.dedupe(result.tracks,versionChoices)
     let migrated=false
     for(const t of result.tracks){
       if(t.setId&&fav.delete(t.audio)){fav.add(music.key(t));migrated=true}
@@ -288,6 +329,7 @@ async function load(action){
     all=[...all.filter(t=>t.source==='превью'&&!installed.has(t.setId)),...tracks]
     sortLibrary()
     journal.sync(all)
+    chartFilters.sync(all)
     const byPath=music.paths(all)
     shelf.syncCollections(collections,byPath)
     collectionSnapshot=snapshot
@@ -309,7 +351,9 @@ async function load(action){
     if(!current&&all.length)restoreSession()
     else if(!current){caption();update();queuePanel.draw(true)}
     else if(current.audio!==replacement.audio){
-      if(current.source!=='превью'&&replacement.source!=='превью'&&music.key(current)===music.key(replacement)){
+      if(current.rate&&replacement.rate&&current.rate.bpm!==replacement.rate.bpm){
+        select(replacement,!audio.paused,audio.currentTime*current.rate.bpm/replacement.rate.bpm)
+      }else if(current.source!=='превью'&&replacement.source!=='превью'&&music.key(current)===music.key(replacement)){
         // Keep playing the current audio buffer when lazer imports the same song.
         current=replacement
         localStorage.last=current.audio

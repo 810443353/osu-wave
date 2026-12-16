@@ -110,6 +110,14 @@ nav svg{width:17px}
 #artError{font-size:13px}
 #artError:empty{display:none}
 #coverZoom{margin-top:8px;width:100%}
+#versionTitle{color:var(--pink);font-weight:700;overflow-wrap:anywhere}
+#versionDialog p{font-size:13px;margin:9px 0}
+#versionList{margin-top:14px;max-height:46vh;overflow:auto}
+.versionChoice{width:100%;height:39px;justify-content:start;padding:0 10px;font-size:13px;gap:12px}
+.versionChoice span{flex:none;min-width:76px;text-align:left;color:#f6f3f6}
+.versionChoice small{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;font-size:12px}
+.versionChoice[aria-pressed=true]{background:#ff80ab14;color:var(--pink)}
+.versionChoice[aria-pressed=true] span{color:inherit}
 #nameList .pink,#connect .pink{height:40px;white-space:nowrap}
 #connect p:empty{display:none}
 #songLabel{overflow-wrap:anywhere}

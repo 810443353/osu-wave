@@ -8,6 +8,44 @@ const stable={...a,source:'stable',mapId:11,audio:'file:///stable/song.mp3'}
 const merged={...a,stableCopy:stable}
 const preview={...a,source:'превью',audio:'https://b.ppy.sh/preview/1.mp3'}
 
+test('rate variants collapse before shuffle, saved lists, history, hiding and queue restoration',()=>{
+  const normal={...a,rate:{id:'song',bpm:160,preferred:true}}
+  const fast={...a,audio:'file:///fast',mapId:17,rate:{id:'song',bpm:210}}
+  const faster={...fast,audio:'file:///faster',mapId:18,rate:{id:'song',bpm:255}}
+  const input=[fast,normal,faster,{...stable,mapId:normal.mapId},b]
+  const {unique,alias}=music.dedupe(input)
+  const [main]=unique
+  assert.equal(unique.length,2)
+  assert.equal(main.audio,normal.audio)
+  assert.equal(main.versions.length,3)
+  assert.equal(alias.get(fast.audio),main)
+  assert.equal(music.paths(unique).get(faster.audio),main)
+  assert.equal(music.paths(unique).get(stable.audio).audio,stable.audio)
+  const resolved=[fast,normal,faster].map(music.ref).map(music.index(unique))
+  assert.equal(music.distinct(resolved).length,1)
+  assert.ok(resolved.every(t=>t.audio===normal.audio))
+  const j=create({},music)
+  j.sync(input)
+  j.record(fast)
+  j.hide(faster)
+  j.sync(unique)
+  assert.equal(j.resolve(j.history()[0]),main)
+  assert.ok(j.hidden(normal)&&j.hidden(stable)&&j.hidden(fast))
+  j.restore(j.list()[0].hiddenRef)
+  assert.deepEqual(j.mixes({tracks:{}}).added,[b,main])
+  const q=queue()
+  q.start([fast,b,faster,normal,c],faster)
+  const restored=queue()
+  assert.equal(restored.restore(q.snapshot(),[...unique,c]),main)
+  assert.equal(restored.remaining(),1)
+  assert.equal(restored.step(-1),b)
+  q.refresh(t=>alias.get(t.audio)||music.paths(unique).get(t.audio)||t)
+  assert.equal(q.active(),main)
+  assert.equal(q.remaining(),1)
+  assert.equal(music.dedupe(input,{song:17}).unique[0].audio,fast.audio)
+  assert.equal(music.dedupe(input,{song:'split'}).unique.length,4)
+})
+
 test('hiding a stable copy removes the merged song and its preview, but not a second recording',()=>{
   const storage={}
   const j=create(storage,music)

@@ -26,8 +26,7 @@ function createListening(storage,music,failed=()=>{}){
     names=new Map()
     for(const t of songs){
       if(t.source==='превью')continue
-      for(const row of [t,t.stableCopy]){
-        if(!row)continue
+      for(const row of music.copies(t)){
         paths.set(row.audio,t)
         if(!row.setId)continue
         if(row.mapId)unique(maps,mapKey(row),t)
@@ -41,7 +40,7 @@ function createListening(storage,music,failed=()=>{}){
     if(file)return file
     if(!r.setId)return
     const t=(r.mapId&&maps.get(mapKey(r)))||names.get(nameKey(r))
-    if(t&&(!r.audioBytes||!t.audioBytes||r.audioBytes===t.audioBytes))return t
+    if(t&&(!r.audioBytes||!t.audioBytes||music.copies(t).some(row=>row.audioBytes===r.audioBytes)))return t
   }
   function reference(t){
     const track=paths.get(t.audio)||t

@@ -78,7 +78,7 @@ test('stable: group difficulties, skip missing files and paths outside the map',
   assert.deepEqual(errors,[])
   assert.ok(tracks[0].added>0)
   assert.ok(['0.osu','1.osu'].includes(path.basename(tracks[0].map)))
-  assert.deepEqual(tracks.map(({added,map,...track})=>track),[{audio:path.join(folder,'audio file.mp3'),audioBytes:0,cover:path.join(folder,'фон.jpg'),title:'Звук',artist:'Artist',mapper:'me',source:'stable'}])
+  assert.deepEqual(tracks.map(({added,map,charts,...track})=>track),[{audio:path.join(folder,'audio file.mp3'),audioBytes:0,cover:path.join(folder,'фон.jpg'),title:'Звук',artist:'Artist',mapper:'me',source:'stable'}])
 })
 test('unavailable folders return warnings',()=>assert.equal(scan(['missing-example-folder']).errors.length,1))
 
@@ -410,6 +410,53 @@ test('stable exposes the identifiers used for matching tournament tracks',t=>{
   assert.equal(tracks[0].setId,123)
 })
 const music=require('../src/music.js')
+test('multi-audio rate ladders collapse to one 1× file without dropping different songs or cuts',t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'wave-rates-'))
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
+  const folder=path.join(root,'Songs','one')
+  fs.mkdirSync(folder,{recursive:true})
+  const put=(name,bpm,index,options={})=>{
+    const audio=options.audio||index+'.mp3'
+    const step=60000/bpm
+    const notes=Array.from({length:options.count||64},(_,i)=>[i*5%512,120,Math.round(30+i*step),1,0].join(','))
+    fs.writeFileSync(path.join(folder,audio),'audio')
+    fs.writeFileSync(path.join(folder,index+'.osu'),[
+      '[General]','AudioFilename:'+audio,'Mode:0','[Metadata]','Title:'+(options.title||'Wonder (Speed up ver.)'),
+      'Artist:'+(options.artist||'Test'),'Version:'+name,'Tags:rock japanese',
+      'BeatmapSetID:45','BeatmapID:'+index,'[TimingPoints]','30,'+step+',4,1,0,30,1,0','[HitObjects]',...notes
+    ].join('\r\n'))
+  }
+  for(const [i,n] of [255,225,195,160,235,245,210,180].entries())put(n+' BPM',n,100+i)
+  put('TV',130,201,{count:38})
+  put('Other',250,202,{artist:'Someone else'})
+  put('Extra',220,203,{title:'Wonder (Remix)'})
+  for(const [i,n] of [100,125,150].entries())put('Speed '+n/125+'x',n,300+i,{title:'Practice'})
+  put('Song A',210,401,{artist:'Various Artists',title:'Pack'})
+  put('Song B',270,402,{artist:'Various Artists',title:'Pack'})
+  const {tracks}=scan([root])
+  const {unique}=music.dedupe(tracks)
+  assert.equal(unique.length,7)
+  const main=unique.find(t=>t.versions?.length===8)
+  assert.equal(main.mapId,103)
+  assert.equal(main.rate.bpm,160)
+  assert.equal(unique.find(t=>t.title==='Practice').rate.bpm,125)
+  assert.equal(unique.filter(t=>t.title==='Pack').length,2)
+  assert.deepEqual(main.charts[0].genre,['Rock'])
+  assert.deepEqual(main.charts[0].lang,['日本語'])
+})
+test('library filters use one difficulty, native timing points and known tags only',()=>{
+  const {chartMatch}=require('../src/filters.js')
+  const tags=require('../src/chart-tags.cjs')
+  const tempo=require('../src/rates.cjs').tempo('[TimingPoints]\n0,500,4,2,1,60,1,0\n250,-50,4,2,1,60,0,0\n500,300,4,2,1,60,1,0\n[HitObjects]')
+  assert.deepEqual(tempo,{bpm:120,low:120,high:200})
+  const song={charts:[{mode:0,stars:3,name:'Easy',...tempo,...tags('pop japanese')},{mode:3,name:'Another',bpm:240,stars:7}]}
+  assert.ok(chartMatch(song,{mode:'0',starsTo:3,name:'easy',bpmFrom:180,genre:'Pop',lang:'日本語'}))
+  assert.equal(chartMatch(song,{mode:'0',starsFrom:6}),false)
+  assert.equal(chartMatch(song,{mode:'3',lang:'日本語'}),false)
+  assert.ok(chartMatch(song,{mode:'3',lang:'?'}))
+  assert.equal(chartMatch({title:'星'},{lang:'日本語'}),false)
+  assert.equal(chartMatch({charts:[{}]},{starsTo:5}),false)
+})
 const profile=require('../src/profile.cjs')
 test('down by yax03: one library row with both playable sources, shared likes and collection paths',()=>{
   const song={setId:2419109,mapId:5589234,title:'down',artist:'yax03',audioBytes:4123456}

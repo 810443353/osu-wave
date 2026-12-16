@@ -3,6 +3,25 @@ const translations=new Map(`Неофициальный плеер для osu!|Un
 Отменить|Undo|元に戻す
 Отмена|Cancel|キャンセル
 Скрытые|Hidden|非表示
+Версии трека|Track versions|曲のバージョン
+Фильтры|Filters|絞り込み
+Сбросить фильтры|Clear filters|絞り込みを解除
+Режим игры|Game mode|ゲームモード
+От|Min|最小
+До|Max|最大
+Минимальный BPM|Minimum BPM|最小 BPM
+Максимальный BPM|Maximum BPM|最大 BPM
+Минимум звёзд|Minimum stars|星の下限
+Максимум звёзд|Maximum stars|星の上限
+Сложность|Difficulty|難易度
+Жанр|Genre|ジャンル
+Не указано|Unknown|未設定
+Готово|Done|完了
+Язык и жанр берутся из тегов карты. Звёзды доступны, если их сохранила игра.|Language and genre come from beatmap tags. Star ratings are shown when available from osu!.|言語とジャンルはマップのタグに基づきます。星は osu! に保存されている場合のみ使用できます。
+Проверьте границы диапазона|Check the range limits|範囲を確認してください
+Автоматически|Automatic|自動
+Показать все версии|Show every version|全バージョンを表示
+Выберите файл для скорости 1×. Остальные версии останутся в папке игры.|Choose the file to play at 1×. All versions stay in your game folder.|1× で再生するファイルを選択します。ほかのバージョンはゲームフォルダーに残ります。
 Скрытые треки|Hidden tracks|非表示の曲
 Скрыть трек|Hide track|曲を非表示にする
 Трек скрыт|Track hidden|曲を非表示にしました

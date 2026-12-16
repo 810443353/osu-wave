@@ -26,10 +26,19 @@ function demo(){
 }
 async function run(){
   const cache=local&&JSON.parse(fs.readFileSync(path.join(app.getPath('appData'),'beatloop','library-v1.json'),'utf8'))
-  const tracks=local?cache.tracks.flat().map(({assets,...t})=>t):demo()
+  let scanned
+  if(local){
+    const library=require(path.join(source,'library.cjs'))(()=>{},undefined,()=>()=>{})
+    scanned=await library.refresh(cache.roots,false)
+    library.close()
+    assert.equal(scanned.errors.length,0)
+  }
+  const tracks=local?scanned.tracks.map(({assets,...t})=>t):demo()
   if(!local){
     tracks[0].titleUnicode='星'
     tracks[0].artistUnicode='夢'
+    tracks[0].charts=[{mode:0,name:'Easy',stars:1,bpm:120,genre:['Rock'],lang:['English']},
+      {mode:3,name:'Extra',stars:6,bpm:160,genre:['Metal'],lang:['日本語']}]
   }
   if(local){
     const titles=['absolute','down','The World Stands Frozen','A Capriccio in Blue','Industrial Nation','Humble Mumble','Stark Raving Mad','Odyssi-S']
@@ -41,7 +50,7 @@ async function run(){
   const sourceInfo=[{root:'osu!/Songs',type:'stable',tracks:50,maps:182},
     {root:'osu/files',type:'lazer',tracks:8450,maps:30000},
     {root:'osu!wave/OWC',type:'osu!wave',tracks:1,maps:1,managed:true}]
-  ipcMain.handle('library',()=>({tracks,sourceInfo,roots:[],collections:[],errors:[]}))
+  ipcMain.handle('library',()=>({tracks,sourceInfo,roots:[],collections:scanned?.collections||[],errors:[]}))
   let registered={}
   ipcMain.handle('setup',(_,lang,bindings)=>{
     registered=bindings
@@ -168,7 +177,7 @@ async function run(){
   }
   await js("$('folders').close()")
   await js("$('queueToggle').click()")
-  assert.ok(await js("!$('queuePane').hidden&&$('browsePane').hidden&&lineup.remaining()>8000&&$('queueList').querySelectorAll('.queueItem').length<20"))
+  assert.ok(await js("!$('queuePane').hidden&&$('browsePane').hidden&&lineup.remaining()===all.length-1&&all.length>7000&&$('queueList').querySelectorAll('.queueItem').length<20"))
   await capture('queue')
   await js("$('queueBack').click(); $('query').value="+JSON.stringify(local?'a':'song')+";$('query').oninput();list.scrollTop=604;viewport()")
   await delay(90)
@@ -437,6 +446,56 @@ async function run(){
   assert.ok(await js("!journal.history().length&&account.mixes().frequent.length>=5&&!account.mixes().rediscover.length"))
   await js("startList([all[1]],all[1]);hideTrack(all[1])")
   assert.ok(await js("!current&&audio.paused&&!audio.prepared&&!lineup.active()&&!localStorage.waveQueue"))
+  await js("$('toast').hidden=true;shelf.navigate('Все');$('filtersOpen').click()")
+  await until("$('filtersPane').matches(':popover-open')&&$('filtersPane').offsetWidth>0")
+  await js("$('filterMode').value='0';$('bpmFrom').value=155;$('bpmTo').value=180;$('starsFrom').value=5;$('filtersPane').oninput()")
+  if(!local){
+    assert.equal(await js("visible.length"),0)
+    await js("$('filterMode').value='3';$('filterLang').value='日本語';$('filtersPane').oninput()")
+    assert.ok(await js("visible.length===1&&visible[0]===all[0]"))
+  }else{
+    assert.ok(await js("visible.length>0&&visible.every(t=>t.charts.some(c=>c.mode===0&&c.stars>=5&&c.bpm>=155&&c.bpm<=180)||t.stableCopy?.charts.some(c=>c.mode===0&&c.stars>=5&&c.bpm>=155&&c.bpm<=180))"))
+  }
+  await js("$('filtersDone').click();$('filterReset').click()")
+  assert.ok(await js("$('filterReset').hidden&&visible.length===all.length-1"))
+  if(local){
+    // Keep this test deterministic even when the daily Unplayed rotation changes.
+    // Real scanned files, limited to a temporary 50-song library for the mix.
+    await js(`(()=>{
+      $('lang').value='en';$('lang').onchange()
+      journal.clear()
+      const sample=all.filter(t=>t.setId!==1067069&&!journal.hidden(t)).slice(0,49)
+      const when=sample[3].added
+      const versions=all.filter(t=>t.setId===1067069).map(t=>({...t,added:when}))
+      journal.sync([...sample.slice(0,3),...versions,...sample.slice(3)])
+      shelf.navigate('playlists')
+      document.querySelector('[data-mix=unplayed]').click()
+    })()`)
+    assert.ok(await js("visible.length===50&&visible.filter(t=>t.setId===1067069).length===1"))
+    await js("Array.from(rows.children).find(row=>row.track.setId===1067069).click()")
+    await until("!audio.paused&&audio.readyState>=2&&audio.currentTime>.2")
+    assert.ok(await js("current.rate.bpm===160&&lineup.snapshot().rows.filter(row=>row[0]===1067069).length===1"))
+    await capture('unplayed')
+    await js("journal.sync(all);$('lang').value='ru';$('lang').onchange();shelf.navigate('Все','wonderful wonder (speed up ver.)')")
+    assert.ok(await js("visible.length===1&&visible[0].versions.length===8&&visible[0].mapId===2234059"))
+    await js("audio.pause();rows.firstChild.click()")
+    await until("!audio.paused&&audio.readyState>=2&&audio.currentTime>.2")
+    console.log('Wonderful Wonder',await js("[current.rate.bpm,current.mapId,audio.duration,audio.playbackRate]"))
+    assert.ok(await js("audio.playbackRate===1&&audio.duration>190&&audio.duration<210&&current.rate.bpm===160"))
+    await capture('one-speed')
+    await js("$('filtersOpen').click();$('filterMode').value='0';$('bpmFrom').value=155;$('bpmTo').value=180;$('starsFrom').value=5;$('filtersPane').oninput()")
+    await capture('filters')
+    await js("$('resetCharts').click();$('filtersDone').click()")
+    await js("rows.firstChild.querySelector('.songMenu').click();$('chooseVersion').click()")
+    await capture('versions')
+    await js("$('versionList').children[2].click()")
+    await until("current.rate.bpm===180&&audio.readyState>=2&&audio.duration<190&&visible.length===1")
+    await js("rows.firstChild.querySelector('.songMenu').click();$('chooseVersion').click();$('versionList').lastChild.click()")
+    await until("visible.length===8")
+    await js("rows.firstChild.querySelector('.songMenu').click();$('chooseVersion').click();$('versionList').firstChild.click()")
+    await until("visible.length===1&&current.rate.bpm===160&&audio.readyState>=2&&audio.duration>190")
+    await js("audio.pause()")
+  }
   // Measure samples from the actual processing chain offline. Nothing plays on the user's speakers.
   const amplitudes=await js(`(async()=>{
     const run=async(eq,db,volume)=>{
@@ -461,5 +520,5 @@ async function run(){
   assert.deepEqual(errors,[])
   console.log('PASS · history, mixes, hiding, cursor, muted playback, EQ, crossfade, normalization, speed, A–B loop, outputs, queue, search, restore, languages, small window, Fn and media controls')
 }
-setTimeout(()=>app.exit(2),75000)
+setTimeout(()=>app.exit(2),local?130000:75000)
 app.whenReady().then(run).then(()=>app.exit(0),err=>{console.error(err);app.exit(1)})

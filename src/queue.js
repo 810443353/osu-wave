@@ -143,6 +143,7 @@ function createQueuePanel(order){
     b.setAttribute('aria-haspopup','true')
     function open(event){
       actionTrack=t
+      $('chooseVersion').hidden=!t.versions
       const box=b.getBoundingClientRect()
       if(!menu.matches(':popover-open'))menu.showPopover()
       menu.style.left=Math.max(6,Math.min((event?.clientX??box.right)-menu.offsetWidth,innerWidth-menu.offsetWidth-6))+'px'
@@ -164,6 +165,7 @@ function createQueuePanel(order){
   $('queueFirst').onclick=()=>enqueue(true)
   $('queueLast').onclick=()=>enqueue(false)
   $('queueOpen').onclick=()=>{menu.hidePopover();show(true)}
+  $('chooseVersion').onclick=()=>{menu.hidePopover();chooseVersion(actionTrack)}
   $('hideTrack').onclick=()=>{
     menu.hidePopover()
     if(actionTrack)hideTrack(actionTrack)

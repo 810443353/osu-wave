@@ -6,6 +6,7 @@
   <title>osu!wave</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="shelf.css">
+  <link rel="stylesheet" href="filters.css">
   <link rel="stylesheet" href="profile.css">
   <link rel="stylesheet" href="queue.css">
   <link rel="stylesheet" href="playback.css">
@@ -21,6 +22,7 @@
   <script defer src="audio-output.js"></script>
   <script defer src="playback.js"></script>
   <script defer src="music.js"></script>
+  <script defer src="filters.js"></script>
   <script defer src="listening.js"></script>
   <script defer src="play-order.js"></script>
   <script defer src="queue.js"></script>
@@ -161,7 +163,12 @@
       <button id="downloads" data-icon="folder" title="Открыть загрузки" hidden></button>
       <button id="refresh" title="Обновить вручную" data-icon="refresh"></button>
     </div>
-    <label class="search"><span data-icon="search"></span><input id="query" type="search" placeholder="Трек, исполнитель или маппер" aria-label="Поиск"></label>
+    <div class="search" id="trackSearch">
+      <label data-icon="search" for="query"></label>
+      <input id="query" type="search" placeholder="Трек, исполнитель или маппер" aria-label="Поиск">
+      <button id="filtersOpen" data-icon="sliders" title="Фильтры" popovertarget="filtersPane"></button>
+    </div>
+    <button id="filterReset" data-icon="close" title="Сбросить фильтры" hidden><span></span></button>
     <div id="collectionInfo" hidden></div>
     <div id="sources">
       <button class="active" data-filter="Все">Все</button>
@@ -213,12 +220,39 @@
   <label class="soundRow pitchRow"><input id="keepPitch" type="checkbox">Сохранять высоту звука</label>
   <label class="soundRow pitchRow"><input id="enableAB" type="checkbox" disabled>Повтор фрагмента A–B</label>
 </div>
+<div id="filtersPane" popover>
+  <div class="filterHead"><h2>Фильтры</h2><button id="resetCharts">Сбросить</button></div>
+  <label><span>Режим игры</span>
+    <select id="filterMode"><option value="">Все</option><option value="0">osu!</option><option value="1">osu!taiko</option><option value="2">osu!catch</option><option value="3">osu!mania</option></select>
+  </label>
+  <div class="rangeFields"><span>BPM</span>
+    <input type="number" step="any" min="0" max="5000" id="bpmFrom" placeholder="От" aria-label="Минимальный BPM">
+    <input type="number" step="any" min="0" max="5000" id="bpmTo" placeholder="До" aria-label="Максимальный BPM">
+  </div>
+  <div class="rangeFields"><span>Звёзды</span>
+    <input type="number" step="any" min="0" max="100" id="starsFrom" placeholder="От" aria-label="Минимум звёзд">
+    <input type="number" step="any" min="0" max="100" id="starsTo" placeholder="До" aria-label="Максимум звёзд">
+  </div>
+  <label><span>Сложность</span><input id="diffName" type="text" maxlength="80" placeholder="Insane, Extra…"></label>
+  <label><span>Жанр</span><select id="filterGenre"></select></label>
+  <label><span>Язык</span><select id="filterLang"></select></label>
+  <p id="chartNote">Язык и жанр берутся из тегов карты. Звёзды доступны, если их сохранила игра.</p>
+  <div class="filterFoot"><small id="filterTotal" role="status"></small><button class="pink" id="filtersDone">Готово</button></div>
+</div>
 <div id="songActions" popover>
   <button id="queueFirst" data-icon="playNext">Играть следующим</button>
   <button id="queueLast" data-icon="queue">В конец очереди</button>
   <button id="queueOpen" data-icon="list">Показать очередь</button>
+  <button id="chooseVersion" data-icon="sliders" hidden>Версии трека</button>
   <button id="hideTrack" data-icon="hide">Скрыть трек</button>
 </div>
+<dialog id="versionDialog">
+  <button class="exit" data-icon="close" title="Закрыть"></button>
+  <h2>Версии трека</h2>
+  <p id="versionTitle"></p>
+  <p>Выберите файл для скорости 1×. Остальные версии останутся в папке игры.</p>
+  <div id="versionList"></div>
+</dialog>
 <dialog id="clearHistory">
   <button class="exit" data-icon="close" title="Закрыть"></button>
   <h2>Очистить историю?</h2>
