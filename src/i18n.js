@@ -146,14 +146,14 @@ Nightcore · ×1,5 с повышением тона|Nightcore · ×1.5 with high
 Поиск игроков|Find a player|プレイヤーを検索
 Данные и подключения|Privacy and connections|データと通信
 Войти через osu!|Sign in with osu!|osu! でログイン
-Выйти из ozu!wave|Sign out of ozu!wave|ozu!wave からログアウト
+Выйти из osu!wave|Sign out of osu!wave|osu!wave からログアウト
 Не удалось выйти|Could not sign out|ログアウトできませんでした
 Поиск открывает публичные подборки игрока и не меняет ваш профиль.|View another player's public lists without changing your account.|自分のプロフィールを変更せず、他のプレイヤーの公開リストを閲覧できます。
 Найти|Search|検索
 Публичный профиль|Public profile|公開プロフィール
 Вход откроется на osu.ppy.sh в вашем браузере. Вводите пароль только там. Плеер запрашивает только подтверждение личности.|Sign in on osu.ppy.sh in your browser. Enter your password only there. The player requests the identify permission only.|ブラウザーで osu.ppy.sh にログインします。パスワードは公式サイトだけで入力してください。要求する権限は identify のみです。
 1. Открыть настройки osu!|1. Open osu! settings|1. osu! の設定を開く
-В разделе OAuth создайте приложение ozu!wave. В поле Application Callback URL вставьте адрес ниже.|Create an OAuth application named ozu!wave. Paste this address into Application Callback URL.|OAuth アプリ ozu!wave を作成し、次のアドレスを Application Callback URL に貼り付けてください。
+В разделе OAuth создайте приложение osu!wave. В поле Application Callback URL вставьте адрес ниже.|Create an OAuth application named osu!wave. Paste this address into Application Callback URL.|OAuth アプリ osu!wave を作成し、次のアドレスを Application Callback URL に貼り付けてください。
 2. Вставьте Client ID и Client Secret вашего приложения. Они нужны только на время входа. Никому их не отправляйте.|2. Enter your app’s Client ID and Client Secret for this sign-in only. Never share them with anyone.|2. 今回のログイン用にアプリの Client ID と Client Secret を入力してください。他の人と共有しないでください。
 Продолжить в браузере|Continue in browser|ブラウザーで続行
 Подтвердите вход в браузере. Для отмены закройте окно.|Approve access in your browser. Close this dialog to cancel.|ブラウザーで承認してください。キャンセルするにはこの画面を閉じます。
@@ -279,7 +279,7 @@ NC   ×1,5|NC   ×1.5|NC   1.5倍速
 Оформление|Appearance|外観
 Горячие клавиши|Shortcuts|ショートカット
 Плеер на панели задач|Taskbar capsule|タスクバーのカプセル
-Курсор ozu!wave|ozu!wave cursor|ozu!wave カーソル
+Курсор osu!wave|osu!wave cursor|osu!wave カーソル
 Настроить|Customize|カスタマイズ
 Выбрать курсор|Choose cursor|カーソルを選択
 Установленные скины osu!|Installed osu! skins|インストール済みの osu! スキン

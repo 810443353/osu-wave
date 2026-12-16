@@ -17,7 +17,7 @@ async function save(track,cover,choose){
   const ext=format(header)
   if(!ext)return 'error'
   const title=[track.artist,track.title].filter(Boolean).join(' - ').replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').slice(0,130)
-  const destination=await choose((title||'ozu!wave')+' - cover.'+ext,ext)
+  const destination=await choose((title||'osu!wave')+' - cover.'+ext,ext)
   if(!destination)return 'cancel'
   if(path.extname(destination).toLowerCase()!=='.'+ext)return 'error'
   if(path.resolve(destination).toLowerCase()!==source.toLowerCase())await fs.copyFile(source,destination)

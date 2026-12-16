@@ -427,7 +427,7 @@ document.querySelector('#web form').onsubmit=async e=>{
 function caption(){
   visuals.track(current)
   nightcore.track(current?.map)
-  $('title').textContent=$('title').title=music.title(current)||'ozu!wave'
+  $('title').textContent=$('title').title=music.title(current)||'osu!wave'
   for(const label of document.querySelectorAll('.miniLabel')){
     label.firstElementChild.textContent=$('title').textContent
     label.lastElementChild.textContent=music.artist(current)
@@ -535,7 +535,7 @@ function publish(){
     session.playbackState=!current?'none':audio.paused?'paused':'playing'
   }
   player.status({
-    label:current?music.artist(current)+' — '+music.title(current):'ozu!wave',
+    label:current?music.artist(current)+' — '+music.title(current):'osu!wave',
     playing:!audio.paused,speed,rate:audio.playbackRate,cover:current?.cover,
     volume:audio.muted?0:Math.round(audio.volume*100)
   })

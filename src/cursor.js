@@ -2,7 +2,7 @@
   const root=document.documentElement
   const byId=id=>document.getElementById(id)
   const key='waveCursor'
-  const defaults=()=>({name:'ozu!wave',size:30,x:2/28,y:2/30,corner:true,trail:false})
+  const defaults=()=>({name:'osu!wave',size:30,x:2/28,y:2/30,corner:true,trail:false})
   const clamp=n=>Math.min(1,Math.max(0,n))
   const valid=url=>typeof url==='string'&&url.length<130000&&/^data:image\/png;base64,[a-zA-Z0-9+/]+=*$/.test(url)
   function read(){

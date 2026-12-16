@@ -6,8 +6,8 @@ if(!(windows||mac||process.platform==='linux')||!(process.arch==='x64'||mac&&pro
   throw Error('Unsupported desktop target: '+process.platform+' '+process.arch)
 }
 require('./build-bar.cjs')
-const folder='dist/ozu-wave'
-const bundle=join(folder,'ozu!wave.app')
+const folder='dist/osu-wave'
+const bundle=join(folder,'osu!wave.app')
 const app=mac?join(bundle,'Contents/Resources/app'):join(folder,'resources/app')
 const copy=(from,to,filter)=>fs.cpSync(from,to,{recursive:true,filter,verbatimSymlinks:true})
 fs.accessSync('node_modules/realm/prebuilds/node/realm.node')
@@ -16,20 +16,20 @@ fs.accessSync(require('electron'))
 const runtime=join('node_modules','electron','dist')
 copy(mac?join(runtime,'Electron.app'):runtime,mac?bundle:folder,p=>!p.endsWith('default_app.asar'))
 if(windows){
-  fs.renameSync(join(folder,'electron.exe'),join(folder,'ozu-wave.exe'))
+  fs.renameSync(join(folder,'electron.exe'),join(folder,'osu-wave.exe'))
   run(require.resolve('rcedit/bin/rcedit-x64.exe'),
-    [join(folder,'ozu-wave.exe'),'--set-icon','dist/ozu-wave.ico'],
+    [join(folder,'osu-wave.exe'),'--set-icon','dist/osu-wave.ico'],
     {windowsHide:true,stdio:'inherit'})
 }else if(mac){
   const plist=join(bundle,'Contents/Info.plist')
-  for(const [key,value] of Object.entries({CFBundleName:'ozu!wave',CFBundleDisplayName:'ozu!wave',
-    CFBundleIdentifier:'io.github.tohrumeow.ozuwave',CFBundleShortVersionString:require('../package.json').version})){
+  for(const [key,value] of Object.entries({CFBundleName:'osu!wave',CFBundleDisplayName:'osu!wave',
+    CFBundleIdentifier:'io.github.tohrumeow.osuwave',CFBundleShortVersionString:require('../package.json').version})){
     run('plutil',['-replace',key,'-string',value,plist])
   }
   run('iconutil',['-c','icns','dist/wave.iconset','-o',join(bundle,'Contents/Resources/electron.icns')])
   run('plutil',['-replace','CFBundleIconFile','-string','electron.icns',plist])
 }else{
-  fs.renameSync(join(folder,'electron'),join(folder,'ozu-wave'))
+  fs.renameSync(join(folder,'electron'),join(folder,'osu-wave'))
 }
 fs.mkdirSync(app,{recursive:true})
 copy('dist/wave.png',join(app,'wave.png'))

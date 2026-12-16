@@ -9,8 +9,8 @@ const temp=fs.mkdtempSync(path.join(app.getPath('temp'),'wave-ui-'))
 app.setPath('userData',temp)
 app.disableHardwareAcceleration()
 const local=process.argv.includes('--local-library')
-const resources=process.platform==='darwin'?'ozu!wave.app/Contents/Resources':'resources'
-const source=path.resolve(process.argv.includes('--packed')?'dist/ozu-wave/'+resources+'/app/src':'src')
+const resources=process.platform==='darwin'?'osu!wave.app/Contents/Resources':'resources'
+const source=path.resolve(process.argv.includes('--packed')?'dist/osu-wave/'+resources+'/app/src':'src')
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 function demo(){
   const rate=8000,bytes=rate*30
@@ -49,7 +49,7 @@ async function run(){
   }
   const sourceInfo=[{root:'osu!/Songs',type:'stable',tracks:50,maps:182},
     {root:'osu/files',type:'lazer',tracks:8450,maps:30000},
-    {root:'ozu!wave/OWC',type:'ozu!wave',tracks:1,maps:1,managed:true}]
+    {root:'osu!wave/OWC',type:'osu!wave',tracks:1,maps:1,managed:true}]
   ipcMain.handle('library',()=>({tracks,sourceInfo,roots:[],collections:scanned?.collections||[],errors:[]}))
   let registered={}
   ipcMain.handle('setup',(_,lang,bindings)=>{
@@ -87,7 +87,7 @@ async function run(){
     fs.mkdirSync(path.resolve('Архив'),{recursive:true})
     await wc.capturePage()
     await delay(800)
-    fs.writeFileSync(path.resolve('Архив','ozu-wave-v2-'+name+'.png'),(await wc.capturePage()).toPNG())
+    fs.writeFileSync(path.resolve('Архив','osu-wave-v2-'+name+'.png'),(await wc.capturePage()).toPNG())
   }
   async function load(){
     await win.loadFile(path.join(source,'index.html'))
@@ -130,7 +130,7 @@ async function run(){
   await js("$('cursorOpen').click()")
   await until("$('cursorEditor').open")
   await js("$('cursorReset').click()")
-  await until("$('cursorName').textContent==='ozu!wave'")
+  await until("$('cursorName').textContent==='osu!wave'")
   await js("$('cursorEditor').close();$('preferences').close()")
   assert.ok(await js("JSON.parse(localStorage.waveCursor).size===36"))
   console.log('Library',await js('all.length'))
