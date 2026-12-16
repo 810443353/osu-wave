@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="artist-view.css">
   <link rel="stylesheet" href="filters.css">
   <link rel="stylesheet" href="profile.css">
+  <link rel="stylesheet" href="theater.css">
   <link rel="stylesheet" href="queue.css">
   <link rel="stylesheet" href="playback.css">
   <link rel="stylesheet" href="cursor.css">
@@ -32,6 +33,7 @@
   <script defer src="queue.js"></script>
   <script defer src="storyboard.js"></script>
   <script defer src="visuals.js"></script>
+  <script defer src="theater.js"></script>
   <script defer src="wrapped.js"></script>
   <script defer src="account.js"></script>
   <script defer src="playlist-art.js"></script>
@@ -95,6 +97,7 @@
         </button>
       </div>
       <button id="stageView" title="Развернуть сториборд" hidden><canvas id="scene"></canvas></button>
+      <button id="theaterOpen" data-icon="theater" title="Режим просмотра" hidden></button>
       <div id="artModes" hidden>
         <button id="artStatic" class="active" data-icon="image">Обложка</button>
         <button id="artLive" data-icon="film">Сториборд</button>
@@ -326,7 +329,34 @@
   <div class="actions"><button id="cancelClear">Отмена</button><button id="confirmClear" class="pink">Очистить</button></div>
 </dialog>
 <video id="mapVideo" hidden muted playsinline disablepictureinpicture></video>
-<dialog id="sceneView"><button class="exit" data-icon="close" title="Закрыть"></button></dialog>
+<dialog id="sceneView" aria-label="Режим просмотра">
+  <div id="theaterRoot">
+    <img id="theaterBackdrop" alt="">
+    <div id="theaterMedia">
+      <div id="theaterAlbum">
+        <img id="theaterCover" alt="">
+        <h2 id="theaterTitle"></h2>
+        <p id="theaterArtist"></p>
+        <canvas id="spectrum" width="1440" height="152" aria-hidden="true"></canvas>
+      </div>
+    </div>
+    <div id="theaterNav" class="theaterControls">
+      <button id="theaterStatic" data-icon="image">Обложка</button>
+      <button id="theaterMeter" data-icon="bars">Визуализатор</button>
+      <button id="theaterStory" data-icon="film" hidden>Сториборд</button>
+    </div>
+    <div id="theaterOptions" class="theaterControls">
+      <button id="theaterScreen" data-icon="theater" title="На весь экран"></button>
+      <button id="theaterClose" data-icon="close" title="Закрыть"></button>
+    </div>
+    <div id="theaterButtons" class="theaterControls">
+      <button id="theaterPrev" data-icon="prev" title="Предыдущий"></button>
+      <button id="theaterPlay" data-icon="play" title="Играть / пауза"></button>
+      <button id="theaterNext" data-icon="next" title="Следующий"></button>
+    </div>
+    <div id="theaterProgress"></div>
+  </div>
+</dialog>
 <dialog id="flashWarning">
   <button class="exit" data-icon="close" title="Закрыть"></button>
   <h2>Сториборд</h2>

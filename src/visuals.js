@@ -42,6 +42,7 @@ const visuals=(()=>{
     $('artStatic').setAttribute('aria-pressed',String(!on))
     $('artLive').setAttribute('aria-pressed',String(on))
     $('stageView').hidden=!on
+    theater.story(on)
     $('art').classList.toggle('animated',on)
     cancelAnimationFrame(handle)
     if(on){drawn=-1;handle=requestAnimationFrame(draw)}
@@ -49,7 +50,6 @@ const visuals=(()=>{
   }
   function reset(){
     display(false)
-    $('sceneView').close()
     $('flashWarning').close()
     video.removeAttribute('src')
     video.load()
@@ -71,6 +71,7 @@ const visuals=(()=>{
     const exists=await player.story(t.audio,false).catch(()=>false)
     if(token!==revision)return
     $('artModes').hidden=!exists
+    theater.available()
   }
   function fit(img,width,height){
     const scale=Math.max(scene.width/width,480/height)
@@ -110,6 +111,7 @@ const visuals=(()=>{
   function unavailable(){
     reset()
     $('artModes').hidden=true
+    theater.available()
     toast(tr('Сториборд недоступен или формат видео не поддерживается'))
   }
   async function show(){
@@ -175,11 +177,8 @@ const visuals=(()=>{
     $('flashWarning').onclose=()=>{if(!active&&scene)reset()}
     $('stageView').onclick=()=>{
       if(screenSmall.matches)return display(false)
-      $('sceneView').append(canvas)
-      $('sceneView').showModal()
+      theater.open()
     }
-    $('sceneView').onclick=()=>$('sceneView').close()
-    $('sceneView').onclose=()=>$('stageView').append(canvas)
     screenSmall.onchange=()=>{if(screenSmall.matches)$('sceneView').close()}
     audio.addEventListener('pause',()=>video.pause())
   }

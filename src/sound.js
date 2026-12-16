@@ -87,7 +87,19 @@ const sound=(()=>{
         volume:db=>smooth(trim.gain,gain(db),.09)
       }
     }
-    return {attach,adjust,master,ctx}
+    function spectrum(){
+      // Tap the mix before the volume slider, never connect a second speaker path.
+      const meter=ctx.createAnalyser()
+      meter.fftSize=2048
+      meter.smoothingTimeConstant=.78
+      meter.minDecibels=-87
+      meter.maxDecibels=-16
+      const bins=new Uint8Array(meter.frequencyBinCount)
+      limiter.connect(meter)
+      return {rate:ctx.sampleRate,read(){meter.getByteFrequencyData(bins);return bins},
+        close(){limiter.disconnect(meter)}}
+    }
+    return {attach,adjust,master,ctx,spectrum}
   }
   return {frequencies,presets,settings,correction,overlap,levels,createGraph}
 })()

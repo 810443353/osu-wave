@@ -257,6 +257,11 @@ a.ppy.sh и assets.ppy.sh отдают аватары и обложки, b.ppy.s
 Масштаб обложки|Cover zoom|カバーの拡大率
 Сториборд|Storyboard|ストーリーボード
 Развернуть сториборд|Expand storyboard|ストーリーボードを拡大
+Режим просмотра|Now playing view|再生画面
+На весь экран|Full screen|全画面
+Выйти из полноэкранного режима|Exit full screen|全画面を終了
+Визуализатор|Visualizer|ビジュアライザー
+Визуализатор доступен для локальных треков|Visualizer is available for local tracks|ローカル曲でのみビジュアライザーを使用できます
 Автор карты отметил, что в ней есть яркие вспышки. Они могут быть опасны при фоточувствительной эпилепсии.|The mapper flagged flashing lights in this storyboard. They may trigger seizures for people with photosensitive epilepsy.|このマップには強い光の点滅があります。光感受性てんかんの発作を引き起こすおそれがあります。
 Оставить обложку|Keep cover|ジャケットのまま
 Показать|Show|表示

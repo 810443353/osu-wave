@@ -18,8 +18,8 @@ function createDecks(primary,makeElement,storage){
       el.muted=muted
     }
   }
-  function setup(){
-    if(graph||blocked||!enabled()||active===preview)return
+  function setup(forMeter=false){
+    if(graph||blocked||(!enabled()&&!forMeter)||active===preview)return
     try{
       const ctx=options.context()
       if(!ctx)return
@@ -225,6 +225,13 @@ function createDecks(primary,makeElement,storage){
   }
   return Object.assign(api,{
     prefs,configure,reconcile,
+    spectrum(){
+      if(active===preview||!active.src.startsWith('file:'))return
+      setup(true)
+      if(!graph||blocked)return
+      if(!active.paused)resume()
+      return graph.spectrum()
+    },
     init:hooks=>{options=hooks},
     effectTarget:ctx=>channels.get(active)?.fader||ctx.destination,
     play(){

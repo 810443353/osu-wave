@@ -1,0 +1,36 @@
+#theaterOpen{position:absolute;z-index:2;top:11px;left:0;background:#17141ad4;color:#e3dee7;border:1px solid #ffffff20}
+#theaterOpen:hover{color:var(--pink)}
+@media(max-width:600px){#theaterOpen{display:none}}
+#sceneView{width:100vw;height:100vh;max-height:100vh;max-width:100vw;margin:0;padding:0;border:0;border-radius:0;overflow:hidden}
+#theaterRoot{position:relative;isolation:isolate;width:100%;height:100%;background:#0e0e12;overflow:hidden}
+#theaterBackdrop{position:absolute;inset:-12%;width:124%;height:124%;object-fit:cover;filter:blur(60px) saturate(1.2);opacity:.48;z-index:-2}
+#theaterRoot:before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#14121b55 0%,#12111822 29%,#0b090fbb 85%);z-index:-1}
+#theaterMedia,#theaterAlbum{display:flex;align-items:center;justify-content:center;flex-direction:column;width:100%;height:100%}
+#theaterAlbum{text-align:center;padding:66px 0 94px}
+#theaterCover{width:min(54vh,60vw);aspect-ratio:1;object-fit:cover;border-radius:10px;box-shadow:0 12px 50px #09071173;outline:1px solid #ffffff23;outline-offset:-1px}
+#theaterTitle,#theaterArtist{width:84vw;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;flex-shrink:0;text-shadow:0 2px 6px #0004}
+#theaterTitle{font-weight:800;font-size:clamp(26px,4.6vh,60px);letter-spacing:-.04em;margin:3vh 0 .4vh;line-height:1.24}
+#theaterArtist{font-size:clamp(15px,2.4vh,30px);margin:0;color:#e3dae3}
+#sceneView #spectrum{margin-top:2vh;display:none;width:min(78vw,92vh);height:9vh;cursor:var(--arrow)}
+#theaterRoot[data-mode=meter] #theaterCover{width:min(42vh,52vw)}
+#sceneView [data-mode=meter] #spectrum{display:block}
+#theaterRoot[data-mode=story] :is(#theaterAlbum,#theaterBackdrop){display:none}
+#sceneView #scene{border-radius:0}
+.theaterControls{display:flex;gap:4px;position:absolute;background:#110f15c7;padding:4px;border-radius:9px;backdrop-filter:blur(18px);border:1px solid #ffffff18;transition:opacity .32s ease;align-items:center}
+.theaterControls button{color:#e1dbe5}
+.theaterControls button:disabled{opacity:.42}
+#theaterRoot.idle:not(:has(:focus-visible)) .theaterControls{opacity:0;pointer-events:none}
+#theaterNav{left:18px;top:18px}
+#theaterNav button{padding:0 13px;font-size:13px}
+#theaterNav button[aria-pressed=true]{color:var(--pink);background:#ff80ab1b}
+#theaterOptions{right:18px;top:18px}
+#theaterButtons{bottom:22px;left:50%;transform:translateX(-50%);border-radius:36px;gap:14px;padding:8px 18px}
+#theaterPlay{height:44px;width:44px;border-radius:50%;color:#19171d;background:white}
+#theaterButtons button:hover,#theaterOptions button:hover{color:var(--pink)}
+#theaterProgress{position:absolute;bottom:0;left:0;right:0;height:3px;transform-origin:left;background:var(--pink)}
+@media(max-height:650px){
+  #theaterAlbum{padding:54px 0 77px}
+  #theaterCover{width:48vh}
+  #theaterRoot[data-mode=meter] #theaterCover{width:37vh}
+  #theaterButtons{bottom:10px}
+}

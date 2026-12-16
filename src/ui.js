@@ -513,6 +513,7 @@ function caption(){
   audioMatches.request(current)
   audioMatches.request(lineup.nextTrack())
   visuals.track(current)
+  theater.track(current)
   nightcore.track(current?.map)
   $('locateTrack').hidden=!current||!all.some(t=>music.sameTrack(t,current))
   $('title').textContent=$('title').title=music.title(current)||'osu!wave'
@@ -870,6 +871,7 @@ document.onkeydown=e=>{
 const guide=createGuide()
 shelf.init()
 visuals.init()
+theater.init()
 account.init()
 setSpeed(speed)
 // Show the last local snapshot first, then reconcile in the background.
