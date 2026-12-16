@@ -12,21 +12,23 @@ function stable(root, add, warnings) {
     const local = file => {
       if(!file || /[:\\/]/.test(file)) return
       const full=join(base,file)
-      if(fs.existsSync(full) && fs.lstatSync(full).isFile()) return full
+      const stat=fs.lstatSync(full,{throwIfNoEntry:false})
+      if(stat?.isFile())return {path:full,size:stat.size}
     }
     try {
       const added=fs.statSync(base).birthtimeMs
       for(const name of fs.readdirSync(base)){
         if(!/\.osu$/i.test(name)) continue
-        const map=local(name)
+        const map=local(name)?.path
         if(!map) continue
         const bytes=fs.readFileSync(map)
         const data=bytes.toString('utf8')
         const get=k=>data.match(new RegExp('^'+k+':[ \\t]*(.*)$','mi'))?.[1].trim()
-        const audio=local(get('AudioFilename')?.replace(/^"|"$/g,''))
-        if(!audio) continue
+        const file=local(get('AudioFilename')?.replace(/^"|"$/g,''))
+        if(!file) continue
+        const audio=file.path
         if(collections.active)collections.match(createHash('md5').update(bytes).digest('hex'),audio)
-        add({audio,cover:local(data.match(/^(?:0|Background),\s*0,\s*"([^"]+)"/mi)?.[1]),
+        add({audio,audioBytes:file.size,cover:local(data.match(/^(?:0|Background),\s*0,\s*"([^"]+)"/mi)?.[1])?.path,
           ...(Number(get('BeatmapSetID'))>0?{setId:Number(get('BeatmapSetID'))}:{}),
           ...(Number(get('BeatmapID'))>0?{mapId:Number(get('BeatmapID'))}:{}),
           artist:get('Artist'),title:get('Title')||name,mapper:get('Creator'),source:'stable',added,map})
@@ -74,9 +76,10 @@ function lazer(root,add,warnings){
       }
       for(const [key,{image,hashes,...track}] of wanted){
         const audio=files.get(key)
-        if(!audio||!fs.existsSync(audio))continue
+        const stat=audio&&fs.statSync(audio,{throwIfNoEntry:false})
+        if(!stat?.isFile())continue
         for(const [hash,original] of hashes)collections.match(hash,audio,original)
-        add({...track,audio,cover:files.get(image),
+        add({...track,audio,audioBytes:stat.size,cover:files.get(image),
           ...(assets.length>1||assets.some(([name])=>name!==image)?{assets}:{})})
       }
     }

@@ -78,7 +78,7 @@ test('stable: group difficulties, skip missing files and paths outside the map',
   assert.deepEqual(errors,[])
   assert.ok(tracks[0].added>0)
   assert.ok(['0.osu','1.osu'].includes(path.basename(tracks[0].map)))
-  assert.deepEqual(tracks.map(({added,map,...track})=>track),[{audio:path.join(folder,'audio file.mp3'),cover:path.join(folder,'фон.jpg'),title:'Звук',artist:'Artist',mapper:'me',source:'stable'}])
+  assert.deepEqual(tracks.map(({added,map,...track})=>track),[{audio:path.join(folder,'audio file.mp3'),audioBytes:0,cover:path.join(folder,'фон.jpg'),title:'Звук',artist:'Artist',mapper:'me',source:'stable'}])
 })
 test('unavailable folders return warnings',()=>assert.equal(scan(['missing-example-folder']).errors.length,1))
 
@@ -243,6 +243,7 @@ test('lazer: import from a live synthetic Realm while it stays open',{timeout:20
   assert.deepEqual(result.errors,[])
   assert.equal(result.tracks.length,1)
   assert.equal(result.tracks[0].title,'Fixture')
+  assert.equal(result.tracks[0].audioBytes,0)
   assert.ok(result.tracks[0].added>0)
   assert.deepEqual(result.collections.map(c=>[c.name,c.count,c.missing,c.songs]),[
     ['+HD',1,0,[result.tracks[0].audio]],['+NM',3,1,[result.tracks[0].audio]]])
@@ -410,6 +411,54 @@ test('stable exposes the identifiers used for matching tournament tracks',t=>{
 })
 const music=require('../src/music.js')
 const profile=require('../src/profile.cjs')
+test('down by yax03: one library row with both playable sources, shared likes and collection paths',()=>{
+  const song={setId:2419109,mapId:5589234,title:'down',artist:'yax03',audioBytes:4123456}
+  const stable={...song,source:'stable',audio:'file:///Songs/2419109/audio.ogg',added:30}
+  const lazer={...song,source:'lazer',audio:'file:///files/9/9c/9c90',added:10}
+  const copy={...song,source:'osu!wave',audio:'file:///OWC/audio.ogg'}
+  const preview={...song,source:'превью',audio:'https://b.ppy.sh/preview/2419109.mp3'}
+  for(const rows of [[stable,lazer,copy,preview],[preview,copy,lazer,stable]]){
+    const {unique,alias}=music.dedupe(rows)
+    assert.equal(unique.length,1)
+    const [main]=unique
+    assert.equal(main.audio,lazer.audio)
+    assert.equal(main.added,30)
+    assert.equal(music.forSource(main,'stable'),stable)
+    assert.equal(music.forSource(main,'lazer').audio,lazer.audio)
+    assert.ok(music.sameTrack(main,stable)&&music.sameTrack(stable,main))
+    assert.equal(music.key(main),music.key(stable))
+    assert.equal(music.index(unique)(music.ref(stable)).audio,main.audio)
+    for(const t of [stable,lazer])assert.equal(music.paths(unique).get(t.audio).audio,t.audio)
+    for(const t of [stable,copy,preview])assert.equal(alias.get(t.audio),main)
+  }
+  assert.equal(lazer.stableCopy,undefined)
+  assert.deepEqual(music.dedupe([stable]).unique,[stable])
+  assert.equal(music.forSource(music.dedupe([lazer]).unique[0],'stable'),undefined)
+})
+test('different first difficulties of one song match in old caches, unrelated recordings stay separate',()=>{
+  const s={setId:1077335,mapId:2254470,title:'Song',artist:'Artist',source:'stable',audio:'s'}
+  const l={...s,mapId:2409854,title:' song ',source:'lazer',audio:'l'}
+  const {unique}=music.dedupe([s,l])
+  assert.equal(unique.length,1)
+  assert.equal(music.index(unique)(music.ref(s)).audio,'l')
+  assert.equal(music.dedupe([s,{...l,setId:2}]).unique.length,2)
+  assert.equal(music.dedupe([s,{...l,title:'Song (Remix)'}]).unique.length,2)
+  assert.equal(music.dedupe([s,{...l,artist:'Someone else'}]).unique.length,2)
+  assert.equal(music.dedupe([{...s,setId:undefined},{...l,setId:undefined}]).unique.length,2)
+  assert.equal(music.dedupe([{...s,audioBytes:20},{...l,audioBytes:21}]).unique.length,2)
+})
+test('multi-audio mapsets pair matching difficulties without dropping other versions',()=>{
+  const first={setId:100,mapId:1,artist:'A',title:'B',audio:'s1',source:'stable'}
+  const second={...first,audio:'s2',mapId:2}
+  const lazer={...first,audio:'l1',source:'lazer'}
+  const third={...lazer,audio:'l3',mapId:3}
+  const {unique,alias}=music.dedupe([first,second,lazer,third])
+  assert.deepEqual(unique.map(t=>t.audio),['s2','l1','l3'])
+  assert.equal(alias.size,1)
+  assert.equal(alias.get('s1').audio,'l1')
+  assert.equal(music.index(unique)(music.ref(second)).audio,'s2')
+  assert.ok(!music.sameTrack(second,alias.get('s1')))
+})
 test('player copy hands off to lazer with a stable favorites and playlist key',()=>{
   const song={setId:2662195,mapId:6030521,title:'The World Stands Frozen',artist:'UNDEAD CORPORATION'}
   const copy={...song,audio:'file:///wave.mp3',source:'osu!wave'}

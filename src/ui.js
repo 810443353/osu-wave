@@ -44,7 +44,7 @@ function drawRow(t,index){
   row.track=t
   row.dataset.index=index
   row.style.top=index*rowHeight+'px'
-  row.classList.toggle('selected',t.audio===current?.audio)
+  row.classList.toggle('selected',music.sameTrack(t,current))
   row.title=[t.artist+' — '+t.title,t.mapper].filter(Boolean).join(' · ')
   const number=tag('span',String(index+1).padStart(2,'0'),'index')
   const thumb=tag('span','','thumb')
@@ -65,7 +65,7 @@ function drawRow(t,index){
   heart.classList.toggle('active',fav.has(music.key(t)))
   heart.onclick=e=>{e.stopPropagation();favorite(t)}
   row.onclick=()=>{
-    if(t.audio===current?.audio && !audio.paused)return audio.pause()
+    if(music.sameTrack(t,current) && !audio.paused)return audio.pause()
     queue=visible
     historyStack=[]
     if(t.audio===current?.audio && t.pool===current.pool)start()
@@ -84,7 +84,8 @@ function drawRow(t,index){
   if(t.pool)tournaments.decorate(row,t,meta)
   else{
     if(t.ref?.count&&filter==='profile')meta.lastChild.textContent+=' · ×'+t.ref.count
-    row.append(meta,tag('small',tr(t.source)))
+    const source=t.stableCopy&&filter!=='lazer'?'stable · lazer':tr(t.source)
+    row.append(meta,tag('small',source))
     if(t.source==='превью'&&t.setId)row.append(tournaments.button('site','Открыть на osu!',()=>player.map('set',t.setId)))
     heart.classList.add('heart')
     row.append(heart)
@@ -126,8 +127,9 @@ function render(preserve=false){
   }
   const pool=tournaments.active()
   const bySource=filter==='stable'||filter==='lazer'
-  visible=(pool?tournaments.tracks():shelf.tracks()).filter(t=>(!bySource||filter===t.source)
-    && (!q||[t.title,t.artist,t.mapper].join(' ').toLowerCase().includes(q)))
+  const songs=pool?tournaments.tracks():shelf.tracks()
+  visible=(bySource?songs.map(t=>music.forSource(t,filter)):songs).filter(t=>t &&
+    (!q||[t.title,t.artist,t.mapper,t.stableCopy?.mapper].join(' ').toLowerCase().includes(q)))
   $('playList').disabled=!visible.length
   $('count').textContent=visible.length.toLocaleString(language())
   rows.replaceChildren()
@@ -172,6 +174,12 @@ function showFolders(roots,errors){
   for(const err of errors)$('roots').append(tag('p',err))
 }
 let loaded=false,installPending=false,collectionSnapshot=''
+function sameEntry(a,b){
+  if(!a||!b)return a===b
+  return a.audio===b.audio && a.title===b.title && a.cover===b.cover && a.artist===b.artist &&
+    a.added===b.added && a.mapper===b.mapper && a.map===b.map && a.visuals===b.visuals &&
+    a.setId===b.setId && a.mapId===b.mapId && a.source===b.source && a.audioBytes===b.audioBytes
+}
 async function load(action){
   const automatic=action==='auto'
   if(busy){
@@ -197,20 +205,21 @@ async function load(action){
     showFolders(roots,errors)
     if(errors.length && !automatic)toast(tr('Не все папки прочитаны. Подробности в настройках папок.'))
     const old=new Map(all.map(t=>[t.audio,t]))
-    const incoming=tracks.filter(t=>!old.has(t.audio))
+    const previousPaths=music.paths(all)
+    const incoming=tracks.filter(t=>!previousPaths.has(t.audio)&&!previousPaths.has(t.stableCopy?.audio))
     const collections=result.collections||[]
     const snapshot=JSON.stringify(collections)
     if(automatic && snapshot===collectionSnapshot && !incoming.length && tracks.length===all.filter(t=>t.source!=='превью').length &&
       tracks.every(t=>{
         const prev=old.get(t.audio)
-        return prev.title===t.title && prev.cover===t.cover && prev.artist===t.artist && prev.added===t.added && prev.mapper===t.mapper && prev.map===t.map && prev.visuals===t.visuals && prev.setId===t.setId && prev.mapId===t.mapId
+        return sameEntry(prev,t)&&sameEntry(prev?.stableCopy,t.stableCopy)
       }))return
     const fullQueue=queue===all||(!queue.length&&!current)
     const playingCollection=filter==='collections'&&queue===visible&&queue.length>0
     const installed=new Set(tracks.map(t=>t.setId).filter(Boolean))
     all=[...all.filter(t=>t.source==='превью'&&!installed.has(t.setId)),...tracks]
     sortLibrary()
-    const byPath=new Map(all.map(t=>[t.audio,t]))
+    const byPath=music.paths(all)
     shelf.syncCollections(collections,byPath)
     collectionSnapshot=snapshot
     const resolve=music.index(all)
@@ -323,7 +332,7 @@ function update(){
   $('play').innerHTML=icon(audio.paused?'play':'pause')
   $('like').classList.toggle('active',fav.has(music.key(current)))
   for(const row of rows.children){
-    row.classList.toggle('selected',row.track.audio===current?.audio)
+    row.classList.toggle('selected',music.sameTrack(row.track,current))
     if(!row.track.pool)row.querySelector('.heart').classList.toggle('active',fav.has(music.key(row.track)))
   }
   publish()
@@ -338,7 +347,7 @@ function publish(){
 function start(){audio.play().catch(e=>{if(e.name!=='AbortError')toast(tr('Не удалось воспроизвести трек'))})}
 function step(n){
   if(!queue.length)return
-  const i=queue.findIndex(t=>current?.pool?t.pool===current.pool:t.audio===current?.audio)
+  const i=queue.findIndex(t=>current?.pool?t.pool===current.pool:music.sameTrack(t,current))
   if(n<0 && historyStack.length)return select(historyStack.pop(),true)
   if(n>0 && $('shuffle').classList.contains('active') && queue.length>1){
     historyStack.push(current)
