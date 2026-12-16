@@ -43,7 +43,10 @@ async function run(){
     {root:'osu!wave/OWC',type:'osu!wave',tracks:1,maps:1,managed:true}]
   ipcMain.handle('library',()=>({tracks,sourceInfo,roots:[],collections:[],errors:[]}))
   let registered={}
-  ipcMain.handle('setup',(_,lang,bindings)=>{registered=bindings;return []})
+  ipcMain.handle('setup',(_,lang,bindings)=>{
+    registered=bindings
+    return Object.keys(bindings).filter(id=>bindings[id]==='F22')
+  })
   ipcMain.handle('backup-v2',(_event,data)=>{
     require(path.join(source,'backup.cjs')).saveBackup(temp,data,['Songs'])
     return true
@@ -192,6 +195,11 @@ async function run(){
   assert.equal(registered.dt,'MediaNextTrack')
   assert.equal(registered.prev,'PageDown')
   assert.equal(await js("localStorage.favorites"),'[123]')
+  await js("$('preferences').showModal();$('keyTab').click();document.querySelector('[data-key=prev]').click()")
+  await delay(120)
+  await js("document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'F22',key:'F22',bubbles:true,cancelable:true}))")
+  await until("document.querySelector('[data-key=prev]').textContent==='Page Down'&&JSON.parse(localStorage.keys).prev==='PageDown'")
+  assert.equal(registered.prev,'PageDown')
   assert.deepEqual(errors,[])
   console.log('PASS · muted playback, queue, search, restore, languages, small window, Fn and media controls')
 }

@@ -51,17 +51,26 @@
       $('keyList').append(row)
     }
   }
-  async function apply(){
+  async function apply(change){
     const token=++revision
     held=''
     localStorage.globalTyping=$('globalTyping').checked
-    localStorage.keys=JSON.stringify(bindings)
+    if(!change)localStorage.keys=JSON.stringify(bindings)
     localStorage.global=$('global').checked
     draw()
     requested=$('global').checked&&!editing&&!typing&&!testing()?
       Object.fromEntries(Object.entries(bindings).filter(([id,key])=>names[id]&&eligible(key))):{}
-    const result=await player.setup(language(),requested)
+    const result=await player.setup(language(),requested).catch(()=>Object.keys(requested))
     if(token===revision){
+      if(change&&result.includes(change.id)){
+        bindings[change.id]=change.previous
+        const restore=apply()
+        const restoring=revision
+        await restore
+        if(restoring===revision)$('keyHint').textContent=tr('Сочетание занято. Прежняя настройка сохранена.')
+        return
+      }
+      if(change)localStorage.keys=JSON.stringify(bindings)
       failed=result
       draw()
       if(failed.length&&!$('preferences').open)toast(tr('Клавиши уже заняты')+' · '+failed.map(id=>bindings[id]).join(', '))
@@ -198,9 +207,10 @@
       $('keyHint').textContent=tr('Клавиши уже заняты')
       return
     }
+    const change={id:editing,previous:bindings[editing]}
     bindings[editing]=combo
     editing=null
-    apply()
+    apply(change)
   }
   function invoke(id){
     if(id==='bar')player.window('toggleBar')

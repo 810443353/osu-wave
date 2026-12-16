@@ -13,6 +13,7 @@ const translations=new Map(`Неофициальный плеер для osu!|Un
 Нажмите клавишу или сочетание на любом слое Fn. Пока идёт проверка, команды плеера приостановлены.|Press a key or shortcut on any Fn layer. Player shortcuts are paused during this test.|任意の Fn レイヤーでキーを押してください。テスト中はプレイヤーのショートカットが一時停止します。
 Плеер получает команду от клавиатуры. Настройки Wootility и других профилей сохраняются.|The player reads the command sent by your keyboard. Your Wootility and other keyboard profiles stay unchanged.|キーボードが送ったコマンドを表示します。Wootility などのプロファイルは変更されません。
 Системная команда|System command|システム操作
+Сочетание занято. Прежняя настройка сохранена.|Shortcut in use. Your previous binding was kept.|キーが使用中のため、以前の割り当てを維持しました。
 Отключено|Inactive|無効
 Конфликтующие назначения сохранены. Чтобы использовать их, отключите системные медиаклавиши.|Conflicting shortcuts are saved. Turn off media keys to use those shortcuts.|競合する設定は保存されています。使用するにはメディアキーをオフにしてください。
 Клавиша управляет системой. Выберите другую или отключите медиаклавиши.|This is a system key. Choose another or turn off media keys.|システムキーです。別のキーを選ぶかメディアキーをオフにしてください。
