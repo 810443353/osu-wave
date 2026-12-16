@@ -1,4 +1,4 @@
-name: Publish osu!wave site
+name: Publish ozu!wave site
 on:
   push:
     branches: [main]
@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: osu-wave-pages
+  group: ozu-wave-pages
   cancel-in-progress: false
 
 jobs:

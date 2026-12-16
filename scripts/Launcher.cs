@@ -9,8 +9,8 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("osu!wave")]
-[assembly: AssemblyProduct("osu!wave — music player for osu!")]
+[assembly: AssemblyTitle("ozu!wave")]
+[assembly: AssemblyProduct("ozu!wave — music player for osu!")]
 [assembly: AssemblyCompany("tohrumeow")]
 
 static class Launcher {
@@ -18,7 +18,7 @@ static class Launcher {
     static extern void SHChangeNotify(int change,uint flags,string path,IntPtr unused);
     static readonly string Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Beatloop","releases");
     static readonly string Release=Path.Combine(Root,Build.Id);
-    static readonly string Exe=Path.Combine(Release,"osu-wave.exe");
+    static readonly string Exe=Path.Combine(Release,"ozu-wave.exe");
 
     static string Localize(string ru,string en,string ja){
         var lang=System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
@@ -74,14 +74,14 @@ static class Launcher {
         using(var data=Assembly.GetExecutingAssembly().GetManifestResourceStream("wave.ico"))
         using(var icon=new Icon(data,32,32))
         using(var form=new Form()){
-            form.Text="osu!wave";
+            form.Text="ozu!wave";
             form.FormBorderStyle=FormBorderStyle.None;
             form.StartPosition=FormStartPosition.CenterScreen;
             form.ClientSize=new Size(336,86);
             form.BackColor=Color.FromArgb(26,25,30);
             form.Icon=icon;
             var label=new Label{Left=22,Top=15,Width=300,Height=34,ForeColor=Color.White,
-                Font=new Font("Segoe UI",13,FontStyle.Bold),Text="osu!wave"};
+                Font=new Font("Segoe UI",13,FontStyle.Bold),Text="ozu!wave"};
             var subtitle=new Label{Left=24,Top=49,Width=290,Height=25,ForeColor=Color.Silver,
                 Font=new Font("Segoe UI",9),Text=Localize("Первый запуск…","First launch…","初回起動中…")};
             var line=new Panel{Left=0,Top=82,Height=4,Width=1,BackColor=Color.FromArgb(255,104,161)};
@@ -112,12 +112,12 @@ static class Launcher {
                 Prepare();
             }
             var start=new ProcessStartInfo(Exe){WorkingDirectory=Release,UseShellExecute=false};
-            start.EnvironmentVariables["OSUWAVE_LAUNCHER"]=Application.ExecutablePath;
+            start.EnvironmentVariables["OZUWAVE_LAUNCHER"]=Application.ExecutablePath;
             if(args.Length==1 && args[0].StartsWith("--user-data-dir=") && !args[0].Contains("\""))
                 start.Arguments="\""+args[0]+"\"";
             Process.Start(start);
         }catch(Exception e){
-            MessageBox.Show(Localize("Не удалось открыть плеер.","Could not start the player.","プレイヤーを起動できません。")+"\n"+e.Message,"osu!wave",MessageBoxButtons.OK,MessageBoxIcon.Error);
+            MessageBox.Show(Localize("Не удалось открыть плеер.","Could not start the player.","プレイヤーを起動できません。")+"\n"+e.Message,"ozu!wave",MessageBoxButtons.OK,MessageBoxIcon.Error);
         }
     }
 }

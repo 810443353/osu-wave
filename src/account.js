@@ -216,7 +216,7 @@ const account=(()=>{
       const updated=new Date(profile.updated).toLocaleString(language(),{dateStyle:'short',timeStyle:'short'})
       name.append(tag('small',syncing?tr('Синхронизация…'):profile.updated?tr('Обновлено')+' '+updated:tr('Войти удалось. Обновите подборки.')))
       const reload=tournaments.button('refresh','Обновить профиль',()=>refresh(true))
-      const unlink=tournaments.button('unlink','Выйти из osu!wave',disconnect)
+      const unlink=tournaments.button('unlink','Выйти из ozu!wave',disconnect)
       reload.disabled=syncing
       hero.append(reload,unlink)
     }else{

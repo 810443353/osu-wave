@@ -108,7 +108,7 @@ const themes=(()=>{
     const sample=get('preview')
     decorate(sample,draft)
     picture(sample.querySelector('img'),draft.photo)
-    sample.querySelector('b').textContent=track?.title||'osu!wave'
+    sample.querySelector('b').textContent=track?.title||'ozu!wave'
     sample.querySelector('small').textContent=track?.artist||tr('Мини-плеер')
     sample.querySelector('.sample-speed').textContent=get('miniSpeed').textContent
     sample.querySelector('.sample-controls span:nth-child(3)').innerHTML=get('play').innerHTML

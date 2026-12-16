@@ -2,15 +2,15 @@ const fs=require('node:fs')
 const {join}=require('node:path')
 if(process.platform!=='win32'||process.arch!=='x64')throw Error('Use Windows x64')
 require('./build-bar.cjs')
-const folder='dist/osu-wave'
+const folder='dist/ozu-wave'
 const app=join(folder,'resources/app')
 const copy=(from,to,filter)=>fs.cpSync(from,to,{recursive:true,filter})
 fs.accessSync('node_modules/realm/prebuilds/node/realm.node')
 copy('node_modules/electron/dist',folder,p=>!p.endsWith('default_app.asar'))
-fs.renameSync(join(folder,'electron.exe'),join(folder,'osu-wave.exe'))
+fs.renameSync(join(folder,'electron.exe'),join(folder,'ozu-wave.exe'))
 require('node:child_process').execFileSync(
   require.resolve('rcedit/bin/rcedit-x64.exe'),
-  [join(folder,'osu-wave.exe'),'--set-icon','dist/osu-wave.ico'],
+  [join(folder,'ozu-wave.exe'),'--set-icon','dist/ozu-wave.ico'],
   {windowsHide:true,stdio:'inherit'}
 )
 fs.mkdirSync(app,{recursive:true})

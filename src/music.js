@@ -15,7 +15,7 @@ const music=(()=>{
       games.get(t.setId).push(t)
     }
     const unique=tracks.filter(t=>{
-      if(!t.setId||!['osu!wave','превью'].includes(t.source))return true
+      if(!t.setId||!['ozu!wave','превью'].includes(t.source))return true
       const choice=games.get(t.setId)?.filter(g=>t.source==='превью'||(t.mapId&&g.mapId===t.mapId)||label(g)===label(t))
       const match=choice?.find(g=>g.source==='lazer')||choice?.[0]
       if(!match)return true

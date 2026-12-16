@@ -6,7 +6,7 @@ const join=path.join
 let win,tray,view='full',fullBounds,roots
 let pill,pillReady=false,detachBar,customCursor=true
 let barMode='auto'
-let media={label:'osu!wave',playing:false,speed:'nm',volume:40}
+let media={label:'ozu!wave',playing:false,speed:'nm',volume:40}
 let menuKey
 const library=createLibrary(()=>send('sync'))
 const config=join(app.getPath('userData'),'folders.json')
@@ -59,13 +59,14 @@ ipcMain.on('discord', (event,track)=>{
   if(trusted(event))discord.update(track)
 })
 const {createChecker,releaseTag}=require('./updates.cjs')
-const updates=createChecker(require('../package.json'),process.env.OSUWAVE_LAUNCHER)
+const updates=createChecker(require('../package.json'),process.env.OZUWAVE_LAUNCHER||process.env.OSUWAVE_LAUNCHER)
+delete process.env.OZUWAVE_LAUNCHER
 delete process.env.OSUWAVE_LAUNCHER
 ipcMain.handle('updates',async(event,action)=>{
   if(!trusted(event))return
   if(action==='version')return releaseTag(app.getVersion())
   if(action==='check')return updates()
-  if(action==='open')return shell.openExternal('https://github.com/tohrumeow/osu-wave/releases/latest')
+  if(action==='open')return shell.openExternal('https://github.com/tohrumeow/ozu-wave/releases/latest')
 })
 ipcMain.handle('identity',async(event,action,value)=>{
   if(!trusted(event))return
@@ -246,7 +247,7 @@ ipcMain.on('appearance',(_,enabled,cursor)=>{
 })
 function status(_,state){
   media=state
-  media.label=String(media.label||'osu!wave').slice(0,120)
+  media.label=String(media.label||'ozu!wave').slice(0,120)
   // Leave the play control available on pause. Hiding it is persistent.
   if(media.playing && barMode==='auto')barMode='visible'
   syncBar()
@@ -282,7 +283,7 @@ ipcMain.handle('library',async(_,action)=>{
     const hasDownloads=fs.existsSync(downloads)
     if(hasDownloads){
       const base=pathToFileURL(downloads+path.sep).href
-      for(const track of result.tracks)if(track.audio.startsWith(base))track.source='osu!wave'
+      for(const track of result.tracks)if(track.audio.startsWith(base))track.source='ozu!wave'
     }
     libraryIndex=new Map(result.tracks.map(t=>[t.audio,t]))
     const tracks=result.tracks.map(({assets,...t})=>assets?{...t,visuals:assets.find(([name])=>name.endsWith('.osb'))?.[1]||assets.length}:t)

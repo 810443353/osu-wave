@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' file:; img-src file: data: https://assets.ppy.sh https://a.ppy.sh; media-src file: https://b.ppy.sh; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
-  <title>osu!wave</title>
+  <title>ozu!wave</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="shelf.css">
   <link rel="stylesheet" href="profile.css">
@@ -24,7 +24,7 @@
 </head>
 <body>
 <header>
-  <button id="home" title="Библиотека"><img class="logo" src="assets/wave.svg" alt="">osu!wave</button>
+  <button id="home" title="Библиотека"><img class="logo" src="assets/wave.svg" alt="">ozu!wave</button>
   <button id="telegram" data-win="telegram" data-icon="telegram" title="Telegram · @osuwave"></button>
   <button id="online" data-icon="link" title="Открыть превью по ссылке на osu!">Превью</button>
   <button id="settings" data-icon="folder" title="Управление папками">Папки</button>
@@ -49,7 +49,7 @@
   <button id="findUser" data-icon="search">Поиск игроков</button>
   <button id="privacyButton" data-icon="shield">Данные и подключения</button>
   <button id="signIn" data-icon="link">Войти через osu!</button>
-  <button id="signOut" data-icon="unlink" hidden>Выйти из osu!wave</button>
+  <button id="signOut" data-icon="unlink" hidden>Выйти из ozu!wave</button>
 </div>
 <main>
   <aside id="player">
@@ -73,7 +73,7 @@
     <div id="idleTitle" class="miniLabel" aria-hidden="true"><span></span><small></small></div>
     <div id="caption">
       <div class="details">
-        <h1 id="title">osu!wave</h1>
+        <h1 id="title">ozu!wave</h1>
         <div id="artist">Выберите трек</div>
       </div>
       <button id="saveTrack" data-icon="addTrack" title="В плейлист"></button>
@@ -186,7 +186,7 @@
   <p>Вход откроется на osu.ppy.sh в вашем браузере. Вводите пароль только там. Плеер запрашивает только подтверждение личности.</p>
   <div id="oauthSetup">
     <button id="register" data-icon="site">1. Открыть настройки osu!</button>
-    <p>В разделе OAuth создайте приложение osu!wave. В поле Application Callback URL вставьте адрес ниже.</p>
+    <p>В разделе OAuth создайте приложение ozu!wave. В поле Application Callback URL вставьте адрес ниже.</p>
     <input id="loopback" readonly aria-label="Application Callback URL" spellcheck="false">
     <p>2. Вставьте Client ID и Client Secret вашего приложения. Они нужны только на время входа. Никому их не отправляйте.</p>
     <form autocomplete="off">
@@ -227,7 +227,7 @@
     <input id="discord" type="checkbox" aria-label="Показывать трек в Discord" aria-describedby="discordStatus">
   </label>
   <label>Плеер на панели задач<input id="taskbar" type="checkbox" checked></label>
-  <label>Курсор osu!wave<input id="customCursor" type="checkbox" checked></label>
+  <label>Курсор ozu!wave<input id="customCursor" type="checkbox" checked></label>
   <label>Вращение пластинки<input id="spin" type="checkbox" checked></label>
   <label>Ударные в Nightcore<input id="drums" type="checkbox" checked></label>
   <label>Зернистость<input type="range" min="0" max="100" id="grain" value="48"></label>
@@ -255,7 +255,7 @@
     <button id="resetKeys">По умолчанию</button>
   </div>
   <div id="updatePane" hidden>
-    <div class="buildInfo"><b>osu!wave <span id="installedVersion"></span></b><button id="checkUpdate" data-icon="refresh">Проверить</button></div>
+    <div class="buildInfo"><b>ozu!wave <span id="installedVersion"></span></b><button id="checkUpdate" data-icon="refresh">Проверить</button></div>
     <div id="updateStatus" role="status"></div>
     <div id="releaseDetails" hidden>
       <h3>Что нового</h3>
