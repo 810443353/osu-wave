@@ -87,6 +87,30 @@ function cover(song) {
   img.src = 'https://assets.ppy.sh/beatmaps/'+song.id+'/covers/list@2x.jpg'
   return img
 }
+async function showCover(image) {
+  art = image
+  try {
+    await image.decode()
+  } catch {
+    image.hidden = true
+  }
+  if (art !== image) return // A faster skip already picked another record.
+
+  const previous = find('#art')
+  previous.removeAttribute('id')
+  image.id = 'art'
+  previous.after(image)
+  // Fade the top layer only. Its opacity gives the old cover the inverse
+  // weight, keeping the sleeve opaque even halfway through the crossfade.
+  if (typeof image.animate === 'function') {
+    const layer = image.hidden ? previous : image
+    const opacity = image.hidden ? [1, 0] : [0, 1]
+    const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 500 : 750
+    const fade = layer.animate({opacity}, {duration, easing:'ease-in-out'})
+    await fade.finished.catch(() => {})
+  }
+  previous.remove()
+}
 function schedule(delay) {
   clearTimeout(timer)
   idleDelay = delay
@@ -148,9 +172,7 @@ function select(song, autoplay = false) {
   find('.song').title = song.artist+' — '+song.title
   const image = preload?.song === song && !preload.image.hidden ? preload.image : cover(song)
   preload = null
-  image.id = 'art'
-  art.replaceWith(image)
-  art = image
+  showCover(image)
   seek.max = song.seconds
   find('#end').textContent = clock(song.seconds)
   waveform.replaceChildren(...Array.from(song.shape, value => {

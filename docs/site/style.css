@@ -58,9 +58,8 @@ h1 span{color:var(--pink)}
 .player{min-width:0;position:relative}
 .jacket{width:100%;aspect-ratio:1.49;position:relative;isolation:isolate;margin:0 auto 44px}
 .sleeve{position:absolute;top:0;left:2.5%;display:block;height:100%;aspect-ratio:1;transform:rotate(-5deg);border-radius:1.7%;overflow:hidden;box-shadow:0 19px 34px -10px #000b,9px 5px 16px -6px #000a;background:#201b26 url(wave.svg) center/46% no-repeat}
-.sleeve img{width:100%;height:100%;object-fit:cover;display:block}
+.sleeve img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 @media(prefers-reduced-motion:no-preference){
-  .sleeve img{animation:record-in .35s ease-out}
   #waveform i{animation:record-in .3s ease-out}
 }
 @keyframes record-in{from{opacity:.35}to{opacity:1}}
