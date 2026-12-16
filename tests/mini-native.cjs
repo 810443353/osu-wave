@@ -38,10 +38,13 @@ async function run(){
   fs.mkdirSync(songs,{recursive:true})
   const marker=path.join(songs,'keep.txt')
   fs.writeFileSync(marker,'keep')
-  let selected=game
+  let selected=game,copied
+  const saved=path.join(temp,'Test.osuwave')
   Object.defineProperties(shell,{
     BrowserWindow:{value:HiddenWindow},
-    dialog:{value:{showOpenDialog:async()=>({canceled:false,filePaths:[selected]})}},
+    clipboard:{value:{writeText:s=>{copied=s}}},
+    dialog:{value:{showOpenDialog:async()=>({canceled:false,filePaths:[selected]}),
+      showSaveDialog:async()=>({canceled:false,filePath:saved})}},
     Tray:{value:class{setToolTip(){} setContextMenu(next){menu=next} on(){}}},
     globalShortcut:{value:{
       register(combo,action){
@@ -71,6 +74,16 @@ async function run(){
   await until("typeof $==='function'&&!$('miniClickDetails').hidden")
   assert.equal(await js('player.firstRun()'),false)
   await until("!busy&&typeof lastResult==='object'")
+  assert.equal(await js("player.copyMap(1234)"),true)
+  assert.equal(copied,'https://osu.ppy.sh/beatmapsets/1234')
+  assert.equal(await js("player.copyMap('file:///x')"),false)
+  assert.deepEqual(await js("player.playlistFile('export',{name:'Test',songs:[{title:'Song',artist:'Test',audio:'file:///private',setId:1234}]})"),{saved:true})
+  selected=saved
+  assert.deepEqual(await js("player.playlistFile('import')"),{name:'Test',songs:[{title:'Song',artist:'Test',setId:1234}]})
+  selected=marker
+  assert.deepEqual(await js("player.playlistFile('import')"),{error:true})
+  selected=game
+  console.log('PASS · native file exchange and beatmap links using temporary files and a test clipboard')
   const attached=()=>JSON.parse(fs.readFileSync(path.join(temp,'folders.json'),'utf8'))
   await js("$('settings').click();$('add').click()")
   await until("!busy&&$('roots').children.length===1")

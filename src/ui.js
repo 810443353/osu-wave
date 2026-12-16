@@ -112,10 +112,12 @@ function drawRow(t,index){
   }
   const meta=tag('div','','meta'),heart=tag('button')
   meta.append(tag('div',music.title(t)),tag('small',music.artist(t)))
-  if(t.rate&&t.versions)meta.lastChild.textContent+=' · '+t.rate.bpm+' BPM'+(t.rate.original?' · 1×':'')
-  if(t.recordings){
-    const ratio=recordingRate(t)
-    meta.lastChild.textContent+=' · '+clock(t.seconds)+(ratio?' · '+ratio:'')+(t.split&&t.mapper?' · '+t.mapper:'')
+  if((t.recordings||t.rate&&t.versions)&&!t.pool){
+    const ratio=t.recordings?recordingRate(t):''
+    const details=t.recordings?clock(t.seconds)+(ratio?' · '+ratio:''):t.rate.bpm+' BPM'+(t.rate.original?' · 1×':'')
+    const artist=tag('span',music.artist(t)+(t.split&&t.mapper?' · '+t.mapper:''))
+    meta.lastChild.className='recordingLine'
+    meta.lastChild.replaceChildren(artist,' · '+details)
   }
   if(t.hiddenRef){
     row.tabIndex=-1
@@ -162,6 +164,8 @@ function drawRow(t,index){
     heart.classList.add('heart')
     row.append(heart)
   }
+  const versions=versionButton(t)
+  if(versions)meta.after(versions)
   row.append(shelf.button(t))
   queuePanel.attach(row,t)
   return row
@@ -255,6 +259,21 @@ sortLibrary()
 const sourcesPanel=createSources()
 let loaded=false,installPending=false,collectionSnapshot='',lastResult
 const versionChoices=JSON.parse(localStorage.waveVersions||'{}')
+function versionButton(t){
+  const n=(t?.recordings||t?.versions)?.length
+  if(!n||n<2)return
+  const b=tag('button','','versionSwitch')
+  const ending=n%100>=11&&n%100<=14?'версий':n%10===1?'версия':[2,3,4].includes(n%10)?'версии':'версий'
+  const unit=language()==='ja'?'種類':language()==='ru'?' '+ending:' versions'
+  b.append(String(n),tag('span',unit))
+  b.insertAdjacentHTML('beforeend',icon('chevron'))
+  b.title=tr('Версии трека')+' · '+music.title(t)+' · '+n+unit
+  b.setAttribute('aria-label',b.title)
+  b.setAttribute('aria-haspopup','dialog')
+  b.setAttribute('aria-controls','versionDialog')
+  b.onclick=e=>{e.stopPropagation();chooseVersion(t)}
+  return b
+}
 function recordingRate(t,files=t.recordings){
   const ratio=files.some(v=>v.original&&v.fileRate===1)?t.fileRate:t.markedRate
   return ratio?Number(ratio.toFixed(3))+'×':''
@@ -448,14 +467,14 @@ document.querySelector('#web form').onsubmit=async e=>{
   const id=$('url').value.trim().match(/^(?:https?:\/\/osu\.ppy\.sh\/(?:beatmapsets|s)\/)?(\d{1,10})(?:[/?#].*)?$/i)?.[1]
   $('message').textContent=tr('Ищем превью…')
   try{
-    const t=id && await player.preview(id)
-    if(!t)throw Error()
-    const existing=all.find(x=>x.source!=='превью'&&music.copies(x).some(row=>row.setId===t.setId))
+    const existing=Number(id)>0&&all.find(x=>x.source!=='превью'&&music.copies(x).some(row=>row.setId===Number(id)))
     if(existing){
       $('web').close()
       $('message').textContent=''
       return startList([existing],existing)
     }
+    const t=id && await player.preview(id)
+    if(!t)throw Error()
     t.added=Date.now()
     all=[t,...all.filter(x=>x.audio!==t.audio)]
     $('query').value=''
@@ -480,6 +499,8 @@ function caption(){
   if(current?.cover)sample.src=current.cover
   else sample.removeAttribute('src')
   $('artist').textContent=$('artist').title=music.artist(current)||tr('Выберите трек')
+  const versions=versionButton(current)
+  $('currentVersions').replaceChildren(...(versions?[versions]:[]))
   themes.setTrack(current)
 }
 let sessionReady=false,sessionWarning=false,lastPosition=0,restorePosition,waitingForDrive=false

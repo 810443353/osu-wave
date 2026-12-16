@@ -79,7 +79,10 @@ function createQueuePanel(order){
       redrawAt(Math.min(i,order.remaining()-1))
     })
     remove.setAttribute('aria-label',tr('Убрать из очереди')+' · '+music.title(t))
-    row.append(grip,play,remove)
+    row.append(grip,play)
+    const versions=versionButton(t)
+    if(versions)row.append(versions)
+    row.append(remove)
     return row
   }
   // Keep the DOM bounded even when the entire library is in the queue.
@@ -129,7 +132,11 @@ function createQueuePanel(order){
     $('queueNow').hidden=!current
     $('queueOrigin').textContent=$('queueOrigin').title=shelf.queueLabel(order.origin())
     $('queueCurrent').replaceChildren(...(current?song(current):[]))
-    if(current)attach($('queueCurrent'),current)
+    if(current){
+      const versions=versionButton(current)
+      if(versions)$('queueCurrent').append(versions)
+      attach($('queueCurrent'),current)
+    }
     $('queueCount').textContent=n.toLocaleString(language())
     $('queueEmpty').hidden=n!==0
     $('queueClear').disabled=!n
@@ -139,12 +146,14 @@ function createQueuePanel(order){
     if(reset)scroller.scrollTop=0
     mount()
   }
+  const mapId=t=>t?.pool?.setId||t?.ref?.setId||t?.setId
   function attach(row,t){
     const b=tournaments.button('dots','Меню трека',()=>open())
     b.className='songMenu'
     b.setAttribute('aria-haspopup','true')
     function open(event){
       actionTrack=t
+      $('copyMap').hidden=!(mapId(t)>0)
       $('chooseVersion').hidden=!t.versions&&!t.recordings
       const box=b.getBoundingClientRect()
       if(!menu.matches(':popover-open'))menu.showPopover()
@@ -168,6 +177,11 @@ function createQueuePanel(order){
   $('queueLast').onclick=()=>enqueue(false)
   $('queueOpen').onclick=()=>{menu.hidePopover();show(true)}
   $('chooseVersion').onclick=()=>{menu.hidePopover();chooseVersion(actionTrack)}
+  $('copyMap').onclick=async()=>{
+    menu.hidePopover()
+    const copied=await player.copyMap(mapId(actionTrack)).catch(()=>false)
+    toast(tr(copied?'Ссылка на карту скопирована':'Не удалось скопировать ссылку'))
+  }
   $('hideTrack').onclick=()=>{
     menu.hidePopover()
     if(actionTrack)hideTrack(actionTrack)

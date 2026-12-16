@@ -107,7 +107,7 @@
     <div id="caption">
       <div class="details">
         <h1 id="title">osu!wave</h1>
-        <div id="artist">Выберите трек</div>
+        <div class="byline"><div id="artist">Выберите трек</div><span id="currentVersions"></span></div>
       </div>
       <button id="locateTrack" data-icon="locate" title="Показать в библиотеке" hidden></button>
       <button id="saveTrack" data-icon="addTrack" title="В плейлист"></button>
@@ -180,6 +180,7 @@
       <button id="addSongs" data-icon="plus" title="Добавить треки" hidden></button>
       <button id="localOnly" data-icon="check" title="Только полные треки" aria-pressed="false" hidden>На диске</button>
       <button id="editList" data-icon="edit" title="Изменить плейлист" hidden></button>
+      <button id="shareList" data-icon="share" title="Поделиться плейлистом" hidden></button>
       <button id="sort" data-icon="sort" title="Сменить сортировку"><span></span></button>
       <button id="importMap" data-icon="import" title="Импорт карты">.osz</button>
       <button id="downloads" data-icon="folder" title="Открыть загрузки" hidden></button>
@@ -192,6 +193,7 @@
     </div>
     <button id="filterReset" data-icon="close" title="Сбросить фильтры" hidden><span></span></button>
     <div id="collectionInfo" hidden></div>
+    <button id="reviewMissing" hidden></button>
     <div id="sources">
       <button class="active" data-filter="Все">Все</button>
       <button data-filter="stable">stable</button>
@@ -266,6 +268,7 @@
   <button id="queueLast" data-icon="queue">В конец очереди</button>
   <button id="queueOpen" data-icon="list">Показать очередь</button>
   <button id="chooseVersion" data-icon="sliders" hidden>Версии трека</button>
+  <button id="copyMap" data-icon="link" hidden>Скопировать ссылку на карту</button>
   <button id="hideTrack" data-icon="hide">Скрыть трек</button>
 </div>
 <dialog id="versionDialog">
@@ -303,6 +306,17 @@
   <p id="songLabel"></p>
   <div id="myLists"></div>
   <button id="newList" data-icon="plus">Создать плейлист</button>
+</dialog>
+<dialog id="playlistReview" aria-labelledby="reviewHeading">
+  <button class="exit" data-icon="close" title="Закрыть"></button>
+  <h2 id="reviewHeading">Импорт плейлиста</h2>
+  <form>
+    <input id="reviewName" aria-label="Название плейлиста" maxlength="54" required>
+    <div id="reviewCount"></div>
+    <div id="reviewTracks" tabindex="0"></div>
+    <p id="reviewNote"></p>
+    <button id="reviewConfirm" class="pink" type="submit">Добавить плейлист</button>
+  </form>
 </dialog>
 <dialog id="nameList">
   <button class="exit" data-icon="close" title="Закрыть"></button>

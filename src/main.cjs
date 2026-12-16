@@ -1,4 +1,4 @@
-const {app,BrowserWindow,Tray,Menu,nativeImage,ipcMain,dialog,screen,shell,globalShortcut,safeStorage,session,powerMonitor}=require('electron')
+const {app,BrowserWindow,Tray,Menu,nativeImage,ipcMain,dialog,screen,shell,clipboard,globalShortcut,safeStorage,session,powerMonitor}=require('electron')
 const miniWindow=require('./mini-window.cjs')
 const fs=require('node:fs'),path=require('node:path')
 const createLibrary=require('./library.cjs')
@@ -94,6 +94,29 @@ ipcMain.handle('identity',async(event,action,value)=>{
   if(!trusted(event))return
   try{return await identity(action,value)}
   catch{return {error:'failed'}}
+})
+ipcMain.handle('copy-map',(event,id)=>{
+  if(!trusted(event))return false
+  const url=require('./share.cjs').link(id)
+  if(!url)return false
+  try{clipboard.writeText(url);return true}catch{return false}
+})
+ipcMain.handle('playlist-file',async(event,action,data)=>{
+  if(!trusted(event))return
+  const share=require('./share.cjs'),filters=[{name:'osu!wave',extensions:['osuwave']}]
+  try{
+    if(action==='import'){
+      const {filePaths,canceled}=await dialog.showOpenDialog(win,{title:tr('Импорт плейлиста'),properties:['openFile'],filters})
+      if(!canceled)return await share.read(filePaths[0])
+    }else if(action==='export'){
+      const payload=share.encode(data)
+      const {filePath,canceled}=await dialog.showSaveDialog(win,{title:tr('Поделиться плейлистом'),
+        defaultPath:join(app.getPath('downloads'),share.filename(data.name)),filters,properties:['showOverwriteConfirmation']})
+      if(canceled)return
+      await share.write(filePath,payload)
+      return {saved:true}
+    }
+  }catch{return {error:true}}
 })
 ipcMain.handle('save-cover',async(event,audio,cover)=>{
   if(!trusted(event))return 'error'

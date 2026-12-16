@@ -561,6 +561,49 @@ test('stable exposes the identifiers used for matching tournament tracks',t=>{
   assert.equal(tracks[0].setId,123)
 })
 const music=require('../src/music.js')
+const share=require('../src/share.cjs')
+test('playlist exchange only exports public song details, preserves order and never shares local audio',async t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'wave-share-'))
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}))
+  const a={title:'Test',artist:'Test',titleUnicode:'曲',artistUnicode:'作者',mapId:8,setId:2}
+  const b={title:'Another',artist:'Another'}
+  const text=share.encode({name:'Mix',cover:'private',token:'private',songs:[
+    {...a,audio:'file:///private',mapper:'private',ref:{profile:'private'}},{...b,audio:'file:///private',setId:-1}]})
+  assert.ok(!text.includes('private'))
+  const target=path.join(dir,share.filename('Mix'))
+  await share.write(target,text)
+  assert.deepEqual(await share.read(target),{name:'Mix',songs:[a,{...b,shared:true}]})
+  assert.equal(share.encode(share.decode(text)),text)
+  assert.equal(share.link(a.setId),'https://osu.ppy.sh/beatmapsets/2')
+  assert.equal(share.filename('NUL'),'Playlist.osuwave')
+  for(const id of ['../foo',0,-2,1.3,1e16,null])assert.equal(share.link(id),null)
+  await assert.rejects(share.write(path.join(dir,'bad.exe'),text))
+  await assert.rejects(share.read(path.join(dir,'file.mp3')))
+  fs.truncateSync(target,4*1024*1024+1)
+  await assert.rejects(share.read(target))
+})
+test('untrusted playlists cannot supply links, local paths, private fields, invalid IDs or huge lists',()=>{
+  const song={title:'Song',artist:'Artist'}
+  const data=JSON.parse(share.encode({name:'Test',songs:[song]}))
+  for(const bad of [{version:2},{name:'../test'},{songs:[]},{songs:Array(5001).fill(song)},
+    {profile:'abc'},...[{setId:'123'},{setId:-1},{title:'file:///path'},{title:'C:\\Music\\song.mp3'},
+      {artist:'https://example.com'},{audio:'file:///test'},{title:'a'.repeat(301)},{mapId:45}].map(s=>({songs:[{...song,...s}]}))]){
+    assert.throws(()=>share.decode(JSON.stringify({...data,...bad})))
+  }
+  assert.throws(()=>share.decode('bad JSON'))
+})
+test('shared entries resolve again when a map is installed, missing IDs only match unique recordings',()=>{
+  const bare={title:'Another',artist:'Artist'}
+  const a={...bare,setId:2,source:'lazer',audio:'1'}
+  const b={...bare,setId:3,source:'lazer',audio:'2'}
+  const [row,exact]=share.decode(share.encode({name:'Test',songs:[bare,a]})).songs
+  assert.ok(music.key(row))
+  assert.equal(music.index([])(row),null)
+  assert.equal(music.index([a])(row).audio,'1')
+  assert.equal(music.index([a,b])(row),null)
+  assert.equal(music.index([b])(exact).source,'превью')
+  assert.equal(music.index([b,a])(exact).audio,'1')
+})
 test('multi-audio rate ladders collapse to one 1× file without dropping different songs or cuts',t=>{
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'wave-rates-'))
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}))

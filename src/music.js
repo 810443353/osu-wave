@@ -11,7 +11,7 @@ const music=(()=>{
     t.stableCopy?.titleUnicode,t.stableCopy?.artistUnicode].join(' ').toLowerCase().includes(q)||
     !!(t.recordings&&!t.split&&copies(t).some(row=>[row.title,row.titleUnicode,row.artistUnicode,row.mapper].join(' ').toLowerCase().includes(q)))
   const label=t=>[t.artist,t.title].map(s=>String(s||'').trim().toLowerCase()).join('|')
-  const key=t=>t?.setId?'set:'+t.setId:t?.audio
+  const key=t=>t?.setId?'set:'+t.setId:t?.shared&&!t.audio?'shared:'+label(t):t?.audio
   const keys=t=>t?.recordings&&!t.split?[...new Set(copies(t).map(key))]:[key(t)]
   const contains=(set,t)=>keys(t).some(id=>set.has(id))
   function ref(t){
@@ -192,6 +192,21 @@ const music=(()=>{
   }
   function index(tracks){
     const byPath=new Map(),maps=new Map(),sets=new Map(),names=new Map()
+    // Files from a friend have no paths. Only use a name if it is unambiguous.
+    let shared
+    function byTitle(row){
+      if(!shared){
+        shared=new Map()
+        for(const t of tracks){
+          if(t.source==='превью')continue
+          for(const copy of copies(t)){
+            const id=label(copy)
+            shared.set(id,shared.has(id)&&shared.get(id)!==t?null:t)
+          }
+        }
+      }
+      return shared.get(label(row))
+    }
     for(const t of tracks){
       if(t.source==='превью')continue
       for(const copy of copies(t)){
@@ -204,7 +219,7 @@ const music=(()=>{
       names.set((t.setId||'')+':'+label(t),t)
     }
     return row=>{
-      const local=byPath.get(row.audio)||maps.get(row.setId+':'+row.mapId)||
+      const local=row.shared&&!row.setId?byTitle(row):byPath.get(row.audio)||maps.get(row.setId+':'+row.mapId)||
         names.get(row.setId+':'+label(row))||sets.get(row.setId)||
         (row.setId&&names.get(':'+label(row)))
       if(local)return {...local,ref:row}

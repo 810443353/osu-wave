@@ -4,6 +4,22 @@ const translations=new Map(`Неофициальный плеер для osu!|Un
 Отмена|Cancel|キャンセル
 Скрытые|Hidden|非表示
 Версии трека|Track versions|曲のバージョン
+Скопировать ссылку на карту|Copy beatmap link|ビートマップのリンクをコピー
+Ссылка на карту скопирована|Beatmap link copied|リンクをコピーしました
+Не удалось скопировать ссылку|Could not copy link|リンクをコピーできませんでした
+Поделиться плейлистом|Share playlist|プレイリストを共有
+Импорт|Import|読み込む
+Импорт плейлиста|Import playlist|プレイリストを読み込む
+Не удалось открыть файл .osuwave|Could not open this .osuwave file|.osuwave ファイルを開けませんでした
+Не удалось сохранить файл .osuwave|Could not save this .osuwave file|.osuwave ファイルを保存できませんでした
+Без ID|No ID|ID なし
+Добавить плейлист|Add playlist|プレイリストを追加
+Сохранить файл|Save file|ファイルを保存
+Плейлист сохранён|Playlist saved|プレイリストを保存しました
+Создастся новый плейлист. Для недостающих карт доступны превью, если они есть на osu!.|This adds a new playlist. Missing beatmaps can play a preview when osu! has one.|新しいプレイリストが追加されます。未所持の譜面は osu! に試聴音源があれば試聴できます。
+Отправьте другу файл .osuwave. В нём только название списка, треки, исполнители и ID карт. Музыка и обложки останутся на компьютере.|Send the .osuwave file to a friend. It includes the playlist name, song titles, artists and beatmap IDs. Audio and artwork stay on your computer.|.osuwave ファイルを友達に送れます。リスト名、曲名、アーティスト名、譜面 ID のみが含まれます。音源や画像は共有されません。
+У этих треков нет ID карты. Выберите запись из библиотеки или дождитесь совпадения по названию и исполнителю.|These songs have no beatmap ID. Choose a song in your library or wait for a unique match by title and artist.|譜面 ID がありません。ライブラリから曲を選ぶか、曲名とアーティスト名が一致する曲が見つかるまでお待ちください。
+Найти трек|Find song|曲を探す
 Одинаковая музыка в разных картах. Выберите основную карту или покажите все. Файлы игры останутся на месте.|These beatmaps share the same recording. Pick one or show them all. Your game files stay untouched.|同じ音源のビートマップです。代表の1つを選ぶか、すべて表示できます。ゲームのファイルは変更されません。
 Фильтры|Filters|絞り込み
 Сбросить фильтры|Clear filters|絞り込みを解除

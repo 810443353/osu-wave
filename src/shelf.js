@@ -2,7 +2,7 @@ const shelf=(()=>{
   const playlists=JSON.parse(localStorage.playlists||'[]')
   let selected,adding,editing,snapshot,confirmDelete=false,localOnly=false,scroll=0
   let collections=[],collectionSearch='',collectionsLoaded=false
-  let art
+  let art,replacing
   const group=()=>['owc','profile','playlists','collections'].includes(filter)?filter:'Все'
   const personal=()=>filter==='playlists'&&!!selected&&!selected.mix
   const mixes=[
@@ -24,7 +24,17 @@ const shelf=(()=>{
     Object.assign(p,data)
     return true
   }
-  const has=(p,t)=>music.contains(new Set(p.songs.map(music.key)),t)
+  function usedKeys(p){
+    const used=new Set(p.songs.map(music.key))
+    let resolve
+    for(const row of p.songs)if(row.shared){
+      resolve??=music.index(all)
+      const match=resolve(row)
+      if(match)used.add(music.key(match))
+    }
+    return used
+  }
+  const has=(p,t)=>music.contains(usedKeys(p),t)
   function add(p,t){
     if(!has(p,t)&&!change(p,{songs:[...p.songs,music.ref(t)]}))return false
     if(!guide.saved(t))toast(tr('Добавлено в плейлист')+' · '+p.name)
@@ -77,7 +87,7 @@ const shelf=(()=>{
     const songs=all.filter(t=>!journal.hidden(t)&&(!q||music.matches(t,q)))
     let offset=0
     function more(){
-      const used=new Set(selected.songs.map(music.key))
+      const used=usedKeys(selected)
       for(const t of songs.slice(offset,offset+60)){
         const b=tag('button','','ranking')
         const thumb=tag('span','','thumb'),meta=tag('div','','meta')
@@ -94,6 +104,14 @@ const shelf=(()=>{
         b.append(thumb,meta)
         b.insertAdjacentHTML('beforeend',icon(b.disabled?'check':'plus'))
         b.onclick=()=>{
+          if(replacing){
+            const songs=selected.songs.map(row=>row===replacing?music.ref(t):row)
+            if(change(selected,{songs})){
+              $('pickSongs').close()
+              render(true)
+            }
+            return
+          }
           if(!has(selected,t)&&!add(selected,t))return
           b.disabled=true
           b.lastChild.outerHTML=icon('check')
@@ -111,6 +129,7 @@ const shelf=(()=>{
   }
   function remove(t){
     const ids=new Set(music.keys(t))
+    if(t.ref)ids.add(music.key(t.ref))
     if(!change(selected,{songs:selected.songs.filter(row=>!ids.has(music.key(row)))}))return
     render(true)
   }
@@ -184,7 +203,16 @@ const shelf=(()=>{
     const create=tag('button',tr('Создать плейлист'),'accent')
     create.insertAdjacentHTML('afterbegin',icon('plus'))
     create.onclick=()=>edit()
-    heading.append(tag('h2',tr('Мои плейлисты')),create)
+    const load=tag('button',tr('Импорт'))
+    load.id='importPlaylist'
+    load.title=tr('Импорт плейлиста')+' · .osuwave'
+    load.insertAdjacentHTML('afterbegin',icon('import'))
+    load.onclick=async()=>{
+      const data=await player.playlistFile('import').catch(()=>({error:true}))
+      if(data?.error)return toast(tr('Не удалось открыть файл .osuwave'))
+      if(data)review(data,'import')
+    }
+    heading.append(tag('h2',tr('Мои плейлисты')),load,create)
     root.append(heading)
     if(!playlists.length){
       const empty=tag('div','','emptyShelf')
@@ -194,6 +222,79 @@ const shelf=(()=>{
     }
     const resolve=music.index(all)
     for(const p of playlists)tile(root,p,resolve)
+  }
+  function review(data,mode){
+    const dialog=$('playlistReview'),name=$('reviewName'),list=$('reviewTracks'),confirm=$('reviewConfirm')
+    const adding=mode==='import',sharing=mode==='export'
+    const taken=s=>playlists.some(p=>p.name.toLowerCase()===s.toLowerCase())
+    let value=data.name
+    if(adding)for(let n=2;taken(value);n++){
+      const suffix=' ('+n+')'
+      value=data.name.slice(0,54-suffix.length).trimEnd()+suffix
+    }
+    $('reviewHeading').textContent=tr(adding?'Импорт плейлиста':sharing?'Поделиться плейлистом':'Не найдено на диске')
+    name.value=value
+    name.readOnly=!adding
+    name.setCustomValidity('')
+    name.oninput=()=>name.setCustomValidity('')
+    const resolve=music.index(all)
+    let found=0
+    list.replaceChildren()
+    for(const [i,row] of data.songs.entries()){
+      const t=resolve(row),local=t&&t.source!=='превью'
+      if(local)found++
+      if(mode==='missing'&&t)continue
+      const line=tag('div','','reviewSong'),text=tag('div','','meta')
+      text.append(tag('div',music.title(row)),tag('small',music.artist(row)))
+      line.append(tag('small',String(i+1)),text)
+      if(mode==='missing'){
+        const find=tag('button',tr('Найти трек'))
+        find.type='button'
+        find.onclick=()=>{dialog.close();pickSongs(row)}
+        line.append(find)
+      }else if(!sharing&&t)line.append(tag('small',tr(local?'На диске':'Превью'),local?'onDisk':''))
+      else if(!sharing)line.append(tag('small',tr('Без ID')))
+      if(local&&t.seconds)text.lastChild.textContent=clock(t.seconds)+' · '+music.artist(row)
+      list.append(line)
+    }
+    $('reviewCount').textContent=tr('Треки')+' · '+list.childElementCount+(adding?'     '+tr('На диске')+' · '+found:'')
+    $('reviewNote').textContent=tr(adding?'Создастся новый плейлист. Для недостающих карт доступны превью, если они есть на osu!.':
+      sharing?'Отправьте другу файл .osuwave. В нём только название списка, треки, исполнители и ID карт. Музыка и обложки останутся на компьютере.':
+      'У этих треков нет ID карты. Выберите запись из библиотеки или дождитесь совпадения по названию и исполнителю.')
+    confirm.textContent=tr(adding?'Добавить плейлист':sharing?'Сохранить файл':'Закрыть')
+    confirm.disabled=false
+    dialog.querySelector('form').onsubmit=async e=>{
+      e.preventDefault()
+      if(adding){
+        const title=name.value.trim()
+        if(!title||taken(title)){
+          name.setCustomValidity(tr('Введите другое название'))
+          return name.reportValidity()
+        }
+        const p={name:title,songs:data.songs}
+        if(!save([...playlists,p]))return $('reviewNote').textContent=tr('Недостаточно места')
+        playlists.push(p)
+        dialog.close()
+        open(p)
+      }else if(sharing){
+        confirm.disabled=true
+        const result=await player.playlistFile('export',{name:data.name,songs:data.songs}).catch(()=>({error:true}))
+        confirm.disabled=false
+        if(!result)return
+        if(!result.saved)return $('reviewNote').textContent=tr('Не удалось сохранить файл .osuwave')
+        dialog.close()
+        toast(tr('Плейлист сохранён')+' · '+data.name)
+      }else dialog.close()
+    }
+    dialog.onclose=()=>{
+      if(dialog.open)return
+      list.replaceChildren()
+      dialog.querySelector('form').onsubmit=null
+    }
+    dialog.showModal()
+    list.scrollTop=0
+    if(adding)name.focus()
+    else confirm.focus()
   }
   function syncCollections(lists,byPath){
     collectionsLoaded=true
@@ -242,6 +343,8 @@ const shelf=(()=>{
     $('back').hidden=lib||landing
     $('playList').hidden=lib||landing
     $('editList').hidden=!personal()
+    $('shareList').hidden=!personal()||!selected.songs.length
+    $('reviewMissing').hidden=true
     $('addSongs').hidden=!personal()
     $('saveMix').hidden=!selected?.mix
     $('localOnly').hidden=!selected||game||!!selected.mix
@@ -279,11 +382,18 @@ const shelf=(()=>{
     if(selected.mix)return account.mixes()[selected.mix]
     if(filter==='collections')return selected.songs
     const resolve=music.index(all)
-    return selected.songs.map(row=>{
+    let missing=0
+    const songs=selected.songs.map(row=>{
       const t=resolve(row)
       if(t)t.playlist=selected
+      else if(row.shared)missing++
       return t
     }).filter(t=>t&&(!localOnly||t.source!=='превью'))
+    if(personal()&&missing){
+      $('reviewMissing').textContent=tr('Не найдено на диске')+' · '+missing+' ›'
+      $('reviewMissing').hidden=false
+    }
+    return songs
   }
   function queueOrigin(track){
     if(track?.pool)return {kind:'owc',year:track.pool.year}
@@ -314,6 +424,14 @@ const shelf=(()=>{
     if(page==='owc')await tournaments.prepare()
     render(false,locate)
   }
+  function pickSongs(row){
+    replacing=row
+    $('pickSongs').querySelector('h2').textContent=tr(row?'Найти трек':'Добавить треки')
+    $('findSong').value=row?.title||''
+    matches()
+    $('pickSongs').showModal()
+    $('findSong').focus()
+  }
   function init(){
     art=createPlaylistArt()
     $('home').onclick=()=>navigate('Все')
@@ -326,6 +444,8 @@ const shelf=(()=>{
     $('saveTrack').onclick=()=>choose(current)
     $('newList').onclick=()=>{$('chooseList').close();edit(null,adding)}
     $('editList').onclick=()=>edit(selected)
+    $('shareList').onclick=()=>review(selected,'export')
+    $('reviewMissing').onclick=()=>review(selected,'missing')
     $('saveMix').onclick=()=>{
       if(!selected?.mix||!visible.length)return
       edit(null,null,visible)
@@ -333,14 +453,10 @@ const shelf=(()=>{
       $('listName').value=tr(selected.name)
       $('listName').select()
     }
-    $('addSongs').onclick=()=>{
-      $('findSong').value=''
-      matches()
-      $('pickSongs').showModal()
-      $('findSong').focus()
-    }
+    $('addSongs').onclick=()=>pickSongs()
     $('findSong').oninput=matches
     $('pickSongs').onclose=()=>{
+      replacing=undefined
       $('matches').onscroll=null
       $('matches').replaceChildren()
     }
