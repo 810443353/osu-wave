@@ -331,6 +331,18 @@ Discord не принял статус. Если ошибка повторитс
 Подробная статистика с|Detailed stats since|詳細な集計の開始日
 Дней с музыкой|Listening days|音楽を聴いた日数
 Самый активный день|Busiest day|一番聴いた日
+Текст песни|Lyrics|歌詞
+Откройте локальный файл LRC с таймкодами или обычный TXT.|Open a timed LRC file or a plain TXT file from your device.|タイムタグ付き LRC または通常の TXT を開きます。
+Не удалось открыть текст. Выберите LRC или TXT в UTF-8 до 128 КБ.|Could not load lyrics. Choose a UTF-8 LRC or TXT file up to 128 KB.|歌詞を開けませんでした。128 KB 以下の UTF-8 の LRC または TXT を選んでください。
+Сдвиг текста, с|Lyric delay, s|歌詞の遅延（秒）
+Ромадзи|Romaji|ローマ字
+Английский перевод|English translation|英訳
+Вместе с оригиналом|Show with original|原文を併記
+Загрузить файл|Load file|ファイルを開く
+Убрать текст|Remove lyrics|歌詞を削除
+Убрать эту версию текста из плеера?|Remove this version from the player?|この歌詞をプレイヤーから削除しますか？
+Только для локальных треков|Local tracks only|ローカル曲のみ
+Выберите версию и добавьте свой файл. Для двух строк нужны совпадающие таймкоды.|Choose a version and add your file. Use matching timestamps for two lines.|種類を選んでファイルを追加します。2 行表示には時刻を合わせてください。
 Топ исполнителей|Top artists|トップアーティスト
 Не удалось сохранить PNG|Could not save PNG|PNG を保存できませんでした
 Прослушивания|Plays|再生回数

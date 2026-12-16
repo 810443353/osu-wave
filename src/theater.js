@@ -86,6 +86,7 @@ const theater=(()=>{
     if(!t){view().close();return}
     $('theaterTitle').textContent=music.title(t)
     $('theaterArtist').textContent=music.artist(t)
+    lyricView.track(t)
     if(source!==t.audio){
       source=t.audio
       const cover=t.cover||'assets/wave.svg'
@@ -104,6 +105,7 @@ const theater=(()=>{
     state()
   }
   function init(){
+    lyricView.init()
     const root=$('theaterRoot')
     $('theaterOpen').onclick=open
     $('theaterClose').onclick=()=>view().close()
@@ -141,16 +143,18 @@ const theater=(()=>{
     for(const ev of ['pointermove','pointerdown','focusin'])root.addEventListener(ev,wake)
     root.onkeydown=e=>{
       wake()
+      if(e.target.closest('#lyricPanel'))return
       if(e.code==='Space'&&!e.repeat&&!e.target.matches('button:focus-visible')){
         e.preventDefault()
         $('play').click()
       }
     }
-    root.ondblclick=e=>{if(!e.target.closest('button'))$('theaterScreen').click()}
+    root.ondblclick=e=>{if(!e.target.closest('button,#lyricPanel'))$('theaterScreen').click()}
     view().onclose=()=>{
       if(visible())return
       if(document.fullscreenElement===root)document.exitFullscreen().catch(()=>{})
       stop()
+      lyricView.close()
       clearTimeout(idle)
       $('stageView').append($('scene'))
       $('theaterBackdrop').removeAttribute('src')

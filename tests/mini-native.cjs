@@ -79,6 +79,7 @@ async function run(){
   assert.equal(await js("player.copyMap('file:///x')"),false)
   assert.equal(await js("player.artistData('open','xi',{group:'profile',label:'file:///bad'})"),false)
   assert.equal(await js("player.artistData('links','xi').then(d=>d.links[0].url)"),'https://osu.ppy.sh/beatmaps/artists/727')
+  assert.deepEqual(await js("player.lyrics('file:///unindexed.mp3','get')"),{error:true})
   assert.equal(await js("player.saveWrapped('data:image/png;base64,abc')"),'error')
   assert.equal(await js("player.saveWrapped(document.createElement('canvas').toDataURL())"),'error')
   assert.equal(await js("player.saveWrapped($('wrappedArt').toDataURL())"),'saved')

@@ -33,6 +33,8 @@
   <script defer src="queue.js"></script>
   <script defer src="storyboard.js"></script>
   <script defer src="visuals.js"></script>
+  <script defer src="lyrics.js"></script>
+  <script defer src="lyrics-view.js"></script>
   <script defer src="theater.js"></script>
   <script defer src="wrapped.js"></script>
   <script defer src="account.js"></script>
@@ -346,9 +348,32 @@
       <button id="theaterStory" data-icon="film" hidden>Сториборд</button>
     </div>
     <div id="theaterOptions" class="theaterControls">
+      <button id="lyricToggle" data-icon="lyrics" aria-pressed="false" title="Текст песни"></button>
       <button id="theaterScreen" data-icon="theater" title="На весь экран"></button>
       <button id="theaterClose" data-icon="close" title="Закрыть"></button>
     </div>
+    <section id="lyricPanel" aria-label="Текст песни" hidden>
+      <div id="lyricLines"></div>
+      <div id="lyricControls">
+        <h3>Текст песни</h3>
+        <button id="lyricEdit" data-icon="sliders" title="Настроить" aria-expanded="false"></button>
+        <button id="lyricClose" data-icon="close" title="Закрыть"></button>
+      </div>
+      <div id="lyricEditor" hidden>
+        <p id="lyricHint"></p>
+        <select id="lyricVersion" aria-label="Текст песни">
+          <option value="original">Оригинал</option><option value="latin">Ромадзи</option><option value="english">Английский перевод</option>
+        </select>
+        <label id="lyricPair"><input id="lyricBoth" type="checkbox"> Вместе с оригиналом</label>
+        <label id="lyricTiming">Сдвиг текста, с <input type="number" id="lyricDelay" min="-30" max="30" step="0.1" value="0"></label>
+        <p id="lyricWarning" role="status" hidden></p>
+        <div class="lyricActions">
+          <button id="lyricImport" data-icon="folder">Загрузить файл</button>
+          <button id="lyricRemove">Убрать текст</button>
+          <button id="lyricDone">Готово</button>
+        </div>
+      </div>
+    </section>
     <div id="theaterButtons" class="theaterControls">
       <button id="theaterPrev" data-icon="prev" title="Предыдущий"></button>
       <button id="theaterPlay" data-icon="play" title="Играть / пауза"></button>

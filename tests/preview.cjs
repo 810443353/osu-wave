@@ -91,6 +91,11 @@ async function run(){
     require(path.join(source,'backup.cjs')).saveBackup(temp,data,['Songs'])
     return true
   })
+  const textData={version:'original',delay:0,files:{original:'[00:00.00]Intro\n[00:05.00]Verse\n[00:10.00]Chorus\n[00:15.00]Bridge\n[00:20.00]Outro'}}
+  ipcMain.handle('lyrics',(_,url,action,prefs)=>{
+    if(action==='prefs')Object.assign(textData,prefs)
+    return textData
+  })
   let mockStory=false
   for(const name of ['identity','updates'])ipcMain.handle(name,()=>null)
   ipcMain.handle('story',(_,url,load)=>!mockStory?null:!load?true:{
@@ -983,6 +988,17 @@ async function run(){
   await until("audio.processed&&$('theaterRoot').dataset.mode==='meter'&&!audio.paused")
   await until("$('spectrum').getContext('2d').getImageData(0,0,1440,152).data.some(v=>v>0)")
   await capture('theater')
+  await js("$('lyricToggle').click()")
+  await until("$('lyricEditor').hidden&&$('lyricLines').children.length===5")
+  await js("audio.currentTime=11")
+  await until("!audio.seeking&&document.querySelector('#lyricLines .now')?.textContent==='Chorus'")
+  await capture('lyrics')
+  await js("$('lyricEdit').click();$('lyricDelay').value='5';$('lyricDelay').onchange()")
+  await until("$('lyricLines').children.length===5&&$('lyricDelay').value==='5'")
+  await js("$('lyricDone').click()")
+  await until("document.querySelector('#lyricLines .now')?.textContent==='Verse'")
+  await js("$('lyricClose').click()")
+  assert.ok(await js("$('lyricPanel').hidden&&!audio.paused&&$('theaterRoot').dataset.mode==='meter'"))
   await js("$('theaterPlay').click()")
   await until("audio.paused")
   await js("$('theaterPlay').click()")

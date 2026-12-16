@@ -118,6 +118,16 @@ ipcMain.handle('playlist-file',async(event,action,data)=>{
     }
   }catch{return {error:true}}
 })
+let lyricFiles
+ipcMain.handle('lyrics',async(event,audio,action,options)=>{
+  if(!trusted(event)||!libraryIndex.has(audio)||!audio.startsWith('file:'))return {error:true}
+  lyricFiles??=require('./lyrics-file.cjs').create(app.getPath('userData'),async()=>{
+    const result=await dialog.showOpenDialog(win,{title:tr('Текст песни'),properties:['openFile'],
+      filters:[{name:'LRC / TXT',extensions:['lrc','txt']}]})
+    if(!result.canceled)return result.filePaths[0]
+  })
+  return lyricFiles(audio,action,options)
+})
 ipcMain.handle('save-wrapped',async(event,png)=>{
   if(!trusted(event)||typeof png!=='string'||png.length>9*1024*1024||!png.startsWith('data:image/png;base64,'))return 'error'
   try{
