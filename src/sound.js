@@ -1,0 +1,94 @@
+const sound=(()=>{
+  const frequencies=[60,150,400,1000,2500,6000,12000]
+  const presets={
+    flat:[0,0,0,0,0,0,0],
+    bass:[5,4,1,0,0,0,0],
+    vocal:[-2,-1,1,3,3,1,0],
+    bright:[-1,-1,0,0,1,3,4],
+    punch:[3,2,0,-2,0,2,3]
+  }
+  const clamp=(n,min,max)=>Math.min(max,Math.max(min,n))
+  const gain=db=>Math.pow(10,db/20)
+  function settings(value){
+    let data
+    try{data=JSON.parse(value)}catch{}
+    return {
+      fade:Number.isFinite(data?.fade)?clamp(Math.round(data.fade*2)/2,0,12):0,
+      normalize:data?.normalize===true,eq:data?.eq===true,
+      preset:Object.hasOwn(presets,data?.preset)||data?.preset==='custom'?data.preset:'flat',
+      custom:frequencies.map((_,i)=>Number.isFinite(data?.custom?.[i])?clamp(Math.round(data.custom[i]),-9,9):0)
+    }
+  }
+  // Approximate perceived level from 400 ms windows of the waveform decode.
+  // Ignore silence and quiet intros. Limit boosts and leave headroom for peaks.
+  function correction(samples,sampleRate){
+    if(!Number.isFinite(sampleRate)||sampleRate<1)return 0
+    const stride=Math.max(1,Math.round(.4*sampleRate)),windows=[]
+    let peak=0,sum=0
+    for(let i=0;i<samples.length;i+=stride){
+      let energy=0
+      const end=Math.min(i+stride,samples.length)
+      for(let j=i;j<end;j++){
+        const x=samples[j]
+        energy+=x*x
+        peak=Math.max(peak,Math.abs(x))
+      }
+      energy/=end-i
+      if(energy>1e-6){windows.push(energy);sum+=energy}
+    }
+    if(!windows.length||!Number.isFinite(peak))return 0
+    const gate=sum/windows.length*.1
+    let total=0,count=0
+    for(const energy of windows)if(energy>=gate){total+=energy;count++}
+    const target=-17-10*Math.log10(total/count)
+    return Math.round(100*clamp(Math.min(target,-.8-20*Math.log10(peak)),-15,6))/100
+  }
+  function overlap(seconds,duration,nextDuration,rate){
+    if(![seconds,duration,nextDuration,rate].every(n=>Number.isFinite(n)&&n>0))return 0
+    return Math.min(seconds*rate,duration/2,nextDuration/2)
+  }
+  function levels(progress){
+    const angle=Math.PI/2*clamp(progress,0,1)
+    return [Math.cos(angle),Math.sin(angle)]
+  }
+  function createGraph(ctx){
+    const input=ctx.createGain(),master=ctx.createGain()
+    const bands=frequencies.map((frequency,i)=>{
+      const filter=ctx.createBiquadFilter()
+      filter.type=i===0?'lowshelf':i===frequencies.length-1?'highshelf':'peaking'
+      filter.frequency.value=Math.min(frequency,ctx.sampleRate*.45)
+      filter.Q.value=1.1
+      return filter
+    })
+    const limiter=ctx.createDynamicsCompressor()
+    limiter.threshold.value=-2
+    limiter.knee.value=1
+    limiter.ratio.value=20
+    limiter.attack.value=.002
+    limiter.release.value=.13
+    let last=input
+    for(const band of bands)last=last.connect(band)
+    last.connect(limiter).connect(master).connect(ctx.destination)
+    const smooth=(param,value,time=.016)=>param.setTargetAtTime(value,ctx.currentTime,time)
+    function adjust(prefs){
+      const values=prefs.eq?presets[prefs.preset]||prefs.custom:presets.flat
+      limiter.ratio.value=prefs.fade||prefs.normalize||values.some(v=>v>0)?20:1
+      smooth(input.gain,gain(-Math.max(0,...values)))
+      bands.forEach((band,i)=>smooth(band.gain,values[i]))
+    }
+    function attach(source){
+      const trim=ctx.createGain(),fader=ctx.createGain()
+      trim.connect(fader).connect(input)
+      source.connect(trim)
+      return {
+        fader,
+        level:(v,instant)=>{if(instant)fader.gain.setValueAtTime(v,ctx.currentTime)
+          else smooth(fader.gain,v,.009)},
+        volume:db=>smooth(trim.gain,gain(db),.09)
+      }
+    }
+    return {attach,adjust,master,ctx}
+  }
+  return {frequencies,presets,settings,correction,overlap,levels,createGraph}
+})()
+if(typeof module!=='undefined')module.exports=sound

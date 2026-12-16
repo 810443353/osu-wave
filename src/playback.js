@@ -104,6 +104,7 @@ function bindSegment(){
   }
   option.onchange=()=>{
     if(!option.checked)return disable()
+    audio.reconcile()
     loop.redraw()
     $('speedMenu').hidePopover()
     toggle.focus()

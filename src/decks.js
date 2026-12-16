@@ -1,0 +1,241 @@
+// The library, storyboard and media session follow one clock. The second local
+// element becomes that clock at handoff, without reloading or seeking its song.
+function createDecks(primary,makeElement,storage){
+  const api=new EventTarget()
+  const prefs=sound.settings(storage.waveSound)
+  const local=[primary,makeElement()],preview=makeElement()
+  const all=[...local,preview]
+  const channels=new Map()
+  let active=primary,prepared,graph,fade,timer,failed='',blocked=false,revision=0
+  let volume=primary.volume,muted=primary.muted,sink='',options
+  const emit=name=>api.dispatchEvent(new Event(name))
+  const enabled=()=>prefs.eq||prefs.normalize||prefs.fade>0
+  function applyVolume(){
+    if(graph)graph.master.gain.value=muted?0:volume
+    for(const el of all){
+      if(channels.has(el))continue
+      el.volume=volume
+      el.muted=muted
+    }
+  }
+  function setup(){
+    if(graph||blocked||!enabled()||active===preview)return
+    try{
+      const ctx=options.context()
+      if(!ctx)return
+      graph=sound.createGraph(ctx)
+      graph.adjust(prefs)
+      graph.master.gain.value=muted?0:volume
+      for(const el of local){
+        const channel=graph.attach(ctx.createMediaElementSource(el))
+        channels.set(el,channel)
+        channel.level(el===active?1:0,true)
+        el.volume=1
+        el.muted=false
+      }
+      options.changed()
+    }catch{
+      blocked=true
+      options.unavailable()
+    }
+  }
+  function resume(){
+    if(graph&&graph.ctx.state==='suspended')graph.ctx.resume().catch(options.unavailable)
+  }
+  function normalize(el){
+    const channel=channels.get(el)
+    if(!channel)return
+    const src=el.src
+    const db=prefs.normalize?options.level(src):0
+    channel.volume(db??0)
+    if(db==null&&Number.isFinite(el.duration)&&el.duration<=1200){
+      options.analyze(src).then(result=>{
+        if(result&&el.src===src&&prefs.normalize)channel.volume(result.db)
+      })
+    }
+  }
+  function release(el){
+    if(!el)return
+    el.pause()
+    channels.get(el)?.level(0,true)
+    el.removeAttribute('src')
+    el.load()
+  }
+  function cancel(){
+    clearInterval(timer)
+    const old=prepared
+    prepared=fade=null
+    revision++
+    if(old){
+      release(old)
+      channels.get(active)?.level(1)
+    }
+  }
+  function nextURL(){
+    if(!prefs.fade||blocked||active===preview||active.loop||options.segment())return ''
+    const url=options.next()
+    return url?.startsWith('file:')&&url!==active.src?url:''
+  }
+  function reconcile(){
+    const url=nextURL()
+    if(failed!==url)failed=''
+    if(prepared&&url!==prepared.src)cancel()
+  }
+  function failedNext(){
+    failed=prepared?.src
+    cancel()
+  }
+  function mix(){
+    if(!fade||active.paused||active.ended)return
+    if(prepared.error||prepared.ended)return failedNext()
+    if(active.seeking||active.readyState<2||prepared.readyState<2)return cancel()
+    const [out,incoming]=sound.levels((active.currentTime-fade.start)/fade.span)
+    channels.get(active).level(out)
+    channels.get(prepared).level(incoming)
+  }
+  function playNext(){
+    const token=revision
+    prepared.play().catch(e=>{
+      if(token===revision&&!(active.paused&&e.name==='AbortError'))failedNext()
+    })
+    clearInterval(timer)
+    timer=setInterval(mix,25)
+  }
+  function check(){
+    if(active.paused||active.ended||active.seeking||!graph||!prefs.fade||blocked||active===preview)return
+    reconcile()
+    const rate=active.playbackRate
+    const remaining=active.duration-active.currentTime
+    if(!Number.isFinite(remaining)||remaining<=0||remaining>(prefs.fade+3)*rate)return
+    const url=nextURL()
+    if(!url||url===failed||fade)return
+    if(!prepared){
+      prepared=local.find(el=>el!==active)
+      channels.get(prepared).level(0,true)
+      prepared.preload='auto'
+      prepared.loop=false
+      prepared.src=url
+      prepared.preservesPitch=active.preservesPitch
+      prepared.defaultPlaybackRate=prepared.playbackRate=rate
+      return
+    }
+    if(prepared.readyState<3||remaining<.14*rate)return
+    const span=sound.overlap(prefs.fade,active.duration,prepared.duration,rate)
+    if(remaining>span)return
+    fade={start:active.currentTime,span:remaining}
+    playNext()
+  }
+  function choose(url){
+    const old=active
+    const promote=!!(old.ended&&fade&&prepared?.src===url&&!prepared.paused&&!prepared.error&&prepared.readyState>=2)
+    failed=''
+    if(promote){
+      clearInterval(timer)
+      revision++
+      active=prepared
+      prepared=fade=null
+      channels.get(active).level(1,true)
+      release(old)
+      for(const event of ['loadstart','durationchange','loadedmetadata','timeupdate','playing'])emit(event)
+      return
+    }
+    cancel()
+    active=url.startsWith('file:')?(old===preview?primary:old):preview
+    if(active!==old){
+      active.loop=old.loop
+      active.preservesPitch=old.preservesPitch
+      active.defaultPlaybackRate=active.playbackRate=old.playbackRate
+      release(old)
+      emit('emptied')
+    }
+    channels.get(active)?.level(1,true)
+    channels.get(active)?.volume(0)
+    active.src=url
+  }
+  function configure(update){
+    const previous=prefs.fade
+    Object.assign(prefs,sound.settings(JSON.stringify({...prefs,...update})))
+    storage.waveSound=JSON.stringify(prefs)
+    if(previous!==prefs.fade)cancel()
+    if(!active.paused){setup();resume()}
+    graph?.adjust(prefs)
+    normalize(active)
+    if(prepared)normalize(prepared)
+    check()
+  }
+  const events=['play','playing','pause','waiting','seeking','seeked','timeupdate','ratechange',
+    'durationchange','loadedmetadata','loadstart','emptied','ended','error','canplay']
+  for(const el of all)for(const name of events)el.addEventListener(name,()=>{
+    if(el!==active){
+      if(el===prepared){
+        if(name==='error'&&el.error)return failedNext()
+        if(name==='loadedmetadata')normalize(el)
+        if(name==='canplay')check()
+      }
+      return
+    }
+    if(name==='pause'&&el.ended&&fade)return
+    if(name==='pause'){
+      clearInterval(timer)
+      prepared?.pause()
+    }
+    if(name==='playing'){
+      if(fade&&prepared.paused)playNext()
+      check()
+    }
+    if(name==='loadedmetadata')normalize(active)
+    if(name==='timeupdate')check()
+    if(name==='error'||name==='seeking'||name==='waiting'&&fade)cancel()
+    if(name==='ended'&&fade&&prepared&&!prepared.paused&&prepared.readyState>=2&&prepared.src===nextURL()){
+      options.advance()
+      return
+    }
+    emit(name)
+  })
+  for(const field of ['duration','paused','ended','readyState','error','seeking'])
+    Object.defineProperty(api,field,{get:()=>active[field]})
+  for(const field of ['playbackRate','defaultPlaybackRate','preservesPitch'])
+    Object.defineProperty(api,field,{get:()=>active[field],set:v=>{
+      active[field]=v
+      if(prepared)prepared[field]=v
+    }})
+  Object.defineProperties(api,{
+    src:{get:()=>active.src,set:choose},
+    currentTime:{get:()=>active.currentTime,set:v=>{cancel();active.currentTime=v}},
+    loop:{get:()=>active.loop,set:v=>{active.loop=v;if(v)cancel()}},
+    volume:{get:()=>volume,set:v=>{volume=v;applyVolume();emit('volumechange')}},
+    muted:{get:()=>muted,set:v=>{muted=v;applyVolume();emit('volumechange')}},
+    sinkId:{get:()=>sink},
+    mixing:{get:()=>!!fade},
+    prepared:{get:()=>prepared?.src},
+    processed:{get:()=>channels.has(active)}
+  })
+  if(typeof primary.setSinkId==='function')api.setSinkId=async id=>{
+    const moved=[]
+    try{
+      for(const el of all)if(!channels.has(el)){
+        await el.setSinkId(id)
+        moved.push(el)
+      }
+      sink=id
+    }catch(error){
+      for(const el of moved)await el.setSinkId(sink)
+      throw error
+    }
+  }
+  return Object.assign(api,{
+    prefs,configure,reconcile,
+    init:hooks=>{options=hooks},
+    effectTarget:ctx=>channels.get(active)?.fader||ctx.destination,
+    play(){
+      setup()
+      resume()
+      normalize(active)
+      return active.play()
+    },
+    pause(){active.pause();prepared?.pause()},
+    removeAttribute(name){cancel();active.removeAttribute(name)},
+    load(){active.load()}
+  })
+}
+if(typeof module!=='undefined')module.exports=createDecks

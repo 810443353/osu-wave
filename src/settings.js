@@ -80,6 +80,7 @@
     editing=null
     localStorage.lang=$('lang').value
     setLanguage(localStorage.lang)
+    drawAudio()
     segment.redraw()
     drawDiscord()
     drawUpdate()
@@ -127,7 +128,56 @@
   $('miniDefaults').onclick=()=>{mini={...initial};updateMini()}
   $('miniPin').onclick=()=>{mini.pinned=!mini.pinned;updateMini()}
   updateMini()
-  const panes=['look','mini','key','update']
+  const bands=sound.frequencies.map((hz,i)=>{
+    const column=tag('div'),input=tag('input'),value=tag('output')
+    input.type='range'
+    input.id='band'+i
+    input.min=-9
+    input.max=9
+    input.setAttribute('aria-label',hz+' Hz')
+    input.setAttribute('aria-orientation','vertical')
+    value.htmlFor.add(input.id)
+    column.append(value,input,tag('span',hz>=1000?hz/1000+'k':hz))
+    $('bands').append(column)
+    input.oninput=()=>{
+      const custom=bands.map(b=>b.input.valueAsNumber)
+      changeAudio({custom,preset:'custom'})
+    }
+    return {input,value}
+  })
+  function drawAudio(){
+    const {fade,normalize,eq,custom,preset}=audio.prefs
+    const seconds=new Intl.NumberFormat(language(),{style:'unit',unit:'second',unitDisplay:'short',maximumFractionDigits:1})
+    $('fadeTime').value=fade
+    paint($('fadeTime'))
+    $('fadeValue').textContent=fade?seconds.format(fade):tr('Выкл.')
+    $('fadeTime').setAttribute('aria-valuetext',$('fadeValue').textContent)
+    $('fadeMax').textContent=seconds.format(12)
+    $('normalize').checked=normalize
+    $('eqEnabled').checked=eq
+    $('equalizer').hidden=!eq
+    $('eqPreset').value=preset
+    const values=sound.presets[preset]||custom
+    bands.forEach(({input,value},i)=>{
+      const db=values[i]
+      input.value=db
+      value.textContent=(db>0?'+':'')+db
+      input.setAttribute('aria-valuetext',db+' dB')
+      input.title=sound.frequencies[i]+' Hz · '+value.textContent+' dB'
+      input.style.setProperty('--pos',(db+9)/18*100+'%')
+    })
+  }
+  function changeAudio(update){
+    audio.configure(update)
+    drawAudio()
+  }
+  $('fadeTime').oninput=()=>changeAudio({fade:$('fadeTime').valueAsNumber})
+  $('normalize').onchange=()=>changeAudio({normalize:$('normalize').checked})
+  $('eqEnabled').onchange=()=>changeAudio({eq:$('eqEnabled').checked})
+  $('eqPreset').onchange=()=>changeAudio({preset:$('eqPreset').value})
+  $('eqReset').onclick=()=>changeAudio({preset:'flat',custom:sound.presets.flat})
+  drawAudio()
+  const panes=['look','audio','mini','key','update']
   function tab(name){
     if(name!=='key')$('mediaHelp').open=false
     for(const id of panes){

@@ -2,6 +2,8 @@ const test=require('node:test')
 const assert=require('node:assert/strict')
 const {createAudioOutput,outputList}=require('../src/audio-output.js')
 const {playbackRate,createSegment}=require('../src/playback.js')
+const sound=require('../src/sound.js')
+const createOrder=require('../src/play-order.js')
 
 function fakePlayer(){
   return Object.assign(new EventTarget(),{
@@ -113,6 +115,58 @@ test('Test sound follows output and volume, and stops on mute',async()=>{
 test('Custom speed handles decimal commas, bad stored values, rounding and bounds',()=>{
   for(const [input,expected] of [['1,38',1.38],[1.108,1.11],['bad',1],[undefined,1],
     [Infinity,1],[0,1],[.01,.25],[2,2],[9,2]])assert.equal(playbackRate(input),expected)
+})
+
+test('New audio options are opt-in, range-checked and do not overwrite a custom curve',()=>{
+  const defaults=sound.settings('damaged')
+  assert.deepEqual(defaults,{eq:false,fade:0,normalize:false,custom:[0,0,0,0,0,0,0],preset:'flat'})
+  const saved=sound.settings(JSON.stringify({eq:true,fade:15,preset:'__proto__',custom:[-100,11,4,'2',-3]}))
+  assert.equal(saved.preset,'flat')
+  assert.equal(saved.fade,12)
+  assert.deepEqual(saved.custom,[-9,9,4,0,-3,0,0])
+  const other=sound.settings(JSON.stringify({...saved,preset:'vocal',fade:4.49}))
+  assert.equal(other.fade,4.5)
+  assert.deepEqual(other.custom,saved.custom)
+})
+test('Local volume correction accounts for silence, limits boosts, and leaves room for a peak',()=>{
+  const level=x=>sound.correction(x,8000)
+  const a=new Float32Array(32000)
+  assert.equal(level(a),0)
+  assert.equal(level(a.fill(.1)),3)
+  assert.equal(level(a.fill(.5)),-10.98)
+  a.fill(.1).fill(0,0,16000)
+  assert.equal(level(a),3)
+  a.fill(.01)
+  assert.equal(level(a),6)
+  a[5]=.99
+  assert.ok(level(a)<0)
+})
+test('The overlap uses real seconds at any speed and cannot consume more than half of either song',()=>{
+  assert.equal(sound.overlap(4,180,120,1.5),6)
+  assert.equal(sound.overlap(8,180,120,.25),2)
+  assert.equal(sound.overlap(12,5,50,1),2.5)
+  assert.equal(sound.overlap(12,100,6,2),3)
+  assert.equal(sound.overlap(12,100,Infinity,1),0)
+  assert.equal(sound.overlap(0,200,200,1),0)
+  for(let n=0;n<=100;n++){
+    const [a,b]=sound.levels(n/100)
+    assert.ok(Math.abs(a*a+b*b-1)<1e-8)
+  }
+})
+test('Crossfade peeks at actual play order, including wrap, manual changes and a cleared queue',()=>{
+  const list=createOrder(),songs=['a','b','c'].map(audio=>({audio}))
+  list.start(songs,songs[2])
+  assert.equal(list.nextTrack(),songs[0])
+  list.step(1)
+  assert.equal(list.nextTrack(),songs[1])
+  list.move(1,0)
+  assert.equal(list.nextTrack(),songs[2])
+  list.clear()
+  assert.equal(list.nextTrack(),undefined)
+  list.enqueue(songs[1],true)
+  assert.equal(list.nextTrack(),songs[1])
+  list.step(1)
+  assert.equal(list.nextTrack(),undefined)
 })
 test('A–B rejects invalid endpoints and clamps dragging before and after the other mark',()=>{
   const audio=fakePlayer()

@@ -4,6 +4,7 @@ function createPlayOrder(random=Math.random){
   const active=()=>entries[cursor]?.track
   const remaining=()=>Math.max(0,entries.length-cursor-1)
   const at=i=>entries[cursor+1+i]?.track
+  const nextTrack=()=>at(0)||(!mixed&&!stopAtEnd&&entries.length>1?entries[0].track:undefined)
   const valid=i=>Number.isInteger(i)&&i>=0&&i<remaining()
   const same=(a,b)=>a===b||!!a&&!!b&&(
     a.audio===b.audio||a.stableCopy?.audio===b.audio||b.stableCopy?.audio===a.audio
@@ -130,7 +131,7 @@ function createPlayOrder(random=Math.random){
     stopAtEnd=saved.stopAtEnd===true
     return active()
   }
-  return {start,active,remaining,at,enqueue,move,remove,clear,step,jump,refresh,snapshot,restore,
+  return {start,active,remaining,at,nextTrack,enqueue,move,remove,clear,step,jump,refresh,snapshot,restore,
     shuffle(on){mixed=on;arrange()},shuffled:()=>mixed}
 }
 if(typeof module!=='undefined')module.exports=createPlayOrder

@@ -13,6 +13,8 @@
   <script defer src="shortcuts.js"></script>
   <script defer src="icons.js"></script>
   <script defer src="themes.js"></script>
+  <script defer src="sound.js"></script>
+  <script defer src="decks.js"></script>
   <script defer src="surface.js"></script>
   <script defer src="nightcore.js"></script>
   <script defer src="audio-output.js"></script>
@@ -283,7 +285,7 @@
   <button class="exit" data-icon="close" title="Закрыть"></button>
   <h2>Настройки</h2>
   <label>Язык<select id="lang"><option value="ru">Русский</option><option value="en">English</option><option value="ja">日本語</option></select></label>
-  <div class="tabs"><button class="active" id="lookTab">Оформление</button><button id="miniTab">Мини-плеер</button><button id="keyTab">Горячие клавиши</button><button id="updateTab">Обновления</button></div>
+  <div class="tabs"><button class="active" id="lookTab">Оформление</button><button id="audioTab">Аудио</button><button id="miniTab">Мини-плеер</button><button id="keyTab">Горячие клавиши</button><button id="updateTab">Обновления</button></div>
   <div id="lookPane">
   <button id="librarySettings" data-icon="folder">Папки и названия треков</button>
   <label id="discordRow">
@@ -293,10 +295,32 @@
   <label>Плеер на панели задач<input id="taskbar" type="checkbox" checked></label>
   <label>Курсор osu!wave<input id="customCursor" type="checkbox" checked></label>
   <label>Вращение пластинки<input id="spin" type="checkbox" checked></label>
-  <label>Ударные в Nightcore<input id="drums" type="checkbox" checked></label>
   <label>Зернистость<input type="range" min="0" max="100" id="grain" value="48"></label>
   <label>Пиксельный фон<input type="range" min="0" max="100" id="dots" value="55"></label>
   <button id="defaults">По умолчанию</button>
+  </div>
+  <div id="audioPane" hidden>
+    <label class="fadeLabel" for="fadeTime">Плавный переход<output id="fadeValue" for="fadeTime"></output></label>
+    <input id="fadeTime" type="range" min="0" max="12" step=".5" value="0">
+    <div class="fadeScale"><span>Выкл.</span><span id="fadeMax"></span></div>
+    <label>Выравнивать громкость треков<input id="normalize" type="checkbox"></label>
+    <label>Ударные в Nightcore<input id="drums" type="checkbox" checked></label>
+    <label class="eqLabel">Эквалайзер<input id="eqEnabled" type="checkbox" aria-controls="equalizer"></label>
+    <div id="equalizer" hidden>
+      <div class="soundRow">
+        <select id="eqPreset" aria-label="Пресет эквалайзера">
+          <option value="flat">Ровный звук</option>
+          <option value="bass">Больше баса</option>
+          <option value="vocal">Вокал</option>
+          <option value="bright">Яркие высокие</option>
+          <option value="punch">Электроника</option>
+          <option value="custom">Мой пресет</option>
+        </select>
+        <button id="eqReset">Сбросить</button>
+      </div>
+      <div id="bands"></div>
+    </div>
+    <p>Переходы, выравнивание громкости и эквалайзер работают с локальными треками.</p>
   </div>
   <div id="miniPane" hidden>
     <div id="miniSample"><img alt=""><div class="miniLabel"><span></span><small></small></div></div>

@@ -90,7 +90,7 @@ function createNightcore(audio,toggle,effects){
     out=null
   }
   function volume(){
-    if(out)out.gain.value=audio.muted?0:audio.volume
+    if(out)out.gain.value=audio.processed?1:audio.muted?0:audio.volume
   }
   function sync(){
     stop()
@@ -98,7 +98,7 @@ function createNightcore(audio,toggle,effects){
     if(!setup())return
     context.resume()
     out=context.createGain()
-    out.connect(context.destination)
+    out.connect(audio.effectTarget(context))
     volume()
     cursor=audio.currentTime*1000-12
     schedule()

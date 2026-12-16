@@ -1,7 +1,7 @@
+const audio=createDecks(document.querySelector('audio'),()=>document.createElement('audio'),localStorage)
 const surface=(()=>{
   const el=id=>document.getElementById(id)
   const root=document.documentElement
-  const audio=document.querySelector('audio')
   const wave=el('wave')
   const style=root.style
   const defaults={taskbar:true,customCursor:true,spin:!matchMedia('(prefers-reduced-motion: reduce)').matches,grain:38,dots:55}
@@ -95,7 +95,24 @@ const surface=(()=>{
     }finally{button.disabled=false}
   }
 
-  let peaks,operation,decoder
+  let peaks,decoder
+  const cache=new Map(),pending=new Map()
+  let levels={}
+  try{
+    const saved=JSON.parse(localStorage.waveLevels)
+    if(saved&&typeof saved==='object'&&!Array.isArray(saved))levels=saved
+  }catch{}
+  function remember(src,db){
+    if(!audio.prefs.normalize||levels[src]===db)return
+    levels[src]=db
+    const keys=Object.keys(levels)
+    if(keys.length>1000)delete levels[keys[0]]
+    try{localStorage.waveLevels=JSON.stringify(levels)}catch{}
+  }
+  function level(src){
+    const db=cache.get(src)?.db??levels[src]
+    if(Number.isFinite(db)&&db>=-15&&db<=6){remember(src,db);return db}
+  }
   function draw(){
     const width=wave.clientWidth,height=wave.clientHeight
     if(!width||!height)return
@@ -139,20 +156,10 @@ const surface=(()=>{
     }
     return result.map(n=>Math.pow(n/max,1.7))
   }
-  // Audio decoding is separate from the media element. A skipped song or
-  // unsupported decoder must never block seeking, playback or a new selection.
-  audio.addEventListener('loadstart',()=>{
-    operation?.abort()
-    peaks=null
-    draw()
-  })
-  audio.addEventListener('loadedmetadata',async()=>{
-    if(!audio.src.startsWith('file:')||audio.duration>1200)return
-    operation?.abort()
-    operation=new AbortController()
-    const {signal}=operation
+  // Share one local decode between the waveform and the level estimate.
+  async function decode(src,signal){
     try{
-      const response=await fetch(audio.src,{signal})
+      const response=await fetch(src,{signal})
       if(!response.ok || Number(response.headers.get('content-length'))>33554432){
         await response.body?.cancel()
         return
@@ -162,11 +169,42 @@ const surface=(()=>{
       decoder??=new OfflineAudioContext(1,1,8000)
       const buffer=await decoder.decodeAudioData(bytes)
       if(signal.aborted)return
-      peaks=envelope(buffer)
-      draw()
+      const db=level(src)??sound.correction(buffer.getChannelData(0),buffer.sampleRate)
+      const result={peaks:envelope(buffer),db}
+      if(cache.size>=6)cache.delete(cache.keys().next().value)
+      cache.set(src,result)
+      remember(src,db)
+      return result
     }catch(error){
       if(!signal.aborted)console.warn('Waveform unavailable',error.name)
     }
+  }
+  async function analyze(src){
+    if(!src.startsWith('file:'))return
+    if(cache.has(src))return cache.get(src)
+    if(pending.has(src))return pending.get(src).promise
+    const request=new AbortController()
+    request.promise=decode(src,request.signal).finally(()=>{
+      if(pending.get(src)===request)pending.delete(src)
+    })
+    pending.set(src,request)
+    return request.promise
+  }
+  audio.addEventListener('loadstart',()=>{
+    for(const [src,request] of pending)if(src!==audio.src&&src!==audio.prepared){
+      request.abort()
+      pending.delete(src)
+    }
+    peaks=null
+    draw()
   })
-  return {draw}
+  audio.addEventListener('loadedmetadata',async()=>{
+    const src=audio.src
+    if(audio.duration>1200)return
+    const result=await analyze(src)
+    if(!result||src!==audio.src)return
+    peaks=result.peaks
+    draw()
+  })
+  return {draw,analyze,level}
 })()

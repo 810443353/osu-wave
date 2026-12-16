@@ -1,5 +1,4 @@
 const $=id=>document.getElementById(id)
-const audio=document.querySelector('audio')
 music.setNames(localStorage.originalTitles==='true',localStorage.originalArtists==='true')
 document.querySelectorAll('[data-win]').forEach(el=>el.onclick=()=>player.window(el.dataset.win))
 document.querySelectorAll('.exit').forEach(el=>el.onclick=()=>el.parentNode.close())
@@ -20,6 +19,13 @@ const outputs=createAudioOutput({
   changed:outputRenderer(),notice:key=>toast(tr(key))
 })
 const segment=bindSegment()
+audio.init({
+  context:()=>outputs.effects(),changed:()=>nightcore.sync(),
+  unavailable:()=>toast(tr('Обработка звука недоступна')),
+  level:surface.level,analyze:surface.analyze,
+  next:()=>lineup.nextTrack()?.audio,advance:()=>step(1),
+  segment:()=>$('enableAB').checked
+})
 bindSoundMenus()
 let speed=Object.hasOwn(speeds,localStorage.speed)?localStorage.speed:'nm'
 function toast(s){
@@ -357,6 +363,7 @@ function caption(){
 }
 let sessionReady=false,sessionWarning=false,lastPosition=0,restorePosition
 function saveOrder(){
+  audio.reconcile()
   if(!sessionReady||!current)return
   try{
     localStorage.waveQueue=JSON.stringify({...lineup.snapshot(),repeat:$('repeat').classList.contains('active')})
@@ -483,12 +490,12 @@ $('repeat').onclick=()=>{
   $('repeat').classList.toggle('active',audio.loop)
   saveOrder()
 }
-audio.onplay=audio.onpause=update
-audio.onended=()=>{
+for(const name of ['play','pause'])audio.addEventListener(name,update)
+audio.addEventListener('ended',()=>{
   if(segment.restart())return start()
   if(current?.ref||current?.source!=='превью'||lineup.remaining())step(1)
-}
-audio.onerror=()=>{if(current)toast(tr('Файл недоступен или формат не поддерживается'))}
+})
+audio.addEventListener('error',()=>{if(current)toast(tr('Файл недоступен или формат не поддерживается'))})
 function clock(s){return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
 function paint(el){el.style.setProperty('--progress',el.value/el.max*100+'%')}
 function progress(){
@@ -499,7 +506,7 @@ function progress(){
   paint($('seek'))
   surface.draw()
 }
-audio.ontimeupdate=audio.ondurationchange=audio.onemptied=progress
+for(const name of ['timeupdate','durationchange','emptied'])audio.addEventListener(name,progress)
 $('seek').oninput=()=>{if(audio.duration)audio.currentTime=audio.duration*$('seek').value/1000}
 function setSpeed(id){
   localStorage.speed=speed=id

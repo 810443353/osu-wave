@@ -229,6 +229,21 @@ NC   ×1,5|NC   ×1.5|NC   1.5倍速
 Курсор osu!wave|osu!wave cursor|osu!wave カーソル
 Вращение пластинки|Spin the record|レコードを回転
 Ударные в Nightcore|Nightcore drums|Nightcore のドラム
+Аудио|Audio|オーディオ
+Плавный переход|Crossfade|クロスフェード
+Выкл.|Off|オフ
+Выравнивать громкость треков|Normalize track volume|曲ごとの音量を揃える
+Эквалайзер|Equalizer|イコライザー
+Пресет эквалайзера|Equalizer preset|イコライザーのプリセット
+Ровный звук|Flat|フラット
+Больше баса|Bass boost|低音強調
+Вокал|Vocals|ボーカル
+Яркие высокие|Bright treble|高音強調
+Электроника|Electronic|エレクトロニック
+Мой пресет|Custom|カスタム
+Сбросить|Reset|リセット
+Обработка звука недоступна|Audio processing unavailable|オーディオ処理を利用できません
+Переходы, выравнивание громкости и эквалайзер работают с локальными треками.|Crossfade, volume normalization and the equalizer apply to local tracks.|クロスフェード、音量の均一化、イコライザーはローカルの楽曲に適用されます。
 Зернистость|Grain|粒子の強さ
 Пиксельный фон|Dotted background|ドット背景
 По умолчанию|Reset to defaults|初期設定に戻す
