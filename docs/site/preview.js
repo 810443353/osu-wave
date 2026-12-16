@@ -60,7 +60,7 @@ let idleDelay = 10000
 let preload
 const past = []
 const future = []
-const storageKey = 'osu-wave:demo:seen'
+const storageKey = 'ozu-wave:demo:seen'
 const seen = new Set()
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey))

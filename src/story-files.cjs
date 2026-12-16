@@ -55,7 +55,7 @@ async function archived(archive,load,files){
       if(script.test(e.fileName)||media.test(e.fileName))entries.push(e)
     }
     if(load){
-      temp??=await io.mkdtemp(path.join(tmpdir(),'osu-wave-board-'))
+      temp??=await io.mkdtemp(path.join(tmpdir(),'ozu-wave-board-'))
       const folder=await io.mkdtemp(path.join(temp,'set-'))
       for(const e of entries){
         bytes+=e.uncompressedSize
@@ -78,7 +78,7 @@ async function get(t,load){
   const files=await sources(t,dir)
   let board=''
   const archive=path.join(dir,Number(t.setId)+'.osz')
-  if(t.source==='osu!wave'&&fs.existsSync(archive)){
+  if(t.source==='ozu!wave'&&fs.existsSync(archive)){
     if(archives.has(archive))return load?archives.get(archive):true
     board=await archived(archive,load,files)
   }
@@ -99,7 +99,7 @@ async function get(t,load){
   for(const [name,file] of files)if(media.test(name))urls[name]=pathToFileURL(file).href
   const result={text:text+'\n[Events]\n'+inline,urls,wide:/^WidescreenStoryboard:\s*1/m.test(base),
     warning:/^EpilepsyWarning:\s*1/m.test(base)}
-  if(t.source==='osu!wave'&&temp){
+  if(t.source==='ozu!wave'&&temp){
     if(archives.size>=5)archives.delete(archives.keys().next().value)
     archives.set(archive,result)
   }

@@ -7,7 +7,7 @@ let win,tray,view='full',fullBounds,roots
 let pill,pillReady=false,detachBar,customCursor=true
 const hasTaskbar=process.platform==='win32'
 let barMode=hasTaskbar?'auto':'off'
-let media={label:'osu!wave',playing:false,speed:'nm',volume:40}
+let media={label:'ozu!wave',playing:false,speed:'nm',volume:40}
 let menuKey
 const library=createLibrary(()=>send('sync'))
 const config=join(app.getPath('userData'),'folders.json')
@@ -70,13 +70,14 @@ ipcMain.handle('backup-v2',(event,data)=>{
   }catch{return false}
 })
 const {createChecker,buildLabel}=require('./updates.cjs')
-const updates=createChecker({...require('../package.json'),platform:process.platform,arch:process.arch},process.env.OSUWAVE_LAUNCHER)
+const updates=createChecker({...require('../package.json'),platform:process.platform,arch:process.arch},process.env.OZUWAVE_LAUNCHER||process.env.OSUWAVE_LAUNCHER)
+delete process.env.OZUWAVE_LAUNCHER
 delete process.env.OSUWAVE_LAUNCHER
 ipcMain.handle('updates',async(event,action)=>{
   if(!trusted(event))return
   if(action==='version')return buildLabel(require('../package.json'))
   if(action==='check')return updates()
-  if(action==='open')return shell.openExternal('https://github.com/tohrumeow/osu-wave/releases/latest')
+  if(action==='open')return shell.openExternal('https://github.com/tohrumeow/ozu-wave/releases/latest')
 })
 ipcMain.handle('identity',async(event,action,value)=>{
   if(!trusted(event))return
@@ -267,7 +268,7 @@ ipcMain.on('appearance',(_,enabled,cursor)=>{
 })
 function status(_,state){
   media=state
-  media.label=String(media.label||'osu!wave').slice(0,120)
+  media.label=String(media.label||'ozu!wave').slice(0,120)
   // Leave the play control available on pause. Hiding it is persistent.
   if(media.playing && barMode==='auto')barMode='visible'
   syncBar()
@@ -304,11 +305,11 @@ ipcMain.handle('library',async(_,action)=>{
     const hasDownloads=fs.existsSync(downloads)
     if(hasDownloads){
       const base=pathToFileURL(downloads+path.sep).href
-      for(const track of result.tracks)if(track.audio.startsWith(base))track.source='osu!wave'
+      for(const track of result.tracks)if(track.audio.startsWith(base))track.source='ozu!wave'
     }
     libraryIndex=new Map(result.tracks.map(t=>[t.audio,t]))
     const tracks=result.tracks.map(({assets,...t})=>assets?{...t,visuals:assets.find(([name])=>name.endsWith('.osb'))?.[1]||assets.length}:t)
-    const sourceInfo=result.sourceInfo.map(row=>row.root===downloads?{...row,type:'osu!wave',managed:true}:row)
+    const sourceInfo=result.sourceInfo.map(row=>row.root===downloads?{...row,type:'ozu!wave',managed:true}:row)
     return {...result,tracks,roots,hasDownloads,sourceInfo}
   }
   if(action==='cache'){

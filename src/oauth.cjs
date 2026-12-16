@@ -28,7 +28,7 @@ function authorize(id,open,signal){
       }
       accepted=true
       const code=target.searchParams.get('code')
-      res.end('osu!wave — You can close this tab and return to the player.')
+      res.end('ozu!wave — You can close this tab and return to the player.')
       cleanup()
       if(!code||target.searchParams.has('error'))reject(Error('denied'))
       else resolve({code,verifier})

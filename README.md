@@ -1,20 +1,22 @@
-![osu!wave · Music from your osu! beatmaps · Created by tohrumeow](docs/banner.svg)
+![ozu!wave · Music from your osu! beatmaps · Created by tohrumeow](docs/banner.svg)
 
-**English** · [Русский](README.ru.md)　 |　 **[Download for Windows x64](https://github.com/tohrumeow/osu-wave/releases/latest/download/osu-wave.exe)** · [Website](https://tohrumeow.github.io/osu-wave/) · [All releases](https://github.com/tohrumeow/osu-wave/releases) · [By tohrumeow](https://osu.ppy.sh/users/12764986) · [Telegram](https://t.me/osuwave)
+**English** · [Русский](README.ru.md)　 |　 **[Download for Windows x64](https://github.com/tohrumeow/ozu-wave/releases/latest/download/ozu-wave.exe)** · [Website](https://tohrumeow.github.io/ozu-wave/) · [All releases](https://github.com/tohrumeow/ozu-wave/releases) · [By tohrumeow](https://osu.ppy.sh/users/12764986) · [Telegram](https://t.me/osuwave)
 
-# osu!wave — a free osu! music player for Windows
+# ozu!wave — a free osu! music player for Windows
+
+**Moving from osu!wave?** Download **ozu-wave.exe** once from the [new repository](https://github.com/tohrumeow/ozu-wave/releases/latest). Earlier builds may miss the update after the move. Quit the old player and start the new one under the same Windows account to keep your library and playlists.
 
 Play songs from your **osu!stable** and **osu!lazer** beatmaps without opening the game. Listen offline, browse your in-game collections, or watch a storyboard in the mini player. Your playlists and listening history stay on your PC. No account is required.
 
-[Try the beatmap previews](https://tohrumeow.github.io/osu-wave/) · [Updates and screenshots](https://tohrumeow.github.io/osu-wave/updates/) · [Set up Discord Rich Presence](#discord-rich-presence)
+[Try the beatmap previews](https://tohrumeow.github.io/ozu-wave/) · [Updates and screenshots](https://tohrumeow.github.io/ozu-wave/updates/) · [Set up Discord Rich Presence](#discord-rich-presence)
 
 ![The library with a local beatmap, playback controls and the top toolbar](docs/library.png)
 
-Click **osu!wave** to return to all tracks. The paper plane next to the name opens [@osuwave on Telegram](https://t.me/osuwave) in your browser only when clicked.
+Click **ozu!wave** to return to all tracks. The paper plane next to the name opens [@osuwave on Telegram](https://t.me/osuwave) in your browser only when clicked.
 
 ## First launch
 
-1. Download **osu-wave.exe** and double-click it. If you use the release page, look under **Assets**. This unsigned Windows build unpacks on first launch. You only need the EXE.
+1. Download **ozu-wave.exe** and double-click it. If you use the release page, look under **Assets**. This unsigned Windows build unpacks on first launch. You only need the EXE.
 2. Wait for the library to load. If your maps are missing, click **Folders** in the top left and select the folder below. Use **.osz** to import a single beatmap archive.
 3. Search by song, artist or mapper. Click a row to play, press **Space** to pause and click the waveform to seek.
 4. Click the **sliders icon** next to **Themes** to open Settings. Choose English, Русский or 日本語. Changes are saved automatically.
@@ -106,21 +108,21 @@ With **Use global shortcuts** on, Windows can still reserve a key. **Local only*
 
 ## Discord Rich Presence
 
-Open the Discord desktop app for Windows, then turn on **Settings → Appearance → Show current track in Discord** in osu!wave. Start a track. When Discord accepts the activity, the switch shows **Activity sent to Discord**. Discord's activity privacy settings decide who can see it.
+Open the Discord desktop app for Windows, then turn on **Settings → Appearance → Show current track in Discord** in ozu!wave. Start a track. When Discord accepts the activity, the switch shows **Activity sent to Discord**. Discord's activity privacy settings decide who can see it.
 
-Sharing is off by default. While playing, osu!wave sends the song title, artist, active speed mod and playback times to the local Discord client. The progress bar follows seeks and speed changes. Pausing, quitting or switching sharing off clears the activity. If Discord opens later, the player reconnects automatically.
+Sharing is off by default. While playing, ozu!wave sends the song title, artist, active speed mod and playback times to the local Discord client. The progress bar follows seeks and speed changes. Pausing, quitting or switching sharing off clears the activity. If Discord opens later, the player reconnects automatically.
 
-For beatmaps with an online set ID, osu!wave sends Discord a public cover URL on `assets.ppy.sh` containing that ID. Discord uses the osu!wave icon when there's no set ID or it rejects the image. No local artwork, music files, paths or osu! profile data are sent to Discord.
+For beatmaps with an online set ID, ozu!wave sends Discord a public cover URL on `assets.ppy.sh` containing that ID. Discord uses the ozu!wave icon when there's no set ID or it rejects the image. No local artwork, music files, paths or osu! profile data are sent to Discord.
 
-All listeners use the same public osu!wave application ID. You don't need a bot, a developer account or a separate sign-in.
+All listeners use the same public ozu!wave application ID. You don't need a bot, a developer account or a separate sign-in.
 
 ## Updates
 
-Open **Settings → Updates** to check manually or turn off automatic checks. By default, osu!wave requests the latest public release from `api.github.com` shortly after launch and every six hours. GitHub sees your IP address. Your profile, music library and file paths stay on your PC. The check works without an account and never installs software.
+Open **Settings → Updates** to check manually or turn off automatic checks. By default, ozu!wave requests the latest public release from `api.github.com` shortly after launch and every six hours. GitHub sees your IP address. Your profile, music library and file paths stay on your PC. The check works without an account and never installs software.
 
-Click the update notice to read the changes. Choose **Open on GitHub**, download **osu-wave.exe**, quit the old player and replace the EXE. Your settings and playlists stay in your Windows profile. Builds from before update checks were introduced need this manual download once.
+Click the update notice to read the changes. Choose **Open on GitHub**, download **ozu-wave.exe**, quit the old player and replace the EXE. Your settings and playlists stay in your Windows profile. Builds from before update checks were introduced need this manual download once.
 
-For maintainers, use a fresh tag for each stable release. Minor updates go from `v1.01` to `v1.02` and so on. Reserve `v2.0` for a major change. The internal npm versions are `1.1.0`, `1.2.0` and `2.0.0` respectively. Attach **osu-wave.exe**, and start the description with up to four short bullet points. Optional headings `## What's new`, `## Что нового` and `## 更新内容` enable localized summaries. The portable build also detects a replacement under the same tag by checking the upload time and comparing GitHub's SHA-256 digest locally. Editing release notes alone won't trigger a notification.
+For maintainers, use a fresh tag for each stable release. Minor updates go from `v1.01` to `v1.02` and so on. Reserve `v2.0` for a major change. The internal npm versions are `1.1.0`, `1.2.0` and `2.0.0` respectively. Attach **ozu-wave.exe**, and start the description with up to four short bullet points. Optional headings `## What's new`, `## Что нового` and `## 更新内容` enable localized summaries. The portable build also detects a replacement under the same tag by checking the upload time and comparing GitHub's SHA-256 digest locally. Editing release notes alone won't trigger a notification.
 
 ## Build from source
 
@@ -133,7 +135,7 @@ npm start
 npm run portable
 ```
 
-The portable binary is written to `dist/portable/osu-wave.exe`. Use `npm run pack` for the unpacked app.
+The portable binary is written to `dist/portable/ozu-wave.exe`. Use `npm run pack` for the unpacked app.
 
 ## Website
 

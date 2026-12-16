@@ -244,11 +244,11 @@ test('pre-upgrade backup is write-once and excludes credentials and unrelated st
 test('local preview ignores v1.02 and offers final v2.0 when published',async()=>{
   const installed={version:'2.0.0',preview:1}
   assert.equal(buildLabel(installed),'v2.0 Preview 1')
-  const release={tag_name:'v1.02',assets:[{name:'osu-wave.exe',state:'uploaded',id:10}]}
+  const release={tag_name:'v1.02',assets:[{name:'ozu-wave.exe',state:'uploaded',id:10}]}
   assert.equal((await compareRelease(release,installed)).status,'current')
   release.tag_name='v2.0'
   assert.equal((await compareRelease(release,installed)).status,'available')
-  for(const [platform,arch,name] of [['darwin','arm64','osu-wave-macos-arm64.dmg'],['linux','x64','osu-wave-linux-x64.AppImage']]){
+  for(const [platform,arch,name] of [['darwin','arm64','ozu-wave-macos-arm64.dmg'],['linux','x64','ozu-wave-linux-x64.AppImage']]){
     const osBuild={...installed,platform,arch}
     assert.equal((await compareRelease(release,osBuild)).status,'unavailable')
     assert.equal((await compareRelease({...release,assets:[{name,state:'uploaded'}]},osBuild)).status,'available')

@@ -51,7 +51,7 @@ const music=(()=>{
       }
     }
     for(const t of tracks){
-      if(!t.setId||!['osu!wave','превью'].includes(t.source))continue
+      if(!t.setId||!['ozu!wave','превью'].includes(t.source))continue
       const group=games.get(t.setId)
       if(!group)continue
       const choice=group.filter(g=>t.source==='превью'||label(g)===label(t))

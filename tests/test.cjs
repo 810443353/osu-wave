@@ -3,7 +3,7 @@ const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os')
 const scan=require('../src/scan.cjs')
 const {compareRelease,createChecker,notes,releaseTag}=require('../src/updates.cjs')
-const uploaded={name:'osu-wave.exe',state:'uploaded',created_at:'2026-03-10T09:00:00Z',digest:'sha256:'+'1'.repeat(64)}
+const uploaded={name:'ozu-wave.exe',state:'uploaded',created_at:'2026-03-10T09:00:00Z',digest:'sha256:'+'1'.repeat(64)}
 const published={tag_name:'v1.0',assets:[uploaded],body:'- **Collections**'}
 const localBuild={version:'1.0.0',builtAt:Date.parse('2026-03-10T08:00:00Z')}
 test('public version numbers progress from v1.01 to v1.10 before a major v2.0',async()=>{
@@ -49,7 +49,7 @@ test('updates: localize, limit and strip links from release summaries',()=>{
 test('updates: coalesce requests, recover offline, check the portable hash locally',async()=>{
   let calls=0
   const check=createChecker(localBuild,__filename,async(url,options)=>{
-    assert.equal(url,'https://api.github.com/repos/tohrumeow/osu-wave/releases/latest')
+    assert.equal(url,'https://api.github.com/repos/tohrumeow/ozu-wave/releases/latest')
     assert.equal(options.credentials,'omit')
     assert.equal(options.redirect,'error')
     if(++calls===1)throw Error('offline')
@@ -462,7 +462,7 @@ test('down by yax03: one library row with both playable sources, shared likes an
   const song={setId:2419109,mapId:5589234,title:'down',artist:'yax03',audioBytes:4123456}
   const stable={...song,source:'stable',audio:'file:///Songs/2419109/audio.ogg',added:30}
   const lazer={...song,source:'lazer',audio:'file:///files/9/9c/9c90',added:10}
-  const copy={...song,source:'osu!wave',audio:'file:///OWC/audio.ogg'}
+  const copy={...song,source:'ozu!wave',audio:'file:///OWC/audio.ogg'}
   const preview={...song,source:'превью',audio:'https://b.ppy.sh/preview/2419109.mp3'}
   for(const rows of [[stable,lazer,copy,preview],[preview,copy,lazer,stable]]){
     const {unique,alias}=music.dedupe(rows)
@@ -508,7 +508,7 @@ test('multi-audio mapsets pair matching difficulties without dropping other vers
 })
 test('player copy hands off to lazer with a stable favorites and playlist key',()=>{
   const song={setId:2662195,mapId:6030521,title:'The World Stands Frozen',artist:'UNDEAD CORPORATION'}
-  const copy={...song,audio:'file:///wave.mp3',source:'osu!wave'}
+  const copy={...song,audio:'file:///wave.mp3',source:'ozu!wave'}
   const game={...song,audio:'file:///lazer',source:'lazer'}
   const other={...song,setId:1,audio:'file:///other',source:'stable'}
   const {unique,alias}=music.dedupe([copy,game,other])

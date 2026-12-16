@@ -12,15 +12,15 @@ function asset(name) {
   const source = fs.readFileSync(path.join(docs,'site',name),'utf8').replaceAll('\r\n','\n')
   return 'site/'+name+'?v='+createHash('sha256').update(source).digest('hex').slice(0,12)
 }
-const site = 'https://tohrumeow.github.io/osu-wave/'
-const repo = 'https://github.com/tohrumeow/osu-wave'
+const site = 'https://tohrumeow.github.io/ozu-wave/'
+const repo = 'https://github.com/tohrumeow/ozu-wave'
 const author = 'https://osu.ppy.sh/users/12764986'
 const telegram = 'https://t.me/osuwave'
 const langNames = { en:'English', ru:'Русский', ja:'日本語' }
 const page = lang => lang === 'en' ? '' : lang + '/'
 const contents = {
   en: {
-    title: 'osu!wave – Free osu! music player for Windows',
+    title: 'ozu!wave – Free osu! music player for Windows',
     description: 'Listen to your osu!stable and osu!lazer beatmaps without opening the game. A free Windows music player with collections, storyboards and Discord Rich Presence.',
     language:'Language', nav:'Main navigation', features:'Features', faq:'FAQ', releases:'Releases',
     headline:['Your osu! music,','on repeat'],
@@ -28,7 +28,7 @@ const contents = {
     download:'Download for Windows', source:'View on GitHub', note:'Free and open source',
     demo:'Beatmap preview',prev:'Previous track',next:'Next track',play:'Play preview',pause:'Pause',seek:'Seek',map:'Open beatmap on osu!',
     error:'Preview unavailable. Open the map on osu! or try the next track.',
-    explore:'Inside osu!wave', zoom:'Enlarge screenshot', close:'Close', guide:'Read the guide',
+    explore:'Inside ozu!wave', zoom:'Enlarge screenshot', close:'Close', guide:'Read the guide',
     views:[
       ['Library','Browse your osu! collections, find a song by artist or mapper, and build your own playlists. New beatmaps appear as you import them.'],
       ['Mini player','Keep the cover on your desktop. Move your cursor away to hide the controls, or pick your own theme and caption position.'],
@@ -37,16 +37,16 @@ const contents = {
     ],
     faqTitle:'Common questions',
     questions:[
-      ['How do I get started?', 'Download osu-wave.exe for Windows x64 and open it. The portable app unpacks on first launch and looks for your installed beatmaps. The current build is unsigned.'],
+      ['How do I get started?', 'Download ozu-wave.exe for Windows x64 and open it. The portable app unpacks on first launch and looks for your installed beatmaps. The current build is unsigned.'],
       ['What if my beatmaps are missing?', 'Click the folder icon in the top left. For osu!stable, select the Songs folder. For osu!lazer, select the folder containing client.realm and files. You can also import an .osz archive.'],
       ['Can I listen offline?', 'Yes. Local songs play in full without signing in. The website plays short previews from osu! when you press play. The download contains the player only.'],
       ['Can I use DT, HT or Nightcore?', 'Yes. Pick DT for 1.5× playback, HT for 0.75×, or NC for 1.5× with a higher pitch and optional drums. You can also assign shortcuts in Settings.'],
-      ['How do I show a song on Discord?', 'Open the Discord desktop app. In osu!wave, go to Settings → Appearance and enable “Show current track in Discord”. Your song, artist, speed mod and public cover appear while you listen. Pausing clears the activity.']
+      ['How do I show a song on Discord?', 'Open the Discord desktop app. In ozu!wave, go to Settings → Appearance and enable “Show current track in Discord”. Your song, artist, speed mod and public cover appear while you listen. Pausing clears the activity.']
     ],
     footer:'An unofficial osu! music player by', privacy:'Privacy', credits:'Music and artwork belong to their creators.'
   },
   ru: {
-    title:'osu!wave — бесплатный музыкальный плеер для osu! на Windows',
+    title:'ozu!wave — бесплатный музыкальный плеер для osu! на Windows',
     description:'Слушайте музыку из карт osu!stable и osu!lazer без запуска игры. Бесплатный плеер для Windows с коллекциями, сторибордами и статусом в Discord.',
     language:'Язык',nav:'Навигация',features:'Возможности',faq:'Вопросы',releases:'Версии',
     headline:['Музыка из osu!', 'на повторе'],
@@ -54,7 +54,7 @@ const contents = {
     download:'Скачать для Windows',source:'Код на GitHub',note:'Бесплатно, с открытым кодом',
     demo:'Превью карты',prev:'Предыдущий трек',next:'Следующий трек',play:'Слушать превью',pause:'Пауза',seek:'Перемотка',map:'Открыть карту на osu!',
     error:'Превью недоступно. Открой карту на osu! или выбери другой трек.',
-    explore:'Как устроен osu!wave',zoom:'Увеличить скриншот',close:'Закрыть',guide:'Инструкция',
+    explore:'Как устроен ozu!wave',zoom:'Увеличить скриншот',close:'Закрыть',guide:'Инструкция',
     views:[
       ['Библиотека','Открывай коллекции из игры, ищи треки по исполнителю или мапперу и собирай плейлисты. Новые карты добавляются автоматически.'],
       ['Мини-плеер','Оставь обложку на рабочем столе. Кнопки плавно исчезнут, когда уберёшь курсор. Тему и положение подписи выбираешь ты.'],
@@ -63,16 +63,16 @@ const contents = {
     ],
     faqTitle:'Частые вопросы',
     questions:[
-      ['Как начать слушать?', 'Скачай osu-wave.exe для Windows x64 и открой его. При первом запуске плеер распакуется и найдёт установленные карты. У этой сборки пока нет цифровой подписи.'],
+      ['Как начать слушать?', 'Скачай ozu-wave.exe для Windows x64 и открой его. При первом запуске плеер распакуется и найдёт установленные карты. У этой сборки пока нет цифровой подписи.'],
       ['Что делать, если карты не появились?', 'Нажми на папку слева вверху. Для osu!stable выбери папку Songs, для osu!lazer — папку с client.realm и files. Можно также импортировать отдельный архив .osz.'],
       ['Можно слушать без интернета?', 'Да. Скачанные треки играют целиком без входа в аккаунт. На сайте по нажатию на Play звучат короткие фрагменты с серверов osu!. В установочном файле музыки нет.'],
       ['Есть ли DT, HT и Nightcore?', 'DT ускоряет трек до 1,5×, HT замедляет до 0,75×. NC увеличивает скорость до 1,5× и поднимает тон. Ударные в NC и горячие клавиши можно настроить отдельно.'],
-      ['Как показать трек в Discord?', 'Открой настольный Discord. В osu!wave включи «Настройки → Оформление → Показывать трек в Discord». В активности появятся название, исполнитель, мод и доступная обложка с osu!. На паузе статус исчезает.']
+      ['Как показать трек в Discord?', 'Открой настольный Discord. В ozu!wave включи «Настройки → Оформление → Показывать трек в Discord». В активности появятся название, исполнитель, мод и доступная обложка с osu!. На паузе статус исчезает.']
     ],
     footer:'Неофициальный плеер для osu! от',privacy:'Конфиденциальность',credits:'Права на музыку и иллюстрации принадлежат их авторам.'
   },
   ja: {
-    title:'osu!wave – Windows 向け無料 osu! 音楽プレイヤー',
+    title:'ozu!wave – Windows 向け無料 osu! 音楽プレイヤー',
     description:'ゲームを起動せずに osu!stable と osu!lazer のビートマップを再生。コレクション、ストーリーボード、Discord のアクティビティ表示に対応。',
     language:'言語',nav:'ナビゲーション',features:'機能',faq:'よくある質問',releases:'リリース',
     headline:['osu! の音楽を','何度でも'],
@@ -80,7 +80,7 @@ const contents = {
     download:'Windows 版をダウンロード',source:'GitHub で見る',note:'無料・オープンソース',
     demo:'ビートマップの試聴',prev:'前の曲',next:'次の曲',play:'試聴する',pause:'一時停止',seek:'再生位置',map:'osu! でビートマップを開く',
     error:'試聴できません。osu! でマップを開くか、次の曲を選んでください。',
-    explore:'osu!wave の機能',zoom:'画像を拡大',close:'閉じる',guide:'使い方（英語）',
+    explore:'ozu!wave の機能',zoom:'画像を拡大',close:'閉じる',guide:'使い方（英語）',
     views:[
       ['ライブラリ','ゲーム内のコレクションを開いたり、アーティストやマッパーで曲を検索したりできます。追加したマップは自動で反映されます。'],
       ['ミニプレイヤー','デスクトップにカバーを表示。カーソルを外すとボタンが消えます。テーマや曲名の位置も変更できます。'],
@@ -89,11 +89,11 @@ const contents = {
     ],
     faqTitle:'よくある質問',
     questions:[
-      ['どうやって使い始めますか？','Windows x64 用の osu-wave.exe をダウンロードして開きます。初回起動時に展開し、インストール済みのマップを検出します。現在のビルドは未署名です。'],
+      ['どうやって使い始めますか？','Windows x64 用の ozu-wave.exe をダウンロードして開きます。初回起動時に展開し、インストール済みのマップを検出します。現在のビルドは未署名です。'],
       ['マップが表示されない場合は？','左上のフォルダーアイコンから、osu!stable なら Songs、osu!lazer なら client.realm と files があるフォルダーを指定してください。.osz ファイルも読み込めます。'],
       ['オフラインでも聴けますか？','はい。ローカルの楽曲はログインなしでフル再生できます。このサイトでは再生ボタンを押すと osu! の試聴音源が流れます。アプリに楽曲は含まれません。'],
       ['DT、HT、Nightcore に対応していますか？','DT は 1.5 倍速、HT は 0.75 倍速です。NC は 1.5 倍速で音程も上がります。ドラムやショートカットは設定で変更できます。'],
-      ['再生中の曲を Discord に表示するには？','Discord デスクトップ版を開き、osu!wave の「設定 → 外観 → Discord に再生中の曲を表示」を有効にします。曲名、アーティスト、MOD、公開カバーが表示され、一時停止で消えます。']
+      ['再生中の曲を Discord に表示するには？','Discord デスクトップ版を開き、ozu!wave の「設定 → 外観 → Discord に再生中の曲を表示」を有効にします。曲名、アーティスト、MOD、公開カバーが表示され、一時停止で消えます。']
     ],
     footer:'非公式 osu! 音楽プレイヤー　制作',privacy:'プライバシー（英語）',credits:'楽曲とイラストの権利は各制作者に帰属します。'
   }
@@ -115,7 +115,7 @@ const icons = {
 const icon = name => `<svg class="icon ${name}" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[name]}"/></svg>`
 const locales = Object.keys(contents)
 const url = lang => site+page(lang)
-const download = repo+'/releases/latest/download/osu-wave.exe'
+const download = repo+'/releases/latest/download/ozu-wave.exe'
 const views = [['library','library'],['mini','mini-hd'],['capsule','capsule-hd'],['movie','owc']]
 // Keep the site icons in sync with the artwork used by the desktop player.
 if (!releasesFile) {
@@ -135,14 +135,14 @@ for(const [lang,t] of Object.entries(contents)) for(const route of routes){
   const current = url(lang)+route
   const updateLink = route ? './' : './updates/'
   const localeLinks = [...locales,'x-default'].map(l=>`<link rel="alternate" hreflang="${l}" href="${url(l==='x-default'?'en':l)+route}">`).join('\n')
-  const name=route ? words[lang].heading+' · osu!wave' : t.title
+  const name=route ? words[lang].heading+' · ozu!wave' : t.title
   const description=route ? words[lang].description : t.description
   const readme = lang==='ru'?repo+'/blob/main/README.ru.md':repo+'#readme'
   const privacy = lang==='ru'?readme+'#данные-и-подключения':repo+'#profile-and-privacy'
   const schema = route ? {
     '@context':'https://schema.org','@type':'CollectionPage',name,description,url:current,inLanguage:lang
   } : {
-    '@context':'https://schema.org','@type':'SoftwareApplication',name:'osu!wave',
+    '@context':'https://schema.org','@type':'SoftwareApplication',name:'ozu!wave',
     operatingSystem:'Windows x64',applicationCategory:'MultimediaApplication',
     description:t.description,url:url(lang),inLanguage:lang,
     downloadUrl:download,image:site+'library.png',
@@ -161,12 +161,12 @@ ${localeLinks}
 <meta name="theme-color" content="#111013">
 <meta name="referrer" content="no-referrer">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="osu!wave">
+<meta property="og:site_name" content="ozu!wave">
 <meta property="og:url" content="${current}">
 <meta property="og:title" content="${name}">
 <meta property="og:description" content="${description}">
 <meta property="og:image" content="${site}library.png">
-<meta property="og:image:alt" content="osu!wave · ${t.views[0][0]}">
+<meta property="og:image:alt" content="ozu!wave · ${t.views[0][0]}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" sizes="96x96" href="${root}favicon.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="${root}site/wave.svg">
@@ -180,7 +180,7 @@ ${localeLinks}
 <body>
 <header>
   <div class="wrap mast">
-    <a class="brand" href="${home || '#top'}"><img src="${root}site/wave.svg" width="38" height="38" alt="">osu!wave</a>
+    <a class="brand" href="${home || '#top'}"><img src="${root}site/wave.svg" width="38" height="38" alt="">ozu!wave</a>
     <nav aria-label="${t.nav}">
       <a href="${home}#features">${t.features}</a>
       <a class="updates-link" href="${updateLink}"${route?' aria-current="page"':''}>${words[lang].heading}</a>

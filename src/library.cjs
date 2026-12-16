@@ -58,7 +58,7 @@ function createLibrary(notify,read=readSources,watch=watchLibrary){
       sync(roots)
       roots.forEach((root,i)=>{
         const source=sources.get(root)
-        source.tracks=saved.tracks[i]
+        source.tracks=saved.tracks[i].map(t=>t.source==='osu!wave'?{...t,source:'ozu!wave'}:t)
         source.maps=saved.maps?.[i]
         source.scanned=saved.scanned?.[i]
         source.collections=saved.collections?.[i]||[]

@@ -26,7 +26,7 @@ function activityFor(track,now=Date.now()){
   const rate=custom?Math.round(track.rate*100)/100:rates[speed]
   const mod=custom?' · '+rate+'×':speed==='nm'?'':' · '+speed.toUpperCase()
   const activity={type:2,status_display_type:2,details:field(title)}
-  if(artist||mod)activity.state=field(artist||'osu!wave',mod)
+  if(artist||mod)activity.state=field(artist||'ozu!wave',mod)
   // Discord fetches the square thumbnail. Never forward a local path or a renderer-supplied URL.
   if(Number.isSafeInteger(track.setId)&&track.setId>0){
     activity.assets={large_image:'https://assets.ppy.sh/beatmaps/'+track.setId+'/covers/list@2x.jpg'}

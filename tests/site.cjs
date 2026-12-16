@@ -6,13 +6,13 @@ const {history, updates} = require('../scripts/site-releases.cjs')
 
 test('release order, pagination, language, image and safe text', () => {
   const release = {
-    published_at:'2026-12-15T00:00:00Z', tag_name:'v1.03', name:'osu!wave v1.03 — A & B',
+    published_at:'2026-12-15T00:00:00Z', tag_name:'v1.04', name:'ozu!wave v1.04 — A & B',
     body:"## What's new\n- English\n## Что нового\n- Текст & тест\n- <img src=x onerror=alert()>\n## Download\nIgnore"
   }
   const entries = history([[{...release,tag_name:'v1.0'}, {...release,draft:true}],
     [release,{...release,prerelease:true}, {...release,tag_name:'bad'}, {...release,tag_name:'v1.10'}]])
-  assert.deepEqual(entries.map(row=>row.tag),['v1.10','v1.03','v1.0'])
-  const page=updates({entries,lang:'ru',repo:'https://github.com/tohrumeow/osu-wave',root:'../',icon:()=>'',zoom:'Zoom'})
+  assert.deepEqual(entries.map(row=>row.tag),['v1.10','v1.04','v1.0'])
+  const page=updates({entries,lang:'ru',repo:'https://github.com/tohrumeow/ozu-wave',root:'../',icon:()=>'',zoom:'Zoom'})
   assert.match(page,/Текст &amp; тест/)
   assert.match(page,/A &amp; B/)
   assert.doesNotMatch(page,/Ignore|onerror|English/)
@@ -26,7 +26,7 @@ test('localised pages, screenshots and paths agree with the site map', () => {
   const sitemap=fs.readFileSync(path.join(root,'sitemap.xml'),'utf8')
   const latest=JSON.parse(fs.readFileSync(path.join(root,'site/latest.json'),'utf8'))
   for (const prefix of ['', 'ru/', 'ja/']) {
-    const url='https://tohrumeow.github.io/osu-wave/'+prefix
+    const url='https://tohrumeow.github.io/ozu-wave/'+prefix
     for (const section of ['', 'updates/']) {
       const current=url+section
       const html=fs.readFileSync(path.join(root,prefix,section,'index.html'),'utf8')
@@ -45,8 +45,8 @@ test('localised pages, screenshots and paths agree with the site map', () => {
       for (const [,value] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
         const target = new URL(value,current)
         if (target.host !== 'tohrumeow.github.io') continue
-        assert.ok(target.pathname.startsWith('/osu-wave/'))
-        const file=path.join(root,target.pathname.slice('/osu-wave/'.length),target.pathname.endsWith('/')?'index.html':'')
+        assert.ok(target.pathname.startsWith('/ozu-wave/'))
+        const file=path.join(root,target.pathname.slice('/ozu-wave/'.length),target.pathname.endsWith('/')?'index.html':'')
         assert.ok(fs.existsSync(file),file)
       }
     }
