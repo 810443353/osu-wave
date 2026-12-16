@@ -8,6 +8,8 @@ let win,tray,view='full',fullBounds,roots
 let pill,pillReady=false,detachBar,customCursor=true
 const hasTaskbar=process.platform==='win32'
 let barMode=hasTaskbar?'auto':'off'
+const capsuleView=require('./capsule.js')
+let capsuleDisplay=capsuleView.read()
 let media={label:'osu!wave',playing:false,speed:'nm',volume:40}
 let menuKey
 const library=createLibrary(()=>send('sync'))
@@ -308,12 +310,21 @@ function syncBar(){
     pill.loadFile(join(__dirname,'pill.html'))
   }
   if(pillReady){
-    pill.webContents.send('media',{...media,customCursor,language:language()})
-    detachBar??=require('./taskbar.cjs').attach(pill,screen)
+    pill.webContents.send('media',{...media,customCursor,language:language(),capsuleDisplay})
+    detachBar??=require('./taskbar.cjs').attach(pill,screen,()=>capsuleDisplay)
   }
 }
+ipcMain.on('capsule-display',(event,prefs)=>{
+  if(!hasTaskbar||!trusted(event))return
+  const previous=capsuleDisplay
+  capsuleDisplay=capsuleView.read(prefs)
+  if(previous.align!==capsuleDisplay.align&&tray)updateTray()
+  if(previous.size!==capsuleDisplay.size||previous.position!==capsuleDisplay.position)detachBar?.relayout()
+  if(pillReady)pill.webContents.send('pill-style',capsuleDisplay)
+})
 ipcMain.on('pill',(event,id,value)=>{
   if(event.sender!==pill?.webContents)return
+  if(id==='position'&&Number.isInteger(value)&&value>=0&&value<=100)send('capsulePosition',value)
   if(['play','prev','next'].includes(id))send(id)
   if(id==='volume' && Number.isInteger(value) && value>=0 && value<=100)send(id,value)
   if(id==='full'||id==='mini')mode(id)
@@ -338,7 +349,7 @@ function status(_,state){
 }
 function updateTray(){
   const {label,playing,speed}=media
-  const key=JSON.stringify([label,playing,speed,barMode,media.rate,passing])
+  const key=JSON.stringify([label,playing,speed,barMode,media.rate,passing,capsuleDisplay.align])
   if(key===menuKey)return
   menuKey=key
   win.webContents.send('action','barState',barMode==='visible')
@@ -357,7 +368,11 @@ function updateTray(){
     ...hasTaskbar?[barMode==='visible'
       ? {label:tr('Скрыть с панели задач'),click:()=>send('taskbar',false)}
       : {label:tr('Показать на панели задач'),click:showBar},
-    {label:tr('Оставить только капсулу'),click:()=>mode('bar')}]:[],
+    {label:tr('Оставить только капсулу'),click:()=>mode('bar')},
+    {label:tr('Положение капсулы'),submenu:Object.entries({left:'Слева',center:'По центру',right:'Справа',free:'Свободно'})
+      .map(([align,title])=>({type:'radio',label:tr(title),checked:align===capsuleDisplay.align,
+        click:()=>send('capsuleAlign',align)}))},
+    {label:tr('Настроить капсулу'),click:()=>{mode('full');send('capsuleOpen')}}]:[],
     {type:'separator'},{label:tr('Выход'),click:()=>app.quit()}
   ]))
 }

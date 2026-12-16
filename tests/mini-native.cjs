@@ -115,7 +115,17 @@ async function run(){
   await js("player.window('full')")
   assert.equal(await js("player.miniPass('F22')"),false)
   assert.equal(await js("player.miniPass('Ctrl+Alt+L')"),false)
+  const align=()=>menu.items.find(row=>row.label==='Capsule position').submenu.items
+  assert.equal(align().find(item=>item.checked).label,'Right')
+  align().find(item=>item.label==='Center').click()
+  await until("JSON.parse(localStorage.capsuleDisplay).position===50")
+  await wait(100)
+  assert.equal(align().find(item=>item.checked).label,'Center')
+  menu.items.find(row=>row.label==='Customize capsule').click()
+  await until("$('capsuleOptions').open&&$('capsulePosition').value==='50'")
+  await js("$('capsuleDone').click()")
   console.log('PASS Windows size, opacity, pin, location, reset, click-through and recovery')
+  console.log('PASS Windows tray capsule presets and settings')
 }
 setTimeout(()=>app.exit(2),30000)
 app.whenReady().then(run).then(()=>app.exit(0),err=>{console.error(err);app.exit(1)})

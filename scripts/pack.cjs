@@ -48,7 +48,7 @@ const files=[
   'i18n.js','shortcuts.js','settings.js','tournaments.js','owc.json','packs.cjs',
   'main.cjs','mini-window.cjs','preload.cjs','updates.cjs','discord.cjs','scan.cjs','rates.cjs','collections.cjs','library.cjs','watch.cjs','taskbar.cjs',
   'index.html','ui.js','style.css','themes.js','surface.js','nightcore.js','icons.js',
-  'pill.html','pill.js','pill-preload.cjs',
+  'pill.html','pill.js','pill-preload.cjs','capsule.js',
   'assets/wave.svg','assets/cursor.svg','assets/target.svg','assets/scrub.svg'
 ]
 for(const file of files)copy(join('src',file),join(app,'src',file))

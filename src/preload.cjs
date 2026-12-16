@@ -29,6 +29,7 @@ contextBridge.exposeInMainWorld('player',{
   status:state=>ipc.send('status',state),
   presence:track=>ipc.send('discord',track),
   appearance:(enabled,cursor)=>ipc.send('appearance',enabled,cursor),
+  capsuleDisplay:value=>ipc.send('capsule-display',value),
   miniSupport:()=>ipc.invoke('mini-support'),
   miniPass:key=>ipc.invoke('mini-pass',key),
   miniInside:over=>ipc.send('mini-inside',over),

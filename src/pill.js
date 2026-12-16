@@ -3,6 +3,16 @@ const level=$('barLevel')
 const cover=$('barCover')
 const sound=$('barSound')
 let art
+let display=capsuleView.read()
+function appearance(value){
+  display=capsuleView.read(value)
+  capsuleView.draw(display)
+}
+capsule.style(appearance)
+capsuleView.drag($('barReturn'),()=>({
+  travel:Number(document.documentElement.style.getPropertyValue('--pill-travel')),
+  position:display.position
+}),position=>capsule.action('position',position))
 
 function drawVolume(){
   level.style.setProperty('--progress',level.value+'%')
@@ -35,10 +45,11 @@ cover.onerror=()=>{
   glow.removeAttribute('src')
 }
 capsule.listen(state=>{
+  appearance(state.capsuleDisplay)
   if(state.language!==language())setLanguage(state.language)
   document.documentElement.classList.toggle('custom',state.customCursor)
   document.body.classList.toggle('playing',state.playing)
-  $('barReturn').title=state.label+' · '+tr('Библиотека')
+  $('barReturn').title=state.label+' · '+tr('Библиотека')+' · '+tr('Потяните за обложку для перемещения')
   $('barMini').title=state.label+' · '+tr('Мини-плеер')
   $('barPlay').innerHTML=icon(state.playing?'pause':'play')
   if(art!==state.cover){

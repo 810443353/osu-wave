@@ -703,6 +703,13 @@ player.listen((id,value)=>{
   }
   else if(id==='discordState'){discordState=value;drawDiscord()}
   else if(id==='sync')load('auto')
+  else if(id==='capsuleAlign'){
+    Array.from($('capsuleAlign').children).find(button=>button.dataset.align===value)?.click()
+  }
+  else if(id==='capsulePosition'){
+    $('capsulePosition').value=value
+    $('capsulePosition').oninput()
+  }
   else if(id==='barState'){
     $('bar').setAttribute('aria-pressed',String(value))
     $('bar').title=tr(value?'Скрыть с панели задач':'Показать на панели задач')

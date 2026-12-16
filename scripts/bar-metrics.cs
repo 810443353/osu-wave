@@ -97,7 +97,16 @@ class BarMetrics {
             }
             Console.WriteLine(Read(true));return;
         }
-        ThreadPool.QueueUserWorkItem(delegate { Console.ReadLine(); Environment.Exit(0); });
+        // The player supplies the current capsule centre in physical pixels.
+        // Closing the parent pipe still stops this helper immediately.
+        ThreadPool.QueueUserWorkItem(delegate {
+            string line;
+            while((line=Console.ReadLine())!=null){
+                int centre;
+                if(int.TryParse(line,out centre))capsuleX=centre;
+            }
+            Environment.Exit(0);
+        });
         // UI Automation can block on Explorer. Measure the gap separately so the
         // visibility check keeps running when the foreground window changes.
         ThreadPool.QueueUserWorkItem(delegate {
@@ -114,7 +123,8 @@ class BarMetrics {
             if(GetWindowRect(bar,out r) && Visible(bar,r)){
                 string[] fields=geometry.Split(' ');
                 if(fields.Length==5 && int.Parse(fields[1])==r.Top && int.Parse(fields[3])==r.Bottom){
-                    var spot=new Point {X=int.Parse(fields[2])-50,Y=(r.Top+r.Bottom)/2};
+                    int x=capsuleX, right=int.Parse(fields[2]);
+                    var spot=new Point {X=x>int.Parse(fields[0])&&x<right?x:right-50,Y=(r.Top+r.Bottom)/2};
                     fields[4]=GetAncestor(WindowFromPoint(spot),2)==bar?"1":"0";
                     next=string.Join(" ",fields);
                 }
@@ -124,4 +134,5 @@ class BarMetrics {
         }
     }
     static volatile string geometry="missing";
+    static volatile int capsuleX=int.MinValue;
 }

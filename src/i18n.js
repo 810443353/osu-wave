@@ -295,6 +295,20 @@ NC   ×1,5|NC   ×1.5|NC   1.5倍速
 Оформление|Appearance|外観
 Горячие клавиши|Shortcuts|ショートカット
 Плеер на панели задач|Taskbar capsule|タスクバーのカプセル
+Настроить капсулу|Customize capsule|カプセルをカスタマイズ
+Положение капсулы|Capsule position|カプセルの位置
+Свободно|Free|自由
+Системная|System|システム
+Компактная|Compact|小
+Обычная|Standard|標準
+Крупная|Large|大
+Графит|Graphite|グラファイト
+Светлая|Light|ライト
+Полночь|Midnight|ミッドナイト
+Свой цвет|Custom|カスタム
+Цвет фона|Background color|背景色
+Потяните за обложку для перемещения|Drag the cover to move|ジャケットをドラッグして移動
+Потяните за обложку на панели задач или переместите капсулу в примере. Размер зависит от свободного места.|Drag the cover on the taskbar or move the capsule in the preview. It adapts to the available space.|タスクバーのジャケットまたはプレビューのカプセルをドラッグして移動できます。空きスペースに合わせてサイズが調整されます。
 Курсор osu!wave|osu!wave cursor|osu!wave カーソル
 Настроить|Customize|カスタマイズ
 Выбрать курсор|Choose cursor|カーソルを選択

@@ -285,6 +285,57 @@ test('taskbar uses space left of the notification area and fits smaller gaps',()
     assert.equal(placement(display,gap),null)
   }
 })
+test('capsule sizes and positions always stay inside the available taskbar gap',()=>{
+  const display={bounds:{x:0,y:0,width:1920,height:1080},workArea:{x:0,y:0,width:1920,height:1032}}
+  const gap={x:1181,y:1032,width:513,height:48}
+  assert.deepEqual(placement(display,gap,{size:'small',position:0}),{x:1189,y:1042,width:128,height:28})
+  assert.deepEqual(placement(display,gap,{size:'large',position:50}),{x:1337,y:1037,width:202,height:38})
+  assert.deepEqual(placement(display,gap,{size:'large',position:100}),{x:1484,y:1037,width:202,height:38})
+  for(const size of ['small','normal','large']){
+    for(const position of [-50,0,20,60,100,150]){
+      for(const width of [129,130,165,177,200,500]){
+        const r=placement(display,{...gap,width},{size,position})
+        if(width<130)assert.equal(r,null)
+        else assert.ok(r.x>=gap.x+8&&r.x+r.width<=gap.x+width-8&&r.width>=114)
+      }
+    }
+  }
+})
+test('invalid saved capsule preferences fall back to the original style',()=>{
+  const view=require('../src/capsule.js')
+  const defaults={size:'normal',theme:'cover',color:'#584873',position:100,align:'right'}
+  assert.deepEqual(view.read(null),defaults)
+  assert.deepEqual(view.read({size:'constructor',theme:'unknown',color:'url(a)',position:Infinity}),defaults)
+  assert.deepEqual(view.read({size:'small',theme:'custom',color:'#123ABC',position:-1}),
+    {size:'small',theme:'custom',color:'#123ABC',position:0,align:'free'})
+  assert.equal(view.read({align:'center',position:30}).position,50)
+  assert.equal(view.read({align:'free',position:30}).position,30)
+  assert.equal(view.read({align:'left'}).position,0)
+})
+test('dragging a cover moves only the capsule and a normal click still opens the library',()=>{
+  const {drag}=require('../src/capsule.js')
+  let clicked=true
+  const moves=[]
+  const handle={setPointerCapture(){},hasPointerCapture:()=>true,addEventListener:(_,capture)=>handle.click=capture}
+  drag(handle,()=>({travel:200,position:80}),p=>moves.push(p))
+  const down=()=>handle.onpointerdown({screenX:600,button:0,isPrimary:true})
+  const up=()=>{
+    handle.onlostpointercapture()
+    clicked=true
+    handle.click({detail:1,preventDefault:()=>{clicked=false},stopImmediatePropagation(){}})
+  }
+  down()
+  handle.onpointermove({screenX:480})
+  handle.onpointermove({screenX:220})
+  up()
+  assert.deepEqual(moves,[20,0])
+  assert.equal(clicked,false)
+  down()
+  handle.onpointermove({screenX:603})
+  up()
+  assert.equal(clicked,true)
+  assert.deepEqual(moves,[20,0])
+})
 test('visible capsule stays centred between the desktop and screen edge at different scales',()=>{
   for(const height of [30,39,40,47,48,60]){
     const display={bounds:{x:0,y:0,width:1536,height:864},workArea:{x:0,y:0,width:1536,height:864-height}}
@@ -669,6 +720,19 @@ test('capsule hides immediately on missing bounds and reappears without stealing
   signal('1181 1032 1694 1080 0')
   assert.equal(showing,true)
   assert.equal(shows,2)
+})
+test('capsule tells the visibility probe its actual centre at 150% scaling',()=>{
+  const {positionCapsule}=require('../src/taskbar.cjs')
+  const screen={getPrimaryDisplay:()=>({bounds:{x:0,y:0,width:1280,height:720},workArea:{x:0,y:0,width:1280,height:688}}),
+    screenToDipRect:(_,r)=>({x:r.x/1.5,y:r.y/1.5,width:r.width/1.5,height:r.height/1.5})}
+  let bounds,layout
+  const win={setBounds:b=>{bounds=b},getBounds:()=>bounds,isVisible:()=>true,isAlwaysOnTop:()=>true,
+    webContents:{send:(event,rect)=>{assert.equal(event,'pill-layout');layout=rect}}}
+  const left=positionCapsule(win,screen,'900 1032 1650 1080 0',{align:'left',size:'small'})
+  assert.equal(left,1008)
+  assert.deepEqual(layout,{left:0,top:0,width:128,height:28,travel:356})
+  const right=positionCapsule(win,screen,'900 1032 1650 1080 0',{align:'right',size:'small'})
+  assert.equal(right-left,layout.travel*1.5)
 })
 test('direct sign-in needs an authenticated official session and extracts only the current ID and name',async()=>{
   const {official,verifiedUser,currentProfile}=require('../src/site-login.cjs')

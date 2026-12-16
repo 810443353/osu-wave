@@ -10,9 +10,10 @@
   to{transform:translate(-50%,-50%) scale(.25);opacity:0}
 }
 .cursorRow{display:flex;align-items:center;gap:12px;justify-content:space-between;font-weight:600}
-#cursorOpen,#cursorImport{font-size:13px;font-weight:650;flex:none;color:var(--pink);padding-inline:7px}
-#cursorOpen{margin-left:auto}
-#cursorOpen svg,#cursorImport svg{width:16px}
+#cursorOpen,#capsuleOpen,#cursorImport{font-size:13px;font-weight:650;flex:none;color:var(--pink);padding-inline:7px}
+#cursorOpen,#capsuleOpen{margin-left:auto}
+#cursorOpen svg,#capsuleOpen svg,#cursorImport svg{width:16px}
+#taskbarRow{margin-bottom:10px}
 #preferences .cursorRow label{margin:0}
 #cursorEditor{width:450px}
 #cursorEditor p{font-size:12px;margin:6px 0 16px}

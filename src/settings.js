@@ -4,7 +4,55 @@
   let bindings={...shortcuts.defaults,...JSON.parse(localStorage.keys||'{}')}
   if(player.platform!=='win32'){
     delete names.bar
-    $('bar').hidden=$('barFromMini').hidden=$('taskbar').closest('label').hidden=true
+    $('bar').hidden=$('barFromMini').hidden=$('taskbarRow').hidden=true
+  }else{
+    let display=capsuleView.read()
+    try{display=capsuleView.read(JSON.parse(localStorage.capsuleDisplay))}catch{}
+    const dialog=$('capsuleOptions'),slider=$('capsulePosition'),rail=$('capsuleRail')
+    const sizes=$('capsuleSizes').querySelectorAll('button')
+    const themes=$('capsuleThemes').querySelectorAll('button')
+    const alignment=$('capsuleAlign').querySelectorAll('button')
+    function renderCapsule(){
+      capsuleView.draw(display,true)
+      for(const b of sizes)b.setAttribute('aria-pressed',String(b.dataset.size===display.size))
+      for(const b of themes)b.setAttribute('aria-pressed',String(b.dataset.theme===display.theme))
+      for(const b of alignment)b.setAttribute('aria-pressed',String(b.dataset.align===display.align))
+      slider.value=display.position
+      slider.style.setProperty('--progress',display.position+'%')
+      slider.setAttribute('aria-valuetext',display.position===0?tr('Слева'):display.position===100?tr('Справа'):display.position+'%')
+      $('capsuleTint').hidden=display.theme!=='custom'
+      $('capsuleColor').value=display.color
+      $('capsuleThemes').style.setProperty('--capsule-color',display.color)
+    }
+    function change(next){
+      display=capsuleView.read({...display,...next})
+      localStorage.capsuleDisplay=JSON.stringify(display)
+      player.capsuleDisplay(display)
+      if(dialog.open)renderCapsule()
+    }
+    for(const button of sizes)button.onclick=()=>change({size:button.dataset.size})
+    for(const button of themes)button.onclick=()=>change({theme:button.dataset.theme})
+    for(const button of alignment)button.onclick=()=>{
+      change({align:button.dataset.align})
+      if(dialog.open&&display.align==='free')slider.focus()
+    }
+    slider.oninput=()=>change({position:slider.valueAsNumber,align:'free'})
+    $('capsuleColor').oninput=()=>change({color:$('capsuleColor').value})
+    $('capsuleReset').onclick=()=>change(capsuleView.read())
+    $('capsuleDone').onclick=()=>dialog.close()
+    $('capsuleOpen').onclick=()=>{
+      renderCapsule()
+      if(!dialog.open)dialog.showModal()
+      rail.classList.toggle('playing',!audio.paused)
+      $('barPlay').innerHTML=icon(audio.paused?'play':'pause')
+      for(const img of [$('barGlow'),$('barCover')]){
+        if(current?.cover)img.src=current.cover
+        else img.removeAttribute('src')
+      }
+    }
+    capsuleView.drag(rail,()=>({travel:rail.clientWidth-$('pill').offsetWidth,position:display.position}),
+      position=>change({position,align:'free'}))
+    player.capsuleDisplay(display)
   }
   let editing=null,failed=[],revision=0
   $('lang').value=language()

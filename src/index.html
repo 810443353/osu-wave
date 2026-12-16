@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="queue.css">
   <link rel="stylesheet" href="playback.css">
   <link rel="stylesheet" href="cursor.css">
+  <script defer src="capsule.js"></script>
   <script defer src="i18n.js"></script>
   <script defer src="shortcuts.js"></script>
   <script defer src="icons.js"></script>
@@ -346,6 +347,38 @@
   <p>a.ppy.sh и assets.ppy.sh отдают аватары и обложки, b.ppy.sh — превью, packs.ppy.sh — карты. Серверы видят ваш IP и запрошенные ресурсы. Изображения могут остаться в кэше.</p>
   <button id="policy" data-icon="site">Политика конфиденциальности osu!</button>
 </dialog>
+<dialog id="capsuleOptions" aria-labelledby="capsuleHeading">
+  <button class="exit" data-icon="close" title="Закрыть"></button>
+  <h2 id="capsuleHeading">Капсула на панели задач</h2>
+  <div id="capsuleTrack">
+    <div id="capsuleRail"><div id="pill" inert></div></div>
+  </div>
+  <div class="capsuleSetting">
+    <span id="sizeHeading">Размер</span>
+    <div id="capsuleSizes" role="group" aria-labelledby="sizeHeading">
+      <button data-size="small">Компактная</button><button data-size="normal">Обычная</button><button data-size="large">Крупная</button>
+    </div>
+  </div>
+  <div class="capsuleSetting">
+    <label for="capsulePosition">Положение</label>
+    <div id="capsuleAlign" role="group" aria-label="Положение">
+      <button data-align="left">Слева</button><button data-align="center">По центру</button><button data-align="right">Справа</button><button data-align="free">Свободно</button>
+    </div>
+  </div>
+  <input type="range" id="capsulePosition" min="0" max="100">
+  <p>Потяните за обложку на панели задач или переместите капсулу в примере. Размер зависит от свободного места.</p>
+  <div id="capsuleThemes" role="group" aria-label="Темы">
+    <button data-theme="cover">Обложка</button>
+    <button data-theme="graphite">Графит</button>
+    <button data-theme="light">Светлая</button>
+    <button data-theme="midnight">Полночь</button>
+    <button data-theme="blossom">Сакура</button>
+    <button data-theme="system">Системная</button>
+    <button data-theme="custom">Свой цвет</button>
+    <label id="capsuleTint" hidden>Цвет фона<input id="capsuleColor" type="color"></label>
+  </div>
+  <div class="capsuleSetting"><button id="capsuleReset">По умолчанию</button><button class="exitDone" id="capsuleDone">Готово</button></div>
+</dialog>
 <dialog id="preferences">
   <button class="exit" data-icon="close" title="Закрыть"></button>
   <h2>Настройки</h2>
@@ -357,7 +390,11 @@
     <span>Показывать трек в Discord<small id="discordStatus" role="status"></small></span>
     <input id="discord" type="checkbox" aria-label="Показывать трек в Discord" aria-describedby="discordStatus">
   </label>
-  <label>Плеер на панели задач<input id="taskbar" type="checkbox" checked></label>
+  <div class="cursorRow" id="taskbarRow">
+    <label for="taskbar">Плеер на панели задач</label>
+    <button id="capsuleOpen" data-icon="sliders">Настроить</button>
+    <input id="taskbar" type="checkbox" checked>
+  </div>
   <div class="cursorRow">
     <label for="customCursor">Курсор osu!wave</label>
     <button id="cursorOpen" data-icon="sliders">Настроить</button>
