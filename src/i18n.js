@@ -6,6 +6,8 @@ const translations=new Map(`Неофициальный плеер для osu!|Un
 Версии трека|Track versions|曲のバージョン
 Фильтры|Filters|絞り込み
 Сбросить фильтры|Clear filters|絞り込みを解除
+Показать в библиотеке|Show in library|ライブラリで表示
+Чтобы показать трек, фильтры сброшены|Filters cleared to show this track|曲を表示するために絞り込みを解除しました
 Режим игры|Game mode|ゲームモード
 От|Min|最小
 До|Max|最大

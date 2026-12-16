@@ -73,10 +73,23 @@ function bindChartFilters(){
     $('filtersDone').disabled=invalid
     $('filterTotal').textContent=invalid?tr('Проверьте границы диапазона'):tr('Треки')+' · '+count.toLocaleString(language())
   }
-  function reset(){
+  function clearFields(){
     for(const el of panel.querySelectorAll('input,select'))el.value=''
     read()
+  }
+  function reset(){
+    clearFields()
     render()
+  }
+  function include(track){
+    if(!active||chartMatch(track,state))return
+    const saved=Array.from(panel.querySelectorAll('input,select'),el=>[el,el.value])
+    clearFields()
+    return ()=>{
+      for(const [el,value] of saved)el.value=value
+      read()
+      render()
+    }
   }
   function place(){
     const rect=toggle.getBoundingClientRect()
@@ -96,6 +109,6 @@ function bindChartFilters(){
     if(innerWidth<600)panel.hidePopover()
     else place()
   })
-  return {sync,display,apply:songs=>active&&allowed()?songs.filter(t=>chartMatch(t,state)):songs}
+  return {sync,display,include,apply:songs=>active&&allowed()?songs.filter(t=>chartMatch(t,state)):songs}
 }
 if(typeof module!=='undefined')module.exports={chartMatch}

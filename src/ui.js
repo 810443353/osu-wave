@@ -171,7 +171,7 @@ function viewport(){
 }
 list.onscroll=viewport
 new ResizeObserver(viewport).observe(list)
-function render(preserve=false){
+function render(preserve=false,locate=false){
   const q=$('query').value.toLowerCase().trim()
   const top=list.scrollTop
   const anchor=visible[Math.floor(top/rowHeight)]?.audio
@@ -194,9 +194,14 @@ function render(preserve=false){
   rows.replaceChildren()
   rows.style.height=visible.length*rowHeight+'px'
   list.replaceChildren(rows)
-  const i=preserve && top>0?visible.findIndex(t=>t.audio===anchor):-1
-  list.scrollTop=i>=0?i*rowHeight+top%rowHeight:preserve?top:0
+  // Find the playing file before mounting rows. It can be thousands of
+  // rows away, and multiple recordings can share a title or a beatmap set.
+  const target=locate&&current?visible.findIndex(t=>music.sameTrack(t,current)):-1
+  const i=preserve&&top>0?visible.findIndex(t=>t.audio===anchor):-1
+  if(target>=0)list.scrollTop=target*rowHeight-(list.clientHeight-rowHeight)/2
+  else list.scrollTop=i>=0?i*rowHeight+top%rowHeight:preserve?top:0
   viewport()
+  if(target>=0)rows.querySelector('[data-index="'+target+'"]')?.classList.add('located')
   if(!visible.length){
     if(!all.length&&waitingForDrive&&filter==='Все')return
     let message='Треков не найдено'
@@ -210,7 +215,14 @@ function render(preserve=false){
     if(shelf.group()==='Все'&&!all.length&&filter!=='hidden')list.append(Object.assign(tag('button',tr('Добавить папку'),'pink'),{onclick:()=>load('add')}))
   }
 }
-$('query').oninput=()=>render()
+$('query').oninput=()=>render(false,!$('query').value.trim())
+$('locateTrack').onclick=()=>{
+  const track=all.find(t=>music.sameTrack(t,current))
+  if(!track)return
+  const undo=chartFilters.include(track)
+  shelf.navigate('Все','',true)
+  if(undo)toast(tr('Чтобы показать трек, фильтры сброшены'),undo)
+}
 const collator=new Intl.Collator('ru',{numeric:true,sensitivity:'base'})
 function sortLibrary(){
   $('sort').querySelector('span').textContent=order==='recent'?tr('Сначала новые'):tr('По названию')
@@ -410,6 +422,7 @@ document.querySelector('#web form').onsubmit=async e=>{
 function caption(){
   visuals.track(current)
   nightcore.track(current?.map)
+  $('locateTrack').hidden=!current||!all.some(t=>music.sameTrack(t,current))
   $('title').textContent=$('title').title=music.title(current)||'osu!wave'
   for(const label of document.querySelectorAll('.miniLabel')){
     label.firstElementChild.textContent=$('title').textContent

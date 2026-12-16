@@ -304,14 +304,14 @@ const shelf=(()=>{
     if(from?.kind==='stable'||from?.kind==='lazer')return 'osu!'+from.kind
     return tr('Библиотека')
   }
-  async function navigate(page,query=''){
+  async function navigate(page,query='',locate=false){
     queuePanel.close()
     filter=page
     selected=null
     $('query').value=query
     tournaments.reset()
     if(page==='owc')await tournaments.prepare()
-    render()
+    render(false,locate)
   }
   function init(){
     art=createPlaylistArt()
