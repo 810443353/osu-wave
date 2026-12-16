@@ -1,4 +1,5 @@
-const {app,BrowserWindow,Tray,Menu,nativeImage,ipcMain,dialog,screen,shell,globalShortcut,safeStorage,session}=require('electron')
+const {app,BrowserWindow,Tray,Menu,nativeImage,ipcMain,dialog,screen,shell,globalShortcut,safeStorage,session,powerMonitor}=require('electron')
+const miniWindow=require('./mini-window.cjs')
 const fs=require('node:fs'),path=require('node:path')
 const createLibrary=require('./library.cjs')
 const {pathToFileURL}=require('node:url')
@@ -16,7 +17,7 @@ const keys=require('./shortcuts.js')
 const {tr,setLanguage,language}=require('./i18n.js')
 const downloads=join(app.getPath('userData'),'OWC')
 const registered=new Set()
-let hideAfterMini=false
+let hideAfterMini=false,fullShortcut=''
 function runKey(id){
   if(id==='bar'&&!hasTaskbar)return
   if(id==='bar')return barMode==='visible'?send('taskbar',false):showBar()
@@ -29,11 +30,14 @@ function runKey(id){
   send(id)
 }
 function releaseKeys(){
+  restoreClicks()
+  fullShortcut=''
   for(const combo of registered)globalShortcut.unregister(combo)
   registered.clear()
 }
 app.on('will-quit',releaseKeys)
-ipcMain.handle('setup',(_,lang,bindings)=>{
+ipcMain.handle('setup',(event,lang,bindings)=>{
+  if(!trusted(event))return Object.keys(keys.defaults)
   setLanguage(lang)
   releaseKeys()
   const failed=[]
@@ -45,6 +49,7 @@ ipcMain.handle('setup',(_,lang,bindings)=>{
       const invoke=()=>keys.mediaKey(combo)?send('mediaKey',combo):runKey(id)
       if(keys.valid(combo)&&!registered.has(combo)&&globalShortcut.register(combo,invoke)){
         registered.add(combo)
+        if(id==='full'&&!keys.systemKey(combo))fullShortcut=combo
         continue
       }
     }catch{}
@@ -153,34 +158,79 @@ function logo(){
   return nativeImage.createFromPath(fs.existsSync(file)?file:join(__dirname,'..','dist','wave.png'))
 }
 // The draggable area of the mini window does not receive DOM mouse events.
-let hoverTimer,miniDelay=1600,miniPinned=true
+let hoverTimer,miniDelay=1600,miniPinned=true,miniLayout,fullMaximized=false
+let dimensions=miniWindow.size(),passing=false,inside=false
+const wayland=process.platform==='linux'&&app.commandLine.getSwitchValue('ozone-platform')!=='x11'&&
+  (process.env.XDG_SESSION_TYPE==='wayland'||!!process.env.WAYLAND_DISPLAY)
+const alphaSupported=process.platform==='win32'||process.platform==='darwin'
+ipcMain.handle('mini-support',()=>({alpha:alphaSupported,position:!wayland,pass:!wayland}))
 function applyPin(){
-  if(view==='mini'&&!win.isDestroyed())win.setAlwaysOnTop(miniPinned,'floating')
+  if(view==='mini'&&!win.isDestroyed()&&!wayland)win.setAlwaysOnTop(miniPinned,'floating')
 }
-ipcMain.on('mini-delay',(event,ms,pinned)=>{
+function restoreClicks(){
+  if(!passing)return
+  passing=false
+  if(win.isDestroyed())return
+  win.setIgnoreMouseEvents(false)
+  updateTray()
+  watchMini()
+}
+ipcMain.handle('mini-pass',(event,expected)=>{
+  if(!trusted(event)||wayland||view!=='full'||!fullShortcut||expected!==fullShortcut||
+    !registered.has(fullShortcut)||!globalShortcut.isRegistered(fullShortcut))return false
+  mode('mini')
+  try{
+    win.setIgnoreMouseEvents(true)
+    passing=true
+    updateTray()
+    watchMini()
+    win.blur()
+    return true
+  }catch{
+    mode('full')
+    return false
+  }
+})
+ipcMain.on('mini-inside',(event,over)=>{
+  if(wayland&&trusted(event))inside=over===true
+})
+ipcMain.on('mini-delay',(event,ms,pinned,width,alpha,action)=>{
   if(!trusted(event)||!Number.isInteger(ms)||ms< -1||ms>10000)return
+  const prev=dimensions
+  dimensions=miniWindow.size(width,alpha)
+  if(action==='reset')miniLayout.reset()
+  if(view==='mini'){
+    if(dimensions.width!==prev.width||action==='reset')miniLayout.apply(dimensions.width,action)
+    if(alphaSupported&&dimensions.alpha!==prev.alpha)win.setOpacity(dimensions.alpha/100)
+  }
+  const changed=miniDelay!==ms
   miniDelay=ms
   if(typeof pinned==='boolean'&&miniPinned!==pinned){
     miniPinned=pinned
     applyPin()
   }
-  if(view==='mini')watchMini()
+  if(view==='mini'&&changed)watchMini()
 })
 function watchMini(){
   clearInterval(hoverTimer)
-  send('miniIdle',false)
+  send('miniIdle',passing?'pass':false)
+  if(passing)return
   if(miniDelay<0||view!=='mini'||!win.isVisible()||win.isMinimized())return
   let outside=Date.now(),idle=false
   hoverTimer=setInterval(()=>{
     if(win.isDestroyed())return clearInterval(hoverTimer)
-    const p=screen.getCursorScreenPoint(),b=win.getBounds()
-    const over=p.x>=b.x&&p.x<b.x+b.width&&p.y>=b.y&&p.y<b.y+b.height
+    let over=inside
+    if(!wayland){
+      const p=screen.getCursorScreenPoint(),b=win.getBounds()
+      over=p.x>=b.x&&p.x<b.x+b.width&&p.y>=b.y&&p.y<b.y+b.height
+    }
     if(over)outside=Date.now()
     const next=!over&&Date.now()-outside>=miniDelay
     if(idle!==next){idle=next;send('miniIdle',idle)}
   },75)
 }
 function mode(next){
+  restoreClicks()
   if(next==='bar'){
     if(!hasTaskbar)return
     showBar()
@@ -188,21 +238,34 @@ function mode(next){
     return
   }
   if(win.isMinimized())win.restore()
-  if(view===next){win.show();applyPin();return}
-  if(view==='full')fullBounds=win.getBounds()
+  if(view===next){
+    if(next==='mini'&&!wayland)win.showInactive()
+    else win.show()
+    applyPin()
+    return
+  }
+  if(view==='full'){
+    fullMaximized=win.isMaximized()
+    fullBounds=win.getNormalBounds()
+    if(fullMaximized)win.unmaximize()
+  }else miniLayout.leave()
   view=next
   win.setMinimumSize(1,1)
   win.setResizable(true)
-  win.setAlwaysOnTop(false)
+  if(!wayland)win.setAlwaysOnTop(false)
   if(next==='mini'){
-    const {x,y,width,height}=screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
-    win.setBounds({x:x+width-438,y:y+height-168,width:420,height:150})
+    miniLayout.apply(dimensions.width)
+    if(alphaSupported)win.setOpacity(dimensions.alpha/100)
     win.setResizable(false)
   }else{
-    win.setBounds(fullBounds)
+    if(alphaSupported)win.setOpacity(1)
+    if(wayland)win.setSize(fullBounds.width,fullBounds.height)
+    else win.setBounds(miniWindow.restoreLibrary(fullBounds,screen.getAllDisplays(),screen.getDisplayMatching(win.getBounds())))
     win.setMinimumSize(820,550)
+    if(fullMaximized)win.maximize()
   }
-  win.show()
+  if(next==='mini'&&!wayland)win.showInactive()
+  else win.show()
   watchMini()
   applyPin()
 }
@@ -275,13 +338,14 @@ function status(_,state){
 }
 function updateTray(){
   const {label,playing,speed}=media
-  const key=JSON.stringify([label,playing,speed,barMode,media.rate])
+  const key=JSON.stringify([label,playing,speed,barMode,media.rate,passing])
   if(key===menuKey)return
   menuKey=key
   win.webContents.send('action','barState',barMode==='visible')
   tray.setToolTip(label)
   tray.setContextMenu(Menu.buildFromTemplate([
     {label,enabled:false},
+    ...passing?[{label:tr('Вернуть управление'),click:restoreClicks}]:[],
     ...[['Назад','prev'],[playing?'Пауза':'Играть','play'],['Дальше','next']].map(([label,id])=>({label:tr(label),click:()=>send(id)})),
     {type:'separator'},
     ...[['DC   ×0.75','dc'],['HT   ×0,75','ht'],['Обычная   ×1','nm'],['DT   ×1,5','dt'],['NC   ×1,5','nc'],
@@ -410,8 +474,21 @@ else app.whenReady().then(()=>{
   }
   win=new BrowserWindow({width:1160,height:760,minWidth:820,minHeight:550,frame:false,icon,
     backgroundColor:'#141416',webPreferences:{preload:join(__dirname,'preload.cjs'),sandbox:true,backgroundThrottling:false}})
+  miniLayout=miniWindow.layout(win,screen,join(app.getPath('userData'),'mini-position.json'),wayland)
+  win.on('move',()=>{if(view==='mini')miniLayout.moved()})
+  win.on('close',miniLayout.flush)
+  function refit(){
+    if(win.isDestroyed()||view!=='mini'||win.isMinimized())return
+    miniLayout.apply(dimensions.width)
+    applyPin()
+  }
+  for(const name of ['display-added','display-removed','display-metrics-changed'])screen.on(name,refit)
+  powerMonitor.on('resume',()=>{restoreClicks();refit()})
+  for(const name of ['hide','minimize'])win.on(name,restoreClicks)
+  for(const name of ['did-start-loading','render-process-gone'])win.webContents.on(name,restoreClicks)
   for(const name of ['show','restore','hide','minimize'])win.on(name,watchMini)
-  win.on('restore',applyPin)
+  win.on('show',applyPin)
+  win.on('restore',refit)
   win.on('closed',()=>clearInterval(hoverTimer))
   win.on('minimize',guardTransition)
   win.on('restore',guardTransition)

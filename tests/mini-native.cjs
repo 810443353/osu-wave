@@ -1,0 +1,121 @@
+// Windows smoke test. Real hidden BrowserWindow, temporary profile and no OS
+// hotkeys, tray icons, audio, user library access, or network connections.
+const electron=require('electron')
+const {app,BrowserWindow}=electron
+const fs=require('node:fs'),path=require('node:path')
+const assert=require('node:assert/strict')
+const temp=fs.mkdtempSync(path.join(app.getPath('temp'),'wave-mini-'))
+app.setPath('userData',temp)
+app.disableHardwareAcceleration()
+fs.writeFileSync(path.join(temp,'folders.json'),'[]')
+const wait=ms=>new Promise(r=>setTimeout(r,ms))
+let win,menu,ignored=false
+const bindings=new Map()
+class HiddenWindow extends BrowserWindow{
+  constructor(options){
+    super({...options,show:false})
+    win??=this
+    this.webContents.setAudioMuted(true)
+  }
+  show(){}
+  showInactive(){}
+  blur(){}
+  setIgnoreMouseEvents(value){
+    super.setIgnoreMouseEvents(value)
+    ignored=value
+  }
+}
+async function run(){
+  const helper=new BrowserWindow({show:false})
+  const file=path.join(temp,'seed.html')
+  fs.writeFileSync(file,'<!doctype html>')
+  await helper.loadFile(file)
+  await helper.webContents.executeJavaScript(`Object.assign(localStorage,{autoUpdates:'false',
+    appearance:'{"taskbar":false}',global:'false',lang:'en',miniDisplay:'{"delay":1.1}' });void 0`)
+  const shell=Object.create(electron)
+  Object.defineProperties(shell,{
+    BrowserWindow:{value:HiddenWindow},
+    Tray:{value:class{setToolTip(){} setContextMenu(next){menu=next} on(){}}},
+    globalShortcut:{value:{
+      register(combo,action){
+        if(combo==='F22'||bindings.has(combo))return false
+        bindings.set(combo,action)
+        return true
+      },
+      unregister:key=>bindings.delete(key),isRegistered:key=>bindings.has(key)
+    }}
+  })
+  const src=path.resolve(process.argv.includes('--packed')?'dist/osu-wave/resources/app/src':'src')
+  const main=path.join(src,'main.cjs')
+  const fromMain=require('node:module').createRequire(main)
+  const start=new Function('require','__dirname',fs.readFileSync(main,'utf8'))
+  start(name=>name==='electron'?shell:fromMain(name),src)
+  for(let i=0;i<100&&(!win||win.webContents.isLoading());i++)await wait(60)
+  assert.ok(win)
+  helper.destroy()
+  const js=code=>win.webContents.executeJavaScript(code,true)
+  const until=async code=>{
+    for(let i=0;i<70;i++){
+      if(await js(code))return
+      await wait(50)
+    }
+    throw Error('Timed out waiting for '+code)
+  }
+  await until("typeof $==='function'&&!$('miniClickDetails').hidden")
+  assert.equal(await js("player.miniPass('Ctrl+Alt+L')"),false)
+  assert.ok(await js("$('miniPass').disabled&&$('miniDelay').value==='1.1'"))
+  const original=win.getBounds()
+  await js("$('miniWidth').value='504';$('miniWidth').oninput();$('miniAlpha').value='50';$('miniAlpha').oninput();$('mini').click()")
+  await until('innerWidth===504')
+  assert.ok(Math.abs(win.getOpacity()-.5)<.01)
+  assert.ok(win.isAlwaysOnTop())
+  const {x,y}=electron.screen.getDisplayMatching(win.getBounds()).workArea
+  win.setPosition(x+40,y+50)
+  await wait(350)
+  const moved=win.getBounds()
+  assert.ok(fs.existsSync(path.join(temp,'mini-position.json')))
+  await js("$('miniPin').click();$('expand').click()")
+  await until('innerWidth==='+original.width)
+  assert.equal(win.getOpacity(),1)
+  assert.equal(win.isAlwaysOnTop(),false)
+  assert.deepEqual(win.getBounds(),original)
+  await js("$('mini').click()")
+  await until('innerWidth===504')
+  assert.deepEqual(win.getBounds(),moved)
+  assert.equal(win.isAlwaysOnTop(),false)
+  await js("player.miniDelay(1100,false,560,50,'right')")
+  await until('innerWidth===560')
+  assert.equal(win.getBounds().x,moved.x)
+  await js("$('expand').click()")
+  await until('innerWidth==='+original.width)
+  await js("$('preferences').showModal();$('miniTab').click();$('miniDefaults').click();$('global').click()")
+  await until("!$('miniPass').disabled")
+  assert.equal(fs.existsSync(path.join(temp,'mini-position.json')),false)
+  assert.equal(await js("player.miniPass('Ctrl+Alt+P')"),false)
+  assert.equal(ignored,false)
+  await js("$('miniClickDetails').open=true;$('miniPass').click()")
+  await until("innerWidth===420&&!$('preferences').open")
+  assert.equal(ignored,true)
+  assert.equal(win.getOpacity(),1)
+  const restore=menu.items.find(row=>row.label==='Restore controls')
+  assert.ok(restore)
+  restore.click()
+  assert.equal(ignored,false)
+  assert.equal(win.getBounds().width,420)
+  bindings.get('Ctrl+Alt+L')()
+  await until('innerWidth==='+original.width)
+  assert.equal(await js("player.miniPass('Ctrl+Alt+L')"),true)
+  bindings.get('Ctrl+Alt+L')()
+  assert.equal(ignored,false)
+  assert.deepEqual(win.getBounds(),original)
+  assert.equal(await js("player.miniPass('Ctrl+Alt+L')"),true)
+  const failed=await js("player.setup('en',{full:'F22'})")
+  assert.equal(ignored,false)
+  assert.deepEqual(failed,['full'])
+  await js("player.window('full')")
+  assert.equal(await js("player.miniPass('F22')"),false)
+  assert.equal(await js("player.miniPass('Ctrl+Alt+L')"),false)
+  console.log('PASS Windows size, opacity, pin, location, reset, click-through and recovery')
+}
+setTimeout(()=>app.exit(2),30000)
+app.whenReady().then(run).then(()=>app.exit(0),err=>{console.error(err);app.exit(1)})

@@ -57,6 +57,22 @@ const translations=new Map(`Неофициальный плеер для osu!|Un
 Темы|Themes|テーマ
 Открыть мини-плеер|Open mini player|ミニプレイヤーを開く
 Поверх окон|Always on top|常に最前面に表示
+Ширина окна|Window width|ウィンドウの幅
+Непрозрачность окна|Window opacity|ウィンドウの不透明度
+Непрозрачность текста|Text opacity|テキストの不透明度
+Потяните за край, чтобы изменить размер|Drag the edge to resize|端をドラッグしてサイズを変更
+Открыть мини-плеер|Open mini player|ミニプレイヤーを開く
+Сбросить положение|Reset position|位置をリセット
+Положение сброшено|Position reset|位置をリセットしました
+В Wayland положение и закрепление окна настраиваются средствами системы.|On Wayland, use your desktop settings to move the window or keep it on top.|Wayland ではウィンドウの位置と最前面への固定はデスクトップ側で設定します。
+Сквозные клики|Click-through|クリックを透過
+Клики попадут в окно под плеером. Этот режим действует до возврата в библиотеку.|Clicks go to the window underneath the player until you return to the library.|ライブラリに戻るまで、クリックはプレイヤーの下にあるウィンドウに届きます。
+Вернуть управление|Restore controls|操作を元に戻す
+Открыть со сквозными кликами|Open in click-through mode|クリック透過で開く
+Чтобы вернуть управление, нажмите {key} или выберите «Вернуть управление» в меню значка плеера.|Press {key} to return to the library, or choose “Restore controls” from the tray menu.|{key} でライブラリに戻るか、トレイメニューの「操作を元に戻す」を選択してください。
+Для выхода нужна доступная глобальная клавиша «Библиотека».|Set an available global shortcut for Library so you can get back.|元に戻すには「ライブラリ」に使用可能なグローバルショートカットを設定してください。
+Настроить горячие клавиши|Set up shortcuts|ショートカットを設定
+Не удалось включить сквозные клики. Проверьте сочетание для библиотеки.|Could not enable click-through. Check the Library shortcut.|クリック透過を有効にできませんでした。ライブラリのショートカットを確認してください。
 Медиаклавиши и Fn|Media keys and Fn|メディアキーと Fn
 Проверить клавиши|Test keys|キーをテスト
 Нажмите клавишу или сочетание на любом слое Fn. Пока идёт проверка, команды плеера приостановлены.|Press a key or shortcut on any Fn layer. Player shortcuts are paused during this test.|任意の Fn レイヤーでキーを押してください。テスト中はプレイヤーのショートカットが一時停止します。

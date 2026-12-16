@@ -102,3 +102,13 @@ body:has(#speedMenu:popover-open) #mods #speedToggle{color:var(--pink)}
   #abControls,#abRegion{display:none}
   #miniSpeed{font-size:11px;left:45px;padding:0 4px;max-width:45px}
 }
+@media(max-width:397px){
+  #controls{gap:4px;padding-inline:8px}
+  #controls #miniSound{left:84px;min-width:32px;width:32px}
+  #controls #barFromMini{right:52px}
+  #miniVolume{width:70px}
+  #miniSpeed{left:40px;padding-inline:2px;max-width:42px}
+  #caption{top:10px}
+  #title{font-size:20px}
+  #artist{font-size:13px}
+}

@@ -694,7 +694,13 @@ for(const name of ['playing','pause','ended','error','emptied','seeked','ratecha
 drawDiscord()
 player.listen((id,value)=>{
   if(id==='mediaKey')handleMedia?.(value,'global')
-  else if(id==='miniIdle')document.body.classList.toggle('mini-idle',value)
+  else if(id==='miniIdle'){
+    if(value==='pass'){
+      showMiniVolume(false)
+      document.activeElement?.blur()
+    }
+    document.body.classList.toggle('mini-idle',!!value)
+  }
   else if(id==='discordState'){discordState=value;drawDiscord()}
   else if(id==='sync')load('auto')
   else if(id==='barState'){

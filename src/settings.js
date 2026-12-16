@@ -53,6 +53,7 @@
   }
   async function apply(change){
     const token=++revision
+    $('miniPass').disabled=true
     held=''
     localStorage.globalTyping=$('globalTyping').checked
     if(!change)localStorage.keys=JSON.stringify(bindings)
@@ -73,6 +74,7 @@
       if(change)localStorage.keys=JSON.stringify(bindings)
       failed=result
       draw()
+      drawRecovery()
       if(failed.length&&!$('preferences').open)toast(tr('Клавиши уже заняты')+' · '+failed.map(id=>bindings[id]).join(', '))
     }
   }
@@ -95,10 +97,34 @@
     queuePanel.draw()
     apply()
   }
-  const initial={pinned:true,auto:true,delay:1.6,text:true,position:'bottom-center',opacity:80}
+  const initial={pinned:true,auto:true,delay:1.6,text:true,position:'bottom-center',opacity:80,width:420,alpha:100}
   let mini={...initial}
   try{Object.assign(mini,JSON.parse(localStorage.miniDisplay||'{}'))}catch{}
-  function updateMini(){
+  for(const key of ['width','alpha','delay','opacity']){
+    const input=$('mini'+key[0].toUpperCase()+key.slice(1))
+    input.value=Number.isFinite(mini[key])?mini[key]:initial[key]
+    mini[key]=input.valueAsNumber
+  }
+  function drawRecovery(){
+    const key=requested.full
+    const safe=!!key&&!failed.includes('full')&&!shortcuts.systemKey(key)
+    $('miniPass').disabled=!safe
+    $('miniKeys').hidden=safe
+    $('miniRecovery').textContent=safe?
+      tr('Чтобы вернуть управление, нажмите {key} или выберите «Вернуть управление» в меню значка плеера.').replace('{key}',shortcuts.format(key)):
+      tr('Для выхода нужна доступная глобальная клавиша «Библиотека».')
+  }
+  player.miniSupport().then(support=>{
+    $('miniAlpha').closest('label').hidden=!support.alpha
+    $('miniClickDetails').hidden=!support.pass
+    $('miniResetPosition').hidden=$('miniPin').hidden=$('miniPinned').closest('label').hidden=!support.position
+    $('miniCompositor').hidden=support.position
+    if(!support.position){
+      document.addEventListener('pointerenter',()=>player.miniInside(true))
+      document.addEventListener('pointerleave',()=>player.miniInside(false))
+    }
+  })
+  function updateMini(action){
     $('miniPinned').checked=mini.pinned
     $('miniPin').setAttribute('aria-pressed',String(mini.pinned))
     $('miniAuto').checked=mini.auto
@@ -106,6 +132,15 @@
     $('miniDelay').value=mini.delay
     $('miniOpacity').value=mini.opacity
     $('miniPosition').value=mini.position
+    for(const key of ['width','alpha']){
+      const input=$('mini'+key[0].toUpperCase()+key.slice(1))
+      input.value=mini[key]
+      input.style.setProperty('--progress',100*(mini[key]-input.min)/(input.max-input.min)+'%')
+    }
+    $('widthValue').textContent=mini.width+' px'
+    $('alphaValue').textContent=mini.alpha+'%'
+    $('miniSample').style.width=100*mini.width/588+'%'
+    $('miniSample').style.opacity=player.platform==='linux'?1:mini.alpha/100
     $('miniDelay').disabled=!mini.auto
     $('miniText').disabled=!mini.auto
     $('miniOpacity').disabled=$('miniPosition').disabled=!mini.auto||!mini.text
@@ -115,7 +150,7 @@
     $('miniOpacity').style.setProperty('--progress',mini.opacity+'%')
     document.documentElement.style.setProperty('--mini-opacity',mini.auto&&mini.text?mini.opacity/100:0)
     document.documentElement.dataset.caption=mini.position
-    player.miniDelay(mini.auto?Math.round(mini.delay*1000):-1,mini.pinned)
+    player.miniDelay(mini.auto?Math.round(mini.delay*1000):-1,mini.pinned,mini.width,mini.alpha,action)
     localStorage.miniDisplay=JSON.stringify(mini)
   }
   for(const field of Object.keys(initial)){
@@ -125,7 +160,50 @@
       updateMini()
     }
   }
-  $('miniDefaults').onclick=()=>{mini={...initial};updateMini()}
+  $('miniDefaults').onclick=()=>{mini={...initial};updateMini('reset')}
+  let resetNotice
+  $('miniResetPosition').onclick=()=>{
+    updateMini('reset')
+    clearTimeout(resetNotice)
+    $('miniResetPosition').textContent=tr('Положение сброшено')
+    resetNotice=setTimeout(()=>$('miniResetPosition').textContent=tr('Сбросить положение'),1500)
+  }
+  $('miniClickDetails').ontoggle=()=>{
+    if($('miniClickDetails').open)$('miniClickDetails').scrollIntoView({block:'nearest'})
+  }
+  $('miniOpen').onclick=()=>{$('preferences').close();player.window('mini')}
+  $('miniKeys').onclick=()=>{$('keyTab').click();$('global').focus()}
+  $('miniPass').onclick=async()=>{
+    const key=requested.full
+    $('miniPass').disabled=true
+    const opened=await player.miniPass(key).catch(()=>false)
+    if(opened)$('preferences').close()
+    else $('miniRecovery').textContent=tr('Не удалось включить сквозные клики. Проверьте сочетание для библиотеки.')
+    if(!opened)$('miniKeys').hidden=false
+    else drawRecovery()
+  }
+  for(const grip of document.querySelectorAll('.miniGrip')){
+    let start,frame
+    grip.onpointerdown=e=>{
+      if(e.button!==0||!e.isPrimary)return
+      e.preventDefault()
+      grip.setPointerCapture(e.pointerId)
+      start={x:e.screenX,w:window.innerWidth}
+    }
+    grip.onlostpointercapture=()=>{start=null}
+    grip.onpointermove=e=>{
+      if(!start||!grip.hasPointerCapture(e.pointerId))return
+      const sign=grip.dataset.edge==='right'?1:-1
+      const w=Math.round(start.w+(e.screenX-start.x)*sign)
+      const next=Math.max(360,Math.min(w,588))
+      if(next===mini.width)return
+      mini.width=next
+      frame??=requestAnimationFrame(()=>{
+        frame=null
+        updateMini(grip.dataset.edge)
+      })
+    }
+  }
   $('miniPin').onclick=()=>{mini.pinned=!mini.pinned;updateMini()}
   updateMini()
   const bands=sound.frequencies.map((hz,i)=>{
@@ -180,6 +258,8 @@
   const panes=['look','audio','mini','key','update']
   function tab(name){
     if(name!=='key')$('mediaHelp').open=false
+    if(name!=='mini')$('miniClickDetails').open=false
+    $('preferences').scrollTop=0
     for(const id of panes){
       $(id+'Tab').classList.toggle('active',name===id)
       $(id+'Pane').hidden=name!==id

@@ -52,6 +52,8 @@ async function run(){
     {root:'osu!wave/OWC',type:'osu!wave',tracks:1,maps:1,managed:true}]
   ipcMain.handle('library',()=>({tracks,sourceInfo,roots:[],collections:scanned?.collections||[],errors:[]}))
   let registered={}
+  ipcMain.handle('mini-support',()=>({alpha:process.platform!=='linux',position:true,pass:true}))
+  ipcMain.handle('mini-pass',()=>false)
   ipcMain.handle('setup',(_,lang,bindings)=>{
     registered=bindings
     return Object.keys(bindings).filter(id=>bindings[id]==='F22')
@@ -197,6 +199,23 @@ async function run(){
   await js("$('queueBack').click()")
   assert.deepEqual(await js("[$('query').value,list.scrollTop,filter]"),saved)
   await js("audio.pause();audio.currentTime=16")
+  await js("$('preferences').showModal();$('miniTab').click()")
+  await until("!$('miniPass').disabled&&!$('miniClickDetails').hidden")
+  assert.ok(await js("$('miniRecovery').textContent.includes('Ctrl + Alt + L')"))
+  assert.equal(await js("$('miniAlpha').closest('label').hidden"),process.platform==='linux')
+  await js("$('miniWidth').value='512';$('miniWidth').oninput();$('miniAlpha').value='73';$('miniAlpha').oninput()")
+  assert.ok(await js("$('widthValue').textContent==='512 px'&&$('alphaValue').textContent==='73%'&&$('opacityValue').textContent==='80%'"))
+  await capture('mini-settings')
+  await js("$('miniClickDetails').open=true")
+  await until("$('miniPass').getBoundingClientRect().bottom<=$('preferences').getBoundingClientRect().bottom+1")
+  await capture('mini-recovery')
+  await js("$('global').click()")
+  await until("$('miniPass').disabled&&!$('miniKeys').hidden")
+  await js("$('global').click()")
+  await until("!$('miniPass').disabled&&$('miniKeys').hidden")
+  await js("$('miniPass').click()")
+  await until("$('miniPass').disabled&&!$('miniKeys').hidden&&$('preferences').open")
+  await js("$('preferences').close()")
   await js("$('miniPin').click()")
   assert.equal(await js("$('miniPinned').checked"),false)
   await until("!audio.seeking&&Math.abs(JSON.parse(localStorage.wavePosition).time-16)<.2")
@@ -207,6 +226,25 @@ async function run(){
   assert.ok(await js("audio.paused&&language()==='ru'"))
   assert.ok(await js("speed==='custom'&&audio.playbackRate===1.11&&audio.preservesPitch&&$('abControls').hidden"))
   assert.equal(await js("$('miniPin').getAttribute('aria-pressed')"),'false')
+  assert.ok(await js("$('miniWidth').value==='512'&&$('miniAlpha').value==='73'"))
+  await js("$('miniDefaults').click()")
+  assert.ok(await js("$('miniWidth').value==='420'&&$('miniAlpha').value==='100'&&$('miniPinned').checked"))
+  for(const width of [360,397,398,588]){
+    win.setSize(width,Math.round(width/2.8))
+    await until("innerWidth==="+width)
+    const buttons=await js(`['shuffle','miniSpeed','miniSound','prev','play','next','barFromMini','expand']
+      .filter(id=>!$(id).hidden).map(id=>{
+        const {left,right,top,bottom}=$(id).getBoundingClientRect()
+        return {id,left,right,top,bottom}
+      })`)
+    for(let i=0;i<buttons.length;i++){
+      const b=buttons[i]
+      assert.ok(b.left>=0&&b.right<=width&&b.right-b.left>=29,b.id+' clipped at '+width)
+      if(i)assert.ok(buttons[i-1].right<=b.left+.25,b.id+' overlap at '+width+': '+JSON.stringify(buttons))
+    }
+    assert.ok(await js("Array.from(document.querySelectorAll('.miniGrip')).every(g=>{const r=g.getBoundingClientRect();return document.elementFromPoint(r.left+4,r.top+10)===g})"))
+    if(width===360)await capture('mini-compact')
+  }
   win.setSize(420,150)
   await until("innerWidth===420")
   await until("getComputedStyle($('expand')).cursor.includes('data:image/png')")

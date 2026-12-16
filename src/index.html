@@ -84,6 +84,8 @@
       <div class="veil"></div>
       <div class="ornaments"></div>
       <button id="miniPin" data-icon="pin" title="Поверх окон" aria-pressed="true"></button>
+      <i class="miniGrip" data-edge="left" title="Потяните за край, чтобы изменить размер"></i>
+      <i class="miniGrip" data-edge="right" title="Потяните за край, чтобы изменить размер"></i>
       <button id="dismiss" data-win="hide" data-icon="close" title="Скрыть в трей"></button>
     </div>
     <div id="idleTitle" class="miniLabel" aria-hidden="true"><span></span><small></small></div>
@@ -390,8 +392,16 @@
     <p>Переходы, выравнивание громкости и эквалайзер работают с локальными треками.</p>
   </div>
   <div id="miniPane" hidden>
-    <div id="miniSample"><img alt=""><div class="miniLabel"><span></span><small></small></div></div>
+    <div id="miniStage"><div id="miniSample"><img alt=""><div class="miniLabel"><span></span><small></small></div></div></div>
+    <div class="miniActions">
+      <button id="miniOpen" data-icon="mini">Открыть мини-плеер</button>
+      <button id="miniResetPosition">Сбросить положение</button>
+    </div>
+    <label>Ширина окна<input id="miniWidth" type="range" min="360" max="588"><output id="widthValue" for="miniWidth"></output></label>
+    <label>Непрозрачность окна<input id="miniAlpha" type="range" min="25" max="100"><output id="alphaValue" for="miniAlpha"></output></label>
     <label>Поверх окон<input id="miniPinned" type="checkbox"></label>
+    <p id="miniCompositor" hidden>В Wayland положение и закрепление окна настраиваются средствами системы.</p>
+    <hr>
     <label>Скрывать кнопки<input id="miniAuto" type="checkbox"></label>
     <label>Задержка<input id="miniDelay" type="range" min="0" max="10" step=".1"><output id="delayValue" for="miniDelay"></output></label>
     <label>Название и исполнитель<input id="miniText" type="checkbox"></label>
@@ -399,7 +409,14 @@
       <option value="bottom-center">Снизу по центру</option><option value="bottom-left">Снизу слева</option><option value="bottom-right">Снизу справа</option>
       <option value="top-center">Сверху по центру</option><option value="top-left">Сверху слева</option><option value="top-right">Сверху справа</option>
     </select></label>
-    <label>Непрозрачность<input id="miniOpacity" type="range" min="0" max="100"><output id="opacityValue" for="miniOpacity"></output></label>
+    <label>Непрозрачность текста<input id="miniOpacity" type="range" min="0" max="100"><output id="opacityValue" for="miniOpacity"></output></label>
+    <details id="miniClickDetails" hidden>
+      <summary>Сквозные клики</summary>
+      <p>Клики попадут в окно под плеером. Этот режим действует до возврата в библиотеку.</p>
+      <p id="miniRecovery" role="status"></p>
+      <button id="miniPass" disabled aria-describedby="miniRecovery">Открыть со сквозными кликами</button>
+      <button id="miniKeys" hidden>Настроить горячие клавиши</button>
+    </details>
     <button id="miniDefaults">По умолчанию</button>
   </div>
   <div id="keyPane" hidden>

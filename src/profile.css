@@ -96,13 +96,34 @@ nav{justify-content:flex-start;gap:clamp(12px,2vw,40px)}
 [data-caption^="top"] .miniLabel{inset:0 0 auto;padding-block:8px 16px;background:linear-gradient(#07070bc7,transparent)}
 [data-caption$="left"] .miniLabel{text-align:left}
 [data-caption$="right"] .miniLabel{text-align:right}
-#miniSample{position:relative;overflow:hidden;aspect-ratio:420/150;border-radius:8px;background:linear-gradient(125deg,#56364e,#191923)}
+#miniStage{
+  height:122px;display:grid;place-items:center;grid-template-columns: min(94%,320px);justify-content:center;
+  background:radial-gradient(#ffffff15 .9px,transparent 1px) center/5px 5px,#141416;
+  border-radius:8px;overflow:hidden
+}
+#miniSample{position:relative;overflow:hidden;aspect-ratio:420/150;border-radius:6px;box-shadow:0 6px 15px #0006;background:linear-gradient(125deg,#56364e,#191923)}
 #miniSample img{height:100%;width:100%;object-fit:cover}
 #miniSample img:not([src]){display:none}
 #miniSample .miniLabel{opacity:var(--mini-opacity,.8)}
 #miniPane output{min-width:60px;text-align:right;font-variant-numeric:tabular-nums;color:var(--pink)}
 #miniPane label:has(:disabled){opacity:.42}
-#miniPane input[type=range]{margin-left:auto;width:44%}
+#preferences #miniPane input[type=range]{margin-left:auto;width:40%}
+#preferences #miniPane label{margin:12px 0;font-size:13px}
+#miniPane hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.miniActions{display:flex;align-items:center;justify-content:space-between;margin:5px 0 12px}
+#miniPane button,#miniClickDetails summary{font-size:13px;font-weight:650}
+.miniActions button{padding-inline:0}
+#miniOpen,#miniClickDetails button{color:var(--pink)}
+#miniOpen svg{width:16px}
+#miniClickDetails{border-block:1px solid var(--line);padding:11px 0;font-size:12px;line-height:1.55}
+#miniClickDetails summary{cursor:var(--aim)}
+#miniClickDetails p,#miniCompositor{color:var(--muted);font-size:12px;margin:6px 0}
+#miniClickDetails #miniRecovery{color:#f7f6f7}
+#miniClickDetails button{background:#ff80ab14;padding:0 10px;margin-top:8px}
+#miniClickDetails button:disabled{display:none}
+#miniClickDetails button:hover{background:#ff80ab24}
+#miniDefaults{margin-top:5px}
+.miniGrip{display:none}
 #miniPosition{min-width:162px}
 #preferences .tabs{gap:14px}
 #preferences .tabs button{white-space:nowrap}
@@ -115,10 +136,10 @@ nav{justify-content:flex-start;gap:clamp(12px,2vw,40px)}
 @media(max-width:600px){
   #profileActions,#artModes button.active{display:none}
   #idleTitle{display:block;opacity:0}
-  #player :is(#controls,#miniSpeed,#miniPin,#dismiss,#artModes,.time,#caption,.veil,.ornaments,#idleTitle){
+  #player :is(#controls,#miniSpeed,#miniPin,.miniGrip,#dismiss,#artModes,.time,#caption,.veil,.ornaments,#idleTitle){
     transition:opacity .30s ease-in-out!important
   }
-  .mini-idle:not(:has(#player :focus-visible,#miniSound[aria-expanded=true])) #player :is(#controls,#miniSpeed,#miniPin,#dismiss,#artModes,.time,#caption,.veil,.ornaments){
+  .mini-idle:not(:has(#player :focus-visible,#miniSound[aria-expanded=true])) #player :is(#controls,#miniSpeed,#miniPin,.miniGrip,#dismiss,#artModes,.time,#caption,.veil,.ornaments){
     transition-duration:.46s!important;opacity:0;pointer-events:none
   }
   .mini-idle:not(:has(#player :focus-visible,#miniSound[aria-expanded=true])) #idleTitle{opacity:var(--mini-opacity,.8);transition-delay:.16s!important}
@@ -129,11 +150,19 @@ nav{justify-content:flex-start;gap:clamp(12px,2vw,40px)}
   #art:has(#artModes:not([hidden])) :is(#sleeve,.deck){pointer-events:auto}
   #artModes svg{pointer-events:none}
   @media(prefers-reduced-motion:reduce){
-    #player :is(#controls,#miniSpeed,#miniPin,#dismiss,#artModes,.time,#caption,.veil,.ornaments,#idleTitle){
+    #player :is(#controls,#miniSpeed,#miniPin,.miniGrip,#dismiss,#artModes,.time,#caption,.veil,.ornaments,#idleTitle){
       transition-duration:.20s!important
     }
   }
-  #artModes{top:41px;right:5px;border:none;padding:0;background:#10101899;backdrop-filter:blur(8px)}
+  #artModes{top:min(41px,29vh);right:12px;border:none;padding:0;background:#10101899;backdrop-filter:blur(8px)}
+  .miniGrip{
+    position:absolute;display:grid;place-items:center;top:34px;bottom:57px;width:11px;
+    cursor:ew-resize;touch-action:none;z-index:5;-webkit-app-region:no-drag
+  }
+  .miniGrip[data-edge=left]{left:0}
+  .miniGrip[data-edge=right]{right:0}
+  .miniGrip::before{content:'';width:3px;height:24px;border-radius:3px;background:#ffffff83;box-shadow:0 1px 5px #0007}
+  .miniGrip:hover::before,.miniGrip:active::before{background:var(--mini-accent,var(--pink))}
   #artModes button{width:34px;height:34px;padding:0;font-size:0;gap:0;justify-content:center;color:white}
   #artModes button:hover{color:var(--mini-accent)}
   #artModes svg{width:17px}

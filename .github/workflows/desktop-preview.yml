@@ -36,3 +36,6 @@ jobs:
       - name: Test packed interface
         if: runner.os != 'Linux'
         run: npm run test:ui -- --packed
+      - name: Test Windows mini player and recovery controls
+        if: runner.os == 'Windows'
+        run: npm run test:mini -- --packed
