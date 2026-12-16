@@ -145,7 +145,7 @@
     queuePanel.draw()
     apply()
   }
-  const initial={pinned:true,auto:true,delay:1.6,text:true,position:'bottom-center',opacity:80,width:420,alpha:100}
+  const initial={pinned:true,fullscreen:false,auto:true,delay:1.6,text:true,position:'bottom-center',opacity:80,width:420,alpha:100}
   let mini={...initial}
   try{Object.assign(mini,JSON.parse(localStorage.miniDisplay||'{}'))}catch{}
   for(const key of ['width','alpha','delay','opacity']){
@@ -163,6 +163,7 @@
       tr('Для выхода нужна доступная глобальная клавиша «Библиотека».')
   }
   player.miniSupport().then(support=>{
+    $('miniFullscreen').closest('label').hidden=!support.fullscreen
     $('miniAlpha').closest('label').hidden=!support.alpha
     $('miniClickDetails').hidden=!support.pass
     $('miniResetPosition').hidden=$('miniPin').hidden=$('miniPinned').closest('label').hidden=!support.position
@@ -173,6 +174,7 @@
     }
   })
   function updateMini(action){
+    $('miniFullscreen').checked=mini.fullscreen===true
     $('miniPinned').checked=mini.pinned
     $('miniPin').setAttribute('aria-pressed',String(mini.pinned))
     $('miniAuto').checked=mini.auto
@@ -198,7 +200,7 @@
     $('miniOpacity').style.setProperty('--progress',mini.opacity+'%')
     document.documentElement.style.setProperty('--mini-opacity',mini.auto&&mini.text?mini.opacity/100:0)
     document.documentElement.dataset.caption=mini.position
-    player.miniDelay(mini.auto?Math.round(mini.delay*1000):-1,mini.pinned,mini.width,mini.alpha,action)
+    player.miniDelay(mini.auto?Math.round(mini.delay*1000):-1,mini.pinned,mini.width,mini.alpha,action,mini.fullscreen===true)
     localStorage.miniDisplay=JSON.stringify(mini)
   }
   for(const field of Object.keys(initial)){
@@ -304,7 +306,18 @@
   $('eqReset').onclick=()=>changeAudio({preset:'flat',custom:sound.presets.flat})
   drawAudio()
   const panes=['look','audio','mini','key','update']
+  const prefs=$('preferences'),query=$('settingQuery'),matches=$('settingMatches')
+  let highlighted,flashTimer
+  function clearSearch(){
+    query.value=''
+    matches.hidden=true
+    matches.replaceChildren()
+    prefs.style.removeProperty('height')
+    highlighted?.classList.remove('settingFound')
+    clearTimeout(flashTimer)
+  }
   function tab(name){
+    clearSearch()
     if(name!=='key')$('mediaHelp').open=false
     if(name!=='mini')$('miniClickDetails').open=false
     $('preferences').scrollTop=0
@@ -316,6 +329,114 @@
   }
   for(const name of panes)$(name+'Tab').onclick=()=>tab(name)
   $('preferences').onclose=()=>tab('look')
+  $('miniSettings').onclick=()=>{
+    if(innerWidth<=600)player.window('full')
+    tab('mini')
+    if(!prefs.open)prefs.showModal()
+  }
+  // Use the same names as the visible controls, and accept searches in all
+  // three languages even when the interface uses a different one.
+  const places={
+    look:[
+      ['lang','Язык','english русский 日本語'],
+      ['librarySettings','Папки и названия треков','stable lazer maps songs источники карты библиотека метаданные оригинал sources metadata'],
+      ['discord','Показывать трек в Discord','presence activity активность дискорд'],
+      ['capsuleOpen','Плеер на панели задач','капсула цвет размер темы положение capsule taskbar color position size themes'],
+      ['cursorOpen','Курсор osu!wave','skin trail скин след マウス'],
+      ['spin','Вращение пластинки'],['grain','Зернистость'],['dots','Пиксельный фон']
+    ],
+    audio:[
+      ['fadeTime','Плавный переход','cross fade кроссфейд'],['normalize','Выравнивать громкость треков','нормализация normalization'],
+      ['drums','Ударные в Nightcore','nc найткор'],['eqEnabled','Эквалайзер','eq bass пресет бас']
+    ],
+    mini:[
+      ['miniWidth','Ширина окна','размер size resize'],['miniAlpha','Непрозрачность окна','прозрачность transparency'],
+      ['miniPinned','Поверх окон','закрепить pin'],['miniFullscreen','Скрывать в полноэкранных приложениях','игры games full screen'],
+      ['miniAuto','Скрывать кнопки'],['miniDelay','Задержка'],['miniText','Название и исполнитель','подпись'],
+      ['miniPosition','Положение'],['miniOpacity','Непрозрачность текста','подпись прозрачность transparency'],
+      ['miniClickDetails','Сквозные клики','мышь click through mouse passthrough'],
+      ['miniResetPosition','Сбросить положение']
+    ],
+    key:[
+      ['global','Работают в фоне','hotkeys бинды'],['mediaKeys','Медиаклавиши и Fn','wooting media keys'],
+      ['mediaHelp','Проверить клавиши','диагностика test fn'],['globalTyping','Клавиши ввода в фоне'],
+      ...Object.entries(names).map(([id,label])=>['key:'+id,label])
+    ],
+    update:[['checkUpdate','Проверить','github версия version'],['autoUpdates','Проверять автоматически']]
+  }
+  function target(id){
+    return id.startsWith('key:')?$('keyList').querySelector('[data-key="'+id.slice(4)+'"]'):$(id)
+  }
+  function reveal(pane,id){
+    tab(pane)
+    if(['librarySettings','capsuleOpen','cursorOpen'].includes(id))return $(id).click()
+    const node=target(id)
+    if(!node)return
+    if(id==='miniClickDetails')node.open=true
+    const control=node.querySelector('summary')||node
+    highlighted=node.closest('label')||node.labels?.[0]||node
+    highlighted.classList.add('settingFound')
+    if(control.disabled)$(pane+'Tab').focus()
+    else control.focus({preventScroll:true})
+    highlighted.scrollIntoView({block:'nearest'})
+    flashTimer=setTimeout(()=>highlighted.classList.remove('settingFound'),1900)
+  }
+  const clean=text=>text.normalize('NFKC').toLowerCase().replace(/ё/g,'е').replace(/[-–·!]/g,' ')
+  const words=key=>Object.values(translations.get(key)||{ru:key}).join(' ')
+  query.onfocus=()=>{
+    if(editing){editing=null;apply()}
+    $('mediaHelp').open=false
+  }
+  query.oninput=()=>{
+    const terms=clean(query.value).trim().split(/\s+/)
+    if(!terms[0])return clearSearch()
+    if(matches.hidden)prefs.style.height=prefs.offsetHeight+'px'
+    matches.replaceChildren()
+    matches.hidden=false
+    prefs.scrollTop=0
+    const found=[]
+    for(const [pane,items] of Object.entries(places)){
+      const section=$(pane+'Tab').textContent
+      const title=Array.from(translations.values()).find(row=>row[language()]===section)
+      const context=Object.values(title||{}).join(' ')
+      for(const [id,key,extra=''] of items){
+        const node=target(id)
+        if(!node||node.closest('[hidden]:not(#'+pane+'Pane)'))continue
+        const own=clean(words(key)+' '+extra)
+        const full=own+' '+clean(context)
+        if(!terms.every(term=>full.includes(term)))continue
+        const button=tag('button')
+        button.dataset.setting=id
+        button.append(tag('span',tr(key)),tag('small',section))
+        button.onclick=()=>reveal(pane,id)
+        // A search for "mini" should lead to the player settings before the
+        // similarly named shortcut. Keep explicit shortcut searches intact.
+        const bySection=terms.every(term=>clean(context).includes(term))
+        found.push({button,score:bySection?terms.length+1:terms.filter(t=>own.includes(t)).length})
+      }
+    }
+    for(const row of found.sort((a,b)=>b.score-a.score))matches.append(row.button)
+    if(!found.length)matches.append(tag('p',tr('Настройки не найдены')))
+    matches.scrollTop=0
+  }
+  prefs.addEventListener('keydown',e=>{
+    if(e.isComposing||matches.hidden)return
+    if(e.key==='Escape'){
+      e.preventDefault()
+      clearSearch()
+      return query.focus()
+    }
+    if(e.target===query&&e.key==='Enter'){
+      e.preventDefault()
+      return matches.querySelector('button')?.click()
+    }
+    if(!['ArrowDown','ArrowUp'].includes(e.key))return
+    e.preventDefault()
+    const next=e.key==='ArrowDown'
+    const button=e.target===query?matches.querySelector(next?'button':'button:last-child'):next?e.target.nextElementSibling:e.target.previousElementSibling
+    if(button)button.focus()
+    else if(!next)query.focus()
+  })
   let release,checkState='',timer
   const auto=$('autoUpdates')
   auto.checked=localStorage.autoUpdates!=='false'

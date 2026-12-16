@@ -162,10 +162,14 @@ function logo(){
 // The draggable area of the mini window does not receive DOM mouse events.
 let hoverTimer,miniDelay=1600,miniPinned=true,miniLayout,fullMaximized=false
 let dimensions=miniWindow.size(),passing=false,inside=false
+let fullscreenMonitor,hideFullscreen=false
 const wayland=process.platform==='linux'&&app.commandLine.getSwitchValue('ozone-platform')!=='x11'&&
   (process.env.XDG_SESSION_TYPE==='wayland'||!!process.env.WAYLAND_DISPLAY)
 const alphaSupported=process.platform==='win32'||process.platform==='darwin'
-ipcMain.handle('mini-support',()=>({alpha:alphaSupported,position:!wayland,pass:!wayland}))
+ipcMain.handle('mini-support',()=>({alpha:alphaSupported,position:!wayland,pass:!wayland,fullscreen:hasTaskbar}))
+function watchFullscreen(){
+  if(view==='mini'&&hideFullscreen)fullscreenMonitor?.watch()
+}
 function applyPin(){
   if(view==='mini'&&!win.isDestroyed()&&!wayland)win.setAlwaysOnTop(miniPinned,'floating')
 }
@@ -196,9 +200,14 @@ ipcMain.handle('mini-pass',(event,expected)=>{
 ipcMain.on('mini-inside',(event,over)=>{
   if(wayland&&trusted(event))inside=over===true
 })
-ipcMain.on('mini-delay',(event,ms,pinned,width,alpha,action)=>{
+ipcMain.on('mini-delay',(event,ms,pinned,width,alpha,action,hide)=>{
   if(!trusted(event)||!Number.isInteger(ms)||ms< -1||ms>10000)return
   const prev=dimensions
+  if(hasTaskbar&&typeof hide==='boolean'&&hide!==hideFullscreen){
+    hideFullscreen=hide
+    if(hide)watchFullscreen()
+    else fullscreenMonitor.stop(true)
+  }
   dimensions=miniWindow.size(width,alpha)
   if(action==='reset')miniLayout.reset()
   if(view==='mini'){
@@ -233,6 +242,7 @@ function watchMini(){
 }
 function mode(next){
   restoreClicks()
+  if(next!=='mini'||fullscreenMonitor?.hidden())fullscreenMonitor?.stop()
   if(next==='bar'){
     if(!hasTaskbar)return
     showBar()
@@ -244,6 +254,7 @@ function mode(next){
     if(next==='mini'&&!wayland)win.showInactive()
     else win.show()
     applyPin()
+    watchFullscreen()
     return
   }
   if(view==='full'){
@@ -270,6 +281,7 @@ function mode(next){
   else win.show()
   watchMini()
   applyPin()
+  watchFullscreen()
 }
 function send(action,value){
   if(win && !win.isDestroyed())win.webContents.send('action',action,value)
@@ -365,6 +377,7 @@ function updateTray(){
     })),
     {type:'separator'},{label:tr('Библиотека'),click:()=>mode('full')},
     {label:tr('Мини-плеер'),click:()=>mode('mini')},
+    {label:tr('Настроить мини-плеер'),click:()=>{mode('full');send('miniSettings')}},
     ...hasTaskbar?[barMode==='visible'
       ? {label:tr('Скрыть с панели задач'),click:()=>send('taskbar',false)}
       : {label:tr('Показать на панели задач'),click:showBar},
@@ -458,7 +471,7 @@ ipcMain.on('window',(event,cmd)=>{
   }
   if(cmd==='mini')mode(view==='mini'?'full':'mini')
   if(cmd==='bar'||cmd==='full')mode(cmd)
-  if(cmd==='hide')win.hide()
+  if(cmd==='hide'){fullscreenMonitor?.stop();win.hide()}
   if(cmd==='toggleBar')runKey('bar')
   if(cmd==='min'){keepCapsule();win.minimize()}
   if(cmd==='quit')app.quit()
@@ -490,19 +503,33 @@ else app.whenReady().then(()=>{
   win=new BrowserWindow({width:1160,height:760,minWidth:820,minHeight:550,frame:false,icon,
     backgroundColor:'#141416',webPreferences:{preload:join(__dirname,'preload.cjs'),sandbox:true,backgroundThrottling:false}})
   miniLayout=miniWindow.layout(win,screen,join(app.getPath('userData'),'mini-position.json'),wayland)
-  win.on('move',()=>{if(view==='mini')miniLayout.moved()})
+  if(hasTaskbar)fullscreenMonitor=require('./mini-fullscreen.cjs').monitor(win,screen)
+  win.on('move',()=>{
+    if(view==='mini'){
+      miniLayout.moved()
+      fullscreenMonitor?.check()
+    }
+  })
   win.on('close',miniLayout.flush)
   function refit(){
     if(win.isDestroyed()||view!=='mini'||win.isMinimized())return
     miniLayout.apply(dimensions.width)
     applyPin()
+    watchFullscreen()
   }
   for(const name of ['display-added','display-removed','display-metrics-changed'])screen.on(name,refit)
   powerMonitor.on('resume',()=>{restoreClicks();refit()})
-  for(const name of ['hide','minimize'])win.on(name,restoreClicks)
+  win.on('hide',()=>{
+    if(fullscreenMonitor?.hidden())return
+    fullscreenMonitor?.stop()
+    restoreClicks()
+  })
+  win.on('minimize',()=>{fullscreenMonitor?.stop();restoreClicks()})
+  win.on('closed',()=>fullscreenMonitor?.stop())
   for(const name of ['did-start-loading','render-process-gone'])win.webContents.on(name,restoreClicks)
   for(const name of ['show','restore','hide','minimize'])win.on(name,watchMini)
   win.on('show',applyPin)
+  win.on('show',watchFullscreen)
   win.on('restore',refit)
   win.on('closed',()=>clearInterval(hoverTimer))
   win.on('minimize',guardTransition)

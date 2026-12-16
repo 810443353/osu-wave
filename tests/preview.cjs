@@ -1,6 +1,9 @@
 // Optional UI test. Run with Electron from the project root.
 // Uses a temporary profile, muted audio, no external requests and no Discord client.
 const {app,BrowserWindow,session,ipcMain}=require('electron')
+// A test runner may disappear while Electron is still logging. Fail the
+// headless check instead of opening a desktop exception dialog on EPIPE.
+for(const stream of [process.stdout,process.stderr])stream.on('error',()=>app.exit(1))
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
 const path=require('node:path')
@@ -52,7 +55,7 @@ async function run(){
     {root:'osu!wave/OWC',type:'osu!wave',tracks:1,maps:1,managed:true}]
   ipcMain.handle('library',()=>({tracks,sourceInfo,roots:[],collections:scanned?.collections||[],errors:[]}))
   let registered={}
-  ipcMain.handle('mini-support',()=>({alpha:process.platform!=='linux',position:true,pass:true}))
+  ipcMain.handle('mini-support',()=>({alpha:process.platform!=='linux',position:true,pass:true,fullscreen:process.platform==='win32'}))
   ipcMain.handle('mini-pass',()=>false)
   ipcMain.handle('setup',(_,lang,bindings)=>{
     registered=bindings
@@ -224,6 +227,24 @@ async function run(){
   assert.deepEqual(await js("[$('query').value,list.scrollTop,filter]"),saved)
   await js("audio.pause();audio.currentTime=16")
   await js("$('preferences').showModal();$('miniTab').click()")
+  const search=async term=>js("$('settingQuery').focus();$('settingQuery').value="+JSON.stringify(term)+";$('settingQuery').oninput();Array.from($('settingMatches').children,b=>b.dataset.setting)")
+  assert.equal((await search('crossfade'))[0],'fadeTime')
+  const fadeBefore=await js("$('fadeTime').value")
+  assert.deepEqual(await js(`(()=>{
+    $('settingMatches').firstElementChild.click()
+    return [!$('audioPane').hidden,$('settingMatches').hidden,$('fadeTime').labels[0].classList.contains('settingFound')]
+  })()`),[true,true,true])
+  assert.equal(await js("$('fadeTime').value"),fadeBefore)
+  assert.ok((await search('Fn')).includes('mediaKeys'))
+  assert.equal((await search('прозрачность')).includes('miniAlpha'),process.platform!=='linux')
+  assert.equal((await search('fullscreen')).includes('miniFullscreen'),process.platform==='win32')
+  assert.equal((await search('мини'))[0],'miniWidth')
+  await capture('search-settings')
+  await js("$('settingQuery').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))")
+  assert.ok(await js("$('preferences').open&&$('settingMatches').hidden&&$('settingQuery').value===''"))
+  await js("$('miniTab').click()")
+  assert.ok(await js("!$('miniFullscreen').checked"))
+  if(process.platform==='win32')await js("$('miniFullscreen').click()")
   await until("!$('miniPass').disabled&&!$('miniClickDetails').hidden")
   assert.ok(await js("$('miniRecovery').textContent.includes('Ctrl + Alt + L')"))
   assert.equal(await js("$('miniAlpha').closest('label').hidden"),process.platform==='linux')
@@ -257,9 +278,11 @@ async function run(){
   }
   assert.ok(await js("speed==='custom'&&audio.playbackRate===1.11&&audio.preservesPitch&&$('abControls').hidden"))
   assert.equal(await js("$('miniPin').getAttribute('aria-pressed')"),'false')
+  assert.equal(await js("$('miniFullscreen').checked"),process.platform==='win32')
   assert.ok(await js("$('miniWidth').value==='512'&&$('miniAlpha').value==='73'"))
   await js("$('miniDefaults').click()")
   assert.ok(await js("$('miniWidth').value==='420'&&$('miniAlpha').value==='100'&&$('miniPinned').checked"))
+  assert.ok(await js("!$('miniFullscreen').checked"))
   for(const width of [360,397,398,588]){
     win.setSize(width,Math.round(width/2.8))
     await until("innerWidth==="+width)
@@ -280,6 +303,7 @@ async function run(){
   await until("innerWidth===420")
   await until("getComputedStyle($('expand')).cursor.includes('data:image/png')")
   assert.ok(await js("document.elementFromPoint(16,16)?.closest('button')?.id==='miniPin'"))
+  assert.ok(await js("document.elementFromPoint(49,16)?.closest('button')?.id==='miniSettings'"))
   assert.ok(await js("$('miniSpeed').textContent==='1.11×'&&!$('abControls').offsetWidth"))
   await capture('mini')
   win.setSize(1160,760)
@@ -460,6 +484,11 @@ async function run(){
   for(const lang of ['en','ja','ru']){
     await js("$('lang').value='"+lang+"';$('lang').onchange()")
     assert.ok(await js("$('sources').scrollWidth<=$('sources').clientWidth+1"))
+    await js("$('appearance').click()")
+    assert.equal((await search('イコライザー'))[0],'eqEnabled')
+    assert.ok(await js("$('settingMatches').firstElementChild.querySelector('span').textContent===tr('Эквалайзер')"))
+    await js("$('preferences').close()")
+    await delay(50)
   }
   await js("document.querySelector('[data-filter=hidden]').click();$('toast').hidden=true")
   await capture('hidden')
@@ -567,6 +596,29 @@ async function run(){
     await js("rows.firstChild.querySelector('.songMenu').click();$('chooseVersion').click();$('versionList').firstChild.click()")
     await until("visible.length===1&&current.rate.bpm===160&&audio.readyState>=2&&audio.duration>190")
     await js("audio.pause()")
+  }
+  if(!local){
+    // Exercise hide last. showInactive is deliberately simulated, so the
+    // renderer will stay hidden and cannot be used for later resize checks.
+    await js("startList([all[0]],all[0]);void 0")
+    await until("!audio.paused&&!audio.seeking&&audio.readyState>=2")
+
+    const {monitor}=require(path.join(source,'mini-fullscreen.cjs'))
+    let report,visible=true
+    const host={getBounds:()=>win.getBounds(),isDestroyed:()=>false,isVisible:()=>visible,isMinimized:()=>false,
+      hide(){visible=false;win.hide()},showInactive(){visible=true}}
+    const display={bounds:{x:0,y:0,width:1920,height:1080}}
+    const watcher=monitor(host,{getDisplayMatching:()=>display,dipToScreenRect:(_,b)=>b},fn=>{report=fn;return ()=>{}})
+    watcher.watch()
+    report('0 0 1920 1080')
+    assert.ok(!visible)
+    const time=await js('audio.currentTime')
+    await until('!audio.paused&&audio.currentTime>'+Number(time+.2))
+    report('clear')
+    await delay(250)
+    assert.ok(visible&&await js('!audio.paused'))
+    watcher.stop()
+    console.log('PASS · muted playback continues across simulated fullscreen hide and return')
   }
   // Measure samples from the actual processing chain offline. Nothing plays on the user's speakers.
   const amplitudes=await js(`(async()=>{

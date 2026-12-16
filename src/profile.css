@@ -107,7 +107,21 @@ nav{justify-content:flex-start;gap:clamp(12px,2vw,40px)}
 #miniSample .miniLabel{opacity:var(--mini-opacity,.8)}
 #miniPane output{min-width:60px;text-align:right;font-variant-numeric:tabular-nums;color:var(--pink)}
 #miniPane label:has(:disabled){opacity:.42}
+.settingsHead{display:flex;align-items:center;justify-content:space-between;margin-right:36px}
+.settingsSearch{display:flex;align-items:center;gap:8px;width:47%;color:var(--muted);background:#101012;border:1px solid var(--line);border-radius:7px;padding:0 10px}
+.settingsSearch:focus-within{border-color:var(--pink)}
+.settingsSearch svg{width:15px}
+#settingQuery{width:100%;height:31px;color:#fff;outline:0;font-size:13px;padding:0}
+#settingQuery::placeholder{color:var(--muted)}
+#preferences:has(#settingMatches:not([hidden]))>:not(.settingsHead,#settingMatches,.exit){display:none}
+#settingMatches{overflow:auto;max-height:calc(100% - 50px);margin-top:15px}
+#settingMatches button{justify-content:space-between;width:100%;text-align:left;height:auto;min-height:44px;padding:8px 10px;color:#fff;border-bottom:1px solid var(--line)}
+#settingMatches button:is(:hover,:focus-visible){background:#ff80ab14;color:var(--pink)}
+#settingMatches small{color:var(--muted);white-space:nowrap}
+#settingMatches p{color:var(--muted);font-size:13px}
+.settingFound{background:#ff80ab19;border-radius:4px;box-shadow:0 0 0 4px #ff80ab19;scroll-margin-block:8px}
 #preferences #miniPane input[type=range]{margin-left:auto;width:40%}
+#miniSettings{display:none}
 #preferences #miniPane label{margin:12px 0;font-size:13px}
 #miniPane hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 .miniActions{display:flex;align-items:center;justify-content:space-between;margin:5px 0 12px}
@@ -136,21 +150,25 @@ nav{justify-content:flex-start;gap:clamp(12px,2vw,40px)}
 @media(max-width:600px){
   #profileActions,#artModes button.active{display:none}
   #idleTitle{display:block;opacity:0}
-  #player :is(#controls,#miniSpeed,#miniPin,.miniGrip,#dismiss,#artModes,.time,#caption,.veil,.ornaments,#idleTitle){
+  #miniSettings{display:flex;position:absolute;left:36px;top:5px;min-width:26px;height:26px;background:#100e16a6;color:#fff;-webkit-app-region:no-drag;z-index:3}
+  #miniSettings svg{width:15px;height:15px}
+  #miniSettings:hover{color:var(--mini-accent,var(--pink))}
+  #player #caption{inset-inline:66px}
+  #player :is(#controls,#miniSpeed,#miniPin,#miniSettings,.miniGrip,#dismiss,#artModes,.time,#caption,.veil,.ornaments,#idleTitle){
     transition:opacity .30s ease-in-out!important
   }
-  .mini-idle:not(:has(#player :focus-visible,#miniSound[aria-expanded=true])) #player :is(#controls,#miniSpeed,#miniPin,.miniGrip,#dismiss,#artModes,.time,#caption,.veil,.ornaments){
+  .mini-idle:not(:has(#player :focus-visible,#miniSound[aria-expanded=true])) #player :is(#controls,#miniSpeed,#miniPin,#miniSettings,.miniGrip,#dismiss,#artModes,.time,#caption,.veil,.ornaments){
     transition-duration:.46s!important;opacity:0;pointer-events:none
   }
   .mini-idle:not(:has(#player :focus-visible,#miniSound[aria-expanded=true])) #idleTitle{opacity:var(--mini-opacity,.8);transition-delay:.16s!important}
   /* Keep the native drag region above the toggle and outside the scene. */
   #art,#art .deck,#art #sleeve,#caption,#artModes,#artModes button,#artModes svg{-webkit-app-region:no-drag}
-  #art:after{content:'';position:absolute;inset:0 42px auto 42px;height:35px;-webkit-app-region:drag}
+  #art:after{content:'';position:absolute;inset:0 42px auto 66px;height:35px;-webkit-app-region:drag}
   #art:has(#artModes[hidden]) .deck,#art:has(#artModes[hidden]) #sleeve{-webkit-app-region:drag}
   #art:has(#artModes:not([hidden])) :is(#sleeve,.deck){pointer-events:auto}
   #artModes svg{pointer-events:none}
   @media(prefers-reduced-motion:reduce){
-    #player :is(#controls,#miniSpeed,#miniPin,.miniGrip,#dismiss,#artModes,.time,#caption,.veil,.ornaments,#idleTitle){
+    #player :is(#controls,#miniSpeed,#miniPin,#miniSettings,.miniGrip,#dismiss,#artModes,.time,#caption,.veil,.ornaments,#idleTitle){
       transition-duration:.20s!important
     }
   }

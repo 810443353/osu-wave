@@ -296,6 +296,10 @@ NC   ×1,5|NC   ×1.5|NC   1.5倍速
 Горячие клавиши|Shortcuts|ショートカット
 Плеер на панели задач|Taskbar capsule|タスクバーのカプセル
 Настроить капсулу|Customize capsule|カプセルをカスタマイズ
+Настроить мини-плеер|Customize mini player|ミニプレイヤー設定
+Скрывать в полноэкранных приложениях|Hide in fullscreen apps|全画面アプリの使用中は非表示
+Поиск настроек|Search settings|設定を検索
+Настройки не найдены|No matching settings|該当する設定がありません
 Положение капсулы|Capsule position|カプセルの位置
 Свободно|Free|自由
 Системная|System|システム

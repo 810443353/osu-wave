@@ -5,6 +5,54 @@ const {size,anchor,place,resize,restoreLibrary,layout}=require('../src/mini-wind
 const primary={id:1,workArea:{x:0,y:0,width:1920,height:1040}}
 const monitor={id:2,workArea:{x:-1280,y:-100,width:1280,height:960}}
 const both=[primary,monitor]
+const fullscreen=require('../src/mini-fullscreen.cjs')
+
+test('only a foreground window covering the actual mini display hides the player',()=>{
+  const display={x:-1920,y:-150,width:1920,height:1440}
+  assert.ok(fullscreen.covers('-1920 -150 0 1290',display))
+  assert.ok(fullscreen.covers('-1920 -150 1920 1290',display))
+  for(const line of ['clear','0 0 1920 1080','-1920 -150 0 1242','-1920 -150 0 NaN']){
+    assert.equal(fullscreen.covers(line,display),false)
+  }
+})
+test('fullscreen pause of the overlay handles DPI, monitor changes, transient windows and manual hide',async()=>{
+  let visible=true,restored=0,stopped=0,report,display=primary
+  const win={getBounds:()=>({}),isVisible:()=>visible,isDestroyed:()=>false,isMinimized:()=>false,
+    hide:()=>{visible=false},showInactive:()=>{visible=true;restored++}}
+  const screen={getDisplayMatching:()=>({bounds:display.workArea}),dipToScreenRect:(_,r)=>
+    Object.fromEntries(Object.entries(r).map(([k,v])=>[k,v*1.5]))}
+  const watcher=fullscreen.monitor(win,screen,fn=>{report=fn;return ()=>stopped++},5)
+  const settle=()=>new Promise(r=>setTimeout(r,25))
+  watcher.watch()
+  const game='-1920 -150 0 1290'
+  report(game)
+  assert.ok(visible)
+  display=monitor
+  watcher.check()
+  assert.ok(!visible&&watcher.hidden())
+  report('clear')
+  report(game)
+  await settle()
+  assert.equal(restored,0)
+  report('clear')
+  await settle()
+  assert.ok(visible&&!watcher.hidden())
+  report(game)
+  report('clear')
+  watcher.stop()
+  await settle()
+  assert.equal(restored,1)
+  assert.ok(!visible)
+  visible=true
+  const stale=report
+  watcher.watch()
+  stale(game)
+  assert.ok(visible)
+  report(game)
+  watcher.stop(true)
+  assert.ok(visible)
+  assert.equal(stopped,2)
+})
 
 test('library reopens on a connected screen if the previous display disappeared in mini mode',()=>{
   const b={x:-1200,y:-30,width:1160,height:760}

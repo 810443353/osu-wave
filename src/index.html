@@ -85,6 +85,7 @@
       <div class="veil"></div>
       <div class="ornaments"></div>
       <button id="miniPin" data-icon="pin" title="Поверх окон" aria-pressed="true"></button>
+      <button id="miniSettings" data-icon="sliders" title="Настроить мини-плеер"></button>
       <i class="miniGrip" data-edge="left" title="Потяните за край, чтобы изменить размер"></i>
       <i class="miniGrip" data-edge="right" title="Потяните за край, чтобы изменить размер"></i>
       <button id="dismiss" data-win="hide" data-icon="close" title="Скрыть в трей"></button>
@@ -381,7 +382,13 @@
 </dialog>
 <dialog id="preferences">
   <button class="exit" data-icon="close" title="Закрыть"></button>
-  <h2>Настройки</h2>
+  <div class="settingsHead">
+    <h2>Настройки</h2>
+    <div class="settingsSearch" data-icon="search">
+      <input id="settingQuery" type="search" autocomplete="off" placeholder="Поиск настроек" aria-label="Поиск настроек" aria-controls="settingMatches">
+    </div>
+  </div>
+  <div id="settingMatches" hidden></div>
   <label>Язык<select id="lang"><option value="ru">Русский</option><option value="en">English</option><option value="ja">日本語</option></select></label>
   <div class="tabs"><button class="active" id="lookTab">Оформление</button><button id="audioTab">Аудио</button><button id="miniTab">Мини-плеер</button><button id="keyTab">Горячие клавиши</button><button id="updateTab">Обновления</button></div>
   <div id="lookPane">
@@ -437,6 +444,7 @@
     <label>Ширина окна<input id="miniWidth" type="range" min="360" max="588"><output id="widthValue" for="miniWidth"></output></label>
     <label>Непрозрачность окна<input id="miniAlpha" type="range" min="25" max="100"><output id="alphaValue" for="miniAlpha"></output></label>
     <label>Поверх окон<input id="miniPinned" type="checkbox"></label>
+    <label hidden>Скрывать в полноэкранных приложениях<input id="miniFullscreen" type="checkbox"></label>
     <p id="miniCompositor" hidden>В Wayland положение и закрепление окна настраиваются средствами системы.</p>
     <hr>
     <label>Скрывать кнопки<input id="miniAuto" type="checkbox"></label>

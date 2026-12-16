@@ -33,7 +33,7 @@ contextBridge.exposeInMainWorld('player',{
   miniSupport:()=>ipc.invoke('mini-support'),
   miniPass:key=>ipc.invoke('mini-pass',key),
   miniInside:over=>ipc.send('mini-inside',over),
-  miniDelay:(ms,pinned,width,alpha,action)=>ipc.send('mini-delay',ms,pinned,width,alpha,action),
+  miniDelay:(ms,pinned,width,alpha,action,hide)=>ipc.send('mini-delay',ms,pinned,width,alpha,action,hide),
   window:cmd=>ipc.send('window',cmd),
   listen:fn=>ipc.on('action',(_,id,value)=>fn(id,value))
 })

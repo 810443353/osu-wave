@@ -1,4 +1,4 @@
-// Read-only geometry probe for the primary Windows taskbar.
+// Read-only geometry probe for the Windows taskbar or mini-player monitor.
 // Emits physical pixels. No resizing or reparenting of Explorer windows.
 using System;
 using System.Runtime.InteropServices;
@@ -80,8 +80,33 @@ class BarMetrics {
         bool covered=GetAncestor(WindowFromPoint(spot),2)==bar;
         return string.Join(" ",left,r.Top,right,r.Bottom,covered?1:0);
     }
+    // The mini player only needs the foreground rectangle, not any process
+    // names or window titles. Do not start the taskbar UI Automation worker.
+    static string ForegroundBounds(){
+        var foreground=GetForegroundWindow();
+        Rect r;
+        if(foreground==IntPtr.Zero || !IsWindowVisible(foreground) ||
+           IsIconic(foreground) || !GetWindowRect(foreground,out r))return "clear";
+        var cls=new StringBuilder(128);
+        GetClassName(foreground,cls,cls.Capacity);
+        switch(cls.ToString()){
+            case "Progman": case "WorkerW": case "Shell_TrayWnd": case "Shell_SecondaryTrayWnd":
+                return "clear";
+        }
+        return string.Join(" ",r.Left,r.Top,r.Right,r.Bottom);
+    }
+    static void WatchForeground(){
+        ThreadPool.QueueUserWorkItem(delegate { Console.ReadLine(); Environment.Exit(0); });
+        string previous=null;
+        while(true){
+            var next=ForegroundBounds();
+            if(next!=previous){Console.WriteLine(next);previous=next;}
+            Thread.Sleep(80);
+        }
+    }
     static void Main(string[] args){
         try { SetProcessDpiAwarenessContext(new IntPtr(-4)); } catch(EntryPointNotFoundException){}
+        if(args.Length==1 && args[0]=="--mini"){WatchForeground();return;}
         if(args.Length>0){
             IntPtr bar=FindWindow("Shell_TrayWnd",null);
             Rect r;

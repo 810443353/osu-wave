@@ -2,6 +2,7 @@
 // hotkeys, tray icons, audio, user library access, or network connections.
 const electron=require('electron')
 const {app,BrowserWindow}=electron
+for(const stream of [process.stdout,process.stderr])stream.on('error',()=>app.exit(1))
 const fs=require('node:fs'),path=require('node:path')
 const assert=require('node:assert/strict')
 const temp=fs.mkdtempSync(path.join(app.getPath('temp'),'wave-mini-'))
@@ -86,9 +87,10 @@ async function run(){
   await js("player.miniDelay(1100,false,560,50,'right')")
   await until('innerWidth===560')
   assert.equal(win.getBounds().x,moved.x)
-  await js("$('expand').click()")
+  await js("$('miniSettings').click()")
   await until('innerWidth==='+original.width)
-  await js("$('preferences').showModal();$('miniTab').click();$('miniDefaults').click();$('global').click()")
+  await until("$('preferences').open&&!$('miniPane').hidden&&!$('miniFullscreen').closest('label').hidden")
+  await js("$('miniDefaults').click();$('global').click()")
   await until("!$('miniPass').disabled")
   assert.equal(fs.existsSync(path.join(temp,'mini-position.json')),false)
   assert.equal(await js("player.miniPass('Ctrl+Alt+P')"),false)
