@@ -36,6 +36,12 @@ jobs:
       - name: Test packed interface
         if: runner.os != 'Linux'
         run: npm run test:ui -- --packed
+      - name: Test first run in a virtual display
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npm run test:ui -- --packed --guide
+      - name: Test first run
+        if: runner.os != 'Linux'
+        run: npm run test:ui -- --packed --guide
       - name: Test Windows mini player and recovery controls
         if: runner.os == 'Windows'
         run: npm run test:mini -- --packed

@@ -63,6 +63,7 @@ async function run(){
     throw Error('Timed out waiting for '+code)
   }
   await until("typeof $==='function'&&!$('miniClickDetails').hidden")
+  assert.equal(await js('player.firstRun()'),false)
   assert.equal(await js("player.miniPass('Ctrl+Alt+L')"),false)
   assert.ok(await js("$('miniPass').disabled&&$('miniDelay').value==='1.1'"))
   const original=win.getBounds()

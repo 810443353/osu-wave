@@ -142,6 +142,7 @@
     sortLibrary()
     caption()
     render(true)
+    guide.sync()
     queuePanel.draw()
     apply()
   }
@@ -307,6 +308,13 @@
   drawAudio()
   const panes=['look','audio','mini','key','update']
   const prefs=$('preferences'),query=$('settingQuery'),matches=$('settingMatches')
+  const help=$('playerHelp')
+  $('helpOpen').onclick=()=>help.showModal()
+  $('guideReplay').onclick=()=>{help.close();prefs.close();guide.start()}
+  $('helpLibrary').onclick=()=>{help.close();$('librarySettings').click()}
+  $('helpDiscord').onclick=()=>{help.close();reveal('look','discord')}
+  $('helpUpdates').onclick=()=>{help.close();reveal('update','autoUpdates')}
+  $('helpPrivacy').onclick=()=>$('privacy').showModal()
   let highlighted,flashTimer
   function clearSearch(){
     query.value=''
@@ -339,6 +347,7 @@
   const places={
     look:[
       ['lang','Язык','english русский 日本語'],
+      ['helpOpen','Справка','обучение подсказки помощь guide tour help getting started 使い方 チュートリアル'],
       ['librarySettings','Папки и названия треков','stable lazer maps songs источники карты библиотека метаданные оригинал sources metadata'],
       ['discord','Показывать трек в Discord','presence activity активность дискорд'],
       ['capsuleOpen','Плеер на панели задач','капсула цвет размер темы положение capsule taskbar color position size themes'],
@@ -369,7 +378,7 @@
   }
   function reveal(pane,id){
     tab(pane)
-    if(['librarySettings','capsuleOpen','cursorOpen'].includes(id))return $(id).click()
+    if(['helpOpen','librarySettings','capsuleOpen','cursorOpen'].includes(id))return $(id).click()
     const node=target(id)
     if(!node)return
     if(id==='miniClickDetails')node.open=true

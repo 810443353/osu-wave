@@ -12,6 +12,7 @@ const temp=fs.mkdtempSync(path.join(app.getPath('temp'),'wave-ui-'))
 app.setPath('userData',temp)
 app.disableHardwareAcceleration()
 const local=process.argv.includes('--local-library')
+const tour=process.argv.includes('--guide')
 const resources=process.platform==='darwin'?'osu!wave.app/Contents/Resources':'resources'
 const source=path.resolve(process.argv.includes('--packed')?'dist/osu-wave/'+resources+'/app/src':'src')
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
@@ -53,7 +54,12 @@ async function run(){
   const sourceInfo=[{root:'osu!/Songs',type:'stable',tracks:50,maps:182},
     {root:'osu/files',type:'lazer',tracks:8450,maps:30000},
     {root:'osu!wave/OWC',type:'osu!wave',tracks:1,maps:1,managed:true}]
-  ipcMain.handle('library',()=>({tracks,sourceInfo,roots:[],collections:scanned?.collections||[],errors:[]}))
+  let empty=tour
+  ipcMain.handle('first-run',()=>tour)
+  ipcMain.handle('library',(_,action)=>{
+    if(action==='add')empty=false
+    return {tracks:empty?[]:tracks,sourceInfo:empty?[]:sourceInfo,roots:[],collections:scanned?.collections||[],errors:[]}
+  })
   let registered={}
   ipcMain.handle('mini-support',()=>({alpha:process.platform!=='linux',position:true,pass:true,fullscreen:process.platform==='win32'}))
   ipcMain.handle('mini-pass',()=>false)
@@ -88,7 +94,7 @@ async function run(){
     throw Error('Timed out waiting for '+code+' · '+await js("$('toast').textContent"))
   }
   async function capture(name){
-    if(!local)return
+    if(!local&&(!tour||process.env.CI))return
     fs.mkdirSync(path.resolve('Архив'),{recursive:true})
     await wc.capturePage()
     await delay(800)
@@ -98,8 +104,76 @@ async function run(){
     await win.loadFile(path.join(source,'index.html'))
     await until("typeof current!=='undefined'&&!busy&&audio.readyState>=1&&rows.children.length>0")
   }
+  if(tour){
+    const open=()=>win.loadFile(path.join(source,'index.html'))
+    const replay="$('appearance').click();$('helpOpen').click();$('guideReplay').click()"
+    await open()
+    await until("!busy&&!$('guideStrip').hidden&&!!list.querySelector('.guideTarget')")
+    assert.equal(await js("$('guideProgress').textContent"),'1 / 3')
+    await capture('guide-empty')
+    await js("$('guideSkip').click()")
+    await open()
+    await until("!busy&&!!list.querySelector('button.pink')")
+    assert.ok(await js("$('guideStrip').hidden&&localStorage.waveGuide==='skipped'&&!localStorage.playlists"))
+    await js("$('appearance').click();$('helpOpen').click()")
+    await capture('guide-help')
+    await js("$('helpDiscord').click()")
+    assert.ok(await js("!$('playerHelp').open&&document.activeElement===$('discord')"))
+    await js("$('helpOpen').click();$('helpUpdates').click()")
+    assert.ok(await js("document.activeElement===$('autoUpdates')"))
+    await js("$('helpOpen').click();$('helpPrivacy').click()")
+    assert.ok(await js("$('privacy').open"))
+    await js("$('privacy').close();$('helpLibrary').click()")
+    assert.ok(await js("$('folders').open"))
+    await js("$('folders').close();$('helpOpen').click();$('guideReplay').click();$('settings').click()")
+    await until("$('folders').open&&$('add').classList.contains('guideTarget')")
+    await js("$('add').click()")
+    await until("!busy&&$('folders').querySelector('.exit.guideTarget')!==null")
+    await js("$('folders').close()")
+    await until("!!rows.querySelector('.guideTarget')")
+    await capture('guide-track')
+    await js("rows.firstChild.click()")
+    await until("!audio.paused&&$('saveTrack').classList.contains('guideTarget')")
+    await capture('guide-add')
+    await js("$('saveTrack').click()")
+    await until("$('nameList').open&&$('listName').classList.contains('guideTarget')")
+    await capture('guide-name')
+    await js("$('nameList').close()")
+    await until("$('saveTrack').classList.contains('guideTarget')")
+    assert.ok(await js("!localStorage.playlists&&localStorage.waveGuide==='offered'"))
+    await js("$('saveTrack').click();$('listName').value='First playlist';$('nameList').querySelector('form').requestSubmit()")
+    assert.ok(await js("localStorage.waveGuide==='done'&&$('guideStrip').hidden&&JSON.parse(localStorage.playlists)[0].songs.length===1"))
+    await load()
+    assert.ok(await js("$('guideStrip').hidden&&!document.querySelector('.guideTarget')"))
+    await js(replay)
+    assert.equal(await js("$('guideProgress').textContent"),'1 / 2')
+    await js("rows.children[1].click()")
+    await until("!audio.paused&&$('saveTrack').classList.contains('guideTarget')")
+    await js("rows.children[1].querySelector('.playlistAction').click()")
+    await until("$('chooseList').open&&!!$('myLists').querySelector('.guideTarget')")
+    await js("$('myLists').querySelector('.guideTarget').click()")
+    assert.ok(await js("localStorage.waveGuide==='done'&&$('guideStrip').hidden&&JSON.parse(localStorage.playlists)[0].songs.length===2"))
+    win.setSize(820,550)
+    await until("innerWidth<=820")
+    await js("audio.pause();"+replay)
+    assert.ok(await js("$('toast').hidden||$('toast').getBoundingClientRect().top>=$('guideStrip').getBoundingClientRect().bottom"))
+    await js("$('toast').hidden=true")
+    for(const lang of ['ru','ja','en']){
+      await js("$('lang').value='"+lang+"';$('lang').onchange()")
+      assert.ok(await js("$('guideTitle').textContent===tr('Выберите трек')&&!!rows.querySelector('.guideTarget')"))
+      assert.ok(await js("$('guideStrip').scrollHeight<=$('guideStrip').clientHeight&&$('guideSkip').getBoundingClientRect().right<=innerWidth"))
+      assert.ok(await js("document.querySelector('.tools').getBoundingClientRect().bottom<=innerHeight+1"))
+      if(lang==='ru')await capture('guide-small')
+    }
+    await js("document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))")
+    assert.ok(await js("$('guideStrip').hidden&&!document.querySelector('.guideTarget')"))
+    assert.deepEqual(errors,[])
+    console.log('PASS · first run, skip, replay, help shortcuts, add folder, cancel, new and existing playlists')
+    return
+  }
   await load()
   assert.equal(await js("language()"),'en')
+  assert.ok(await js("$('guideStrip').hidden&&!localStorage.waveGuide"))
   await js("$('appearance').click();$('cursorOpen').click()")
   await until("$('cursorEditor').open")
   if(skins.length){
@@ -485,6 +559,7 @@ async function run(){
     await js("$('lang').value='"+lang+"';$('lang').onchange()")
     assert.ok(await js("$('sources').scrollWidth<=$('sources').clientWidth+1"))
     await js("$('appearance').click()")
+    assert.equal((await search('обучение'))[0],'helpOpen')
     assert.equal((await search('イコライザー'))[0],'eqEnabled')
     assert.ok(await js("$('settingMatches').firstElementChild.querySelector('span').textContent===tr('Эквалайзер')"))
     await js("$('preferences').close()")

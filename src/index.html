@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="queue.css">
   <link rel="stylesheet" href="playback.css">
   <link rel="stylesheet" href="cursor.css">
+  <link rel="stylesheet" href="guide.css">
   <script defer src="capsule.js"></script>
   <script defer src="i18n.js"></script>
   <script defer src="shortcuts.js"></script>
@@ -33,6 +34,7 @@
   <script defer src="playlist-art.js"></script>
   <script defer src="shelf.js"></script>
   <script defer src="tournaments.js"></script>
+  <script defer src="guide.js"></script>
   <script defer src="ui.js"></script>
   <script defer src="settings.js"></script>
   <script defer src="cursor.js"></script>
@@ -59,6 +61,15 @@
     <button data-win="quit" data-icon="close" title="Выход"></button>
   </div>
 </header>
+<div id="guideRoot">
+  <div id="guideStrip" hidden>
+    <span id="guideProgress" aria-hidden="true"></span>
+    <div role="status" aria-live="polite" aria-atomic="true">
+      <b id="guideTitle"></b><span id="guideHint"></span>
+    </div>
+    <button id="guideSkip">Пропустить</button>
+  </div>
+</div>
 <div id="profileActions" popover>
   <button id="goHome" data-icon="user">Мой профиль</button>
   <button id="goHistory" data-icon="history">История</button>
@@ -334,12 +345,12 @@
   <button class="exit" data-icon="close" title="Закрыть"></button>
   <h2>Данные и подключения</h2>
   <h3>На этом компьютере</h3>
-  <p>История прослушивания, локальные любимые треки, плейлисты и пути к файлам хранятся в профиле Windows. Плеер не отправляет их разработчику. Встроенной аналитики и рекламных трекеров нет.</p>
+  <p>История прослушивания, избранное, плейлисты и пути к файлам хранятся на этом устройстве. Плеер не отправляет их разработчику. Встроенной аналитики и рекламных трекеров нет.</p>
   <h3>osu.ppy.sh</h3>
   <p>Прямой вход открывает osu.ppy.sh в отдельном окне. Плеер проверяет ID на сайте и очищает временный сеанс. Пароль вводится только на сайте.</p>
     <button id="oauthAlternative" data-icon="link">Другой способ входа (OAuth)</button>
     <p>Для OAuth вход проходит в браузере. Локальный адрес 127.0.0.1 принимает одноразовый ответ. Плеер отправляет Client ID и Client Secret только на osu.ppy.sh, не сохраняет их и токены. Плеер запрашивает отзыв токена после проверки ID.</p>
-  <p>Поиск отправляет ник или ID на osu!. Подключённый профиль и публичные подборки сохраняются с защитой Windows. Кнопка выхода удаляет эту копию. При запуске данные старше суток обновляются автоматически.</p>
+  <p>Поиск отправляет ник или ID на osu!. Плеер хранит на устройстве копию профиля и публичных подборок. Чтобы удалить её, откройте меню профиля и выйдите из osu!wave. При запуске данные старше суток обновляются автоматически.</p>
   <h3>Обновления</h3>
   <p>Проверка обновлений запрашивает публичный релиз на api.github.com. GitHub видит ваш IP. Профиль, музыка и пути к файлам не передаются. Автопроверку можно отключить в настройках.</p>
   <h3>Discord Rich Presence</h3>
@@ -380,10 +391,45 @@
   </div>
   <div class="capsuleSetting"><button id="capsuleReset">По умолчанию</button><button class="exitDone" id="capsuleDone">Готово</button></div>
 </dialog>
+<dialog id="playerHelp" aria-labelledby="helpTitle">
+  <button class="exit" data-icon="close" title="Закрыть"></button>
+  <h2 id="helpTitle">Справка</h2>
+  <button id="guideReplay" data-icon="play">Пройти обучение</button>
+  <details open>
+    <summary>Откуда берётся музыка?</summary>
+    <p>Плеер читает карты с этого компьютера. Коллекция автора в установку не входит. Для osu!stable выберите папку Songs, для osu!lazer — папку с client.realm и files. Запускать игру и входить в аккаунт не нужно.</p>
+    <button id="helpLibrary" data-icon="folder">Папки с картами</button>
+  </details>
+  <details>
+    <summary>Почему звучит только фрагмент?</summary>
+    <p>Превью — короткий отрывок с сайта osu!. Для полной версии установите карту в игре или импортируйте свой файл .osz. После сканирования трек появится в библиотеке.</p>
+  </details>
+  <details>
+    <summary>Где включить сториборд?</summary>
+    <p>Если в карте есть поддерживаемое видео или сториборд с нужными файлами, над пластинкой появится переключатель. В мини-плеере нажмите на обложку. У онлайн-превью доступна только обложка.</p>
+  </details>
+  <details>
+    <summary>Как показать трек в Discord?</summary>
+    <p>Откройте приложение Discord на компьютере, разрешите показ активности в Discord и включите статус в плеере. Запустите песню. На паузе плеер убирает статус.</p>
+    <button id="helpDiscord" data-icon="sliders">Показывать трек в Discord</button>
+  </details>
+  <details>
+    <summary>Что сохраняется и куда уходят запросы?</summary>
+    <p>Настройки, плейлисты и история хранятся на устройстве. За профилями, обложками и превью плеер обращается к osu!, за обновлениями — к GitHub. Статус Discord включается отдельно.</p>
+    <button id="helpPrivacy" data-icon="shield">Данные и подключения</button>
+    <button id="helpUpdates" data-icon="refresh">Автопроверка обновлений</button>
+  </details>
+  <div class="helpLinks">
+    <button data-win="website" data-icon="site">Сайт проекта</button>
+    <button data-win="repository" data-icon="site">GitHub</button>
+    <button data-win="telegram" data-icon="telegram">Telegram</button>
+  </div>
+</dialog>
 <dialog id="preferences">
   <button class="exit" data-icon="close" title="Закрыть"></button>
   <div class="settingsHead">
     <h2>Настройки</h2>
+    <button id="helpOpen" data-icon="help" title="Справка"></button>
     <div class="settingsSearch" data-icon="search">
       <input id="settingQuery" type="search" autocomplete="off" placeholder="Поиск настроек" aria-label="Поиск настроек" aria-controls="settingMatches">
     </div>

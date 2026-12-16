@@ -182,11 +182,11 @@ Nightcore · ×1,5 с повышением тона|Nightcore · ×1.5 with high
 Войти не удалось. Попробуйте ещё раз.|Sign-in failed. Try again.|ログインできません。もう一度お試しください。
 Войти удалось. Обновите подборки.|Signed in. Refresh to load your lists.|ログイン済みです。リストを更新してください。
 На этом компьютере|On this computer|この PC 上のデータ
-История прослушивания, локальные любимые треки, плейлисты и пути к файлам хранятся в профиле Windows. Плеер не отправляет их разработчику. Встроенной аналитики и рекламных трекеров нет.|Listening history, local favorites, playlists and file paths stay in your Windows profile. The player does not send them to the developer. It has no analytics or ad trackers.|再生履歴、ローカルのお気に入り、プレイリスト、ファイルパスは Windows プロフィール内に保存されます。開発者への送信、分析や広告のトラッキングはありません。
+История прослушивания, избранное, плейлисты и пути к файлам хранятся на этом устройстве. Плеер не отправляет их разработчику. Встроенной аналитики и рекламных трекеров нет.|Listening history, favorites, playlists and file paths stay on this device. The player does not send them to the developer. It has no analytics or ad trackers.|再生履歴、お気に入り、プレイリスト、ファイルパスはこの端末に保存されます。開発者への送信、分析や広告のトラッキングはありません。
 Прямой вход открывает osu.ppy.sh в отдельном окне. Плеер проверяет ID на сайте и очищает временный сеанс. Пароль вводится только на сайте.|Direct sign-in opens osu.ppy.sh in an isolated window. The player verifies your ID with osu! and clears the temporary session. Enter your password only on the site.|専用ウィンドウで osu.ppy.sh を開き、ID 確認後に一時セッションを削除します。パスワードは公式サイトでのみ入力してください。
 Другой способ входа (OAuth)|Alternative sign-in (OAuth)|別のログイン方法 (OAuth)
 Для OAuth вход проходит в браузере. Локальный адрес 127.0.0.1 принимает одноразовый ответ. Плеер отправляет Client ID и Client Secret только на osu.ppy.sh, не сохраняет их и токены. Плеер запрашивает отзыв токена после проверки ID.|OAuth uses your browser and a one-time callback on 127.0.0.1. The player sends the Client ID and Client Secret only to osu.ppy.sh and does not save them or tokens. It requests token revocation after verifying your ID.|ブラウザーでログインし、127.0.0.1 で一度だけ応答を受け取ります。Client ID と Client Secret は osu.ppy.sh にのみ送信します。これらとトークンは保存せず、ID 確認後に失効を要求します。
-Поиск отправляет ник или ID на osu!. Подключённый профиль и публичные подборки сохраняются с защитой Windows. Кнопка выхода удаляет эту копию. При запуске данные старше суток обновляются автоматически.|Search sends a name or ID to osu!. Your linked profile and public lists are stored with Windows encryption. Signing out deletes this copy. Data older than a day refreshes at startup.|検索時に名前か ID を osu! に送信します。連携したプロフィールと公開リストは Windows で暗号化し、ログアウト時に削除します。1日を過ぎたデータは起動時に更新します。
+Поиск отправляет ник или ID на osu!. Плеер хранит на устройстве копию профиля и публичных подборок. Чтобы удалить её, откройте меню профиля и выйдите из osu!wave. При запуске данные старше суток обновляются автоматически.|Search sends a name or ID to osu!. The player keeps a copy of your profile and public lists on this device. To delete it, sign out of osu!wave from the profile menu. Data older than a day refreshes at startup.|検索時に名前か ID を osu! に送信します。プロフィールと公開リストは端末に保存されます。削除するにはプロフィールメニューから osu!wave をログアウトしてください。1日を過ぎたデータは起動時に更新します。
 Медиа и карты|Media and beatmaps|メディアとマップ
 a.ppy.sh и assets.ppy.sh отдают аватары и обложки, b.ppy.sh — превью, packs.ppy.sh — карты. Серверы видят ваш IP и запрошенные ресурсы. Изображения могут остаться в кэше.|a.ppy.sh and assets.ppy.sh serve images, b.ppy.sh serves previews and packs.ppy.sh serves maps. These servers receive your IP and resource requests. Images may be cached.|画像は a.ppy.sh と assets.ppy.sh、試聴は b.ppy.sh、マップは packs.ppy.sh を使用します。サーバーに IP とリクエストが送信され、画像がキャッシュされることがあります。
 Политика конфиденциальности osu!|osu! privacy policy|osu! プライバシーポリシー
@@ -299,6 +299,34 @@ NC   ×1,5|NC   ×1.5|NC   1.5倍速
 Настроить мини-плеер|Customize mini player|ミニプレイヤー設定
 Скрывать в полноэкранных приложениях|Hide in fullscreen apps|全画面アプリの使用中は非表示
 Поиск настроек|Search settings|設定を検索
+Справка|Help|ヘルプ
+Пройти обучение|Take the tour|使い方を試す
+Пропустить|Skip|スキップ
+Сайт проекта|Website|ウェブサイト
+Автопроверка обновлений|Automatic update checks|更新の自動確認
+Откуда берётся музыка?|Where does the music come from?|曲はどこから読み込まれますか？
+Плеер читает карты с этого компьютера. Коллекция автора в установку не входит. Для osu!stable выберите папку Songs, для osu!lazer — папку с client.realm и files. Запускать игру и входить в аккаунт не нужно.|The player reads beatmaps on this computer. The developer’s collection isn’t included. For osu!stable, select Songs. For osu!lazer, select the folder containing client.realm and files. You can listen without opening the game or signing in.|このパソコンのビートマップを読み込みます。開発者の曲は含まれません。osu!stable は Songs フォルダー、osu!lazer は client.realm と files があるフォルダーを選択してください。ゲームの起動やログインは不要です。
+Почему звучит только фрагмент?|Why do I hear only a preview?|曲の一部しか聴けないのはなぜですか？
+Превью — короткий отрывок с сайта osu!. Для полной версии установите карту в игре или импортируйте свой файл .osz. После сканирования трек появится в библиотеке.|A preview is a short clip from osu!. For the full track, install the beatmap in the game or import your .osz file. The track will appear in your library after the scan.|プレビューでは osu! サイトの短い音源を再生します。曲全体を聴くには、ゲームにマップを追加するか .osz ファイルをインポートしてください。スキャン後にライブラリに表示されます。
+Где включить сториборд?|How do I turn on a storyboard?|ストーリーボードを表示するには？
+Если в карте есть поддерживаемое видео или сториборд с нужными файлами, над пластинкой появится переключатель. В мини-плеере нажмите на обложку. У онлайн-превью доступна только обложка.|A switch appears above the record when a beatmap contains a supported video or storyboard and its files. In the mini player, click the cover. Online previews show only the cover.|対応する動画やストーリーボードのファイルが揃っていると、レコードの上に切り替えボタンが表示されます。ミニプレイヤーではジャケットをクリックします。オンラインプレビューはジャケットのみです。
+Как показать трек в Discord?|How can I show a song on Discord?|Discord に再生中の曲を表示するには？
+Откройте приложение Discord на компьютере, разрешите показ активности в Discord и включите статус в плеере. Запустите песню. На паузе плеер убирает статус.|Open the Discord desktop app, allow activity sharing in Discord and enable the setting in the player. Play a song. Pausing clears the status.|パソコンで Discord を開き、Discord でアクティビティの共有を許可し、プレイヤーの設定をオンにして曲を再生します。一時停止するとステータスは消えます。
+Что сохраняется и куда уходят запросы?|What stays on my device and what goes online?|どのデータが保存、送信されますか？
+Настройки, плейлисты и история хранятся на устройстве. За профилями, обложками и превью плеер обращается к osu!, за обновлениями — к GitHub. Статус Discord включается отдельно.|Settings, playlists and history stay on this device. The player contacts osu! for profiles, covers and previews, and GitHub for updates. Sharing your status with Discord is optional.|設定、プレイリスト、履歴は端末に保存されます。プロフィール、ジャケット、プレビューは osu! から、更新情報は GitHub から取得します。Discord への共有は任意です。
+Подключите папку с картами|Add your beatmap folder|マップフォルダーを追加
+Для stable выберите Songs, для lazer — папку с client.realm и files.|Choose Songs for stable or the folder containing client.realm and files for lazer.|stable は Songs、lazer は client.realm と files があるフォルダーを選択してください。
+Карты найдены|Beatmaps found|マップが見つかりました
+Закройте окно папок, чтобы выбрать трек.|Close the folder settings to pick a track.|フォルダー設定を閉じて曲を選択します。
+Вернитесь в библиотеку|Go back to your library|ライブラリに戻る
+Здесь можно выбрать музыку из osu!stable и osu!lazer.|Find your tracks from osu!stable and osu!lazer here.|osu!stable と osu!lazer の曲を選べます。
+Нажмите на любую песню в библиотеке. Игра и вход в аккаунт не нужны.|Click any song in your library. No game or sign-in required.|ライブラリの曲をクリックしてください。ゲームの起動やログインは不要です。
+Попробуйте другой запрос или сбросьте фильтры.|Try a different search or clear your filters.|別のキーワードを試すか、絞り込みを解除してください。
+Добавьте трек в плейлист|Add the song to a playlist|プレイリストに曲を追加
+Нажмите «+» рядом с названием текущего трека.|Click the + next to the song title.|再生中の曲名の横にある「+」を押します。
+Выберите плейлист или создайте новый.|Choose a playlist or create a new one.|プレイリストを選択するか、新しく作成します。
+Введите название и нажмите «Сохранить».|Give your playlist a name, then click Save.|名前を入力し、「保存」をクリックします。
+Готово! Трек сохранён в разделе «Плейлисты».|Done! Find your song under Playlists.|保存しました。「プレイリスト」で曲を確認できます。
 Настройки не найдены|No matching settings|該当する設定がありません
 Положение капсулы|Capsule position|カプセルの位置
 Свободно|Free|自由

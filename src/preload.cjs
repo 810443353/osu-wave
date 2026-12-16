@@ -1,4 +1,6 @@
 const {contextBridge,ipcRenderer:ipc}=require('electron')
+// The renderer writes default preferences during startup, even with no songs.
+const emptyStorage=process.isMainFrame&&location.protocol==='file:'&&localStorage.length===0
 if(process.isMainFrame&&location.protocol==='file:'&&localStorage.getItem('waveBackupV2')!=='1'){
   const data={}
   for(const key of ['appearance','autoUpdates','design','designs','discordPresence','favorites','global',
@@ -13,6 +15,7 @@ if(process.isMainFrame&&location.protocol==='file:'&&localStorage.getItem('waveB
 }
 contextBridge.exposeInMainWorld('player',{
   platform:process.platform,
+  firstRun:async()=>emptyStorage&&await ipc.invoke('first-run'),
   library:a=>ipc.invoke('library',a),
   setup:(lang,keys)=>ipc.invoke('setup',lang,keys),
   updates:action=>ipc.invoke('updates',action),

@@ -27,7 +27,7 @@ const shelf=(()=>{
   const has=(p,t)=>p.songs.some(row=>music.key(row)===music.key(t))
   function add(p,t){
     if(!has(p,t)&&!change(p,{songs:[...p.songs,music.ref(t)]}))return false
-    toast(tr('Добавлено в плейлист')+' · '+p.name)
+    if(!guide.saved(t))toast(tr('Добавлено в плейлист')+' · '+p.name)
     if(filter==='playlists')render(true)
     return true
   }
@@ -48,6 +48,7 @@ const shelf=(()=>{
   }
   function choose(t){
     if(!t)return
+    guide.picking(t)
     if(!playlists.length)return edit(null,t)
     adding=t
     $('songLabel').textContent=music.title(t)
@@ -362,7 +363,7 @@ const shelf=(()=>{
       }
       $('nameList').close()
       if(adding){
-        toast(tr('Добавлено в плейлист')+' · '+p.name)
+        if(!guide.saved(adding))toast(tr('Добавлено в плейлист')+' · '+p.name)
         if(filter==='playlists')render(true)
       }else open(p)
     }

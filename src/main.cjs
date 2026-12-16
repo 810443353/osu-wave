@@ -18,6 +18,9 @@ const cache=join(app.getPath('userData'),'library-v1.json')
 const keys=require('./shortcuts.js')
 const {tr,setLanguage,language}=require('./i18n.js')
 const downloads=join(app.getPath('userData'),'OWC')
+// Snapshot before the first library scan or migration writes to disk.
+const freshProfile=![config,cache,downloads,...['profile.bin','before-v2.json','mini-position.json']
+  .map(file=>join(app.getPath('userData'),file))].some(file=>fs.existsSync(file))
 const registered=new Set()
 let hideAfterMini=false,fullShortcut=''
 function runKey(id){
@@ -65,6 +68,7 @@ ipcMain.handle('setup',(event,lang,bindings)=>{
 let working=false
 let identity,libraryIndex=new Map()
 const trusted=event=>win&&!win.isDestroyed()&&event.sender===win.webContents&&event.senderFrame===win.webContents.mainFrame
+ipcMain.handle('first-run',event=>trusted(event)&&freshProfile)
 const discord=require('./discord.cjs').createPresence('1582377552784261264',state=>send('discordState',state))
 ipcMain.on('discord', (event,track)=>{
   if(trusted(event))discord.update(track)
@@ -465,6 +469,11 @@ ipcMain.handle('preview',async(_,id)=>{
 })
 ipcMain.on('status',status)
 ipcMain.on('window',(event,cmd)=>{
+  if((cmd==='website'||cmd==='repository')&&trusted(event)){
+    const url=cmd==='website'?'https://tohrumeow.github.io/osu-wave/':'https://github.com/tohrumeow/osu-wave'
+    shell.openExternal(url).catch(()=>dialog.showErrorBox('osu!wave',url))
+    return
+  }
   if(cmd==='telegram' && event.sender===win?.webContents){
     const url='https://t.me/osuwave'
     shell.openExternal(url).catch(()=>dialog.showErrorBox('Telegram · @osuwave',url))

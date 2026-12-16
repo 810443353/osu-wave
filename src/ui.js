@@ -379,6 +379,7 @@ async function load(action){
     showFolders()
     $('add').disabled=false
     $('refresh').classList.remove('busy')
+    guide.sync()
     if(installPending){installPending=false;load('install')}
     else if(pending){pending=false;load('auto')}
   }
@@ -734,9 +735,10 @@ document.onkeydown=e=>{
     $('play').click()
   }
 }
+const guide=createGuide()
 shelf.init()
 visuals.init()
 account.init()
 setSpeed(speed)
 // Show the last local snapshot first, then reconcile in the background.
-load('cache').then(()=>load())
+load('cache').then(()=>load()).then(()=>guide.auto())
