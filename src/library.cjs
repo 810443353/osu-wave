@@ -32,19 +32,22 @@ function createLibrary(notify,read=readSources,watch=watchLibrary){
     sources.delete(root)
   }
   function sync(roots){
-    for(const root of sources.keys())if(!roots.includes(root))forget(root)
+    let removed=false
+    for(const root of sources.keys())if(!roots.includes(root)){forget(root);removed=true}
     for(const root of roots){
       if(sources.has(root))continue
       sources.set(root,{tracks:[],collections:[],errors:[],dirty:true,stop:watch(root,invalidate),failures:0})
     }
+    return removed
   }
   function snapshot(roots){
     const merged=new Map(),collections=new Map(),errors=[],sourceInfo=[]
     for(const root of roots){
       const source=sources.get(root)
       errors.push(...source.errors)
-      sourceInfo.push({root,type:source.tracks[0]?.source,tracks:source.tracks.length,
-        maps:source.maps,scanned:source.scanned,errors:source.errors.length})
+      sourceInfo.push({root,type:source.type||source.tracks[0]?.source,tracks:source.count??source.tracks.length,
+        maps:source.maps,scanned:source.scanned,errors:source.errors.length,problem:source.problem,
+        details:source.errors,skipped:source.skipped})
       for(const t of source.tracks)merged.set(t.audio,t)
       for(const c of source.collections)collections.set(c.id,c)
     }
@@ -60,6 +63,10 @@ function createLibrary(notify,read=readSources,watch=watchLibrary){
         const source=sources.get(root)
         source.tracks=saved.tracks[i].map(t=>t.source==='ozu!wave'?{...t,source:'osu!wave'}:t)
         source.maps=saved.maps?.[i]
+        source.count=saved.counts?.[i]
+        source.type=saved.types?.[i]
+        source.skipped=saved.skipped?.[i]
+        source.problem=undefined
         source.scanned=saved.scanned?.[i]
         source.collections=saved.collections?.[i]||[]
         source.errors=[]
@@ -71,15 +78,17 @@ function createLibrary(notify,read=readSources,watch=watchLibrary){
   async function save(roots,filename){
     const body=JSON.stringify({roots,tracks:roots.map(root=>sources.get(root).tracks),
       maps:roots.map(root=>sources.get(root).maps),scanned:roots.map(root=>sources.get(root).scanned),
+      types:roots.map(root=>sources.get(root).type),counts:roots.map(root=>sources.get(root).count),
+      skipped:roots.map(root=>sources.get(root).skipped),
       collections:roots.map(root=>sources.get(root).collections)})
     await fs.writeFile(filename+'.tmp',body)
     await fs.rename(filename+'.tmp',filename)
   }
   async function refresh(roots,automatic,updatedRoot){
-    sync(roots)
+    const removed=sync(roots)
     if(sources.has(updatedRoot))sources.get(updatedRoot).dirty=true
     const changed=roots.filter(root=>!automatic||sources.get(root).dirty)
-    if(automatic && !changed.length)return
+    if(!changed.length)return !automatic||removed?snapshot(roots):undefined
     for(const root of changed){
       const source=sources.get(root)
       clearTimeout(source.retry)
@@ -93,6 +102,8 @@ function createLibrary(notify,read=readSources,watch=watchLibrary){
       const source=sources.get(root)
       const {tracks,errors,collections=[],warnings=[]}=results[index]
       source.errors=[...errors,...warnings]
+      source.problem=errors.length?results[index].problem||'read':warnings.length?'collections':undefined
+      if(!errors.length||!source.type&&results[index].type==='lazer')source.type=results[index].type
       if(source.errors.length){
         // Retry transient Realm copy errors without looping on a missing drive.
         if(++source.failures<=3)source.retry=setTimeout(()=>invalidate(root),4000*source.failures)
@@ -107,6 +118,10 @@ function createLibrary(notify,read=readSources,watch=watchLibrary){
         if(t.map)t.map=pathToFileURL(t.map).href
       }
       source.tracks=tracks
+      // Multiple difficulties share audio and a rate pack can have several
+      // audio files. Count its base recording once within each source.
+      source.count=new Set(tracks.map(t=>t.rate?.id||t.audio)).size
+      source.skipped=results[index].skipped
       source.maps=results[index].maps
       source.scanned=Date.now()
       if(!warnings.length)source.collections=collections.map(c=>({...c,songs:c.songs.map(path=>urls.get(path))}))

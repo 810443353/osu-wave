@@ -310,6 +310,13 @@
   const prefs=$('preferences'),query=$('settingQuery'),matches=$('settingMatches')
   const help=$('playerHelp')
   $('helpOpen').onclick=()=>help.showModal()
+  $('discordHelp').onclick=()=>{
+    const instructions=$('discordInstructions')
+    for(const entry of help.querySelectorAll('details'))entry.open=entry===instructions
+    help.showModal()
+    instructions.querySelector('summary').focus()
+    instructions.scrollIntoView({block:'nearest'})
+  }
   $('guideReplay').onclick=()=>{help.close();prefs.close();guide.start()}
   $('helpLibrary').onclick=()=>{help.close();$('librarySettings').click()}
   $('helpDiscord').onclick=()=>{help.close();reveal('look','discord')}
@@ -348,8 +355,8 @@
     look:[
       ['lang','Язык','english русский 日本語'],
       ['helpOpen','Справка','обучение подсказки помощь guide tour help getting started 使い方 チュートリアル'],
-      ['librarySettings','Папки и названия треков','stable lazer maps songs источники карты библиотека метаданные оригинал sources metadata'],
-      ['discord','Показывать трек в Discord','presence activity активность дискорд'],
+      ['librarySettings','Папки и названия треков','stable lazer maps songs источники карты библиотека метаданные оригинал sources metadata library ライブラリ'],
+      ['discord','Показывать трек в Discord','presence activity активность дискорд подключения connections 連携'],
       ['capsuleOpen','Плеер на панели задач','капсула цвет размер темы положение capsule taskbar color position size themes'],
       ['cursorOpen','Курсор osu!wave','skin trail скин след マウス'],
       ['spin','Вращение пластинки'],['grain','Зернистость'],['dots','Пиксельный фон']
@@ -412,7 +419,8 @@
         const node=target(id)
         if(!node||node.closest('[hidden]:not(#'+pane+'Pane)'))continue
         const own=clean(words(key)+' '+extra)
-        const full=own+' '+clean(context)
+        const appearance=pane==='look'&&['capsuleOpen','cursorOpen','spin','grain','dots'].includes(id)
+        const full=own+' '+clean(context+(appearance?' '+words('Оформление'):''))
         if(!terms.every(term=>full.includes(term)))continue
         const button=tag('button')
         button.dataset.setting=id

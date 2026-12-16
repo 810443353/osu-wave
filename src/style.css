@@ -198,8 +198,26 @@ p{color:var(--muted);line-height:1.55}
 #roots div>span{display:grid;gap:3px}
 #roots small{font-size:12px;color:#ddd9df}
 #roots span span{font-size:12px;color:var(--muted);user-select:text}
-#roots em{font-size:12px;color:var(--pink);margin-left:10px;font-style:normal}
+#folders{width:534px}
+#roots div>span{min-width:0}
+#roots div>button{flex:none}
+#roots .folderIssue{color:#ffb0ca;line-height:1.55;margin-top:3px}
+#roots details{font-size:12px;color:var(--muted)}
+#roots summary{cursor:var(--aim);padding:4px 0}
+#roots details span{white-space:pre-wrap}
 #folders h3{margin:21px 0 9px;font-size:15px}
+#folders .folderHead{display:flex;align-items:center;justify-content:space-between;margin-top:15px}
+#folders .folderHead h3{margin:0}
+#folders .folderHead+p{margin:3px 0 14px}
+#findSources{font-size:13px;color:var(--pink);padding:0 6px}
+#foundSources button{width:100%;height:auto;text-align:left;justify-content:space-between;padding:11px 12px;color:white;background:#ffffff08;margin:6px 0}
+#foundSources button:hover{background:#ff80ab14}
+#foundSources span{display:grid;overflow-wrap:anywhere;gap:3px}
+#foundSources small{color:var(--muted);font-size:12px;font-weight:520}
+#foundSources button>b{flex:none;color:var(--pink);font-size:12px}
+#folders #folderNotice{font-size:13px;color:#ffbbd3}
+#disconnectPath{user-select:text;overflow-wrap:anywhere;color:white}
+#disconnectSource .line{justify-content:flex-end;margin-top:20px;gap:12px}
 #folders p{line-height:1.55;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 #folders .line{margin:6px 0 26px;gap:12px}
 #folders label{display:flex;align-items:center;justify-content:space-between;margin:13px 0}
@@ -473,10 +491,16 @@ select{height:34px;padding:0 6px;background:var(--base);cursor:var(--aim)}
 #updatePane label{border-top:1px solid var(--line);padding-top:17px}
 #updatePane p{color:var(--muted);font-size:13px;line-height:1.55;margin-bottom:0}
 #preferences label{margin:17px 0}
-#preferences #discordRow{gap:16px;border-bottom:1px solid var(--line);padding-bottom:14px}
+#lookPane h3{margin:0;color:var(--muted);font-size:12px;font-weight:720}
+#lookPane #librarySettings{margin:3px 0 7px}
+.connectionHead{display:flex;align-items:center;gap:4px;padding-top:8px;border-top:1px solid var(--line)}
+#discordHelp{min-width:24px;width:24px;height:24px;padding:3px}
+#discordHelp svg{width:16px;height:16px}
+#preferences #discordRow{gap:16px;border-bottom:1px solid var(--line);margin:7px 0 14px;padding-bottom:14px}
 #discordRow input{flex-shrink:0}
 #discordStatus{display:block;color:var(--muted);font-size:12px;font-weight:550;margin-top:4px;line-height:1.45}
 #discordStatus[data-state=connected]{color:var(--pink)}
+#discordStatus:is([data-state=error],[data-state=offline]){color:#fac98b}
 #keyHint{font-size:12px;min-height:36px;margin:6px 0}
 #keyList div{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff0c;padding:3px 0;font-size:13px}
 #keyList button{font:12px Consolas,monospace;min-width:139px;height:26px;color:#e6dfe4;background:#ffffff0b}

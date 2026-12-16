@@ -35,6 +35,7 @@
   <script defer src="shelf.js"></script>
   <script defer src="tournaments.js"></script>
   <script defer src="guide.js"></script>
+  <script defer src="sources.js"></script>
   <script defer src="ui.js"></script>
   <script defer src="settings.js"></script>
   <script defer src="cursor.js"></script>
@@ -354,7 +355,7 @@
   <h3>Обновления</h3>
   <p>Проверка обновлений запрашивает публичный релиз на api.github.com. GitHub видит ваш IP. Профиль, музыка и пути к файлам не передаются. Автопроверку можно отключить в настройках.</p>
   <h3>Discord Rich Presence</h3>
-  <p>Если включить статус, Discord получит название трека, исполнителя, мод, время воспроизведения и ссылку на публичную обложку с ID набора карт. Видимость зависит от настроек Discord. Локальные файлы, пути и данные профиля osu! не передаются.</p>
+  <p>Если включить статус, Discord получит название трека, исполнителя, мод и время воспроизведения. Для карт с публичным ID также передаются ссылки на обложку и карту osu!. Локальные файлы, пути и данные профиля osu! не передаются.</p>
   <h3>Медиа и карты</h3>
   <p>a.ppy.sh и assets.ppy.sh отдают аватары и обложки, b.ppy.sh — превью, packs.ppy.sh — карты. Серверы видят ваш IP и запрошенные ресурсы. Изображения могут остаться в кэше.</p>
   <button id="policy" data-icon="site">Политика конфиденциальности osu!</button>
@@ -408,9 +409,10 @@
     <summary>Где включить сториборд?</summary>
     <p>Если в карте есть поддерживаемое видео или сториборд с нужными файлами, над пластинкой появится переключатель. В мини-плеере нажмите на обложку. У онлайн-превью доступна только обложка.</p>
   </details>
-  <details>
+  <details id="discordInstructions">
     <summary>Как показать трек в Discord?</summary>
     <p>Откройте приложение Discord на компьютере, разрешите показ активности в Discord и включите статус в плеере. Запустите песню. На паузе плеер убирает статус.</p>
+    <p>Если друзья не видят трек, проверьте настройки конфиденциальности активности в Discord. Для карт с публичным ID плеер также передаёт ссылку на карту. Видимость кнопки зависит от клиента Discord.</p>
     <button id="helpDiscord" data-icon="sliders">Показывать трек в Discord</button>
   </details>
   <details>
@@ -436,13 +438,16 @@
   </div>
   <div id="settingMatches" hidden></div>
   <label>Язык<select id="lang"><option value="ru">Русский</option><option value="en">English</option><option value="ja">日本語</option></select></label>
-  <div class="tabs"><button class="active" id="lookTab">Оформление</button><button id="audioTab">Аудио</button><button id="miniTab">Мини-плеер</button><button id="keyTab">Горячие клавиши</button><button id="updateTab">Обновления</button></div>
+  <div class="tabs"><button class="active" id="lookTab">Общие</button><button id="audioTab">Аудио</button><button id="miniTab">Мини-плеер</button><button id="keyTab">Горячие клавиши</button><button id="updateTab">Обновления</button></div>
   <div id="lookPane">
+  <h3>Библиотека</h3>
   <button id="librarySettings" data-icon="folder">Папки и названия треков</button>
+  <div class="connectionHead"><h3>Подключения</h3><button id="discordHelp" data-icon="help" title="Как показать трек в Discord?"></button></div>
   <label id="discordRow">
     <span>Показывать трек в Discord<small id="discordStatus" role="status"></small></span>
     <input id="discord" type="checkbox" aria-label="Показывать трек в Discord" aria-describedby="discordStatus">
   </label>
+  <h3>Оформление</h3>
   <div class="cursorRow" id="taskbarRow">
     <label for="taskbar">Плеер на панели задач</label>
     <button id="capsuleOpen" data-icon="sliders">Настроить</button>
@@ -543,8 +548,10 @@
 <dialog id="folders">
   <button class="exit" data-icon="close" title="Закрыть"></button>
   <h2>Библиотека</h2>
-  <h3>Папки с картами</h3>
-  <p>Выберите Songs для stable или папку с client.realm для lazer. Новые карты появятся автоматически.</p>
+  <div class="folderHead"><h3>Папки с картами</h3><button id="findSources" data-icon="search">Найти osu!</button></div>
+  <p>Для stable выберите Songs, для lazer — папку с client.realm и files.</p>
+  <div id="foundSources" hidden></div>
+  <p id="folderNotice" role="status" hidden></p>
   <div id="roots"></div>
   <div class="line"><button id="add" class="pink">Добавить папку</button><button id="rescan" data-icon="refresh">Обновить вручную</button></div>
   <h3>Язык треков</h3>
@@ -552,6 +559,14 @@
   <label>Имена исполнителей в оригинале<input type="checkbox" id="originalArtists"></label>
   <p id="nameExample" hidden></p>
   <p>Используем оба написания из карты. Поиск работает по каждому из них.</p>
+</dialog>
+<dialog id="disconnectSource" aria-labelledby="detachHeading">
+  <button class="exit" data-icon="close" title="Закрыть"></button>
+  <h2 id="detachHeading">Отключить папку?</h2>
+  <p id="disconnectPath"></p>
+  <p>Плеер перестанет читать эту папку. Все файлы останутся на диске.</p>
+  <p id="reconnectImports" hidden>Новый импорт снова подключит эту папку. Её также можно вернуть кнопкой «+».</p>
+  <div class="line"><button id="cancelDisconnect" autofocus>Отмена</button><button id="doDisconnect" class="pink">Отключить папку</button></div>
 </dialog>
 <dialog id="web">
   <button class="exit" data-icon="close" title="Закрыть"></button>

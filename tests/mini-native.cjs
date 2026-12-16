@@ -34,8 +34,14 @@ async function run(){
   await helper.webContents.executeJavaScript(`Object.assign(localStorage,{autoUpdates:'false',
     appearance:'{"taskbar":false}',global:'false',lang:'en',miniDisplay:'{"delay":1.1}' });void 0`)
   const shell=Object.create(electron)
+  const game=path.join(temp,'Игра osu!'),songs=path.join(game,'Songs')
+  fs.mkdirSync(songs,{recursive:true})
+  const marker=path.join(songs,'keep.txt')
+  fs.writeFileSync(marker,'keep')
+  let selected=game
   Object.defineProperties(shell,{
     BrowserWindow:{value:HiddenWindow},
+    dialog:{value:{showOpenDialog:async()=>({canceled:false,filePaths:[selected]})}},
     Tray:{value:class{setToolTip(){} setContextMenu(next){menu=next} on(){}}},
     globalShortcut:{value:{
       register(combo,action){
@@ -64,6 +70,22 @@ async function run(){
   }
   await until("typeof $==='function'&&!$('miniClickDetails').hidden")
   assert.equal(await js('player.firstRun()'),false)
+  await until("!busy&&typeof lastResult==='object'")
+  const attached=()=>JSON.parse(fs.readFileSync(path.join(temp,'folders.json'),'utf8'))
+  await js("$('settings').click();$('add').click()")
+  await until("!busy&&$('roots').children.length===1")
+  assert.deepEqual(attached(),[songs])
+  selected=songs
+  await js("$('add').click()")
+  await until("!busy&&!$('folderNotice').hidden")
+  assert.deepEqual(attached(),[songs])
+  await js("$('roots').querySelector('button').click();$('doDisconnect').click()")
+  await until("!busy&&$('roots').children.length===0")
+  assert.deepEqual(attached(),[])
+  assert.equal(fs.readFileSync(marker,'utf8'),'keep')
+  await js("$('folders').close()")
+  await wait(150)
+  console.log('PASS Windows folder selection, duplicate prevention, disconnect without deleting files')
   assert.equal(await js("player.miniPass('Ctrl+Alt+L')"),false)
   assert.ok(await js("$('miniPass').disabled&&$('miniDelay').value==='1.1'"))
   const original=win.getBounds()

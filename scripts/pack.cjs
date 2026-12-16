@@ -41,7 +41,7 @@ for(const file of ['LICENSE','README.md'])
 copy('src/assets/owc',join(app,'src/assets/owc'))
 const files=[
   'play-order.js','queue.js','queue.css','backup.cjs','audio-output.js','playback.js','playback.css',
-  'chart-tags.cjs','filters.js','filters.css',
+  'chart-tags.cjs','filters.js','filters.css','sources.cjs','sources.js',
   'sound.js','decks.js','skin-cursor.cjs','cursor.js','cursor.css',
   'cover.cjs','identity.cjs','site-login.cjs','oauth.cjs','story-files.cjs','storyboard.js','visuals.js','profile.css',
   'profile.cjs','music.js','listening.js','playlist-art.js','shelf.js','shelf.css','account.js',

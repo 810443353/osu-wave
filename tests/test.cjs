@@ -82,6 +82,44 @@ test('stable: group difficulties, skip missing files and paths outside the map',
 })
 test('unavailable folders return warnings',()=>assert.equal(scan(['missing-example-folder']).errors.length,1))
 
+const {distinctRoots,discover}=require('../src/sources.cjs')
+test('find game folders in standard locations without reconnecting known sources',t=>{
+  const home=fs.mkdtempSync(path.join(os.tmpdir(),'wave-Поиск папок-'))
+  t.after(()=>fs.rmSync(home,{recursive:true,force:true}))
+  const appData=path.join(home,'config'),lazer=path.join(appData,'osu')
+  const data=path.join(home,'user data'),custom=path.join(data,'osu')
+  const stable=path.join(home,'osu!','Songs'),env={LOCALAPPDATA:home,XDG_DATA_HOME:data}
+  const params={appData,home,env}
+  for(const p of [stable,lazer,custom])fs.mkdirSync(p,{recursive:true})
+  assert.deepEqual(discover({...params,platform:'darwin'}),[])
+  for(const p of [lazer,custom])fs.writeFileSync(path.join(p,'client.realm'),'')
+  const game={root:lazer,type:'lazer'}
+  assert.deepEqual(discover({...params,platform:'darwin'}),[game])
+  assert.deepEqual(discover({...params,platform:'win32',env:{}}),[game])
+  assert.deepEqual(discover({...params,platform:'win32'}),[game,{root:stable,type:'stable'}])
+  assert.deepEqual(discover({...params,platform:'win32'},[lazer,stable.toUpperCase()]),[])
+  assert.deepEqual(discover({...params,platform:'linux'},[lazer]),[{root:custom,type:'lazer'}])
+  assert.deepEqual(discover({...params,platform:'linux',appData:data}),[{root:custom,type:'lazer'}])
+  const imports=path.join(home,'OWC')
+  assert.deepEqual(distinctRoots([path.dirname(stable),stable,path.join(lazer,'files'),lazer,imports,null,'relative'],imports),[stable,lazer])
+})
+
+test('Windows finds stable with redirected environment, moved installation and custom Songs preference',t=>{
+  const home=fs.mkdtempSync(path.join(os.tmpdir(),'wave-discovery-'))
+  t.after(()=>fs.rmSync(home,{recursive:true,force:true}))
+  const normal=path.join(home,'AppData','Local','osu!','Songs')
+  const game=path.join(home,'Other drive','osu!'),music=path.join(home,'Моя музыка')
+  for(const p of [normal,game,music])fs.mkdirSync(p,{recursive:true})
+  const options={home,appData:home,env:{LOCALAPPDATA:path.join(home,'redirected'),USERNAME:'User'},platform:'win32'}
+  assert.deepEqual(discover(options),[{type:'stable',root:normal}])
+  const cfg=path.join(game,'osu!.User.cfg')
+  fs.writeFileSync(cfg,'Other = ignored\r\nBeatmapDirectory = '+path.relative(game,music)+'\r\n')
+  const detected=discover({...options,installations:[game,game]},[normal])
+  assert.deepEqual(detected,[{type:'stable',root:music}])
+  fs.writeFileSync(cfg,'BeatmapDirectory = '+path.parse(game).root)
+  assert.deepEqual(discover({...options,installations:[game]},[normal]),[])
+})
+
 function writeCollections(root,rows){
   const int=n=>{const b=Buffer.alloc(4);b.writeInt32LE(n);return b}
   const str=s=>{
@@ -122,6 +160,58 @@ test('stable: read collections beside Songs, match raw bytes, keep order and dis
 
 const watchLibrary=require('../src/watch.cjs')
 const createLibrary=require('../src/library.cjs')
+test('folder diagnostics survive a cache restore, disk disconnect and recovery',async t=>{
+  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'wave-folders-'))
+  const root=path.join(temp,'Songs'),map=path.join(root,'map'),offline=path.join(temp,'offline')
+  const cache=path.join(temp,'cache.json')
+  const library=createLibrary(()=>{},roots=>roots.map(p=>scan([p])),()=>()=>{})
+  t.after(()=>{library.close();fs.rmSync(temp,{recursive:true,force:true})})
+  fs.mkdirSync(map,{recursive:true})
+  fs.writeFileSync(path.join(map,'song.mp3'),'untouched')
+  for(const name of ['a','b'])fs.writeFileSync(path.join(map,name+'.osu'),'AudioFilename: song.mp3')
+  fs.writeFileSync(path.join(map,'c.osu'),'AudioFilename: missing.mp3')
+  const original=await library.refresh([root])
+  const info=original.sourceInfo[0]
+  assert.deepEqual([info.tracks,info.maps,info.type,info.skipped.audio],[1,2,'stable',1])
+  await library.save([root],cache)
+  await library.refresh([])
+  assert.deepEqual((await library.restore([root],cache)).sourceInfo[0],info)
+  fs.renameSync(root,offline)
+  const stale=(await library.refresh([root])).sourceInfo[0]
+  assert.equal(stale.problem,'missing')
+  assert.equal(stale.scanned,info.scanned)
+  assert.equal(stale.tracks,1)
+  assert.ok(stale.details[0].includes(root))
+  fs.renameSync(offline,root)
+  assert.equal((await library.refresh([root])).sourceInfo[0].problem,undefined)
+  assert.equal(fs.readFileSync(path.join(map,'song.mp3'),'utf8'),'untouched')
+})
+test('source song totals collapse rate packs but preserve the number of maps',async t=>{
+  const read=()=>[{type:'lazer',errors:[],maps:7,tracks:['1.0','1.2','1.4'].map(id=>({
+    audio:path.resolve(id+'.mp3'),rate:{id:'set:123'}
+  }))}]
+  const library=createLibrary(()=>{},read,()=>()=>{})
+  t.after(library.close)
+  const data=await library.refresh(['lazer'])
+  assert.deepEqual([data.sourceInfo[0].tracks,data.sourceInfo[0].maps,data.tracks.length],[1,7,3])
+})
+test('disconnecting a folder updates the library without rescanning other sources',async t=>{
+  const reads=[]
+  const library=createLibrary(()=>{},roots=>{
+    reads.push(roots)
+    return roots.map(root=>({tracks:[{audio:path.resolve(root,'song.mp3')}],errors:[]}))
+  },()=>()=>{})
+  t.after(library.close)
+  await library.refresh(['a'])
+  const both=await library.refresh(['a','b'],true)
+  assert.equal(both.tracks.length,2)
+  const remaining=await library.refresh(['b'],true)
+  assert.deepEqual(remaining.roots,['b'])
+  assert.equal(remaining.tracks.length,1)
+  assert.equal((await library.refresh([],true)).tracks.length,0)
+  assert.equal(await library.refresh([],true),undefined)
+  assert.deepEqual(reads,[['a'],['b']])
+})
 
 test('stable: watch collection-only changes outside Songs',async t=>{
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'wave-collections-watch-'))

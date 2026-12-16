@@ -34,7 +34,7 @@ function createGuide(){
     const queued=$('browsePane').hidden
     if(queued||filter!=='Все')return show(2,'Вернитесь в библиотеку','Здесь можно выбрать музыку из osu!stable и osu!lazer.',queued?$('queueBack'):library)
     const row=rows.querySelector('[data-index="'+Math.ceil(list.scrollTop/rowHeight)+'"]')||rows.firstElementChild
-    show(2,'Выберите трек',visible.length?'Нажмите на любую песню в библиотеке. Игра и вход в аккаунт не нужны.':
+    show(2,'Выберите трек',visible.length?'Музыка уже в библиотеке. Нажмите на любую песню, чтобы слушать.':
       'Попробуйте другой запрос или сбросьте фильтры.',row||$('query'))
   }
   function remember(value){

@@ -101,6 +101,7 @@ const translations=new Map(`Неофициальный плеер для osu!|Un
 Выход|Quit|終了
 Посмотреть обложку|View artwork|背景を表示
 Выберите трек|Choose a song|曲を選択
+Музыка уже в библиотеке. Нажмите на любую песню, чтобы слушать.|Your music is ready. Click any song to play it.|ライブラリに曲が追加されました。好きな曲をクリックして再生しましょう。
 В любимые|Favorite|お気に入り
 Перемотка|Seek|再生位置
 Перемешать|Shuffle|シャッフル
@@ -240,8 +241,11 @@ a.ppy.sh и assets.ppy.sh отдают аватары и обложки, b.ppy.s
 Подключаемся к Discord…|Connecting to Discord…|Discord に接続中…
 Статус передан в Discord|Activity sent to Discord|Discord に送信しました
 Запустите Discord на компьютере. Подключимся автоматически.|Open Discord on your computer. We'll reconnect automatically.|PC で Discord を起動すると自動で接続します。
-Discord не принял статус. Попробуем ещё раз.|Discord could not update your activity. Retrying…|Discord の更新に失敗しました。再試行します。
-Если включить статус, Discord получит название трека, исполнителя, мод, время воспроизведения и ссылку на публичную обложку с ID набора карт. Видимость зависит от настроек Discord. Локальные файлы, пути и данные профиля osu! не передаются.|When enabled, Discord receives the song title, artist, mod, playback times and a public cover URL containing the beatmap set ID. Discord settings control visibility. No local files, paths or osu! profile data are shared.|有効にすると Discord に曲名、アーティスト、MOD、再生時間、ビートマップセット ID を含む公開カバー画像の URL が送信されます。公開範囲は Discord の設定で決まります。ローカルファイル、パス、osu! のプロフィール情報は送信されません。
+Discord не принял статус. Если ошибка повторится, перезапустите Discord.|Discord rejected the update. If this keeps happening, restart Discord.|ステータスを更新できません。繰り返す場合は Discord を再起動してください。
+Общие|General|一般
+Подключения|Connections|連携
+Если друзья не видят трек, проверьте настройки конфиденциальности активности в Discord. Для карт с публичным ID плеер также передаёт ссылку на карту. Видимость кнопки зависит от клиента Discord.|If friends can’t see the song, check Activity Privacy in Discord. For beatmaps with a public ID, the player also sends a beatmap link. Whether the button appears depends on the Discord client.|曲がフレンドに表示されない場合は Discord のアクティビティのプライバシー設定を確認してください。公開 ID のあるマップではリンクも送信します。ボタンの表示は Discord クライアントによって異なります。
+Если включить статус, Discord получит название трека, исполнителя, мод и время воспроизведения. Для карт с публичным ID также передаются ссылки на обложку и карту osu!. Локальные файлы, пути и данные профиля osu! не передаются.|When enabled, Discord receives the song title, artist, mod and playback times. For beatmaps with a public ID, it also receives links to the cover and beatmap on osu!. No local files, paths or osu! profile data are shared.|有効にすると Discord に曲名、アーティスト、MOD、再生時間が送信されます。公開 ID のあるマップでは画像と osu! のマップへのリンクも送信されます。ローカルファイル、パス、osu! のプロフィール情報は送信されません。
 Доступно обновление|Update available|更新があります
 Доступна новая сборка|New build available|新しいビルドがあります
 Скрыть это обновление|Dismiss this update|この更新を非表示にする
@@ -378,6 +382,26 @@ NC   ×1,5|NC   ×1.5|NC   1.5倍速
 Работают в фоне|Use global shortcuts|バックグラウンドでも有効
 Фон карты|Beatmap background|ビートマップの背景
 Папки с картами|Beatmap folders|ビートマップフォルダー
+Найти osu!|Find osu!|osu! を探す
+Эта папка уже подключена|This folder is already in your library.|このフォルダーは追加済みです。
+Папка недоступна. Повторите поиск.|Folder unavailable. Search again.|フォルダーが見つかりません。もう一度検索してください。
+Новых папок в стандартных местах нет. Выберите папку вручную.|No new folders found in the default locations. Choose a folder manually.|標準の場所に新しいフォルダーはありません。手動で選択してください。
+Папка недоступна. Подключите диск или выберите новую папку.|Folder unavailable. Reconnect the drive or select a new folder.|ドライブを再接続するか、別のフォルダーを選択してください。
+Нет доступа. Проверьте права на чтение и обновите библиотеку.|Access denied. Check read permissions, then refresh your library.|読み取り権限を確認し、ライブラリを更新してください。
+Не удалось прочитать client.realm. Закройте osu!lazer и повторите проверку.|Couldn’t read client.realm. Close osu!lazer and refresh.|client.realm を読み込めません。osu!lazer を閉じて再度更新してください。
+Не удалось прочитать папку. Проверьте путь и обновите библиотеку.|Couldn’t read the folder. Check the path and refresh.|フォルダーを読み込めません。パスを確認し、再度更新してください。
+Музыка доступна. Для обновления коллекций закройте игру и повторите проверку.|Music is available. Close the game and refresh to retry loading collections.|音楽は再生できます。コレクションを読み込むにはゲームを閉じて更新してください。
+Нет доступных песен. Проверьте папку или установите карты в игре.|No playable songs. Check the folder or install beatmaps in osu!.|再生できる曲がありません。フォルダーを確認するか、osu! にマップを追加してください。
+Карты без доступного аудио|Beatmaps with missing audio|音源のないマップ
+Технические подробности|Technical details|エラーの詳細
+Последние данные|Last successful scan|前回の読み込み
+Проверено|Scanned|確認日時
+Отключить папку?|Disconnect folder?|フォルダーを解除しますか？
+Плеер перестанет читать эту папку. Все файлы останутся на диске.|The player will stop reading this folder. All files will stay on disk.|このフォルダーの読み込みを停止します。ファイルはディスクに残ります。
+Отключить папку|Disconnect folder|フォルダーを解除
+Новый импорт снова подключит эту папку. Её также можно вернуть кнопкой «+».|Importing a new beatmap reconnects this folder. You can also use the + button.|次回のインポート時に再接続されます。「+」ボタンでも戻せます。
+Импортированные карты скрыты|Imported beatmaps hidden|インポートしたマップを非表示中
+Показать импортированные карты|Show imported beatmaps|インポートしたマップを表示
 Папки и названия треков|Folders and track names|フォルダーと曲名
 Проверьте папку|Check folder|フォルダーを確認
 Карты|Beatmaps|譜面数

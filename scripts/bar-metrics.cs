@@ -1,4 +1,4 @@
-// Read-only geometry probe for the Windows taskbar or mini-player monitor.
+// Read-only Windows probes for the taskbar, mini-player monitor and osu! installation.
 // Emits physical pixels. No resizing or reparenting of Explorer windows.
 using System;
 using System.Runtime.InteropServices;
@@ -104,7 +104,26 @@ class BarMetrics {
             Thread.Sleep(80);
         }
     }
+    // Read only the installation path. Never execute the association command
+    // or forward its arguments to the player.
+    static void FindGame(){
+        Console.OutputEncoding=new UTF8Encoding(false);
+        foreach(var type in new[]{"osustable.File.osz","osustable.Uri.osu","osu.File.osz"}){
+            try{
+                string key=@"HKEY_CLASSES_ROOT\"+type+@"\shell\open\command";
+                string command=Microsoft.Win32.Registry.GetValue(key,"",null) as string;
+                if(String.IsNullOrEmpty(command))continue;
+                var match=System.Text.RegularExpressions.Regex.Match(command,
+                    @"^\s*""?([a-zA-Z]:\\[^""\r\n]*?\\osu!\.exe)(?:""|\s|$)",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                if(!match.Success)continue;
+                string exe=match.Groups[1].Value;
+                if(System.IO.File.Exists(exe))Console.WriteLine(System.IO.Path.GetDirectoryName(exe));
+            }catch(System.Exception){ /* Optional association may be unavailable. */ }
+        }
+    }
     static void Main(string[] args){
+        if(args.Length==1 && args[0]=="--find-osu"){FindGame();return;}
         try { SetProcessDpiAwarenessContext(new IntPtr(-4)); } catch(EntryPointNotFoundException){}
         if(args.Length==1 && args[0]=="--mini"){WatchForeground();return;}
         if(args.Length>0){

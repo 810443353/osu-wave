@@ -218,33 +218,7 @@ $('sort').onclick=()=>{
   render()
 }
 sortLibrary()
-let folderInfo=[],folderErrors=[]
-function showFolders(){
-  $('roots').replaceChildren()
-  const number=n=>n.toLocaleString(language())
-  for(const [i,info] of folderInfo.entries()){
-    const row=tag('div'),remove=tag('button'),details=tag('span')
-    const name=info.type==='lazer'?'osu!lazer':info.type==='stable'?'osu!stable':info.type||'osu!'
-    const facts=[tr('Треки')+' '+number(info.tracks)]
-    if(info.maps!=null)facts.push(tr('Карты')+' '+number(info.maps))
-    if(info.scanned)facts.push(new Date(info.scanned).toLocaleString(language(),{dateStyle:'short',timeStyle:'short'}))
-    const heading=tag('b',name)
-    if(info.errors)heading.append(tag('em',tr('Проверьте папку')))
-    details.append(heading,tag('small',facts.join('   ·   ')),tag('span',info.root))
-    remove.innerHTML=icon('close')
-    remove.title=tr('Убрать из плеера')
-    remove.setAttribute('aria-label',remove.title+' · '+name)
-    remove.disabled=busy
-    remove.onclick=()=>load(i)
-    row.append(details)
-    if(!info.managed)row.append(remove)
-    $('roots').append(row)
-  }
-  for(const err of folderErrors)$('roots').append(tag('p',err))
-  const example=all.find(t=>t.titleUnicode&&t.artistUnicode)||all.find(t=>t.titleUnicode||t.artistUnicode)
-  $('nameExample').hidden=!example
-  $('nameExample').textContent=example?[music.title(example),music.artist(example)].filter(Boolean).join(' — '):''
-}
+const sourcesPanel=createSources()
 let loaded=false,installPending=false,collectionSnapshot='',lastResult
 const versionChoices=JSON.parse(localStorage.waveVersions||'{}')
 function chooseVersion(track){
@@ -293,17 +267,21 @@ async function load(action){
   }
   busy=true
   $('refresh').classList.add('busy')
-  $('rescan').disabled=true
-  $('add').disabled=true
+  if(!automatic&&action!=='versions')sourcesPanel.reset()
+  sourcesPanel.lock(true)
   try{
-    const result=action==='versions'?lastResult:await player.library(action)
+    const imports=action==='install'||action==='showImports'||(action!=='hideImports'&&localStorage.waveImports!=='off')
+    const result=action==='versions'?lastResult:await player.library(action,imports)
     if(!result)return
+    if(result.notice)return sourcesPanel.message(result.notice)
+    if(action==='hideImports')localStorage.waveImports='off'
+    if(action==='install'||action==='showImports')localStorage.removeItem('waveImports')
     if(action==='cache'&&result.tracks.length&&!result.tracks.some(t=>t.charts)){
       list.replaceChildren(tag('p',tr('Читаем карты…')))
       return
     }
     lastResult=result
-    const {errors,roots}=result
+    const {errors}=result
     hasDownloads=!!result.hasDownloads
     const {unique:tracks,alias}=music.dedupe(result.tracks,versionChoices)
     let migrated=false
@@ -312,8 +290,7 @@ async function load(action){
     }
     if(migrated)localStorage.favorites=JSON.stringify([...fav])
     if(alias.has(localStorage.last))localStorage.last=alias.get(localStorage.last).audio
-    folderInfo=result.sourceInfo||roots.map(root=>({root,tracks:0}))
-    folderErrors=errors
+    sourcesPanel.update(result)
     if(errors.length && !automatic)toast(tr('Не все папки прочитаны. Подробности в настройках папок.'))
     const old=new Map(all.map(t=>[t.audio,t]))
     const previousPaths=music.paths(all)
@@ -372,27 +349,25 @@ async function load(action){
       toast(tr('Новых треков в библиотеке')+' · '+incoming.length)
     }
     loaded=true
-  }catch(e){toast(e.message);render(true)}
+  }catch(e){sourcesPanel.message(e.message);render(true)}
   finally{
     busy=false
-    $('rescan').disabled=false
-    showFolders()
-    $('add').disabled=false
+    sourcesPanel.draw()
     $('refresh').classList.remove('busy')
     guide.sync()
     if(installPending){installPending=false;load('install')}
     else if(pending){pending=false;load('auto')}
   }
 }
-$('refresh').onclick=()=>load()
-$('settings').onclick=$('librarySettings').onclick=()=>{showFolders();$('folders').showModal()}
-$('rescan').onclick=()=>load()
+$('refresh').onclick=()=>load('refresh')
+$('settings').onclick=$('librarySettings').onclick=()=>{sourcesPanel.draw();$('folders').showModal()}
+$('rescan').onclick=()=>load('refresh')
 for(const name of ['originalTitles','originalArtists']){
   $(name).checked=localStorage[name]==='true'
   $(name).onchange=()=>{
     localStorage[name]=$(name).checked
     music.setNames($('originalTitles').checked,$('originalArtists').checked)
-    showFolders()
+    sourcesPanel.draw()
     sortLibrary()
     render(true)
     caption()
@@ -669,7 +644,7 @@ function drawDiscord(){
     connecting:'Подключаемся к Discord…',
     connected:'Статус передан в Discord',
     offline:'Запустите Discord на компьютере. Подключимся автоматически.',
-    error:'Discord не принял статус. Попробуем ещё раз.'
+    error:'Discord не принял статус. Если ошибка повторится, перезапустите Discord.'
   }
   const state=discordToggle.checked?discordState:'off'
   $('discordStatus').dataset.state=state
@@ -678,6 +653,10 @@ function drawDiscord(){
 function shareTrack(){
   if(!discordToggle.checked)return
   const playing=current&&!audio.paused&&!audio.ended&&!audio.error&&audio.readyState>=2
+  if(!playing&&discordState!=='idle'){
+    discordState='idle'
+    drawDiscord()
+  }
   player.presence(playing?{
     title:music.title(current),artist:music.artist(current),speed,setId:current.setId,
     duration:audio.duration,position:audio.currentTime,rate:audio.playbackRate

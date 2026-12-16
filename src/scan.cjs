@@ -12,7 +12,7 @@ function names(artist,title,originalArtist,originalTitle){
   return out
 }
 
-function stable(root, add, warnings) {
+function stable(root, add, warnings,skipped) {
   const collections=collectionIndex(root,null,warnings)
   const songs = fs.existsSync(join(root,'Songs')) ? join(root,'Songs') : root
   for (const dir of fs.readdirSync(songs,{withFileTypes:true})) {
@@ -34,7 +34,7 @@ function stable(root, add, warnings) {
         const data=bytes.toString('utf8')
         const get=k=>data.match(new RegExp('^'+k+':[ \\t]*(.*)$','mi'))?.[1].trim()
         const file=local(get('AudioFilename')?.replace(/^"|"$/g,''))
-        if(!file) continue
+        if(!file){skipped.audio++;continue}
         const audio=file.path
         if(collections.active)collections.match(createHash('md5').update(bytes).digest('hex'),audio)
         add({audio,audioBytes:file.size,cover:local(data.match(/^(?:0|Background),\s*0,\s*"([^"]+)"/mi)?.[1])?.path,
@@ -45,12 +45,12 @@ function stable(root, add, warnings) {
           charts:[{name:get('Version')||'',mode:Number(get('Mode')||0),...rates.tempo(data),
             ...chartTags([get('Tags'),get('Genre'),get('Language')].join(' '))}]})
       }
-    } catch { /* A broken map folder should not abort the library. */ }
+    } catch { skipped.folders++ }
   }
   return collections.finish()
 }
 
-function lazer(root,add,warnings){
+function lazer(root,add,warnings,skipped){
   const Realm=require('realm')
   const temp=fs.mkdtempSync(join(os.tmpdir(),'beatloop-'))
   let db
@@ -96,7 +96,7 @@ function lazer(root,add,warnings){
       for(const [key,{image,hashes,difficulties,...track}] of wanted){
         const audio=files.get(key)
         const stat=audio&&fs.statSync(audio,{throwIfNoEntry:false})
-        if(!stat?.isFile())continue
+        if(!stat?.isFile()){skipped.audio+=difficulties;continue}
         for(const [hash,original] of hashes)collections.match(hash,audio,original)
         add({...track,audio,audioBytes:stat.size,cover:files.get(image),
           ...(assets.length>1||assets.some(([name])=>name!==image)?{assets}:{})},difficulties)
@@ -111,20 +111,26 @@ function lazer(root,add,warnings){
 
 function scan(roots){
   const tracks=new Map(),errors=[],collections=new Map(),warnings=[]
-  let maps=0
+  const skipped={audio:0,folders:0}
+  let maps=0,type,problem
   for(const root of roots){
     try{
       const dir=resolve(root),isLazer=fs.existsSync(join(dir,'client.realm'))
+      type=isLazer?'lazer':'stable'
       const read=isLazer?lazer:stable
       const rows=read(dir,(t,count=1)=>{
         maps+=count
         if(!tracks.has(t.audio))tracks.set(t.audio,t)
         else tracks.get(t.audio).charts.push(...t.charts)
-      },warnings)
+      },warnings,skipped)
       for(const row of rows)collections.set(row.id,row)
-    }catch(e){errors.push(root+' — '+e.message)}
+    }catch(e){
+      problem=['EACCES','EPERM'].includes(e.code)?'denied':
+        ['ENOENT','ENOTDIR'].includes(e.code)?'missing':type==='lazer'?'database':'read'
+      errors.push(root+' — '+e.message)
+    }
   }
-  return {tracks:rates.annotate([...tracks.values()]),errors,collections:[...collections.values()],warnings,maps}
+  return {tracks:rates.annotate([...tracks.values()]),errors,collections:[...collections.values()],warnings,maps,type,problem,skipped}
 }
 module.exports=scan
 if(require.main===module) process.once('message',roots=>{

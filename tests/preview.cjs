@@ -11,7 +11,8 @@ const {pathToFileURL}=require('node:url')
 const temp=fs.mkdtempSync(path.join(app.getPath('temp'),'wave-ui-'))
 app.setPath('userData',temp)
 app.disableHardwareAcceleration()
-const local=process.argv.includes('--local-library')
+const fresh=process.argv.includes('--first-library')
+const local=fresh||process.argv.includes('--local-library')
 const tour=process.argv.includes('--guide')
 const resources=process.platform==='darwin'?'osu!wave.app/Contents/Resources':'resources'
 const source=path.resolve(process.argv.includes('--packed')?'dist/osu-wave/'+resources+'/app/src':'src')
@@ -29,11 +30,14 @@ function demo(){
     title:'Song '+i,artist:'Test',mapId:i+1,setId:i+1,added:9000-i}))
 }
 async function run(){
-  const cache=local&&JSON.parse(fs.readFileSync(path.join(app.getPath('appData'),'beatloop','library-v1.json'),'utf8'))
+  const cache=local&&!fresh&&JSON.parse(fs.readFileSync(path.join(app.getPath('appData'),'beatloop','library-v1.json'),'utf8'))
   let scanned
   if(local){
     const library=require(path.join(source,'library.cjs'))(()=>{},undefined,()=>()=>{})
-    scanned=await library.refresh(cache.roots,false)
+    const folders=fresh?await require(path.join(source,'sources.cjs')).findGameFolders({
+      appData:app.getPath('appData'),home:app.getPath('home')
+    },[]):null
+    scanned=await library.refresh(fresh?folders.map(s=>s.root):cache.roots,false)
     library.close()
     assert.equal(scanned.errors.length,0)
   }
@@ -44,23 +48,34 @@ async function run(){
     tracks[0].charts=[{mode:0,name:'Easy',stars:1,bpm:120,genre:['Rock'],lang:['English']},
       {mode:3,name:'Extra',stars:6,bpm:160,genre:['Metal'],lang:['日本語']}]
   }
-  if(local){
+  if(local&&!fresh){
     const titles=['absolute','down','The World Stands Frozen','A Capriccio in Blue','Industrial Nation','Humble Mumble','Stark Raving Mad','Odyssi-S']
     for(const t of tracks){
       const n=titles.findIndex(name=>t.title.startsWith(name))
       if(n>=0)t.added=1e14-n
     }
   }
-  const sourceInfo=[{root:'osu!/Songs',type:'stable',tracks:50,maps:182},
-    {root:'osu/files',type:'lazer',tracks:8450,maps:30000},
-    {root:'osu!wave/OWC',type:'osu!wave',tracks:1,maps:1,managed:true}]
+  const scannedAt=Date.now()
+  const sourceInfo=[{root:'osu!/Songs',type:'stable',tracks:50,maps:182,scanned:scannedAt},
+    {root:'osu',type:'lazer',tracks:8450,maps:30000,scanned:scannedAt},
+    {root:'osu!wave/OWC',type:'osu!wave',tracks:1,maps:1,managed:true,scanned:scannedAt}]
+  const candidate={root:'Games/osu!/Songs',type:'stable'}
+  let attached=false
+  ipcMain.handle('find-sources',()=>attached?[]:[candidate])
   let empty=tour
-  ipcMain.handle('first-run',()=>tour)
-  ipcMain.handle('library',(_,action)=>{
+  ipcMain.handle('first-run',()=>tour||fresh)
+  ipcMain.handle('library',(_,action,imports)=>{
+    if(fresh)return action==='cache'?undefined:{...scanned,tracks}
     if(action==='add')empty=false
-    return {tracks:empty?[]:tracks,sourceInfo:empty?[]:sourceInfo,roots:[],collections:scanned?.collections||[],errors:[]}
+    if(action?.connect===candidate.root)attached=true
+    if(action?.disconnect===candidate.root)attached=false
+    const info=sourceInfo.map(s=>s.managed&&!imports?{...s,disabled:true}:s)
+    if(attached)info.unshift({...candidate,scanned:scannedAt,tracks:13,problem:'missing',details:['ENOENT']})
+    return {tracks:empty?[]:tracks,sourceInfo:empty?[]:info,roots:[],collections:scanned?.collections||[],errors:[]}
   })
   let registered={}
+  const presence=[]
+  ipcMain.on('discord',(_,track)=>presence.push(track))
   ipcMain.handle('mini-support',()=>({alpha:process.platform!=='linux',position:true,pass:true,fullscreen:process.platform==='win32'}))
   ipcMain.handle('mini-pass',()=>false)
   ipcMain.handle('setup',(_,lang,bindings)=>{
@@ -73,7 +88,7 @@ async function run(){
   })
   for(const name of ['identity','updates','story'])ipcMain.handle(name,()=>null)
   const cursors=require(path.join(source,'skin-cursor.cjs'))
-  const skins=local?await cursors.installedCursors(cache.roots):[]
+  const skins=cache?await cursors.installedCursors(cache.roots):[]
   ipcMain.handle('list-cursors',()=>skins.map(item=>item.name))
   ipcMain.handle('pick-cursor',(_,index)=>cursors.readCursor(skins[index]?.path||path.resolve('docs/favicon.png')))
   session.defaultSession.webRequest.onBeforeRequest({urls:['https://*/*','http://*/*']},(_,done)=>done({cancel:true}))
@@ -104,6 +119,23 @@ async function run(){
     await win.loadFile(path.join(source,'index.html'))
     await until("typeof current!=='undefined'&&!busy&&audio.readyState>=1&&rows.children.length>0")
   }
+  if(fresh){
+    await load()
+    await until("!$('guideStrip').hidden&&!!rows.querySelector('.guideTarget')")
+    assert.equal(await js("$('guideProgress').textContent"),'1 / 2')
+    assert.ok(await js("language()==='en'&&!document.querySelector('dialog[open]')&&audio.paused&&!localStorage.playlists"))
+    assert.ok(await js("speed==='nm'&&audio.playbackRate===1&&!localStorage.outputDevice&&$('volume').value==='40'"))
+    assert.ok(await js("!$('discord').checked&&!$('normalize').checked&&!$('enableAB').checked&&!$('eqEnabled').checked&&+$('fadeTime').value===0"))
+    await capture('first-library')
+    await js("rows.firstElementChild.click()")
+    await until("!audio.paused&&audio.currentTime>0&&$('saveTrack').classList.contains('guideTarget')")
+    await js("$('guideSkip').click()")
+    assert.ok(await js("!audio.paused&&$('guideStrip').hidden&&!document.querySelector('dialog[open]')"))
+    assert.equal(presence.length,0)
+    console.log('PASS · automatic discovery to one-click playback, no configuration, no sign-in',scanned.sourceInfo.map(s=>[s.type,s.tracks,s.maps]),await js("all.length"))
+    assert.deepEqual(errors,[])
+    return
+  }
   if(tour){
     const open=()=>win.loadFile(path.join(source,'index.html'))
     const replay="$('appearance').click();$('helpOpen').click();$('guideReplay').click()"
@@ -119,6 +151,9 @@ async function run(){
     await capture('guide-help')
     await js("$('helpDiscord').click()")
     assert.ok(await js("!$('playerHelp').open&&document.activeElement===$('discord')"))
+    await js("$('discordHelp').click()")
+    assert.ok(await js("$('playerHelp').open&&$('discordInstructions').open&&!$('discord').checked"))
+    await js("$('helpDiscord').click()")
     await js("$('helpOpen').click();$('helpUpdates').click()")
     assert.ok(await js("document.activeElement===$('autoUpdates')"))
     await js("$('helpOpen').click();$('helpPrivacy').click()")
@@ -129,12 +164,28 @@ async function run(){
     await until("$('folders').open&&$('add').classList.contains('guideTarget')")
     await js("$('add').click()")
     await until("!busy&&$('folders').querySelector('.exit.guideTarget')!==null")
+    await capture('guide-sources')
     await js("$('folders').close()")
     await until("!!rows.querySelector('.guideTarget')")
     await capture('guide-track')
     await js("rows.firstChild.click()")
     await until("!audio.paused&&$('saveTrack').classList.contains('guideTarget')")
     await capture('guide-add')
+    assert.equal(presence.length,0)
+    await js("$('appearance').click();$('discord').click()")
+    wc.send('action','discordState','offline')
+    await until("$('discordStatus').dataset.state==='offline'")
+    assert.ok(await js("$('discordStatus').textContent.includes('Open Discord')"))
+    assert.equal(presence.at(-1)?.setId,1)
+    assert.ok(!JSON.stringify(presence).includes('file:'))
+    await capture('guide-connections')
+    wc.send('action','discordState','connected')
+    await until("$('discordStatus').dataset.state==='connected'")
+    await js("audio.pause()")
+    await until("$('discordStatus').dataset.state==='idle'")
+    assert.equal(presence.at(-1),null)
+    await js("$('discord').click();$('preferences').close()")
+    assert.ok(await js("$('discordStatus').dataset.state==='off'"))
     await js("$('saveTrack').click()")
     await until("$('nameList').open&&$('listName').classList.contains('guideTarget')")
     await capture('guide-name')
@@ -271,7 +322,29 @@ async function run(){
   await js("$('repeat').click();$('nm').click()")
   assert.ok(await js('audio.playbackRate===1&&audio.preservesPitch&&!audio.loop'))
   await js("$('settings').click()")
-  assert.equal(await js("$('roots').querySelectorAll('button').length"),2)
+  assert.equal(await js("$('roots').querySelectorAll('button').length"),3)
+  assert.ok(await js("$('roots').innerText.includes('osu!stable')&&$('roots').innerText.includes('osu!lazer')&&$('roots').innerText.includes('osu!wave')"))
+  if(!local){
+    await js("$('findSources').click()")
+    await until("!$('foundSources').hidden")
+    assert.ok(!attached)
+    await js("$('foundSources').querySelector('button').click()")
+    await until("!busy&&$('roots').textContent.includes(tr('Последние данные'))")
+    assert.ok(attached&&await js("$('roots').textContent.includes('Подключите диск')&&$('roots').textContent.includes('ENOENT')"))
+    await js("$('findSources').click()")
+    await until("!$('folderNotice').hidden")
+    await js("$('roots').querySelector('button').click();$('cancelDisconnect').click()")
+    assert.ok(attached)
+    await js("$('roots').querySelector('button').click();$('doDisconnect').click()")
+    await until("!busy&&$('roots').children.length===3")
+    assert.ok(!attached)
+    await js("$('roots').lastElementChild.querySelector('button').click();$('doDisconnect').click()")
+    await until("!busy&&localStorage.waveImports==='off'&&$('roots').textContent.includes(tr('Импортированные карты скрыты'))")
+    await js("$('roots').lastElementChild.querySelector('button').click()")
+    await until("!busy&&!localStorage.waveImports")
+    assert.ok(await js("!audio.paused&&audio.currentTime>=16"))
+  }
+  await capture('sources')
   await js("$('originalTitles').click()")
   if(!local){
     assert.ok(await js("$('title').textContent==='星'&&$('artist').textContent==='Test'&&!audio.paused&&audio.currentTime>=16"))
@@ -560,6 +633,8 @@ async function run(){
     assert.ok(await js("$('sources').scrollWidth<=$('sources').clientWidth+1"))
     await js("$('appearance').click()")
     assert.equal((await search('обучение'))[0],'helpOpen')
+    assert.equal((await search('подключения'))[0],'discord')
+    assert.ok((await search('оформление')).includes('cursorOpen'))
     assert.equal((await search('イコライザー'))[0],'eqEnabled')
     assert.ok(await js("$('settingMatches').firstElementChild.querySelector('span').textContent===tr('Эквалайзер')"))
     await js("$('preferences').close()")

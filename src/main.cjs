@@ -2,9 +2,10 @@ const {app,BrowserWindow,Tray,Menu,nativeImage,ipcMain,dialog,screen,shell,globa
 const miniWindow=require('./mini-window.cjs')
 const fs=require('node:fs'),path=require('node:path')
 const createLibrary=require('./library.cjs')
+const {distinctRoots,findGameFolders}=require('./sources.cjs')
 const {pathToFileURL}=require('node:url')
 const join=path.join
-let win,tray,view='full',fullBounds,roots
+let win,tray,view='full',fullBounds,roots,autoDiscover=false
 let pill,pillReady=false,detachBar,customCursor=true
 const hasTaskbar=process.platform==='win32'
 let barMode=hasTaskbar?'auto':'off'
@@ -393,8 +394,11 @@ function updateTray(){
     {type:'separator'},{label:tr('Выход'),click:()=>app.quit()}
   ]))
 }
-ipcMain.handle('library',async(_,action)=>{
-  const sources=()=>fs.existsSync(downloads)?[...new Set([...roots,downloads])]:roots
+const findSources=()=>findGameFolders({appData:app.getPath('appData'),home:app.getPath('home')},roots)
+ipcMain.handle('find-sources',event=>trusted(event)?findSources():[])
+ipcMain.handle('library',async(event,action,imports=true)=>{
+  if(!trusted(event))return
+  const sources=()=>imports&&fs.existsSync(downloads)?[...roots,downloads]:roots
   const visibleLibrary=result=>{
     if(!result)return
     const hasDownloads=fs.existsSync(downloads)
@@ -405,20 +409,43 @@ ipcMain.handle('library',async(_,action)=>{
     libraryIndex=new Map(result.tracks.map(t=>[t.audio,t]))
     const tracks=result.tracks.map(({assets,...t})=>assets?{...t,visuals:assets.find(([name])=>name.endsWith('.osb'))?.[1]||assets.length}:t)
     const sourceInfo=result.sourceInfo.map(row=>row.root===downloads?{...row,type:'osu!wave',managed:true}:row)
+    if(hasDownloads&&!imports)sourceInfo.push({root:downloads,type:'osu!wave',managed:true,disabled:true})
     return {...result,tracks,roots,hasDownloads,sourceInfo}
   }
   if(action==='cache'){
+    if(autoDiscover)roots=(await findSources()).map(s=>s.root)
     const saved=await library.restore(sources(),cache)
     return visibleLibrary(saved)
+  }
+  let next=roots
+  if(action==='refresh'&&autoDiscover&&!roots.length){
+    const found=await findSources()
+    if(found.length)next=found.map(s=>s.root)
   }
   if(action==='add'){
     const result=await dialog.showOpenDialog(win,{title:tr('Папка Songs или папка с client.realm'),properties:['openDirectory']})
     if(result.canceled)return
-    roots=[...new Set([...roots,...result.filePaths])]
-  }else if(Number.isInteger(action) && action>=0) roots.splice(action,1)
-  if(action!=='auto')fs.writeFileSync(config,JSON.stringify(roots))
+    next=distinctRoots([...roots,...result.filePaths],downloads)
+    if(next.length===roots.length)return {notice:'Эта папка уже подключена'}
+  }else if(typeof action?.connect==='string'){
+    const found=(await findSources()).find(s=>s.root===action.connect)
+    if(!found)return {notice:'Папка недоступна. Повторите поиск.'}
+    next=distinctRoots([...roots,found.root],downloads)
+  }else if(typeof action?.disconnect==='string'){
+    next=roots.filter(p=>p!==action.disconnect)
+  }
+  // A new listener may install osu! after starting the player for the first
+  // time. Only persist an empty list when the user explicitly disconnects.
+  const updated=next!==roots
+  if(updated||roots.length&&!fs.existsSync(config)){
+    fs.writeFileSync(config+'.tmp',JSON.stringify(next))
+    fs.renameSync(config+'.tmp',config)
+    roots=next
+    autoDiscover=false
+  }
   const paths=sources()
-  const result=await library.refresh(paths,action==='auto'||action==='install',action==='install'?downloads:undefined)
+  const incremental=updated||['auto','install','hideImports','showImports'].includes(action)
+  const result=await library.refresh(paths,incremental,action==='install'?downloads:undefined)
   if(result && !result.errors.length)await library.save(paths,cache).catch(()=>{})
   return visibleLibrary(result)
 })
@@ -502,13 +529,11 @@ else app.whenReady().then(()=>{
   })
   app.on('before-quit',()=>{discord.stop();identity('cancel');require('./story-files.cjs').clear()})
   const icon=logo()
-  try{roots=JSON.parse(fs.readFileSync(config,'utf8'))}
-  catch{
-    const candidates=[join(app.getPath('appData'),'osu')]
-    if(process.platform==='win32'&&process.env.LOCALAPPDATA)candidates.push(join(process.env.LOCALAPPDATA,'osu!','Songs'))
-    if(process.platform==='linux')candidates.push(join(process.env.XDG_DATA_HOME||join(app.getPath('home'),'.local','share'),'osu'))
-    roots=[...new Set(candidates)].filter(p=>fs.existsSync(p))
-  }
+  try{
+    const saved=JSON.parse(fs.readFileSync(config,'utf8'))
+    if(!Array.isArray(saved))throw Error('Invalid folders')
+    roots=distinctRoots(saved,downloads)
+  }catch{roots=[];autoDiscover=true}
   win=new BrowserWindow({width:1160,height:760,minWidth:820,minHeight:550,frame:false,icon,
     backgroundColor:'#141416',webPreferences:{preload:join(__dirname,'preload.cjs'),sandbox:true,backgroundThrottling:false}})
   miniLayout=miniWindow.layout(win,screen,join(app.getPath('userData'),'mini-position.json'),wayland)
