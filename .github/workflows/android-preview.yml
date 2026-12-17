@@ -44,6 +44,13 @@ jobs:
           sdkmanager "$image" emulator
           echo no | avdmanager create avd -f -n wave -k "$image" -d pixel_6 -p "$ANDROID_AVD_HOME/wave.avd"
           test -s "$ANDROID_AVD_HOME/wave.avd/config.ini"
+          # Boot at the target size. Resizing a running Pixel during first
+          # launch can strand Android's Quickstep launcher in an ANR dialog.
+          config="$ANDROID_AVD_HOME/wave.avd/config.ini"
+          sed -i -E '/^hw\.lcd\.(width|height|density)[[:space:]]*=/d' "$config"
+          size='${{ matrix.size }}'
+          printf 'hw.lcd.width=%s\nhw.lcd.height=%s\nhw.lcd.density=%s\n' \
+            "${size%x*}" "${size#*x}" '${{ matrix.density }}' >> "$config"
           printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/wave.avd" > "$ANDROID_AVD_HOME/wave.ini"
           emulator -list-avds | grep -Fx wave
           emulator -avd wave -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader -no-metrics -memory 3072 -cores 2 > /tmp/emu.log 2>&1 &
@@ -57,12 +64,10 @@ jobs:
           adb shell getprop sys.boot_completed | grep -q 1
           adb shell input keyevent 82
           adb shell wm dismiss-keyguard
-          adb shell wm size ${{ matrix.size }}
-          adb shell wm density ${{ matrix.density }}
-          adb shell wm size
-          adb shell wm density
+          adb shell wm size | grep -F "$size"
+          adb shell wm density | grep -F '${{ matrix.density }}'
           adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME
-          sleep 12
+          sleep 20
           adb shell cmd connectivity airplane-mode enable
           adb install mobile/android/out/smoke.apk
           adb shell appops set com.tohrumeow.osuwave.preview SYSTEM_ALERT_WINDOW allow

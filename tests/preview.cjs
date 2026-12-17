@@ -405,9 +405,17 @@ async function run(){
     await js("restoringData=true;localStorage.clear();Object.assign(localStorage,"+JSON.stringify(legacy.settings)+");void 0")
     await load()
     await until("localStorage.waveBackupV2==='1'&&audio.paused")
-    for(const key of ['playlists','listening','designs','design','lang','volume','keys','favorites']){
+    for(const key of ['playlists','listening','designs','design','lang','volume','keys']){
       if(legacy.settings[key]!==undefined)assert.ok(await js('localStorage.'+key)===legacy.settings[key],'Changed on upgrade: '+key)
     }
+    // A legacy heart could point at an entire set. Verify a one-to-one
+    // migration with the same set IDs and an exact match for all other keys.
+    const hearts=async()=>JSON.parse(await js("localStorage.favorites||'[]'"))
+    // Files without a published difficulty ID are stored by path, not map ID.
+    const sets=new Map(tracks.filter(t=>t.setId&&!t.mapId).map(t=>[t.audio,'set:'+t.setId]))
+    const ids=list=>list.map(k=>sets.get(k)||String(k).replace(/^map:(\d+):\d+$/,'set:$1')).sort()
+    const original=JSON.parse(legacy.settings.favorites||'[]'),converted=await hearts()
+    assert.ok(JSON.stringify(ids(original))===JSON.stringify(ids(converted)),'Lost or added favorites during migration')
     const counts="(()=>{const lists=JSON.parse(localStorage.playlists||'[]');return [lists.length,lists.reduce((n,p)=>n+p.songs.length,0),JSON.parse(localStorage.favorites||'[]').length,Object.keys(JSON.parse(localStorage.listening||'{}').tracks||{}).length]})()"
     const before=await js(counts)
     await js("$('transferOpen').click()")
@@ -421,6 +429,9 @@ async function run(){
     await applied
     await until("!busy&&current&&audio.paused")
     assert.deepEqual(await js(counts),before)
+    assert.ok(JSON.stringify(ids(await hearts()))===JSON.stringify(ids(converted)),'Changed favorite sets after merge')
+    const saved=new Set(await hearts())
+    assert.ok(converted.every(id=>!String(id).startsWith('map:')||saved.has(id)),'Switched recording on merge')
     assert.ok(rollback&&!/file:|discordPresence|waveOutput|osuProfile|userData/.test(rollback))
     assert.equal(errors.length,0)
     console.log('PASS · offline pre-v2 update and merge. Lists, entries, likes, statistics:',before,'missing:',missing)

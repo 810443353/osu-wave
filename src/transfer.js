@@ -99,7 +99,11 @@ function createTransfer(music,shortcuts,sound,capsule){
       if(r.setId)for(const c of r.charts||[])if(c.mapId&&(!c.setId||c.setId===r.setId))
         byId.set('map:'+r.setId+':'+c.mapId,r)
     }
-    const favorites=get('favorites',[]).map(k=>{
+    // Narrow old set-only hearts exactly as the library does. Otherwise the
+    // byId map silently selects the last file on a second backup import.
+    const savedHearts=new Set(get('favorites',[]))
+    music.migrateHearts(savedHearts,library,previews,storage.last)
+    const favorites=[...savedHearts].map(k=>{
       const m=/^map:(\d+):(\d+)$/.exec(k)
       return previews[k]||byId.get(k)||(m?{setId:+m[1],mapId:+m[2]}:/^set:\d+$/.test(k)?{setId:Number(k.slice(4))}:null)
     }).filter(Boolean)
