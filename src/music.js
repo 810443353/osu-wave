@@ -70,12 +70,22 @@ const music=(()=>{
   }
   // A set may contain several different recordings with identical titles.
   // The two clients can also pick different difficulties for a single file.
+  function chartIds(t){
+    const ids=new Set()
+    if(t.mapId>0)ids.add(t.mapId)
+    for(const c of t.charts||[])if(c.mapId>0&&(c.setId===undefined||c.setId===t.setId))ids.add(c.mapId)
+    return ids
+  }
   function paired(stable,lazer){
     const pairs=new Map()
-    const byId=new Map(lazer.filter(t=>t.mapId>0).map(t=>[t.mapId,t]))
+    const byId=new Map()
+    for(const t of lazer)for(const id of chartIds(t))byId.set(id,byId.has(id)?null:t)
     for(const s of stable){
-      let l=byId.get(s.mapId)
-      if(!l&&stable.length===1&&lazer.length===1&&s.artist&&s.title&&label(s)===label(lazer[0]))l=lazer[0]
+      const matches=new Set([...chartIds(s)].map(id=>byId.get(id)).filter(Boolean))
+      if(matches.size>1)continue
+      let [l]=matches
+      const legacy=!s.charts?.some(c=>c.mapId)||!lazer[0]?.charts?.some(c=>c.mapId)
+      if(!l&&legacy&&stable.length===1&&lazer.length===1&&s.artist&&s.title&&label(s)===label(lazer[0]))l=lazer[0]
       if(!l||pairs.has(l))continue
       // Older snapshots lack sizes. Never collapse known different files.
       if(s.audioBytes!=null&&l.audioBytes!=null&&s.audioBytes!==l.audioBytes)continue
@@ -239,6 +249,10 @@ const music=(()=>{
   }
   function index(tracks){
     const byPath=new Map(),maps=new Map(),sets=new Map(),names=new Map()
+    const indexed=new Set()
+    function remember(table,key,t){
+      table.set(key,table.has(key)&&table.get(key)!==t?null:t)
+    }
     // Files from a friend have no paths. Only use a name if it is unambiguous.
     let shared
     function byTitle(row){
@@ -258,12 +272,20 @@ const music=(()=>{
       if(t.source==='превью')continue
       for(const copy of copies(t)){
         byPath.set(copy.audio,t)
-        if(copy.mapId)maps.set(copy.setId+':'+copy.mapId,t)
-        if(copy.setId&&!sets.has(copy.setId))sets.set(copy.setId,t)
-        names.set((copy.setId||'')+':'+label(copy),t)
+        if(copy.mapId)remember(maps,copy.setId+':'+copy.mapId,t)
+        for(const chart of copy.charts||[]){
+          if(!chart.mapId)continue
+          const set=chart.setId===undefined?copy.setId:chart.setId
+          if(!set)continue
+          indexed.add(set)
+          remember(maps,set+':'+chart.mapId,t)
+          if(set!==copy.setId)remember(sets,set,t)
+        }
+        if(copy.setId)remember(sets,copy.setId,t)
+        remember(names,(copy.setId||'')+':'+label(copy),t)
       }
-      if(t.setId&&(!sets.has(t.setId)||t.source==='lazer'))sets.set(t.setId,t)
-      names.set((t.setId||'')+':'+label(t),t)
+      if(t.setId)remember(sets,t.setId,t)
+      remember(names,(t.setId||'')+':'+label(t),t)
     }
     return row=>{
       if(row.featureId){
@@ -272,9 +294,11 @@ const music=(()=>{
         const match=byTitle(row)
         return {...(match||preview),ref:row}
       }
-      const local=row.shared&&!row.setId?byTitle(row):byPath.get(row.audio)||maps.get(row.setId+':'+row.mapId)||
+      const exact=byPath.get(row.audio)||maps.get(row.setId+':'+row.mapId)
+      const strict=row.mapId&&indexed.has(row.setId)
+      const local=row.shared&&!row.setId?byTitle(row):exact||(!strict&&(
         names.get(row.setId+':'+label(row))||sets.get(row.setId)||
-        (row.setId&&names.get(':'+label(row)))
+        (row.setId&&names.get(':'+label(row)))))
       if(local)return {...local,ref:row}
       if(!row.setId)return null
       return {...row,source:'превью',ref:row,audio:'https://b.ppy.sh/preview/'+row.setId+'.mp3',

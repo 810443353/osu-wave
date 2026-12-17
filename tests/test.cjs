@@ -1201,6 +1201,32 @@ test('different first difficulties of one song match in old caches, unrelated re
   assert.equal(music.dedupe([{...s,setId:undefined},{...l,setId:undefined}]).unique.length,2)
   assert.equal(music.dedupe([{...s,audioBytes:20},{...l,audioBytes:21}]).unique.length,2)
 })
+test('playlists resolve secondary difficulties without guessing between versions of one set',t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'wave-versions-'))
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
+  const folder=path.join(root,'123')
+  fs.mkdirSync(folder)
+  for(const [i,name] of ['full','full','cut','cut'].entries()){
+    fs.writeFileSync(path.join(folder,name+'.mp3'),'')
+    fs.writeFileSync(path.join(folder,i+'.osu'),'[General]\nAudioFilename: '+name+'.mp3\n[Metadata]\nArtist:A\nTitle:B\nBeatmapSetID:123\nBeatmapID:'+(i+1))
+  }
+  const {tracks}=scan([root])
+  assert.equal(tracks.length,2)
+  const full=tracks.find(t=>t.audio.endsWith('full.mp3'))
+  const cut=tracks.find(t=>t!==full)
+  const lazer={...full,source:'lazer',audio:'lazer',mapId:2,charts:[{mapId:2},{mapId:7,setId:333}]}
+  const {unique}=music.dedupe([...tracks,lazer])
+  assert.equal(unique.length,2)
+  const find=music.index(unique)
+  const row={title:'B',artist:'A',setId:123}
+  for(const id of [1,2])assert.equal(find({...row,mapId:id}).audio,'lazer')
+  for(const id of [3,4])assert.equal(find({...row,mapId:id}).audio,cut.audio)
+  assert.equal(find({...row,mapId:7,setId:333}).audio,'lazer')
+  assert.equal(find({...row,mapId:7}).source,'превью')
+  assert.equal(find(row).source,'превью')
+  assert.equal(music.index([cut])({...row,mapId:1}).source,'превью')
+  assert.equal(music.dedupe([cut,lazer]).unique.length,2)
+})
 test('multi-audio mapsets pair matching difficulties without dropping other versions',()=>{
   const first={setId:100,mapId:1,artist:'A',title:'B',audio:'s1',source:'stable'}
   const second={...first,audio:'s2',mapId:2}

@@ -43,7 +43,8 @@ function stable(root, add, warnings,skipped) {
           ...(Number(get('BeatmapID'))>0?{mapId:Number(get('BeatmapID'))}:{}),
           ...names(get('Artist'),get('Title')||get('TitleUnicode')||name,get('ArtistUnicode'),get('TitleUnicode')),
           mapper:get('Creator'),source:'stable',added,map,
-          charts:[{name:get('Version')||'',file:name,mode:Number(get('Mode')||0),...rates.tempo(data),
+          charts:[{name:get('Version')||'',file:name,mode:Number(get('Mode')||0),
+            ...(Number(get('BeatmapID'))>0?{mapId:Number(get('BeatmapID'))}:{}),...rates.tempo(data),
             ...chartTags([get('Tags'),get('Genre'),get('Language')].join(' '))}]})
       }
     } catch { skipped.folders++ }
@@ -69,6 +70,7 @@ function lazer(root,add,warnings,skipped){
         const m=beat.Metadata, key=m?.AudioFile?.toLowerCase()
         if(!key)continue
         const chart={name:beat.DifficultyName||'',file:beat.Hash,mode:beat.Ruleset?.OnlineID,...chartTags(m.Tags),
+          ...(beat.OnlineID>0?{mapId:beat.OnlineID}:{}),
           ...(beat.BPM>0?{bpm:Math.round(beat.BPM*100)/100}:{}),
           ...(beat.StarRating>0?{stars:Math.round(beat.StarRating*100)/100}:{})}
         if(wanted.has(key)){
@@ -131,7 +133,12 @@ function scan(roots){
       const rows=read(dir,(t,count=1)=>{
         maps+=count
         if(!tracks.has(t.audio))tracks.set(t.audio,t)
-        else tracks.get(t.audio).charts.push(...t.charts)
+        else{
+          const first=tracks.get(t.audio)
+          // lazer stores identical audio by hash, including files used by other sets.
+          if(t.setId!==first.setId)for(const chart of t.charts)chart.setId=t.setId||null
+          first.charts.push(...t.charts)
+        }
       },warnings,skipped)
       for(const row of rows)collections.set(row.id,row)
     }catch(e){
