@@ -8,6 +8,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published var playing = false
     @Published var error = ""
     @Published var artwork: UIImage?
+    private var systemArt: MPMediaItemArtwork?
     private var artID = UUID()
     var elapsed: Double { audio?.currentTime ?? 0 }
     var length: Double { audio?.duration ?? 0 }
@@ -24,7 +25,14 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         let url = Self.folder.appendingPathComponent(file + ".jpg")
         DispatchQueue.global(qos: .utility).async {
             let image = UIImage(contentsOfFile: url.path)?.preparingForDisplay()
-            DispatchQueue.main.async { if self.artID == token { self.artwork = image } }
+            DispatchQueue.main.async {
+                guard self.artID == token else { return }
+                self.artwork = image
+                self.systemArt = image.map { cover in
+                    MPMediaItemArtwork(boundsSize: cover.size) { _ in cover }
+                }
+                self.publish()
+            }
         }
     }
     private var audio: AVAudioPlayer?
@@ -78,6 +86,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         audio?.stop()
         audio = nil
         current = nil
+        systemArt = nil
         playing = false
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
         do {
@@ -111,12 +120,14 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
     private func publish() {
         guard let song = current, let audio else { return }
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = [
+        var info: [String: Any] = [
             MPMediaItemPropertyTitle: song.title, MPMediaItemPropertyArtist: song.artist,
             MPMediaItemPropertyPlaybackDuration: audio.duration,
             MPNowPlayingInfoPropertyElapsedPlaybackTime: audio.currentTime,
             MPNowPlayingInfoPropertyPlaybackRate: playing ? 1.0 : 0.0
         ]
+        if let systemArt { info[MPMediaItemPropertyArtwork] = systemArt }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
     func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         guard player === audio else { return }
@@ -124,6 +135,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         else {
             playing = false
             current = nil
+            systemArt = nil
             refreshArt()
             audio = nil
             MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
@@ -303,6 +315,19 @@ struct LibraryView: View {
         }
     }
 
+    @ViewBuilder private func mini(_ edge: CGFloat) -> some View {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            capsule
+        } else if let song = player.current {
+            Button { expanded = true } label: {
+                VStack(spacing: 2) {
+                    Text(song.title).font(.headline)
+                    Text(song.artist).font(.subheadline).foregroundStyle(.secondary)
+                }.lineLimit(1).frame(maxWidth: edge).contentShape(Rectangle())
+            }.buttonStyle(.plain)
+        }
+    }
+
     private func sleeve(_ size: CGFloat) -> some View {
         Button { expanded = true } label: {
             Sleeve(image: player.artwork, edge: size)
@@ -321,7 +346,7 @@ struct LibraryView: View {
                                 sidebar
                                 if player.current != nil {
                                     sleeve(198)
-                                    capsule
+                                    mini(304)
                                 }
                             }
                         }.frame(width: 310)
@@ -331,8 +356,8 @@ struct LibraryView: View {
                     VStack(spacing: 12) {
                         sidebar
                         if player.current != nil {
-                            if geo.size.height > 580 { sleeve(min(118, geo.size.height * 0.14)) }
-                            capsule
+                            if geo.size.height > 520 { sleeve(min(148, geo.size.height * 0.18)) }
+                            mini(geo.size.width - 44)
                         }
                         library
                     }.padding(.horizontal, 18).padding(.vertical, 8)
