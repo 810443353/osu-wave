@@ -2,6 +2,13 @@ import SwiftUI
 import ImageIO
 
 enum Art {
+    // Load only the generated thumbnail. Image path lookup may fall back
+    // from "hash.wav.jpg" to the full audio file if the cover is absent.
+    static func cover(for audio: URL) -> UIImage? {
+        guard let data = try? Data(contentsOf: audio.appendingPathExtension("jpg")) else { return nil }
+        return UIImage(data: data)?.preparingForDisplay()
+    }
+
     static func thumbnail(_ data: Data, edge: Int) -> Data? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [

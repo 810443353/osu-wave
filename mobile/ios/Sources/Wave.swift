@@ -79,16 +79,14 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         systemArt = nil
         artwork = nil
         guard let file = current?.file else { return }
-        let url = Self.folder.appendingPathComponent(file + ".jpg")
+        let url = Self.folder.appendingPathComponent(file)
         DispatchQueue.global(qos: .utility).async {
-            let image = UIImage(contentsOfFile: url.path)?.preparingForDisplay()
+            guard let image = Art.cover(for: url) else { return }
             DispatchQueue.main.async {
                 guard self.artID == token else { return }
                 self.artwork = image
-                self.systemArt = image.map { cover in
-                    MPMediaItemArtwork(boundsSize: cover.size) { _ in cover }
-                }
-                self.publish()
+                self.systemArt = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+                self.updateNowPlaying()
             }
         }
     }
@@ -181,6 +179,9 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
     private func publish() {
         room?.wire?.pulse()
+        updateNowPlaying()
+    }
+    private func updateNowPlaying() {
         guard let song = current else { MPNowPlayingInfoCenter.default().nowPlayingInfo = nil; return }
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: song.title, MPMediaItemPropertyArtist: song.artist,
