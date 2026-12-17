@@ -1,5 +1,6 @@
 // Deliberate allowlist. No credentials, account, paths, login items, audio output or system-wide permissions.
 function createTransfer(music,shortcuts,sound,capsule){
+  const pitch=typeof module!=='undefined'&&module.exports?require('./pitch.js'):wavePitch
   const maxBytes=24*1024*1024
   const safe=(s,n=300)=>typeof s==='string'&&!/(file:|[a-z]:[\\/]|^\/|\\\\|\0)/i.test(s)?s.trim().slice(0,n):''
   const num=(n,limit=1e10)=>Number.isFinite(n)&&n>=0?Math.min(limit,n):0
@@ -47,6 +48,7 @@ function createTransfer(music,shortcuts,sound,capsule){
       waveCursor:cur?{...fields(cur,'size x y corner trail'),name:safe(cur.name,80),image:image(cur.image),tail:image(cur.tail)}:undefined,
       waveNames:{...fields(names,'mode alternate'),languages:rows(names.languages||[],100).map(s=>safe(s,40)),edits},
       waveSound:sound.settings(JSON.stringify(p.waveSound)),
+      wavePitch:pitch.clean(p.wavePitch,true),
       designs:rows(p.designs||[],500).map(theme).filter(t=>typeof t.id==='string'&&t.name&&typeof t.motif==='string')
     }
   }
@@ -80,7 +82,7 @@ function createTransfer(music,shortcuts,sound,capsule){
     const get=(k,fallback)=>storage[k]?JSON.parse(storage[k]):fallback
     const settings={}
     for(const k of 'design lang order speed customRate keepPitch ncDrums waveHits waveHitVolume originalTitles originalArtists'.split(' '))settings[k]=storage[k]
-    for(const k of 'appearance miniDisplay capsuleDisplay keys waveCursor waveSound designs waveNames'.split(' '))settings[k]=get(k,undefined)
+    for(const k of 'appearance miniDisplay capsuleDisplay keys waveCursor waveSound wavePitch designs waveNames'.split(' '))settings[k]=get(k,undefined)
     const byId=new Map(),previews=get('previewLikes',{})
     for(const t of library)for(const r of music.copies(t)){
       byId.set(r.audio,r)

@@ -32,6 +32,7 @@ if(windows){
   fs.renameSync(join(folder,'electron'),join(folder,'osu-wave'))
 }
 fs.mkdirSync(app,{recursive:true})
+require('./stretch.cjs')(app)
 copy('dist/wave.png',join(app,'wave.png'))
 if(windows)copy('dist/bar-metrics.exe',join(app,'bar-metrics.exe'))
 // The packed timestamp distinguishes older uploads when a release tag is reused.
@@ -42,7 +43,7 @@ copy('src/assets/owc',join(app,'src/assets/owc'))
 const files=[
   'play-order.js','queue.js','queue.css','backup.cjs','audio-output.js','playback.js','playback.css',
   'chart-tags.cjs','media-index.cjs','filters.js','filters.css','sources.cjs','sources.js',
-  'sound.js','decks.js','skin-cursor.cjs','cursor.js','cursor.css',
+  'sound.js','pitch.js','decks.js','skin-cursor.cjs','cursor.js','cursor.css',
   'lyrics-file.cjs','lyrics.js','lyrics-view.js','startup.cjs','hitsounds.cjs','hit-player.js','transfer.js','transfer-view.js',
   'cover.cjs','share.cjs','identity.cjs','site-login.cjs','oauth.cjs','story-files.cjs','storyboard.js','visuals.js','profile.css','theater.js','theater.css',
   'profile.cjs','music.js','recordings.js','listening.js','playlist-art.js','artists.js','shelf.js','shelf.css','wrapped.js','account.js',
@@ -57,6 +58,7 @@ const files=[
 ]
 for(const file of files)copy(join('src',file),join(app,'src',file))
 for(const [dir,info] of Object.entries(require('../package-lock.json').packages)){
+  if(dir==='node_modules/signalsmith-stretch')continue
   if(!dir||info.dev||!fs.existsSync(dir))continue
   copy(dir,join(app,dir),p=>!/[\\/]prebuilds[\\/](apple|android)$/.test(p))
 }

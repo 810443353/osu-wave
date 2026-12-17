@@ -70,6 +70,18 @@ body:has(#speedMenu:popover-open) #mods #speedToggle{color:var(--pink)}
 .pitchRow + .pitchRow{padding-top:10px;border:none}
 .pitchRow:has(:disabled){opacity:.5}
 .pitchRow input{margin:0;width:16px;height:16px;accent-color:var(--pink)}
+#tonePane{margin-top:13px;border-top:1px solid var(--line);padding-top:8px}
+#tonePane .pitchRow{padding-top:4px;border:0}
+#toneUnits{font-size:12px;color:var(--muted);margin-right:auto}
+#tonePane button{min-width:28px;height:28px;padding:0;justify-content:center}
+#tonePane button:disabled{opacity:.42}
+#tonePane button svg{width:15px}
+.toneScale{margin:4px 0 8px;gap:7px}
+.toneScale button{background:#ffffff0b;font-size:17px}
+.toneScale input{min-width:0;flex:1}
+#toneValue{width:30px;text-align:right;font-weight:750;color:var(--pink);font-variant-numeric:tabular-nums}
+#toneHint{font-variant-numeric:tabular-nums}
+#mods #speedToggle.shifted{color:var(--pink)}
 #abControls{display:flex;align-items:center;gap:5px;margin:-4px 0;font:650 12px Manrope,sans-serif;font-variant-numeric:tabular-nums}
 #abControls button{height:23px;white-space:pre;gap:2px}
 #abControls svg{width:14px}

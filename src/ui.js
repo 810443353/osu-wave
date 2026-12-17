@@ -38,9 +38,11 @@ const outputs=createAudioOutput({
   changed:outputRenderer(),notice:key=>toast(tr(key))
 })
 const segment=bindSegment()
+const tonePrefs=wavePitch.preferences(localStorage,()=>toast(tr('Недостаточно места')))
 audio.init({
-  context:()=>outputs.effects(),changed:()=>{nightcore.sync();hitPlayer.sync()},
+  context:()=>outputs.effects(),changed:()=>{nightcore.sync();hitPlayer.sync();drawTone()},
   unavailable:()=>toast(tr('Обработка звука недоступна')),
+  pitch:next=>tonePrefs.value(next?lineup.nextTrack():current),
   level:surface.level,analyze:surface.analyze,
   next:()=>lineup.nextTrack()?.audio,advance:()=>step(1),
   segment:()=>$('enableAB').checked
@@ -511,6 +513,7 @@ document.querySelector('#web form').onsubmit=async e=>{
   }catch{$('message').textContent=tr('Превью недоступно. Проверьте ссылку и подключение.')}
 }
 function caption(){
+  drawTone()
   audioMatches.request(current)
   audioMatches.request(lineup.nextTrack())
   visuals.track(current)
@@ -543,6 +546,7 @@ $('resumeRetry').onclick=()=>load('refresh')
 $('resumeSkip').onclick=()=>restoreSession(true)
 function saveOrder(){
   audio.reconcile()
+  drawTone()
   if(!sessionReady||!current||current.source==='превью')return
   try{
     // The two clients can identify the same recording by different difficulties.

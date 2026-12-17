@@ -3,7 +3,45 @@ const assert=require('node:assert/strict')
 const {createAudioOutput,outputList}=require('../src/audio-output.js')
 const {playbackRate,createSegment}=require('../src/playback.js')
 const sound=require('../src/sound.js')
+const pitch=require('../src/pitch.js')
 const createOrder=require('../src/play-order.js')
+
+test('Pitch distinguishes recordings and an explicit zero overrides the global shift',()=>{
+  const a={mapId:22,setId:7,audio:'file:///one.mp3'},b={...a,mapId:23,audio:'file:///two.mp3'}
+  const local={audio:'file:///private.mp3'},preview={...a,audio:'https://b.ppy.sh/preview/7.mp3'}
+  const store={wavePitch:'broken'}
+  const p=pitch.preferences(store,()=>assert.fail('write'))
+  assert.equal(p.value(a),0)
+  p.edit(a,false,4)
+  p.edit(a,true,0)
+  p.edit(local,true,-3)
+  assert.equal(p.value(a),0)
+  assert.equal(p.value(b),4)
+  assert.equal(p.value(preview),0)
+  assert.equal(p.value(local),-3)
+  const restored=pitch.preferences(store)
+  assert.equal(restored.local({...a,audio:'file:///other'}),true)
+  assert.equal(restored.value(a),0)
+  assert.equal(restored.value(local),-3)
+  assert.deepEqual(pitch.clean(JSON.parse(store.wavePitch),true),{base:4,tracks:[['map:22',0]]})
+  const engine=require('../src/transfer.js')(require('../src/music.js'),require('../src/shortcuts.js'),sound,require('../src/capsule.js'))
+  const packed=engine.pack(store,[a,b,local])
+  assert.doesNotMatch(JSON.stringify(packed),/file:|private/)
+  const copy=pitch.preferences(engine.plan(packed,{},[a,b],true).values)
+  assert.equal(copy.value(a),0)
+  assert.equal(copy.value(b),4)
+  assert.equal(copy.value(local),4)
+  assert.equal(engine.plan(packed,store,[a,b],false).values.wavePitch,undefined)
+})
+test('Pitch rejects invalid steps, private keys in imports and failed storage writes',()=>{
+  assert.deepEqual(pitch.clean({base:13,tracks:[[null,3],['map:1',-13],['map:2',.5],['map:3','1'],['file:///song',1],['map:4',-12]]},true),
+    {base:0,tracks:[['map:4',-12]]})
+  let errors=0
+  const p=pitch.preferences({set wavePitch(value){throw Error('quota')}},()=>errors++)
+  p.edit({audio:'file:///song'},false,12)
+  assert.equal(p.base(),0)
+  assert.equal(errors,1)
+})
 
 function fakePlayer(){
   return Object.assign(new EventTarget(),{

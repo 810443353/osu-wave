@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' file:; img-src https://osu.ppy.sh/wiki/images/shared/news/ file: data: https://assets.ppy.sh https://a.ppy.sh; media-src file: https://b.ppy.sh https://assets.ppy.sh/artists/; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' file:; img-src https://osu.ppy.sh/wiki/images/shared/news/ file: data: https://assets.ppy.sh https://a.ppy.sh; media-src file: https://b.ppy.sh https://assets.ppy.sh/artists/; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
   <title>osu!wave</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="shelf.css">
@@ -21,6 +21,7 @@
   <script defer src="icons.js"></script>
   <script defer src="themes.js"></script>
   <script defer src="sound.js"></script>
+  <script defer src="pitch.js"></script>
   <script defer src="decks.js"></script>
   <script defer src="surface.js"></script>
   <script defer src="nightcore.js"></script>
@@ -163,7 +164,7 @@
         <button id="nm" title="Обычная скорость">1×</button>
         <button id="dt" data-icon="dt" title="Double Time · ×1,5">DT</button>
         <button id="nc" data-icon="nc" title="Nightcore · ×1,5 с повышением тона">NC</button>
-        <button id="speedToggle" popovertarget="speedMenu" title="Скорость и повтор фрагмента" data-icon="chevron"><span></span></button>
+        <button id="speedToggle" popovertarget="speedMenu" title="Скорость, тон и повтор фрагмента" data-icon="chevron"><span></span></button>
       </div>
       <div class="volume">
         <button id="queueToggle" data-icon="queue" title="Очередь" aria-controls="queuePane" aria-expanded="false"></button>
@@ -279,6 +280,17 @@
   </div>
   <label class="soundRow pitchRow"><input id="keepPitch" type="checkbox">Сохранять высоту звука</label>
   <label class="soundRow pitchRow"><input id="enableAB" type="checkbox" disabled>Повтор фрагмента A–B</label>
+  <div id="tonePane">
+    <div class="soundRow"><b>Сдвиг тона</b><span id="toneUnits">Полутоны</span><button id="toneReset" title="Сбросить тон" data-icon="refresh"></button></div>
+    <div class="soundRow toneScale">
+      <button id="toneDown" aria-label="На полтона ниже">−</button>
+      <input id="toneShift" type="range" min="-12" max="12" value="0" step="1" aria-label="Сдвиг тона">
+      <button id="toneUp" aria-label="На полтона выше">+</button>
+      <output for="toneShift" id="toneValue">0</output>
+    </div>
+    <label class="soundRow pitchRow"><input type="checkbox" id="toneLocal">Свой тон для этого трека</label>
+    <p id="toneHint"></p>
+  </div>
 </div>
 <div id="filtersPane" popover>
   <div class="filterHead"><h2>Фильтры</h2><button id="resetCharts">Сбросить</button></div>

@@ -248,11 +248,18 @@ Last.fm пропустил запись.|Last.fm skipped a listen.|Last.fm が�
 Библиотека|Library|ライブラリ
 На панель задач|Capsule only|カプセルのみ
 Скорость воспроизведения|Playback speed|再生速度
-Скорость и повтор фрагмента|Speed and A–B loop|再生速度と区間リピート
+Скорость, тон и повтор фрагмента|Speed, pitch and A–B loop|再生速度・キー変更・区間リピート
 Повтор фрагмента A–B|Loop a section (A–B)|A–B 区間リピート
 Поставить A|Set start (A)|開始点 A を指定
 Отключить|Turn off|解除
 Сохранять высоту звука|Keep original pitch|音程を維持
+Сдвиг тона|Pitch shift|キー変更
+Полутоны|Semitones|半音
+Сбросить тон|Reset pitch shift|キー変更をリセット
+На полтона ниже|Down one semitone|半音下げる
+На полтона выше|Up one semitone|半音上げる
+Свой тон для этого трека|Use a custom pitch for this track|この曲だけキーを変更
+Общий тон|Default shift|共通のキー変更
 Повтор фрагмента|Loop a section|区間リピート
 Повтор|Loop|リピート
 Начало фрагмента|Loop start|開始位置

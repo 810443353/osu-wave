@@ -42,6 +42,12 @@ jobs:
       - name: Test first run
         if: runner.os != 'Linux'
         run: npm run test:ui -- --packed --guide
+      - name: Measure pitch and verify crossfade in a virtual display
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npm run test:ui -- --packed --pitch
+      - name: Measure pitch and verify crossfade
+        if: runner.os != 'Linux'
+        run: npm run test:ui -- --packed --pitch
       - name: Test Windows mini player and recovery controls
         if: runner.os == 'Windows'
         run: npm run test:mini -- --packed

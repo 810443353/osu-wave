@@ -369,6 +369,7 @@
     audio:[
       ['fadeTime','Плавный переход','cross fade кроссфейд'],['normalize','Выравнивать громкость треков','нормализация normalization'],
       ['hits','Хитсаунды карты','hit sounds hitsounds hitsample сложность громкость 音 ヒットサウンド'],
+      ['toneShift','Сдвиг тона','полутоны высота звука тональность semitones pitch shift transpose 半音'],
       ['drums','Ударные в Nightcore','nc найткор'],['eqEnabled','Эквалайзер','eq bass пресет бас']
     ],
     mini:[
@@ -391,6 +392,12 @@
   }
   function reveal(pane,id){
     tab(pane)
+    if(id==='toneShift'){
+      prefs.close()
+      $('speedMenu').showPopover()
+      drawTone()
+      return $(id).focus()
+    }
     if(['helpOpen','librarySettings','capsuleOpen','cursorOpen'].includes(id))return $(id).click()
     const node=target(id)
     if(!node)return

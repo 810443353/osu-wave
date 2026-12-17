@@ -70,9 +70,9 @@ const sound=(()=>{
     for(const band of bands)last=last.connect(band)
     last.connect(limiter).connect(master).connect(ctx.destination)
     const smooth=(param,value,time=.016)=>param.setTargetAtTime(value,ctx.currentTime,time)
-    function adjust(prefs){
+    function adjust(prefs,shifted=false){
       const values=prefs.eq?presets[prefs.preset]||prefs.custom:presets.flat
-      limiter.ratio.value=prefs.fade||prefs.normalize||values.some(v=>v>0)?20:1
+      limiter.ratio.value=shifted||prefs.fade||prefs.normalize||values.some(v=>v>0)?20:1
       smooth(input.gain,gain(-Math.max(0,...values)))
       bands.forEach((band,i)=>smooth(band.gain,values[i]))
     }
@@ -81,7 +81,7 @@ const sound=(()=>{
       trim.connect(fader).connect(input)
       source.connect(trim)
       return {
-        fader,
+        fader,source,trim,
         level:(v,instant)=>{if(instant)fader.gain.setValueAtTime(v,ctx.currentTime)
           else smooth(fader.gain,v,.009)},
         volume:db=>smooth(trim.gain,gain(db),.09)

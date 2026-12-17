@@ -114,6 +114,27 @@ function bindSegment(){
   return {...loop,clear:disable}
 }
 
+function drawTone(){
+  const slider=$('toneShift'),shift=tonePrefs.value(current),local=$('toneLocal')
+  const next=audio.loop||segment.active()?current:lineup.nextTrack()
+  const disabled=!wavePitch.key(current)
+  const fmt=n=>n>0?'+'+n:String(n)
+  slider.value=shift
+  slider.style.setProperty('--progress',(shift+12)/24*100+'%')
+  slider.setAttribute('aria-valuetext',fmt(shift)+' '+tr('Полутоны').toLowerCase())
+  $('toneValue').textContent=fmt(shift)
+  local.checked=tonePrefs.local(current)
+  local.disabled=slider.disabled=disabled
+  $('toneDown').disabled=disabled||shift<=-12
+  $('toneUp').disabled=disabled||shift>=12
+  $('toneReset').disabled=disabled||shift===0
+  const hint=$('toneHint')
+  hint.textContent=disabled?tr('Только для локальных треков'):shift&&audio.pitchUnavailable?tr('Обработка звука недоступна'):
+    tr('Общий тон')+' '+fmt(tonePrefs.base())+' · '+tr('Следующий трек')+' '+(wavePitch.key(next)?fmt(tonePrefs.value(next)):'—')
+  hint.title=music.title(next)
+  $('speedToggle').classList.toggle('shifted',!!shift)
+}
+
 function bindSoundMenus(){
   function anchor(menu,button){
     const position=()=>{
@@ -128,6 +149,7 @@ function bindSoundMenus(){
       if(menu.matches(':popover-open')){
         position()
         if(menu.id==='outputMenu')outputs.refresh()
+        if(menu.id==='speedMenu')drawTone()
       }else if(menu.id==='outputMenu')outputs.cancelTest()
     }
     new ResizeObserver(position).observe(menu)
@@ -158,6 +180,16 @@ function bindSoundMenus(){
   $('normalRate').onclick=()=>setSpeed('nm')
   $('nightRate').onclick=()=>setSpeed('nc')
   $('dc').onclick=()=>setSpeed('dc')
+  function tone(n){
+    tonePrefs.edit(current,$('toneLocal').checked,n)
+    audio.refreshPitch()
+    drawTone()
+  }
+  $('toneShift').oninput=e=>tone(e.target.valueAsNumber)
+  $('toneUp').onclick=()=>tone(tonePrefs.value(current)+1)
+  $('toneDown').onclick=()=>tone(tonePrefs.value(current)-1)
+  $('toneReset').onclick=()=>tone(0)
+  $('toneLocal').onchange=e=>tone(e.target.checked?tonePrefs.value(current):tonePrefs.base())
 }
 
 function drawRate(id,rate){

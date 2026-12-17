@@ -53,7 +53,7 @@ function createHitPlayer(audio,effects){
       const gain=context.createGain()
       gain.gain.value=amount/100
       gain.connect(output)
-      const when=context.currentTime+Math.max(0,(at-pos)/(1000*rate))
+      const when=context.currentTime+(audio.pitchLatency||0)+Math.max(0,(at-pos)/(1000*rate))
       for(const id of keys){
         const sample=data.sounds[id],buffer=sample.buffer||voice(sample)
         if(!buffer)continue

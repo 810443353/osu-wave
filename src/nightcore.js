@@ -78,7 +78,7 @@ function createNightcore(audio,toggle,effects){
     for(let count=0;count<6;count++){
       const hit=nextHit(points,cursor)
       if(!hit||hit.time>until)break
-      const when=context.currentTime+Math.max(0,(hit.time-now)/(1000*audio.playbackRate))
+      const when=context.currentTime+(audio.pitchLatency||0)+Math.max(0,(hit.time-now)/(1000*audio.playbackRate))
       drum(when,hit.kick?'kick':'clap')
       if(hit.crash)drum(when,'crash')
       cursor=hit.time+1

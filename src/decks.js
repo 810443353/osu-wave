@@ -9,7 +9,32 @@ function createDecks(primary,makeElement,storage){
   let active=primary,prepared,graph,fade,timer,failed='',blocked=false,revision=0
   let volume=primary.volume,muted=primary.muted,sink='',options
   const emit=name=>api.dispatchEvent(new Event(name))
-  const enabled=()=>prefs.eq||prefs.normalize||prefs.fade>0
+  const tone=el=>el===preview?0:options.pitch(el===prepared)
+  const enabled=()=>prefs.eq||prefs.normalize||prefs.fade>0||tone(active)
+  function adjust(){
+    graph?.adjust(prefs,!!tone(active)||!!prepared&&!!tone(prepared))
+  }
+  function pitch(el,prefetch=false){
+    const channel=channels.get(el)
+    if(!channel)return
+    const shift=tone(el)
+    if(shift&&!channel.pitch){
+      channel.pitch=wavePitch.bus(graph.ctx,channel.source,channel.trim,()=>{
+        if(el===active)options.changed()
+      },options.unavailable)
+    }
+    if(!channel.pitch)return
+    if(prefetch){
+      if(shift)channel.pitch.prime()
+    }else if(!el.paused&&!el.seeking)channel.pitch.set(shift)
+  }
+  function refreshPitch(){
+    if(!active.paused){setup();resume()}
+    if(!graph)return
+    adjust()
+    pitch(active,active.paused)
+    if(prepared)pitch(prepared,!fade||prepared.paused)
+  }
   function applyVolume(){
     if(graph)graph.master.gain.value=muted?0:volume
     for(const el of all){
@@ -24,7 +49,7 @@ function createDecks(primary,makeElement,storage){
       const ctx=options.context()
       if(!ctx)return
       graph=sound.createGraph(ctx)
-      graph.adjust(prefs)
+      adjust()
       graph.master.gain.value=muted?0:volume
       for(const el of local){
         const channel=graph.attach(ctx.createMediaElementSource(el))
@@ -56,6 +81,7 @@ function createDecks(primary,makeElement,storage){
   }
   function release(el){
     if(!el)return
+    channels.get(el)?.pitch?.reset()
     el.pause()
     channels.get(el)?.level(0,true)
     el.removeAttribute('src')
@@ -69,6 +95,7 @@ function createDecks(primary,makeElement,storage){
     if(old){
       release(old)
       channels.get(active)?.level(1)
+      adjust()
     }
   }
   function nextURL(){
@@ -98,6 +125,7 @@ function createDecks(primary,makeElement,storage){
     prepared.play().catch(e=>{
       if(token===revision&&!(active.paused&&e.name==='AbortError'))failedNext()
     })
+    pitch(prepared)
     clearInterval(timer)
     timer=setInterval(mix,25)
   }
@@ -115,6 +143,8 @@ function createDecks(primary,makeElement,storage){
       prepared.preload='auto'
       prepared.loop=false
       prepared.src=url
+      adjust()
+      pitch(prepared,true)
       prepared.preservesPitch=active.preservesPitch
       prepared.defaultPlaybackRate=prepared.playbackRate=rate
       return
@@ -136,10 +166,12 @@ function createDecks(primary,makeElement,storage){
       prepared=fade=null
       channels.get(active).level(1,true)
       release(old)
+      adjust()
       for(const event of ['loadstart','durationchange','loadedmetadata','timeupdate','playing'])emit(event)
       return
     }
     cancel()
+    channels.get(old)?.pitch?.reset()
     active=url.startsWith('file:')?(old===preview?primary:old):preview
     if(active!==old){
       active.loop=old.loop
@@ -151,6 +183,7 @@ function createDecks(primary,makeElement,storage){
     channels.get(active)?.level(1,true)
     channels.get(active)?.volume(0)
     active.src=url
+    adjust()
   }
   function configure(update){
     const previous=prefs.fade
@@ -158,7 +191,7 @@ function createDecks(primary,makeElement,storage){
     storage.waveSound=JSON.stringify(prefs)
     if(previous!==prefs.fade)cancel()
     if(!active.paused){setup();resume()}
-    graph?.adjust(prefs)
+    adjust()
     normalize(active)
     if(prepared)normalize(prepared)
     check()
@@ -168,6 +201,8 @@ function createDecks(primary,makeElement,storage){
   for(const el of all)for(const name of events)el.addEventListener(name,()=>{
     if(el!==active){
       if(el===prepared){
+        if(name==='playing')pitch(el)
+        if(name==='pause')channels.get(el)?.pitch?.reset()
         if(name==='error'&&el.error)return failedNext()
         if(name==='loadedmetadata')normalize(el)
         if(name==='canplay')check()
@@ -175,6 +210,8 @@ function createDecks(primary,makeElement,storage){
       return
     }
     if(name==='pause'&&el.ended&&fade)return
+    if(name==='seeking'||name==='pause'||name==='ended'||name==='error')channels.get(el)?.pitch?.reset()
+    if(name==='seeked'||name==='playing')pitch(el)
     if(name==='pause'){
       clearInterval(timer)
       prepared?.pause()
@@ -208,6 +245,8 @@ function createDecks(primary,makeElement,storage){
     sinkId:{get:()=>sink},
     mixing:{get:()=>!!fade},
     prepared:{get:()=>prepared?.src},
+    pitchLatency:{get:()=>channels.get(active)?.pitch?.latency()||0},
+    pitchUnavailable:{get:()=>blocked||!!channels.get(active)?.pitch?.unavailable()},
     processed:{get:()=>channels.has(active)}
   })
   if(typeof primary.setSinkId==='function')api.setSinkId=async id=>{
@@ -224,7 +263,7 @@ function createDecks(primary,makeElement,storage){
     }
   }
   return Object.assign(api,{
-    prefs,configure,reconcile,
+    prefs,configure,reconcile,refreshPitch,
     spectrum(){
       if(active===preview||!active.src.startsWith('file:'))return
       setup(true)
@@ -238,7 +277,9 @@ function createDecks(primary,makeElement,storage){
       setup()
       resume()
       normalize(active)
-      return active.play()
+      const playing=active.play()
+      pitch(active)
+      return playing
     },
     pause(){active.pause();prepared?.pause()},
     removeAttribute(name){cancel();active.removeAttribute(name)},

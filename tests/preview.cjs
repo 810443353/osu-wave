@@ -18,6 +18,8 @@ const upgrade=process.argv.includes('--upgrade')
 const local=fresh||recordingsOnly||upgrade||process.argv.includes('--local-library')
 const tour=process.argv.includes('--guide')
 const screenshots=process.argv.includes('--release-screens')
+const pitchTest=process.argv.includes('--pitch')
+if(pitchTest&&(local||tour||screenshots))throw Error('Pitch test requires an isolated fixture')
 if(screenshots&&(local||tour||process.argv.some(arg=>arg.endsWith('-online'))))throw Error('Release captures require an offline demo profile')
 const online=process.argv.includes('--artist-online')&&!local&&!tour
 const galleryOnline=process.argv.includes('--gallery-online')&&!local&&!tour
@@ -53,6 +55,12 @@ async function run(){
   }
   const tracks=local?scanned.tracks.map(require(path.join(source,'media-index.cjs')).visible):demo()
   if(screenshots)require('./screens.cjs').prepare(tracks,temp)
+  if(pitchTest){
+    require('./screens.cjs').prepare(tracks,temp)
+    const name=path.join(temp,'test.wav'),wave=fs.readFileSync(name)
+    for(let n=0;n<wave.length-44;n++)wave[n+44]=128+Math.round(36*Math.sin(2*Math.PI*440*n/8000))
+    fs.writeFileSync(name,wave)
+  }
   if(local&&!fresh&&!recordingsOnly&&!upgrade){
     const read=require(path.join(source,'hitsounds.cjs')).load
     for(const source of ['stable','lazer']){
@@ -68,7 +76,7 @@ async function run(){
       }
     }
   }
-  if(!local&&!screenshots){
+  if(!local&&!screenshots&&!pitchTest){
     tracks[0].titleUnicode='星'
     tracks[0].artistUnicode='夢'
     tracks[0].charts=[{mode:0,name:'Easy',stars:1,bpm:120,genre:['Rock'],lang:['English']},
@@ -220,6 +228,12 @@ async function run(){
   async function load(){
     await win.loadFile(path.join(source,'index.html'))
     await until("typeof current!=='undefined'&&!busy&&audio.readyState>=1&&rows.children.length>0")
+  }
+  if(pitchTest){
+    await load()
+    await require('./pitch-ui.cjs')({wc,js,until,delay,load})
+    assert.deepEqual(errors,[])
+    return
   }
   if(screenshots){
     await load()
