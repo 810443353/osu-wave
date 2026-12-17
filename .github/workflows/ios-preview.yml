@@ -1,9 +1,14 @@
-name: iOS preview
+name: iOS tests
 on:
   push:
     branches: [codex/osu-wave-v2]
     paths: ['mobile/ios/**', '.github/workflows/ios-preview.yml', 'src/room.js', 'src/room-link.js', 'src/room-relay.js', 'mobile/android/room-client.js', 'gateway/relay.cjs']
   workflow_dispatch:
+    inputs:
+      intel:
+        description: Use Intel Macs when the Apple Silicon queue is unavailable
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -11,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   device:
-    runs-on: macos-15
+    runs-on: ${{ inputs.intel && 'macos-15-intel' || 'macos-15' }}
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v6
@@ -48,8 +53,8 @@ jobs:
           swiftc -swift-version 5 -parse-as-library Sources/RoomWire.swift Tests/Interop.swift -o out/interop
           node Tests/interop.cjs
   test:
-    # Run the simulator natively on Apple Silicon. Interop also covers Intel.
-    runs-on: macos-15
+    # Push builds use Apple Silicon. A manual retry can use the Intel pool.
+    runs-on: ${{ inputs.intel && 'macos-15-intel' || 'macos-15' }}
     strategy:
       fail-fast: false
       matrix:
