@@ -3,6 +3,28 @@
 
 **Three engines flagged the public v1.02 file on VirusTotal.** The source comparison and a separate ClamAV scan did not confirm a Trojan. The detections remain unresolved. These checks cannot certify either file as safe.
 
+## Windows v2.0 RC6 and Android Preview 41
+
+Local test builds from 17 December 2026. The Windows EXE is unsigned. The APK uses the same local test certificate as Android Previews 37, 38 and 40. Rebuilding the packages can change their hashes.
+
+| Local file | SHA-256 |
+| --- | --- |
+| `osu-wave-v2-rc6.exe` | `fed073c935d60afe3e2e2fa4cf3ca6fcf6e30a39feef12fb29fbabe64b7fe29e` |
+| `osu-wave-android-v2-41.apk` | `41892b182cd996494c5f12f596ed154bc5ae24687b002708c11cb8fb2d215f4d` |
+
+ClamAV 1.5.5 with database 28214 reported zero detections in two scans. The first covered 1,603 files including the EXE, extracted app, sources and tests. The second covered 37 files including the APK, mobile sources and room transport. All 123 packaged Windows source files matched [the tested commit](https://github.com/tohrumeow/osu-wave/commit/6110f9b385a07c787051c9466bcf107256cf7fcf) after normalizing text line endings. Neither file was submitted to VirusTotal. A scan cannot guarantee safety.
+
+[GitHub desktop builds](https://github.com/tohrumeow/osu-wave/actions/runs/50037524247) have independent checksums. The [Android emulator tests](https://github.com/tohrumeow/osu-wave/actions/runs/50040900041) use a separate test APK. Install updates from the same signing source to keep local data.
+
+In the [independent desktop scan](https://github.com/tohrumeow/osu-wave/actions/runs/50037524247/job/154265140298), ClamAV 1.5.5 with database 28210 reported zero detections among 6,256 files. The check covered the four packages below, their extracted contents and project sources. The Windows build on GitHub and the local RC6 were packaged separately from the same commit.
+
+| GitHub Actions file | SHA-256 |
+| --- | --- |
+| `osu-wave-linux-x64.AppImage` | `211e02e08e4b420135ab55a36176591d81e8dbe131ffe49ab6d544f8ece33dd1` |
+| `osu-wave-macos-arm64.dmg` | `20a8d29baf35c22db6a547a0636485e8344d97160905f95974fae1f34cb071d8` |
+| `osu-wave-macos-x64.dmg` | `a416204ec45182df31b2b4b61d39b900b599699bb204825656a040aed6176a78` |
+| `osu-wave.exe` | `bea1a19eca9fabd0462b6fc2b36033df3e9fbac90e902b763305f17cc642f3b4` |
+
 ## Windows v2.0 RC3
 
 Local test build from 17 December. **osu-wave-v2-rc3.exe** is unsigned. SHA-256 `32109a9ae9075cf9b82962a975e1dd8828f6c44cc5e29070be8bdac0312f5f25`.

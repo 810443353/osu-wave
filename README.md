@@ -26,11 +26,13 @@ One Windows 11 PC with a Core i7-10700F, playing Laur — Sound Chimera. Each me
 | --- | ---: | ---: |
 | osu!stable | 0.254% | 433.3 |
 | osu!lazer | 0.632% | 862.2 |
-| osu!wave v2.0 RC2 in the tray with the capsule | 0.219% | 663.0 |
+| osu!wave v2.0 RC6 in the tray with the capsule | 0.256% | 661.6 |
 
-In this test osu!wave used less private memory than lazer and more than stable. The CPU difference from stable was small. The games ran interactively. RC2 used the packaged code in a muted test profile with the capsule visible. Window visibility and other applications differed. Private committed memory may include paged-out memory. Results will vary across machines.
+On this PC, osu!wave used about as much CPU as stable. Its private memory was 200.6 MiB below lazer and 228.3 MiB above stable. The games ran interactively. RC6 used the packaged code in a muted test profile with the capsule visible. Window visibility and other applications differed. Private committed memory may include paged-out memory. Results will vary across machines.
 
-[Raw samples, previous build and method](benchmarks/windows-v2/) · [RC3 and RC2 file checks](SECURITY-CHECK.md) · [Explore the test build](preview/v2/README.md#en)
+[Raw samples, previous build and method](benchmarks/windows-v2/) · [File checks](SECURITY-CHECK.md) · [Explore the test build](preview/v2/README.md#en)
+
+[Android 15 emulator measurements](benchmarks/android-v2/) include foreground playback, the floating capsule and background playback.
 
 **[v1.03](https://github.com/tohrumeow/osu-wave/releases/tag/v1.03-r2) is a pre-release.** Three VirusTotal engines flagged v1.02. [Read the findings and compare hashes](SECURITY-CHECK.md).
 
@@ -155,7 +157,9 @@ Open lyrics in the full-screen player. **Find lyrics** runs once. **Search autom
 
 Paste lyrics or load a UTF-8 TXT or LRC file up to 128 KB. Personal lyrics and timing marks are saved locally for that recording. **Lines** follows the song, **Karaoke** highlights words, **Focus** shows one line, and **Full text** allows manual scrolling. The ≈ symbol indicates estimated timing. With plain text, **Lines** estimates timing from the length of the lines and the song.
 
-For Japanese lyrics and TV edits, **Karaoke** uses only recorded timestamps. With line timestamps it highlights a whole line at once. Individual words need word timestamps. You can scroll untimed lyrics manually. For TV edits, the player asks you to select the Lyrics.ovh result because it may belong to the full song.
+For Japanese lyrics and TV edits, **Karaoke** starts each line on its timestamp. Enhanced LRC word timestamps take priority. With line timestamps only, the highlight fills progressively and ≈ indicates estimated word timing. You can scroll untimed lyrics manually. For TV edits, the player asks you to select the Lyrics.ovh result because it may belong to the full song.
+
+During playback, controls and offset buttons fade after 2.35 seconds without input. Move the pointer or scroll to bring them back. They stay visible while editing or marking lyrics.
 
 Karaoke clears the highlight during instrumental breaks. A timestamp with no text, such as `[01:13.71]`, starts a break. For unusually long gaps with only line starts, the player estimates the end of the phrase from nearby lines. Held notes can end up highlighted for too short a time.
 
@@ -187,15 +191,15 @@ Both sharing options start disabled. **Now playing** sends the artist, title and
 
 ## Listen Together in the v2 preview
 
-[Android phone and tablet setup](mobile/android/README.md) uses Android Preview 37 and desktop RC2 or RC3. On Android you can import a downloaded .osz directly without installing the game. Desktop playback uses the game library. Rooms are currently unavailable on iPhone and iPad.
+[Android phone and tablet setup](mobile/android/README.md) uses Android Preview 41 and desktop RC6 for shared track controls. On Android choose **Import → first option → Downloads → .osz**. You can minimize the app and optionally grant overlay permission for the floating capsule. Desktop playback uses the game library. Rooms are currently unavailable on [iPhone and iPad](mobile/ios/README.md).
 
-In v2.0 RC2 both participants sign in to osu! for rooms. Local playback still works without an account. Update both apps. The new client recognizes older code formats, but clients without profile exchange cannot connect. The osu!wave relay is the default. Type four groups of four characters, with or without hyphens, in either case. The `P-` prefix indicates direct PeerJS mode.
+In v2.0 both participants sign in to osu! for rooms. Local playback still works without an account. Update both apps. The new client recognizes older code formats, but clients without profile exchange cannot connect. The osu!wave relay is the default. Type four groups of four characters, with or without hyphens, in either case. The `P-` prefix indicates direct PeerJS mode.
 
 Two desktop players can sync over the internet. Select a downloaded map with an osu! set ID, then open **Profile → Listen Together → Create room**. Share the ten-minute invitation code privately. Your friend enters it in **Profile → Listen Together**. The two clients exchange osu! usernames and IDs before approval. The relay cannot verify ownership of a profile. Compare the six characters on both screens over another channel before accepting. Both participants can dismiss the room dialog with × or Esc and stay connected. Click **Listening Room** above the record to reopen it. Choose **Leave room** as a guest or **End room** as the host to disconnect.
 
-The host controls track order, playback, seeking, speed and pitch. Crossfade pauses for the session. Each listener keeps their own volume, EQ, audio output and personal queue. The guest can pause locally and catch up later. If a matching file and duration are missing, the guest waits silently for the next available song. **Open beatmap** opens the map page on osu!. The app never sends music to another listener or automatically downloads a map.
+The host controls track order, playback, seeking, speed and pitch. The host can enable **Allow the listener to change tracks** for the session and revoke it at any time. Previous and Next then change the track for both participants. Crossfade pauses for the session. Each listener keeps their own volume, EQ, audio output and personal queue. The guest can pause locally and catch up later. If a matching file and duration are missing, the guest waits silently for the next available song. **Open beatmap** opens the map page on osu!. The app never sends music to another listener or automatically downloads a map.
 
-In v2.0 RC2 the host can use **… → Play next** or **Add to end of queue** in the library. Your friend sees manually queued maps in **Listening Room**. With an empty queue, they simply follow the current track. **Get on osu!** opens the missing map on the official website. Install it in the game and refresh your library. **On disk** means the set was found. The player checks the recording itself when playback starts.
+The host can use **… → Play next** or **Add to end of queue** in the library. Your friend sees manually queued maps in **Listening Room**. With an empty queue, they simply follow the current track. **Get on osu!** opens the missing map on the official website. Install it in the game and refresh your library. **On disk** means the set was found. The player checks the recording itself when playback starts.
 
 Joining through Discord is experimental. Enable Discord track sharing on both players, then allow joining from the host’s room while playing. Discord receives the temporary invitation code. Anyone who can see that activity can request access. If the desktop client supports [Join](https://docs.discord.com/developers/topics/rpc#activity-join), the running player asks you to confirm. Otherwise, use the code.
 
