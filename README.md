@@ -276,7 +276,7 @@ npm start
 npm run portable
 ```
 
-The portable binary is written to `dist/portable/osu-wave.exe`. Use `npm run pack` for the unpacked app.
+The portable binary is written to `dist/portable/osu!wave V2.0.exe`. Use `npm run pack` for the unpacked app.
 
 ## Website
 

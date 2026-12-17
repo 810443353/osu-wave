@@ -1197,7 +1197,9 @@ async function run(){
   // and a different raster resolution for the applied pointer.
   const point=await js(`(()=>{
     const el=$('cursorPoint'),box=el.getBoundingClientRect()
-    el.dispatchEvent(new MouseEvent('click',{detail:1,clientX:box.left+box.width*.25,clientY:box.top+box.height*.75}))
+    // MouseEvent truncates fractional coordinates. Round the target first so
+    // a fractional window origin cannot move this click to the next hotspot.
+    el.dispatchEvent(new MouseEvent('click',{detail:1,clientX:Math.round(box.left+box.width*.25),clientY:Math.round(box.top+box.height*.75)}))
     const pointer=$('cursorTry').style.cursor
     $('cursorAnchor').value='center';$('cursorAnchor').onchange({target:$('cursorAnchor')})
     return pointer.slice(pointer.lastIndexOf(')')+1)
@@ -1540,9 +1542,18 @@ async function run(){
   await js("$('miniDefaults').click()")
   assert.ok(await js("$('miniWidth').value==='420'&&$('miniAlpha').value==='100'&&$('miniPinned').checked"))
   assert.ok(await js("!$('miniFullscreen').checked"))
-  for(const width of [360,397,398,588]){
-    win.setSize(width,Math.round(width/2.8))
-    await until("innerWidth==="+width)
+  // At high DPI a frameless window can have one CSS pixel less usable
+  // width than its native bounds. Check clipping against the actual viewport.
+  async function resizePlayer(width,height){
+    const tolerance=scale===1?0:1
+    win.setSize(width,height)
+    await until(`Math.abs(innerWidth-${width})<=${tolerance}&&Math.abs(innerHeight-${height})<=${tolerance}`)
+    return js('innerWidth')
+  }
+  // Separate the two breakpoint probes so the previous size can't satisfy
+  // the next check while an asynchronous resize is still in flight.
+  for(const target of [360,397,588,398]){
+    const width=await resizePlayer(target,Math.round(target/2.8))
     const buttons=await js(`['shuffle','miniSpeed','miniSound','prev','play','next','barFromMini','expand']
       .filter(id=>!$(id).hidden).map(id=>{
         const {left,right,top,bottom}=$(id).getBoundingClientRect()
@@ -1554,17 +1565,15 @@ async function run(){
       if(i)assert.ok(buttons[i-1].right<=b.left+.25,b.id+' overlap at '+width+': '+JSON.stringify(buttons))
     }
     assert.ok(await js("Array.from(document.querySelectorAll('.miniGrip')).every(g=>{const r=g.getBoundingClientRect();return document.elementFromPoint(r.left+4,r.top+10)===g})"))
-    if(width===360)await capture('mini-compact')
+    if(target===360)await capture('mini-compact')
   }
-  win.setSize(420,150)
-  await until("innerWidth===420")
+  await resizePlayer(420,150)
   await until("getComputedStyle($('expand')).cursor.includes('data:image/png')")
   assert.ok(await js("document.elementFromPoint(16,16)?.closest('button')?.id==='miniPin'"))
   assert.ok(await js("document.elementFromPoint(49,16)?.closest('button')?.id==='miniSettings'"))
   assert.ok(await js("$('miniSpeed').textContent==='1.11×'&&!$('abControls').offsetWidth"))
   await capture('mini')
-  win.setSize(1160,760)
-  await until("innerWidth===1160")
+  await resizePlayer(1160,760)
   assert.deepEqual(await js('[current.audio,lineup.remaining(),lineup.at(0).audio]'),before)
   await js("$('nm').click();$('speedToggle').click();$('enableAB').click();$('abToggle').click();audio.currentTime=20")
   await until('!audio.seeking')
@@ -1616,15 +1625,13 @@ async function run(){
   await js("testPress('MediaTrackNext')")
   assert.ok(await js("demoKeys===localStorage.keys&&$('keyHint').textContent.includes('системой')"))
   await js("$('preferences').close()")
-  win.setSize(820,550)
-  await until("innerWidth===820")
+  await resizePlayer(820,550)
   await js("$('lang').value='ja';$('lang').onchange();$('queueToggle').click();$('toast').hidden=true;setSpeed('custom')")
   assert.ok(await js("document.querySelector('.tools').scrollWidth<=document.querySelector('.tools').clientWidth+1"))
   await capture('small')
   if(local){
-    for(const width of [820,940,981,1040,1101,1160]){
-      win.setSize(width,620)
-      await until('innerWidth==='+width)
+    for(const target of [820,940,981,1040,1101,1160]){
+      const width=await resizePlayer(target,620)
       await js("$('rateNumber').value='1.38';$('rateNumber').onchange()")
       const overflow=await js("document.querySelector('.tools').scrollWidth-document.querySelector('.tools').clientWidth")
       assert.ok(overflow<=1,'Toolbar overflow at '+width+'px by '+overflow+'px')
@@ -1660,10 +1667,7 @@ async function run(){
   await js("document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'F22',key:'F22',bubbles:true,cancelable:true}))")
   await until("document.querySelector('[data-key=prev]').textContent==='Page Down'&&JSON.parse(localStorage.keys).prev==='PageDown'")
   assert.equal(registered.prev,'PageDown')
-  if(local){
-    win.setSize(1160,760)
-    await until("innerHeight===760")
-  }
+  if(local)await resizePlayer(1160,760)
   await js("$('lang').value='ru';$('lang').onchange();startList(all.slice(0,3),all[0]);$('audioTab').click()")
   await until('!audio.paused&&audio.readyState>=2')
   assert.ok(await js("!audio.processed&&!$('normalize').checked&&!$('eqEnabled').checked&&$('fadeTime').value==='0'"))
@@ -1681,6 +1685,11 @@ async function run(){
   await js("$('theaterRoot').classList.add('idle')")
   await until("['lyricControls','lyricNudge','lyricQuickMark'].every(id=>getComputedStyle($(id)).pointerEvents==='none')&&getComputedStyle($('lyricLines')).opacity==='1'")
   await js("$('lyricPanel').dispatchEvent(new Event('pointermove',{bubbles:true}))")
+  // Hidden Windows test windows can stop producing compositor frames after
+  // a screenshot. Request frames for the fade before the idle timer restarts.
+  await wc.capturePage()
+  await delay(360)
+  await wc.capturePage()
   await until("getComputedStyle($('lyricControls')).opacity==='1'&&!$('theaterRoot').classList.contains('idle')")
   await js("$('lyricEdit').click();$('lyricDelay').value='5';$('lyricDelay').onchange()")
   await until("$('lyricLines').children.length===5&&$('lyricDelay').value==='5'")
@@ -1814,7 +1823,10 @@ async function run(){
     assert.equal((await search('イコライザー'))[0],'eqEnabled')
     assert.ok(await js("$('settingMatches').firstElementChild.querySelector('span').textContent===tr('Эквалайзер')"))
     await js("$('preferences').close()")
-    await delay(50)
+    // The dialog close event resets search on a later frame. Don't let
+    // the previous language's reset clear the next language's results.
+    await wc.capturePage()
+    await until("!$('preferences').open&&$('settingMatches').hidden&&!$('settingQuery').value")
   }
   await js("document.querySelector('[data-filter=hidden]').click();$('toast').hidden=true")
   await capture('hidden')

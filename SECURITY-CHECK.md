@@ -7,7 +7,7 @@
 
 The [RC7 workflow](https://github.com/tohrumeow/osu-wave/actions/runs/50062845167) produced Windows x64, Linux x64 and macOS candidates for Intel and Apple Silicon. Their SHA-256 files matched the downloaded packages. A separate local ClamAV 1.5.5 scan with database 28214 covered the Windows, Linux and Intel Mac packages, extracted Windows files and test files. There were zero detections in 1,443 files. The [combined check](https://github.com/tohrumeow/osu-wave/actions/runs/50062845167/job/154354437728) matched all 123 application files in each of the four packages against the source tree. ClamAV 1.5.5 with database 28210 reported zero detections in 6,256 files.
 
-The unsigned local `osu-wave-v2-rc7.exe` has SHA-256 `94be3294875e15b9cdc2fe2f91e9ebb698aa1a36a8a422c5ddd88441b4edb473`. The builder compared all 123 packaged sources with the local source files. ClamAV 1.5.5 with database 28214 reported zero detections among 1,620 files, including the EXE, unpacked Windows build, player sources and tests. The GitHub Actions build has a separate hash.
+The unsigned local `osu!wave V2.0.exe` has SHA-256 `94be3294875e15b9cdc2fe2f91e9ebb698aa1a36a8a422c5ddd88441b4edb473`. The builder compared all 123 packaged sources with the local source files. ClamAV 1.5.5 with database 28214 reported zero detections among 1,620 files, including the EXE, unpacked Windows build, player sources and tests. The GitHub Actions build has a separate hash.
 
 The [iOS check](https://github.com/tohrumeow/osu-wave/actions/runs/50056635409/job/154328079389) scanned 84 files in the iPhone simulator build, sources and tests. ClamAV 1.5.5 with database 28210 reported zero detections. Device signing and a separate scan of the final distribution package are pending.
 

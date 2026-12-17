@@ -61,19 +61,27 @@ test('GitHub guides link to original screenshots with matching file name case',(
   }
 })
 
-test('Windows 1.02 and 1.03 receive the localized 2.0 upgrade instructions only upon publication', async()=>{
+test('Windows 1.02 and 1.03-r2 receive the localized 2.0 upgrade instructions only upon publication', async()=>{
   const {compareRelease}=require('../src/updates.cjs')
   const body=fs.readFileSync(path.join(__dirname,'../preview/v2/notes.md'),'utf8')
-  const release={tag_name:'v2.0',body,assets:[{name:'osu-wave.exe',state:'uploaded',id:123}]}
+  const label='osu!wave V2.0.exe'
+  const url='https://github.com/tohrumeow/osu-wave/releases/download/v2.0/'
+  assert.ok(body.includes('['+label+']('+url+'osu-wave.exe)'))
+  assert.ok(body.includes('[ZIP · '+label+']('+url+'osu-wave-windows-x64.zip)'))
+  const zip={name:'osu-wave-windows-x64.zip',state:'uploaded',id:124}
+  const release={tag_name:'v2.0',body,assets:[zip,{name:'osu-wave.exe',label,state:'uploaded',id:123}]}
   for(const version of ['1.2.0','1.3.0']){
     const installed={platform:'win32',version}
-    for(const state of [{draft:true},{prerelease:true},{assets:[]}]){
+    for(const state of [{draft:true},{prerelease:true},{assets:[]},{assets:[zip]}]){
       assert.equal((await compareRelease({...release,...state},installed)).status,'unavailable')
     }
     const notice=await compareRelease(release,installed)
     assert.equal(notice.status,'available')
     assert.equal(notice.tag,'v2.0')
-    for(const lang of ['en','ru','ja'])assert.match(notice.notes[lang][0],/v2\.0.*GitHub.*osu-wave\.exe/)
+    for(const lang of ['en','ru','ja']){
+      assert.match(notice.notes[lang][0],/v2\.0.*GitHub.*osu-wave\.exe/)
+      assert.ok(notice.notes[lang][0].includes(label))
+    }
   }
 })
 

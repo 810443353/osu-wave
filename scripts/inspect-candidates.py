@@ -55,6 +55,23 @@ def embedded_zip(file):
         return io.BytesIO(data[start:end+22])
 
 
+def check_windows_zip(packages, exe, sha):
+    wrapper = packages / 'osu-wave-windows-x64.zip'
+    if (packages / (wrapper.name + '.sha256')).read_text().strip() != digest(wrapper) + '  ' + wrapper.name:
+        raise ValueError('Windows ZIP digest mismatch')
+    with zipfile.ZipFile(wrapper) as archive:
+        entries = archive.infolist()
+        if len(entries) != 1 or entries[0].file_size != exe.stat().st_size:
+            raise ValueError('Expected just the portable EXE')
+        name = entries[0].filename
+        if not name.startswith('osu!wave V') or not name.endswith('.exe') or '/' in name or '\\' in name:
+            raise ValueError('Incorrect Windows filename')
+        with archive.open(entries[0]) as stream:
+            if hashlib.file_digest(stream, 'sha256').hexdigest() != sha:
+                raise ValueError('Windows downloads differ')
+        print(name, 'matches', exe.name)
+
+
 def inspect(root):
     packages = root / 'packages'
     names = ['osu-wave.exe', 'osu-wave-linux-x64.AppImage', 'osu-wave-macos-arm64.dmg', 'osu-wave-macos-x64.dmg']
@@ -67,6 +84,7 @@ def inspect(root):
         out = root / ('unpacked-' + name)
         out.mkdir()
         if name.endswith('.exe'):
+            check_windows_zip(packages, file, sha)
             with embedded_zip(file) as payload, zipfile.ZipFile(payload) as archive:
                 if sum(f.file_size for f in archive.infolist()) > 2**31:
                     raise ValueError('Unexpected archive size')

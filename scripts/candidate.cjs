@@ -1,6 +1,6 @@
 // Wrap the already tested native build. No upload, update, signing or publishing.
 const fs=require('node:fs')
-const {join,resolve}=require('node:path')
+const {join,resolve,dirname,basename}=require('node:path')
 const {createHash}=require('node:crypto')
 const {execFileSync}=require('node:child_process')
 const assert=require('node:assert/strict')
@@ -34,8 +34,14 @@ async function build(){
   console.log('Verified',count,'source files')
   fs.mkdirSync(output,{recursive:true})
   if(win){
-    require('./portable.cjs')
-    fs.copyFileSync('dist/portable/osu-wave.exe',target)
+    const portable=require('./portable.cjs')
+    // Older players look for the exact asset name osu-wave.exe. GitHub can
+    // normalize spaces and punctuation, so preserve the display name in a ZIP.
+    fs.copyFileSync(portable,target)
+    const zip=join('dist','candidate','osu-wave-windows-x64.zip')
+    run('tar.exe',['-a','-cf',zip,'--options','zip:compression=store','-C',dirname(portable),basename(portable)])
+    fs.writeFileSync(zip+'.sha256',await digest(zip)+'  '+basename(zip)+'\n')
+    console.log('GitHub asset with label:',filename+'#'+basename(portable))
   }else if(mac){
     run('codesign',['--verify','--deep','--strict',join(root,'osu!wave.app')])
     run('hdiutil',['create','-ov','-fs','HFS+','-volname','osu!wave','-format','UDZO','-srcfolder',root,target])

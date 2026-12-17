@@ -143,7 +143,7 @@ jobs:
           pattern: desktop-*
           path: review/packages
           merge-multiple: true
-      - name: Check four package hashes and extract the contents without launching them
+      - name: Verify the packages and Windows ZIP, then extract without launching
         run: |
           git archive --format=tar HEAD src scripts licenses package.json package-lock.json | tar -xf - -C review
           sudo apt-get update -qq
