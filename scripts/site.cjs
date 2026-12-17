@@ -174,6 +174,11 @@ for(const [lang,t] of Object.entries(contents)) for(const route of routes){
   const updateLink = gallery ? '../updates/' : route ? './' : './updates/'
   const v2Shot = 'release-v2.0-'+lang+'.png'
   const files = repo+'/releases/download/v2.0/'
+  const ios = {
+    file:files+'osu-wave-ios-v2-42-unsigned.ipa',
+    guide:repo+'/blob/main/mobile/ios/README.md#'+(lang==='en'?'english':lang),
+    screens:repo+'/tree/main/preview/v2/screens#mobile'
+  }
   const localeLinks = [...locales,'x-default'].map(l=>`<link rel="alternate" hreflang="${l}" href="${url(l==='x-default'?'en':l)+route}">`).join('\n')
   const name=gallery ? v2.labels[lang].title+' · osu!wave' : route ? words[lang].heading+' · osu!wave' : t.title
   const description=gallery ? v2.labels[lang].intro : route ? words[lang].description : t.description
@@ -233,7 +238,7 @@ ${localeLinks}
     </details>
   </div>
 </header>
-${gallery ? v2.gallery({lang,root,repo,zoom:t.zoom,icon,escape,published:v2Published,versionLabel:v2Published?'v2.0':t.v2.preview}) :
+${gallery ? v2.gallery({lang,root,repo,ios,zoom:t.zoom,icon,escape,published:v2Published,versionLabel:v2Published?'v2.0':t.v2.preview}) :
   route ? updates({entries,lang,repo,root,icon,zoom:t.zoom,previewLabel:showV2&&!v2Published&&t.v2.preview}) : `<main id="top">
   <section class="hero">
     <canvas id="dots" aria-hidden="true"></canvas>
@@ -251,12 +256,12 @@ ${gallery ? v2.gallery({lang,root,repo,zoom:t.zoom,icon,escape,published:v2Publi
           <summary>Android · iOS · Linux · macOS${icon('down')}</summary>
           <div>
             <a href="${files}osu-wave-android-v2-42.apk">Android <b>.apk</b></a>
-            <a href="${files}osu-wave-ios-v2-42-unsigned.ipa">iPhone &amp; iPad · 16+ <b>.ipa</b></a>
+            <a href="${ios.file}">iPhone &amp; iPad · 16+ <b>.ipa</b></a>
             <a href="${files}osu-wave-linux-x64.AppImage">Linux x64 <b>.AppImage</b></a>
             <a href="${files}osu-wave-macos-arm64.dmg">macOS · Apple silicon <b>.dmg</b></a>
             <a href="${files}osu-wave-macos-x64.dmg">macOS · Intel <b>.dmg</b></a>
           </div>
-          <a href="${report(lang)}">SHA-256</a> · <a href="${repo}/blob/main/mobile/ios/README.md#${lang==='en'?'english':lang}">${({en:'Sign the IPA before installing',ru:'Как подписать IPA перед установкой',ja:'IPA の署名とインストール'})[lang]}</a>
+          <a href="${report(lang)}">SHA-256</a> · <a href="${ios.guide}">${({en:'Sign the IPA before installing',ru:'Как подписать IPA перед установкой',ja:'IPA の署名とインストール'})[lang]}</a>
         </details>`:''}
       </div>
       <div class="player" aria-label="${t.demo}" role="group">

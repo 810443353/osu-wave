@@ -4,6 +4,7 @@ const labels = {
     title:'What’s new in v2.0', link:'See all changes and screenshots',
     intro:'Play a song with a friend, tune your own mix and take your library to more devices. Select any screenshot to enlarge it.',
     groups:['Listen together','Sound','Personalization','Library','Platforms'],
+    ios:['Download IPA','Installation guide','Screenshots'],
     demo:'The room uses a sample guest. The mobile screenshots were captured on an Android emulator and an iPhone simulator.',
     upgrade:'Updating on Windows', steps:'Quit the old player from the tray. On the v2.0 release page, download osu-wave.exe. Replace your old EXE and start the new one. The original v1.03 preview needs a manual download.'
   },
@@ -11,6 +12,7 @@ const labels = {
     title:'Что нового в v2.0', link:'Все изменения и скриншоты',
     intro:'Слушайте музыку вместе, настраивайте звук под себя и открывайте библиотеку на новых устройствах. Нажмите на скриншот, чтобы увеличить его.',
     groups:['Вместе','Звук','Оформление','Библиотека','Платформы'],
+    ios:['Скачать IPA','Как установить','Скриншоты'],
     demo:'В комнате показан тестовый участник. Мобильные версии сняты в эмуляторе Android и симуляторе iPhone.',
     upgrade:'Обновление на Windows', steps:'Закройте старый плеер через трей. На странице релиза v2.0 скачайте osu-wave.exe. Замените старый EXE и запустите новый. Для первой версии v1.03 нужна ручная загрузка.'
   },
@@ -18,6 +20,7 @@ const labels = {
     title:'v2.0 の新機能', link:'変更点とスクリーンショットを見る',
     intro:'友達と同じ曲を聴きながら、自分の好みに音を調整できます。新しい対応機種も紹介します。画像をクリックすると拡大できます。',
     groups:['一緒に聴く','サウンド','カスタマイズ','ライブラリ','対応機種'],
+    ios:['IPA をダウンロード','インストール手順','スクリーンショット'],
     demo:'ルームの参加者はデモ用です。モバイル版は Android エミュレーターと iPhone シミュレーターで撮影しました。',
     upgrade:'Windows での更新', steps:'トレイから古いプレイヤーを終了します。v2.0 のリリースページから osu-wave.exe をダウンロードし、古いファイルと置き換えて起動します。初期の v1.03 は手動で更新してください。'
   }
@@ -30,7 +33,7 @@ function screenshot(id,lang) {
   return 'v2/screens/'+(file||lang+'-'+id+'.jpg')
 }
 
-function gallery({lang,root,repo,zoom,icon,escape,versionLabel,published}) {
+function gallery({lang,root,repo,ios,zoom,icon,escape,versionLabel,published}) {
   const t=labels[lang]
   const topics=['room','mixer','cursor','transfer','linux']
   const link=published ? repo+'/releases/tag/v2.0' : repo+'/releases'
@@ -45,7 +48,8 @@ function gallery({lang,root,repo,zoom,icon,escape,versionLabel,published}) {
         const phone=['ios','android'].includes(row.id)
         return `<section id="${row.id}">
           <h2><span>${String(i+1).padStart(2,'0')}</span>${escape(title)}</h2>
-          <p>${escape(copy)}</p>
+          <p>${escape(copy)}</p>${row.id==='ios' && published ? `
+          <div class="topics"><a href="${ios.file}">${t.ios[0]}</a><a href="${ios.guide}">${t.ios[1]}</a><a href="${ios.screens}">${t.ios[2]}</a></div>` : ''}
           <a class="release-image${phone?' phone':''}" href="${image}" aria-label="${zoom} · ${escape(title)}"><img class="shot" ${i>=2?'loading="lazy" ':''}src="${image}" alt="osu!wave · ${escape(title)}"></a>
         </section>`
       }).join('\n      ')}

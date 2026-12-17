@@ -146,6 +146,10 @@ test('the GitHub patch notes and the three website galleries use the same featur
     assert.ok(history.includes('href="../v2/"'))
     if(history.includes('<article id="v2.0"')){
       assert.ok(history.includes('href="../v2/"') && html.includes('/releases/tag/v2.0'))
+      const ios=html.match(/<section id="ios">([\s\S]*?)<\/section>/)[1]
+      assert.ok(ios.includes('/releases/download/v2.0/osu-wave-ios-v2-42-unsigned.ipa'))
+      assert.ok(ios.includes('/blob/main/mobile/ios/README.md#'+(lang==='en'?'english':lang)))
+      assert.ok(ios.includes('/tree/main/preview/v2/screens#mobile'))
     }else{
       assert.doesNotMatch(html,/releases\/(?:download|tag)\/v2\.0/)
     }

@@ -170,6 +170,7 @@ body:has(dialog[open]){overflow:hidden}
 .changes h2{font-size:clamp(23px,2.1vw,31px);letter-spacing:-.04em;margin-bottom:14px;text-wrap:balance}
 .changes h2 span{color:var(--pink);font-size:.64em;vertical-align:middle;margin-right:13px;font-variant-numeric:tabular-nums}
 .changes-grid p{margin-bottom:22px}
+.changes-grid .topics{margin:0 0 22px;gap:12px 20px}
 .changes-grid .release-image{margin-top:auto;background:#18161c;overflow:hidden}
 .changes-grid .shot{aspect-ratio:1160/760;object-fit:contain}
 .changes-grid .phone{background:radial-gradient(ellipse at center,#442a40,#18161c)}
