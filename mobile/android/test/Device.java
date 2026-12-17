@@ -88,7 +88,7 @@ public final class Device extends Instrumentation {
                 android.widget.ListView list = app.home.findViewById(android.R.id.list);
                 list.performItemClick(list.getChildAt(0),0,0);
             });
-            until("play",() -> app.player!=null && app.player.ready && app.player.position()>150);
+            until("play",() -> app.player!=null && app.player.ready && app.player.position()>2600);
             capture("player");
             runOnMainSync(() -> {
                 app.player.pause();
@@ -106,6 +106,16 @@ public final class Device extends Instrumentation {
             until("overlay",() -> app.player!=null && app.player.overlay!=null);
             capture("capsule");
             until("background audio",() -> app.player!=null && app.player.position()>5100);
+            runOnMainSync(() -> {
+                android.view.ViewGroup bar = (android.view.ViewGroup)app.player.overlay;
+                bar.getChildAt(3).performClick();
+            });
+            until("next via overlay",() -> app.player.ready && titles[1].equals(app.player.track.title));
+            runOnMainSync(() -> {
+                android.view.ViewGroup bar = (android.view.ViewGroup)app.player.overlay;
+                bar.getChildAt(2).performClick();
+            });
+            until("pause via overlay",() -> !app.player.playing);
             runOnMainSync(() -> app.player.stopSelf());
             until("stop",() -> app.player==null);
             result.putString("result","WAVE_OK");

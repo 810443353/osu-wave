@@ -89,22 +89,22 @@ public final class Home extends Activity {
         b.setBackground(primary ? bg(c,PINK,24) : null);
         b.setColorFilter(primary ? 0xff19191d : WHITE);
         b.setOnClickListener(v -> action.run());
-        bar.addView(b,dp(c,46),dp(c,46));
+        bar.addView(b,dp(c,44),dp(c,44));
     }
     static View capsule(Context c,Player p,boolean floating) {
         LinearLayout bar = line(c,false);
         bar.setBackground(bg(c,0xff29272f,32));
         bar.setPadding(dp(c,6),0,dp(c,6),0);
-        icon(bar,android.R.drawable.ic_media_previous,"Назад",() -> p.move(-1),false);
+        icon(bar,R.drawable.previous,"Назад",() -> p.move(-1),false);
         bar.addView(labels(c,p.track.title,p.track.artist),stretch());
-        icon(bar,p.playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play,
+        icon(bar,p.playing ? R.drawable.pause : R.drawable.play,
              p.playing ? "Пауза" : "Играть",p::toggle,true);
-        icon(bar,android.R.drawable.ic_media_next,"Дальше",() -> p.move(1),false);
-        if (floating) icon(bar,android.R.drawable.ic_menu_close_clear_cancel,"Скрыть капсулу",() -> {
+        icon(bar,R.drawable.next,"Дальше",() -> p.move(1),false);
+        if (floating) icon(bar,R.drawable.close,"Скрыть капсулу",() -> {
             c.getSharedPreferences("wave",0).edit().remove("overlay").apply();
             p.overlay();
         },false);
-        else icon(bar,android.R.drawable.ic_menu_close_clear_cancel,"Остановить",p::stopSelf,false);
+        else icon(bar,R.drawable.close,"Остановить",p::stopSelf,false);
         return bar;
     }
 
@@ -126,10 +126,12 @@ public final class Home extends Activity {
         }
         root.setBackgroundColor(0xff101012);
         root.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        // Some system decor themes consume all insets before they reach our view.
+        int sidePadding = Math.max(dp(this,18),(getResources().getDisplayMetrics().widthPixels-dp(this,wide ? 1000 : 700))/2);
+        root.setPadding(sidePadding,dp(this,12),sidePadding,dp(this,6));
         root.setOnApplyWindowInsetsListener((v,i) -> {
-            int side = Math.max(dp(this,16),(v.getWidth()-dp(this,wide ? 1000 : 700))/2);
-            v.setPadding(side+i.getSystemWindowInsetLeft(),dp(this,12)+i.getSystemWindowInsetTop(),
-                side+i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());
+            v.setPadding(sidePadding+i.getSystemWindowInsetLeft(),dp(this,12)+i.getSystemWindowInsetTop(),
+                sidePadding+i.getSystemWindowInsetRight(),dp(this,6)+i.getSystemWindowInsetBottom());
             return i;
         });
         root.setFocusableInTouchMode(true);
@@ -371,7 +373,10 @@ public final class Home extends Activity {
             }
             Track t = shown.get(i), match = app.index.match(t);
             boolean active = match!=null && app.player!=null && app.player.track!=null && match.file.equals(app.player.track.file);
-            ((TextView)row.getChildAt(0)).setText(active ? "▶" : ""+(i+1));
+            TextView number = (TextView)row.getChildAt(0);
+            number.setText(active ? "▶" : ""+(i+1));
+            number.setTextColor(active ? PINK : MUTED);
+            number.setGravity(Gravity.CENTER);
             LinearLayout title = (LinearLayout)row.getChildAt(1);
             TextView first = (TextView)title.getChildAt(0);
             first.setText(t.title);

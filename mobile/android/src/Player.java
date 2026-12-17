@@ -176,8 +176,8 @@ public final class Player extends Service {
         if (track == null || app.visible || !app.getSharedPreferences("wave",0).getBoolean("overlay",false)
                 || !Settings.canDrawOverlays(this)) return;
         View pill = Home.capsule(this,this,true);
-        int width = Math.min(Home.dp(this,400),getResources().getDisplayMetrics().widthPixels-Home.dp(this,24));
-        WindowManager.LayoutParams params = new WindowManager.LayoutParams(width,Home.dp(this,60),
+        int width = Math.min(Home.dp(this,332),getResources().getDisplayMetrics().widthPixels-Home.dp(this,24));
+        WindowManager.LayoutParams params = new WindowManager.LayoutParams(width,Home.dp(this,54),
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT);
         params.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
