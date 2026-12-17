@@ -21,15 +21,29 @@ public final class MapsTest {
         try {
             ByteArrayOutputStream buf = new ByteArrayOutputStream();
             try (ZipOutputStream zip = new ZipOutputStream(buf)) {
-                for (int i=0;i<4;i++) entry(zip,"set/"+i+".osu",chart(i,i==3?"Other.OGG":"song.mp3")+"\n[Events]\n0,0,\"Bg.png\",0,0");
-                entry(zip,"set/bg.png","test");
+                for (int i=0;i<4;i++) {
+                    String background = i==3 ? "art/Other.JPG" : "Bg.png";
+                    entry(zip,"set/"+i+".osu",chart(i,i==3?"Other.OGG":"song.mp3")+
+                            "\n[Events]\n0,0,\""+background+"\",0,0");
+                }
+                entry(zip,"set/unrelated.png","unused");
+                entry(zip,"set/bg.png","first");
+                entry(zip,"set/art/other.jpg","second");
                 entry(zip,"set/song.MP3","one");
                 entry(zip,"set/other.ogg","two");
                 entry(zip,"set/unsafe.osu",chart(4,"../secret.mp3"));
                 entry(zip,"secret.mp3","never read");
                 entry(zip,"../outside","never extracted");
             }
-            List<Track> tracks = archive(() -> new ByteArrayInputStream(buf.toByteArray()),dir,dir,(img,dest) -> 123);
+            // Same title and artist, but two recordings with different backgrounds.
+            Map<String,String> covers = new HashMap<>();
+            List<Track> tracks = archive(() -> new ByteArrayInputStream(buf.toByteArray()),dir,dir,(img,dest) -> {
+                try {
+                    String previous = covers.put(dest.getName(),text(img,32));
+                    assert previous==null;
+                } catch (IOException e) { throw new AssertionError(e); }
+                return 123;
+            });
             ByteArrayOutputStream bundle=new ByteArrayOutputStream();
             try(ZipOutputStream zip=new ZipOutputStream(bundle)){
                 zip.putNextEntry(new ZipEntry("Songs/one.osz"));
@@ -41,6 +55,9 @@ public final class MapsTest {
             assert archive(()->new ByteArrayInputStream(bundle.toByteArray()),dir,dir,(img,dest)->123).size()==2;
             assert tracks.get(0).tint==123 && tracks.get(1).tint==123;
             assert tracks.size()==2 && dir.list().length==2;
+            assert covers.size()==2;
+            assert "first".equals(covers.get(tracks.get(0).file+".jpg"));
+            assert "second".equals(covers.get(tracks.get(1).file+".jpg"));
             assert tracks.get(0).ids.get(42).size()==3;
             assert tracks.get(0).title.equals("空");
             assert tracks.get(0).file.equals(save(() -> new ByteArrayInputStream("one".getBytes()),dir));
