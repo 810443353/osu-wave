@@ -200,7 +200,10 @@ ipcMain.handle('save-cover',async(event,audio,cover)=>{
 let hitSkins=new Map()
 ipcMain.handle('hit-skins',async event=>{
   if(!trusted(event))return []
-  hitSkins=await require('./hitsounds.cjs').installed(roots)
+  const current=roots
+  const found=await require('./hitsounds.cjs').installed(current,library.skins())
+  if(current!==roots)return []
+  hitSkins=found
   return Array.from(hitSkins.keys()).sort((a,b)=>a.localeCompare(b))
 })
 ipcMain.handle('hit-objects',async(event,audio,index,skin)=>{
@@ -564,7 +567,7 @@ ipcMain.handle('library',async(event,action,imports=true)=>{
   // A new listener may install osu! after starting the player for the first
   // time. Only persist an empty list when the user explicitly disconnects.
   const updated=next!==roots
-  if(updated)hitSkins.clear()
+  if(updated){hitSkins.clear();cursorFiles=[]}
   if(updated||roots.length&&!fs.existsSync(config)){
     fs.writeFileSync(config+'.tmp',JSON.stringify(next))
     fs.renameSync(config+'.tmp',config)
@@ -580,14 +583,17 @@ ipcMain.handle('library',async(event,action,imports=true)=>{
 let cursorFiles=[]
 ipcMain.handle('list-cursors',async event=>{
   if(!trusted(event))return []
-  cursorFiles=await require('./skin-cursor.cjs').installedCursors(roots)
-  return cursorFiles.map(item=>item.name)
+  const current=roots,cursors=require('./skin-cursor.cjs')
+  const found=await cursors.installedCursors(current,library.skins())
+  if(current!==roots)return []
+  cursorFiles=found
+  return cursors.labels(found)
 })
 ipcMain.handle('pick-cursor',async(event,index)=>{
   if(!trusted(event))return
   if(index!==undefined){
     if(!Number.isInteger(index)||!cursorFiles[index])return {error:true}
-    try{return await require('./skin-cursor.cjs').readCursor(cursorFiles[index].path)}
+    try{return await require('./skin-cursor.cjs').readInstalled(cursorFiles[index])}
     catch{return {error:true}}
   }
   const stable=roots.find(folder=>path.basename(folder).toLowerCase()==='songs')

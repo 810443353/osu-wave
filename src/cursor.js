@@ -106,24 +106,32 @@
     error.hidden=true
     draw()
   }
-  byId('cursorOpen').onclick=async()=>{
-    await change({...saved}).catch(()=>change(defaults()))
+  let catalogRevision=0
+  async function listSkins(){
+    if(!editor.open)return
+    const id=++catalogRevision
     skins.hidden=true
-    skins.length=1
-    editor.showModal()
-    const id=revision
     const names=await player.listCursors().catch(()=>[])
-    if(!editor.open||id!==revision)return
+    if(!editor.open||id!==catalogRevision)return
+    skins.length=1
     names.forEach((name,index)=>skins.add(new Option(name,String(index))))
     skins.hidden=!names.length
+  }
+  window.addEventListener('wave-skins',listSkins)
+  editor.addEventListener('close',()=>{catalogRevision++;revision++})
+  byId('cursorOpen').onclick=async()=>{
+    await change({...saved}).catch(()=>change(defaults()))
+    editor.showModal()
+    await listSkins()
   }
   open.onclick=()=>choose()
   skins.onchange=()=>{if(skins.value!=='')choose(Number(skins.value))}
   async function choose(index){
+    const id=++revision
     open.disabled=save.disabled=skins.disabled=true
     try{
       const data=await player.pickCursor(index)
-      if(!data||!editor.open)return
+      if(!data||!editor.open||id!==revision)return
       if(data.error)throw Error('cursor')
       const img=await load(data.base.data)
       const middle=data.middle&&{img:await load(data.middle.data),ratio:data.base.scale/data.middle.scale}
@@ -132,7 +140,7 @@
       if(data.trail){
         try{state.tail=render(await load(data.trail.data),64)}catch{}
       }
-      await change(state)
+      if(id===revision)await change(state)
     }catch{
       error.textContent=tr('Не удалось открыть курсор. Выберите скин с cursor.png или видимый PNG до 1024 × 1024 и 2 МБ.')
       error.hidden=false

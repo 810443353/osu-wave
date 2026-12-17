@@ -76,6 +76,93 @@ test('Cursor discovery uses the skin folder once, prefers HD assets and ignores 
   assert.match(data.trail.data,/^data:image\/png;base64,/)
   assert.equal((await readCursor(path.join(skin,'cursortrail.png'))).middle,undefined)
 })
+test('Lazer skins only index active, named root assets and never accept cached paths',t=>{
+  const index=require('../src/skin-index.cjs')
+  const {pack}=require('../src/media-index.cjs')
+  const root=folder(t),id='ab'.repeat(32)
+  const entry=(Filename,Hash=id)=>({Filename,File:{Hash}})
+  const Files=[entry('Cursor@2X.PNG'),entry('Soft-hitclap.OGG'),entry('skin.ini'),
+    entry('hitcircle.png'),entry('../cursor.png'),entry('folder/normal-hitnormal.wav'),
+    entry('cursor.png','../bad'),entry('drum-hitfinish.exe'),null]
+  const db={schema:[{name:'SkinInfo'}],objects:name=>{
+    assert.equal(name,'SkinInfo')
+    return [{Name:' Wave ',Files},{Name:'Removed',Files,DeletePending:true},{Name:' ',Files},
+      {Name:'No cursor',Files:[entry('skin.ini'),entry('cursormiddle.png')]}]
+  }}
+  assert.deepEqual(index.collect({schema:[]}),[])
+  const rows=index.collect(db)
+  assert.equal(rows.length,1)
+  assert.ok(!JSON.stringify(rows).includes(root))
+  const list=index.resolve(root,[...rows,null,{name:'Bad',assets:pack([['../cursor.png',id]])}])
+  assert.equal(list.length,1)
+  assert.equal(list[0].name,'Wave')
+  assert.deepEqual([...list[0].files.keys()],['cursor@2x.png','soft-hitclap.ogg','skin.ini'])
+  assert.equal(list[0].files.get('cursor@2x.png'),path.join(root,'files','a','ab',id))
+})
+test('Lazer cache stays in main, tracks drive availability and is replaced on rescan or removal',async t=>{
+  const createLibrary=require('../src/library.cjs')
+  const root=folder(t),realm=path.join(root,'client.realm'),file=path.join(root,'cache.json')
+  fs.writeFileSync(realm,'')
+  let skins=[{name:'Test',assets:require('../src/media-index.cjs').pack([['cursor.png','cd'.repeat(32)]])}]
+  const create=()=>createLibrary(()=>{},()=>[{type:'lazer',errors:[],skins,tracks:[{audio:path.join(root,'sample.mp3')}]}],()=>()=>{})
+  const original=create()
+  const snapshot=await original.refresh([root],false)
+  assert.equal(JSON.stringify(snapshot).includes('cursor.png'),false)
+  assert.equal(original.skins().length,1)
+  await original.save([root],file)
+  original.close()
+  const restored=create()
+  assert.equal((await restored.restore([root],file)).tracks.length,1)
+  assert.equal(restored.skins().length,1)
+  fs.unlinkSync(realm)
+  assert.deepEqual(restored.skins(),[])
+  fs.writeFileSync(realm,'')
+  skins=[]
+  await restored.refresh([root],false)
+  assert.deepEqual(restored.skins(),[])
+  await restored.restore([root],file)
+  await restored.refresh([],false)
+  assert.deepEqual(restored.skins(),[])
+  restored.close()
+})
+test('Installed skins keep stable IDs, distinguish duplicates and prefer map audio over lazer',async t=>{
+  const cursors=require('../src/skin-cursor.cjs'),hits=require('../src/hitsounds.cjs')
+  const {pathToFileURL}=require('node:url')
+  const root=folder(t),dir=path.join(root,'Skins','Wave')
+  fs.mkdirSync(dir,{recursive:true})
+  const icon=fs.readFileSync(path.resolve('docs/favicon.png'))
+  fs.writeFileSync(path.join(dir,'cursor.png'),icon)
+  fs.writeFileSync(path.join(dir,'normal-hitnormal.wav'),'stable')
+  const assets=[['cursor.png',icon],['cursor@2x.png','broken'],['cursormiddle.png',icon],
+    ['cursortrail.png',icon],['skin.ini','CursorCentre: 0'],['normal-hitnormal.wav','lazer']]
+  const files=new Map(assets.map(([name,data],i)=>{
+    const file=path.join(root,String(i))
+    fs.writeFileSync(file,data)
+    return [name,file]
+  }))
+  const lazer=[{name:'Wave',files},{name:'Wave',files}]
+  const installed=await cursors.installedCursors([root],lazer)
+  assert.deepEqual(cursors.labels(installed),['stable · Wave','lazer · Wave','lazer · Wave (2)'])
+  const data=await cursors.readInstalled(installed[1])
+  assert.ok(!data.centered&&data.trail&&data.middle)
+  assert.equal(data.base.scale,1)
+  fs.writeFileSync(files.get('cursor@2x.png'),icon)
+  assert.equal((await cursors.readInstalled(installed[1])).base.scale,2)
+  const sounds=await hits.installed([root],lazer)
+  assert.deepEqual([...sounds.keys()],['Wave','lazer · Wave','lazer · Wave (2)'])
+  const map=path.join(root,'map.osu')
+  fs.writeFileSync(map,'[TimingPoints]\n0,500,4,1,1,80,1,0\n[HitObjects]\n20,20,1000,1,0,1:1:1:0:\n')
+  const read=async()=>(await hits.load({map:pathToFileURL(map).href,charts:[{}]},0,sounds.get('lazer · Wave'))).sounds[0]
+  assert.equal((await read()).url,pathToFileURL(files.get('normal-hitnormal.wav')).href)
+  assert.ok((await read()).skin)
+  const override=path.join(root,'normal-hitnormal.wav')
+  fs.writeFileSync(override,'map')
+  assert.equal((await read()).url,pathToFileURL(override).href)
+  assert.ok(!(await read()).skin)
+  fs.unlinkSync(override)
+  fs.unlinkSync(files.get('normal-hitnormal.wav'))
+  assert.equal((await read()).url,undefined)
+})
 test('Cursor import rejects unsupported contents and unreasonable dimensions',async t=>{
   const {readCursor}=require('../src/skin-cursor.cjs')
   const file=path.join(folder(t),'broken.png')

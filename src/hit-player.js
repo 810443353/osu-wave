@@ -4,11 +4,13 @@ function createHitPlayer(audio,effects){
   const voices=sound.percussion()
   const fallback=new Map(),choices=new Map()
   const skin=$('hitSkin')
-  let skins
+  let skins,catalogRevision=0
   async function loadSkins(){
+    const token=++catalogRevision
     const names=await player.hitSkins().catch(()=>[])
+    if(token!==catalogRevision)return
     skin.options.length=1
-    for(const name of names)skin.add(new Option(name,name))
+    for(const name of names)skin.add(new Option(name.startsWith('lazer · ')?name:'stable · '+name,name))
     if(names.includes(localStorage.waveHitSkin))skin.value=localStorage.waveHitSkin
     skin.disabled=!names.length
   }
@@ -159,12 +161,26 @@ function createHitPlayer(audio,effects){
   }
   enabled.onchange=()=>{
     skins=null
+    catalogRevision++
     localStorage.waveHits=enabled.checked?'on':'off'
     refresh()
   }
   for(const name of ['pause','waiting','seeking','emptied','ended'])audio.addEventListener(name,stop)
   for(const name of ['playing','seeked','ratechange'])audio.addEventListener(name,sync)
   audio.addEventListener('volumechange',level)
+  window.addEventListener('wave-skins',async event=>{
+    skins=null
+    catalogRevision++
+    if(!enabled.checked||!song?.charts?.length)return
+    // A background library update must not silence an active percussion bus
+    // when the same skin is still available.
+    if(event.detail?.automatic&&data){
+      const current=skin.value,id=revision
+      await (skins=loadSkins())
+      if(id!==revision||skin.value===current)return
+    }
+    refresh()
+  })
   return {sync,track(t){
     if(source===t?.audio&&song?.charts===t?.charts)return
     source=t?.audio

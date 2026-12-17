@@ -71,6 +71,7 @@ function createLibrary(notify,read=readSources,watch=watchLibrary){
         source.count=saved.counts?.[i]
         source.type=saved.types?.[i]
         source.skipped=saved.skipped?.[i]
+        source.skins=saved.skins?.[i]||[]
         source.problem=undefined
         source.scanned=saved.scanned?.[i]
         source.collections=saved.collections?.[i]||[]
@@ -85,6 +86,7 @@ function createLibrary(notify,read=readSources,watch=watchLibrary){
       maps:roots.map(root=>sources.get(root).maps),scanned:roots.map(root=>sources.get(root).scanned),
       types:roots.map(root=>sources.get(root).type),counts:roots.map(root=>sources.get(root).count),
       skipped:roots.map(root=>sources.get(root).skipped),
+      skins:roots.map(root=>sources.get(root).skins),
       collections:roots.map(root=>sources.get(root).collections)})
     await fs.writeFile(filename+'.tmp',body)
     await fs.rename(filename+'.tmp',filename)
@@ -127,13 +129,23 @@ function createLibrary(notify,read=readSources,watch=watchLibrary){
       // audio files. Count its base recording once within each source.
       source.count=new Set(tracks.map(t=>t.rate?.id||t.audio)).size
       source.skipped=results[index].skipped
+      source.skins=results[index].skins||[]
       source.maps=results[index].maps
       source.scanned=Date.now()
       if(!warnings.length)source.collections=collections.map(c=>({...c,songs:c.songs.map(path=>urls.get(path))}))
     })
     return snapshot(roots)
   }
-  return {refresh,restore,save,close:()=>{closed=true;sync([])}}
+  // Keep the hashed skin index out of the renderer's library snapshot.
+  function skins(){
+    const result=[]
+    for(const [root,source] of sources){
+      if(source.type!=='lazer'||!existsSync(join(root,'client.realm')))continue
+      for(const row of require('./skin-index.cjs').resolve(root,source.skins))result.push(row)
+    }
+    return result
+  }
+  return {refresh,restore,save,skins,close:()=>{closed=true;sync([])}}
 }
 
 module.exports=createLibrary

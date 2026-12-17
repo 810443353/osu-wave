@@ -26,4 +26,4 @@ function visible({assets,samples,assetIndex,sampleIndex,...track}){
   if(Array.isArray(assets))track.visuals=assets.find(([name])=>name.endsWith('.osb'))?.[1]||assets.length
   return track
 }
-module.exports={media,visible,unpack}
+module.exports={media,visible,pack,unpack}

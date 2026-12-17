@@ -17,7 +17,8 @@ const recordingsOnly=process.argv.includes('--recordings')
 const upgrade=process.argv.includes('--upgrade')
 const modes=process.argv.includes('--modes')
 const artistsOnly=process.argv.includes('--artists')
-const local=fresh||recordingsOnly||upgrade||modes||artistsOnly||process.argv.includes('--local-library')
+const skinTest=process.argv.includes('--skins')
+const local=fresh||recordingsOnly||upgrade||modes||artistsOnly||skinTest||process.argv.includes('--local-library')
 const tour=process.argv.includes('--guide')
 const screenshots=process.argv.includes('--release-screens')
 const pitchTest=process.argv.includes('--pitch')
@@ -45,13 +46,14 @@ async function run(){
   const backups=require(path.join(source,'backup.cjs'))
   const legacy=upgrade&&await backups.readBackup(path.join(app.getPath('appData'),'beatloop'))
   const cache=local&&!fresh&&JSON.parse(fs.readFileSync(path.join(app.getPath('appData'),'beatloop','library-v1.json'),'utf8'))
-  let scanned
+  let scanned,lazerSkins=[]
   if(local){
     const library=require(path.join(source,'library.cjs'))(()=>{},undefined,()=>()=>{})
     const folders=fresh?await require(path.join(source,'sources.cjs')).findGameFolders({
       appData:app.getPath('appData'),home:app.getPath('home')
     },[]):null
     scanned=await library.refresh(fresh?folders.map(s=>s.root):cache.roots,false)
+    if(cache)lazerSkins=library.skins()
     library.close()
     assert.equal(scanned.errors.length,0)
   }
@@ -64,7 +66,7 @@ async function run(){
     fs.writeFileSync(name,wave)
   }
   if(pitchTest)require('./hit-ui.cjs').fixture(tracks,temp)
-  if(local&&!fresh&&!recordingsOnly&&!upgrade&&!modes&&!artistsOnly){
+  if(local&&!fresh&&!recordingsOnly&&!upgrade&&!modes&&!artistsOnly&&!skinTest){
     const read=require(path.join(source,'hitsounds.cjs')).load
     for(const source of ['stable','lazer']){
       const candidates=scanned.tracks.filter(t=>t.source===source&&(source!=='lazer'||t.sampleIndex||t.samples?.length))
@@ -85,7 +87,7 @@ async function run(){
     tracks[0].charts=[{mode:0,name:'Easy',stars:1,bpm:120,genre:['Rock'],lang:['English']},
       {mode:3,name:'Extra',stars:6,bpm:160,genre:['Metal'],lang:['日本語']}]
   }
-  if(local&&!fresh&&!upgrade&&!modes&&!artistsOnly){
+  if(local&&!fresh&&!upgrade&&!modes&&!artistsOnly&&!skinTest){
     const titles=['absolute','down','The World Stands Frozen','A Capriccio in Blue','Industrial Nation','Humble Mumble','Stark Raving Mad','Odyssi-S']
     for(const t of tracks){
       const n=titles.findIndex(name=>t.title.startsWith(name))
@@ -148,7 +150,7 @@ async function run(){
   })
   let hitsRead=0,hitSkins=new Map()
   ipcMain.handle('hit-skins',async()=>{
-    if(cache)hitSkins=await require(path.join(source,'hitsounds.cjs')).installed(cache.roots)
+    if(cache)hitSkins=await require(path.join(source,'hitsounds.cjs')).installed(cache.roots,lazerSkins)
     return [...hitSkins.keys()]
   })
   ipcMain.handle('hit-objects',async(_,url,index,skin)=>{
@@ -197,9 +199,10 @@ async function run(){
     return {saved:true}
   })
   const cursors=require(path.join(source,'skin-cursor.cjs'))
-  const skins=cache?await cursors.installedCursors(cache.roots):[]
-  ipcMain.handle('list-cursors',()=>skins.map(item=>item.name))
-  ipcMain.handle('pick-cursor',(_,index)=>cursors.readCursor(skins[index]?.path||path.resolve('docs/favicon.png')))
+  const skins=cache?await cursors.installedCursors(cache.roots,lazerSkins):[]
+  ipcMain.handle('list-cursors',()=>cursors.labels(skins))
+  ipcMain.handle('pick-cursor',(_,index)=>index===undefined?cursors.readCursor(path.resolve('docs/favicon.png')):
+    cursors.readInstalled(skins[index]).catch(()=>({error:true})))
   const profile=upgrade?session.fromPartition('upgrade'):session.defaultSession
   profile.webRequest.onBeforeRequest({urls:['https://*/*','http://*/*']},(req,done)=>{
     if(galleryOnline&&req.resourceType==='image'&&req.url.startsWith('https://assets.ppy.sh/contests/297/'))return done({})
@@ -718,6 +721,61 @@ async function run(){
     return
   }
   await load()
+  if(skinTest){
+    await js("$('lang').value='ru';$('lang').onchange();$('appearance').click();$('cursorOpen').click()")
+    await until("!$('cursorSkins').hidden&&$('cursorEditor').open")
+    assert.deepEqual(await js("Array.from($('cursorSkins').options,opt=>opt.textContent).slice(1)"),cursors.labels(skins))
+    let rendered=0,lazer=0,last
+    for(let i=0;i<skins.length;i++){
+      await js("$('cursorSkins').value='"+i+"';$('cursorSkins').onchange()")
+      await until("!$('cursorSkins').disabled")
+      if(!await js("$('cursorError').hidden"))continue
+      rendered++
+      if(skins[i].files){lazer++;last=i}
+    }
+    console.log('Rendered cursors',rendered,'/',skins.length,'including lazer',lazer,'/',skins.filter(s=>s.files).length)
+    assert.ok(lazer>0)
+    await js("$('cursorSkins').value='"+last+"';$('cursorSkins').onchange()")
+    await until("!$('cursorSkins').disabled")
+    await capture('lazer-cursor')
+    await js("$('cursorApply').click()")
+    await until("!$('cursorEditor').open&&document.documentElement.classList.contains('skinCursor')")
+    await load()
+    await until("document.documentElement.classList.contains('skinCursor')")
+    assert.equal(await js("JSON.parse(localStorage.waveCursor).name"),skins[last].name)
+    await js("$('appearance').click();$('audioTab').click();$('hits').click()")
+    await until("!$('hitChart').disabled&&$('hitSkin').options.length>1")
+    const soundSkins=[...hitSkins.keys()].filter(n=>n.startsWith('lazer · '))
+    const name=soundSkins.find(n=>hitSkins.get(n).size>=12)||soundSkins[0]
+    assert.ok(name)
+    const hits=require(path.join(source,'hitsounds.cjs'))
+    let song
+    for(const row of scanned.tracks.filter(t=>t.map&&t.charts?.length).slice(0,40)){
+      const chart=await hits.load(row,0,hitSkins.get(name))
+      if(chart?.events.length&&chart.sounds.some(s=>s.skin)&&chart.sounds.every(s=>!s.url||s.skin)){song=row;break}
+    }
+    assert.ok(song,'No chart using skin sounds alone')
+    await js("(()=>{const t="+JSON.stringify(require(path.join(source,'media-index.cjs')).visible(song))+";select(lineup.start([t],t))})()")
+    await until("audio.readyState>=2&&$('hitInfo').textContent.startsWith('Удары')")
+    await js("$('hitSkin').value="+JSON.stringify(name)+";$('hitSkin').onchange()")
+    await until("$('hitInfo').textContent.includes('используется скин')")
+    await js(`(()=>{
+      const ctx=outputs.effects(),decode=ctx.decodeAudioData.bind(ctx)
+      window.decodedSkins=0
+      ctx.decodeAudioData=async raw=>{const buffer=await decode(raw);if(buffer.duration<=4)window.decodedSkins++;return buffer}
+      $('hitSkin').scrollIntoView({block:'center'})
+      start()
+    })()`)
+    await until("!audio.paused&&window.decodedSkins>0")
+    await js("audio.pause()")
+    await capture('lazer-hits')
+    console.log('Sound skins',hitSkins.size,'including lazer',soundSkins.length,'decoded',await js('window.decodedSkins'))
+    await load()
+    await until("$('hitSkin').value===localStorage.waveHitSkin&&$('hitSkin').value!==''")
+    assert.equal(await js("$('hitSkin').value"),name)
+    assert.deepEqual(errors,[])
+    return
+  }
   if(artistsOnly){
     await js("$('lang').value='ru';$('lang').onchange();shelf.navigate('Все','Flamewall')")
     await js("select(lineup.start(all,visible.find(t=>t.title.toLowerCase()==='flamewall')||current));shelf.navigate('playlists')")

@@ -386,6 +386,7 @@ async function load(action){
       return
     }
     lastResult=result
+    if(!regroup&&action!=='cache')window.dispatchEvent(new CustomEvent('wave-skins',{detail:{automatic}}))
     const {errors}=result
     hasDownloads=!!result.hasDownloads
     const local=music.dedupe(result.tracks,versionChoices)

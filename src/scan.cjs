@@ -52,7 +52,7 @@ function stable(root, add, warnings,skipped) {
   return collections.finish()
 }
 
-function lazer(root,add,warnings,skipped){
+function lazer(root,add,warnings,skipped,skins){
   const Realm=require('realm')
   const temp=fs.mkdtempSync(join(os.tmpdir(),'beatloop-'))
   let db
@@ -60,6 +60,8 @@ function lazer(root,add,warnings,skipped){
     const file=join(temp,'client.realm')
     fs.copyFileSync(join(root,'client.realm'),file)
     db=new Realm({path:file,readOnly:true})
+    // Skin support is optional. Unknown schemas must not hide a music library.
+    try{for(const item of require('./skin-index.cjs').collect(db))skins.push(item)}catch{}
     const collections=collectionIndex(root,db,warnings)
     const type=db.schema.some(s=>s.name==='BeatmapSet')?'BeatmapSet':'BeatmapSetInfo'
     for(const set of db.objects(type)){
@@ -122,7 +124,7 @@ function lazer(root,add,warnings,skipped){
 }
 
 function scan(roots){
-  const tracks=new Map(),errors=[],collections=new Map(),warnings=[]
+  const tracks=new Map(),errors=[],collections=new Map(),warnings=[],skins=[]
   const skipped={audio:0,folders:0}
   let maps=0,type,problem
   for(const root of roots){
@@ -139,7 +141,7 @@ function scan(roots){
           if(t.setId!==first.setId)for(const chart of t.charts)chart.setId=t.setId||null
           first.charts.push(...t.charts)
         }
-      },warnings,skipped)
+      },warnings,skipped,skins)
       for(const row of rows)collections.set(row.id,row)
     }catch(e){
       problem=['EACCES','EPERM'].includes(e.code)?'denied':
@@ -147,7 +149,7 @@ function scan(roots){
       errors.push(root+' — '+e.message)
     }
   }
-  return {tracks:rates.annotate([...tracks.values()]),errors,collections:[...collections.values()],warnings,maps,type,problem,skipped}
+  return {tracks:rates.annotate([...tracks.values()]),errors,collections:[...collections.values()],warnings,maps,type,problem,skipped,skins}
 }
 module.exports=scan
 if(require.main===module) process.once('message',roots=>{

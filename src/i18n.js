@@ -516,7 +516,7 @@ osu!wave — бесплатный независимый плеер для со�
 Настроить|Customize|カスタマイズ
 Выбрать курсор|Choose cursor|カーソルを選択
 Установленные скины osu!|Installed osu! skins|インストール済みの osu! スキン
-Откройте скин .osk, cursor.png из папки скина или свой PNG.|Open an .osk skin, cursor.png from a skin folder or your own PNG.|.osk スキン、スキン内の cursor.png、またはお好きな PNG を開きます。
+Выберите скин osu!stable или osu!lazer, откройте .osk или загрузите PNG.|Choose an osu!stable or osu!lazer skin, open an .osk file or load a PNG.|osu!stable または osu!lazer のスキンを選ぶか、.osk ファイルや PNG を開きます。
 Проведите мышью здесь|Move your mouse here|ここでカーソルを動かしてください
 Точка клика|Click point|クリック位置
 По центру|Center|中央

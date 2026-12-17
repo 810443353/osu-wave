@@ -82,7 +82,8 @@ function parse(text){
 }
 // Resolve skins in the main process. The renderer can only select a name
 // returned by the last discovery, never supply a directory or a sample path.
-async function installed(roots){
+async function installed(roots,lazer=[]){
+  const index=require('./skin-index.cjs')
   const found=new Map(),seen=new Set()
   for(const root of roots){
     const base=path.basename(root).toLowerCase()==='songs'?path.dirname(root):root
@@ -95,11 +96,17 @@ async function installed(roots){
       const folder=path.join(dir,entry.name)
       const files=new Map()
       for(const f of await fs.readdir(folder,{withFileTypes:true}).catch(()=>[])){
-        if(f.isFile()&&/^(normal|soft|drum)-hit(normal|whistle|finish|clap)\.(wav|ogg|mp3)$/i.test(f.name))
+        if(f.isFile()&&index.sample.test(f.name))
           files.set(f.name.toLowerCase(),path.join(folder,f.name))
       }
       if(files.size&&!found.has(entry.name))found.set(entry.name,files)
     }
+  }
+  for(const item of lazer){
+    const files=new Map([...item.files].filter(([key])=>index.sample.test(key)))
+    if(!files.size)continue
+    const name=index.unique(item.name,found)
+    found.set(name,files)
   }
   return found
 }

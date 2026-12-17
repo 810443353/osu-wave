@@ -66,7 +66,11 @@ async function readCursor(file){
     })
   }finally{zip.close()}
 }
-async function installedCursors(roots){
+async function readInstalled(item){
+  if(item.path)return readCursor(item.path)
+  return skinParts(item.name,async(key,max)=>item.files.has(key)?local(item.files.get(key),max):null)
+}
+async function installedCursors(roots,lazer=[]){
   const found=[],seen=new Set()
   for(const root of roots){
     if(typeof root!=='string')continue
@@ -83,6 +87,14 @@ async function installedCursors(roots){
       if(file)found.push({name:dir.name,path:path.join(folder,file)})
     }
   }
-  return found.sort((a,b)=>a.name.localeCompare(b.name))
+  const used=new Set(found.map(r=>r.name))
+  for(const item of lazer){
+    if(!item.files.has('cursor.png')&&!item.files.has('cursor@2x.png'))continue
+    const name=require('./skin-index.cjs').unique(item.name,used)
+    used.add(name)
+    found.push({name,files:item.files})
+  }
+  return found.sort((a,b)=>Number(!!b.path)-Number(!!a.path)||a.name.localeCompare(b.name))
 }
-module.exports={readCursor,installedCursors}
+const labels=items=>items.map(item=>item.path?'stable · '+item.name:item.name)
+module.exports={readCursor,installedCursors,readInstalled,labels}
