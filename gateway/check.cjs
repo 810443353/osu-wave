@@ -70,6 +70,23 @@ test('paired encrypted playback survives a dropped socket across two relay insta
   members[0].finish()
   await keep(()=>states[1]==='ended')
 })
+test('desktop tokens are opaque strings, independent of the API key format',async t=>{
+  const env={OSUWAVE_LASTFM_KEY:'1'.repeat(32),OSUWAVE_LASTFM_SECRET:'2'.repeat(32)}
+  let token
+  const server=http.createServer(create({env,request:async()=>Response.json({token})}))
+  const url='http://'+await run(t,server)+'/api/wave'
+  const valid=['Qz7x'.repeat(8),'Test_-19']
+  for(const sample of [...valid,'bad&token=other','a'.repeat(129),['12345678'],null]){
+    token=sample
+    const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({method:'auth.getToken',args:{}})})
+    const data=await res.json()
+    if(valid.includes(sample)){
+      assert.equal(data.token,sample)
+      assert.ok(data.grant)
+    }else assert.deepEqual(data,{error:11})
+  }
+})
 test('authorized sessions can only call approved methods, scoped to one registered app',async t=>{
   const key='1'.repeat(32),secret='2'.repeat(32),token='3'.repeat(32),sk='z'.repeat(32)
   let time=1000000,calls=0

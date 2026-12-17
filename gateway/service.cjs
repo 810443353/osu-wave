@@ -64,7 +64,8 @@ function create({env=process.env,request=fetch,now=()=>Math.floor(Date.now()/100
     const result=await json(res)
     if(!res.ok||result.error)return {error:Number(result.error)||11}
     if(method==='auth.getToken'){
-      if(!hex(result.token))return {error:11}
+      // Desktop auth tokens can contain letters outside the hex alphabet.
+      if(typeof result.token!=='string'||!/^[a-z0-9_-]{8,128}$/i.test(result.token))return {error:11}
       return {client:key,token:result.token,grant:seal('grant',{token:result.token,until:now()+3600})}
     }
     if(method==='auth.getSession'){
