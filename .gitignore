@@ -10,6 +10,8 @@ inspect.cjs
 *.exe
 *.osz
 .env
+gateway/.env*
+gateway/.vercel/
 .playwright-mcp/
 /Плеер/
 /Архив/

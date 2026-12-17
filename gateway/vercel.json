@@ -1,0 +1,7 @@
+{
+  "regions": ["fra1"],
+  "functions": {
+    "api/room.js": { "maxDuration": 300 },
+    "api/wave.js": { "maxDuration": 12 }
+  }
+}
