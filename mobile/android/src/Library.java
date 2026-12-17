@@ -1,5 +1,7 @@
 package com.tohrumeow.osuwave.preview;
 
+import static com.tohrumeow.osuwave.preview.Words.t;
+
 import android.app.Application;
 import android.content.ContentResolver;
 import android.database.Cursor;
@@ -28,6 +30,8 @@ public final class Library extends Application {
     Index index = new Index(tracks);
     long selected;
     Home home;
+    BrowserLogin login;
+    String loginMessage;
     Player player;
     List<Track> queue = new ArrayList<>();
     int start;
@@ -37,6 +41,8 @@ public final class Library extends Application {
 
     @Override public void onCreate() {
         super.onCreate();
+        Words.init(this);
+        login=new BrowserLogin(this);
         dir = getDir("music", MODE_PRIVATE);
         long last = getSharedPreferences("wave",0).getLong("list",0);
         work(() -> {
@@ -57,6 +63,7 @@ public final class Library extends Application {
         status = "…";
         if (home != null) home.refresh();
         worker.execute(() -> {
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
             skipped = visited = 0;
             long target = selected;
             try { target = job.run(); }
@@ -64,7 +71,7 @@ public final class Library extends Application {
             try { load(target); }
             catch (Exception e) { main.post(() -> {
                 busy = false;
-                status = "Ошибка чтения библиотеки";
+                status = t(R.string.library_error);
                 if (home != null) home.refresh();
             }); }
         });
@@ -103,7 +110,7 @@ public final class Library extends Application {
             lists = names;
             rows = current;
             index = lookup;
-            status = skipped == 0 ? "" : "Пропущено при импорте · "+skipped;
+            status = skipped == 0 ? "" : t(R.string.skipped)+skipped;
             busy = false;
             if (home != null) home.refresh();
         });
@@ -190,18 +197,16 @@ public final class Library extends Application {
 
     // Sample the map background once on the import worker. Persist one RGB value, never the bitmap.
     static int tint(Source image) {
-        try (InputStream input = image.open()) {
-            ByteArrayOutputStream data = new ByteArrayOutputStream();
-            copy(input,data,5*MB);
-            byte[] raw = data.toByteArray();
+        try {
             BitmapFactory.Options opts = new BitmapFactory.Options();
             opts.inJustDecodeBounds = true;
-            BitmapFactory.decodeByteArray(raw,0,raw.length,opts);
+            try(InputStream input=new Limited(image.open(),5*MB)){BitmapFactory.decodeStream(input,null,opts);}
             int dim = Math.max(opts.outWidth,opts.outHeight);
             if (dim <= 0 || dim > 8192) return 0;
             opts.inJustDecodeBounds = false;
             opts.inSampleSize = Math.max(1,Integer.highestOneBit(dim/32));
-            Bitmap b = BitmapFactory.decodeByteArray(raw,0,raw.length,opts);
+            Bitmap b;
+            try(InputStream input=new Limited(image.open(),5*MB)){b=BitmapFactory.decodeStream(input,null,opts);}
             if (b == null) return 0;
             int r=0,g=0,blue=0,n=0;
             for (int y=0;y<b.getHeight();y++) for (int x=0;x<b.getWidth();x++) {

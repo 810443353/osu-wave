@@ -1,5 +1,7 @@
 package com.tohrumeow.osuwave.preview;
 
+import static com.tohrumeow.osuwave.preview.Words.t;
+
 import android.app.Dialog;
 import android.content.*;
 import android.content.res.*;
@@ -14,7 +16,6 @@ import static com.tohrumeow.osuwave.preview.Home.*;
 
 final class Capsule {
     private static final int PINK=0xffff80ab, WHITE=0xfff7f6f7, MUTED=0xffb5b3be;
-    private static final String[] THEMES={"Графит","Светлая","Полночь","Сакура","Системная","Обложка","Свой цвет"};
     private final SharedPreferences prefs;
     int size,theme,position,offset,opacity,custom;
     boolean hidden;
@@ -25,7 +26,7 @@ final class Capsule {
         position = clamp(prefs.getInt("pillPosition",50),0,100);
         offset = clamp(prefs.getInt("pillOffset",8),0,120);
         opacity = clamp(prefs.getInt("pillOpacity",100),40,100);
-        theme = clamp(prefs.getInt("pillTheme",0),0,THEMES.length-1);
+        theme = clamp(prefs.getInt("pillTheme",0),0,6);
         custom = prefs.getInt("pillColor",0xff584873);
         hidden = prefs.getBoolean("pillHidden",false);
     }
@@ -70,7 +71,7 @@ final class Capsule {
         bar.setAlpha(opacity/100f);
         int pad=dp(c,size==0 ? 3 : 6);
         bar.setPadding(pad,0,pad,0);
-        icon(bar,R.drawable.previous,"Назад",() -> p.move(-1),ink,false,preview);
+        icon(bar,R.drawable.previous,t(R.string.back),() -> p.move(-1),ink,false,preview);
         LinearLayout title = line(c,true);
         boolean haveSong = p!=null && p.track!=null;
         TextView name = text(c,haveSong ? p.track.title : "Snow",size+14,ink);
@@ -80,10 +81,10 @@ final class Capsule {
         title.setPadding(pad,0,pad,0);
         bar.addView(title,stretch());
         boolean playing = p==null || p.playing;
-        icon(bar,playing ? R.drawable.pause : R.drawable.play,playing ? "Пауза" : "Играть",
+        icon(bar,playing ? R.drawable.pause : R.drawable.play,playing ? t(R.string.pause) : t(R.string.play),
             () -> p.toggle(),ink,true,preview);
-        icon(bar,R.drawable.next,"Дальше",() -> p.move(1),ink,false,preview);
-        icon(bar,R.drawable.close,floating ? "Скрыть капсулу" : "Остановить",() -> {
+        icon(bar,R.drawable.next,t(R.string.next_song),() -> p.move(1),ink,false,preview);
+        icon(bar,R.drawable.close,floating ? t(R.string.hide_capsule) : t(R.string.stop),() -> {
             if (floating) {
                 prefs.edit().remove("overlay").apply();
                 p.overlay();
@@ -113,7 +114,7 @@ final class Capsule {
 
     void drag(View pill,WindowManager windows,WindowManager.LayoutParams params,int margin,int travel) {
         View handle=((LinearLayout)pill).getChildAt(1);
-        handle.setContentDescription("Перетащить капсулу");
+        handle.setContentDescription(t(R.string.drag));
         handle.setOnTouchListener(new View.OnTouchListener() {
             float x,y;
             int left,top;
@@ -157,10 +158,10 @@ final class Capsule {
             int side=Math.max(dp(home,18),(home.getResources().getDisplayMetrics().widthPixels-dp(home,540))/2);
             page.setPadding(side,dp(home,20),side,dp(home,8));
             LinearLayout heading=line(home,false);
-            TextView label=text(home,"Капсула",24,WHITE);
+            TextView label=text(home,t(R.string.capsule),24,WHITE);
             label.setTypeface(Typeface.DEFAULT_BOLD);
             heading.addView(label,stretch());
-            heading.addView(home.button("Готово",this::dismiss),dp(home,80),WRAP);
+            heading.addView(home.button(t(R.string.done),this::dismiss),dp(home,80),WRAP);
             page.addView(heading,FULL,WRAP);
             preview=line(home,true);
             page.addView(preview,FULL,dp(home,80));
@@ -187,9 +188,9 @@ final class Capsule {
             style.save();
             preview.removeAllViews();
             preview.addView(style.rail(home,player,true),FULL,dp(home,style.height()));
-            align.setText("Положение  ·  "+style.position+"%");
-            alpha.setText("Непрозрачность  ·  "+style.opacity+"%");
-            inset.setText("Отступ сверху вне плеера  ·  "+style.offset+" dp");
+            align.setText(t(R.string.position)+style.position+"%");
+            alpha.setText(t(R.string.opacity)+style.opacity+"%");
+            inset.setText(t(R.string.offset)+style.offset+" dp");
         }
         interface Choice { void choose(int value); }
         private void choices(String[] names,int start,int selected,Choice change) {
@@ -236,21 +237,21 @@ final class Capsule {
         }
         private void build() {
             body.removeAllViews();
-            toggle("Внутри плеера",!style.hidden,() -> { style.hidden=!style.hidden; build(); });
-            toggle("Поверх других приложений",style.prefs.getBoolean("overlay",false)&&Settings.canDrawOverlays(home),() -> {
+            toggle(t(R.string.inside),!style.hidden,() -> { style.hidden=!style.hidden; build(); });
+            toggle(t(R.string.floating),style.prefs.getBoolean("overlay",false)&&Settings.canDrawOverlays(home),() -> {
                 if (!Settings.canDrawOverlays(home)) dismiss();
                 home.toggleOverlay();
                 if (isShowing()) build();
             });
-            section("Размер");
-            choices(new String[]{"Компактная","Обычная","Крупная"},0,style.size,n -> { style.size=n; build(); });
-            section("Тема");
+            section(t(R.string.size));
+            choices(new String[]{t(R.string.small),t(R.string.normal),t(R.string.large)},0,style.size,n -> { style.size=n; build(); });
+            section(t(R.string.theme));
             Choice set=n -> { style.theme=n; build(); };
-            choices(new String[]{THEMES[0],THEMES[1],THEMES[2],THEMES[3]},0,style.theme,set);
+            choices(new String[]{t(R.string.graphite),t(R.string.light),t(R.string.midnight),t(R.string.sakura)},0,style.theme,set);
             body.addView(new Space(home),FULL,dp(home,5));
-            choices(new String[]{THEMES[4],THEMES[5],THEMES[6]},4,style.theme,set);
+            choices(new String[]{t(R.string.system),t(R.string.cover),t(R.string.custom)},4,style.theme,set);
             if (style.theme==5) {
-                TextView hint=section("Цвет фона карты. Если фона нет, используется графит.");
+                TextView hint=section(t(R.string.tint_hint));
                 hint.setSingleLine(false);
             }
             if (style.theme==6) {
@@ -273,7 +274,7 @@ final class Capsule {
                 body.addView(color,FULL,WRAP);
             }
             align=section("");
-            choices(new String[]{"Слева","По центру","Справа"},0,style.position%50==0 ? style.position/50 : -1,
+            choices(new String[]{t(R.string.left),t(R.string.center),t(R.string.right)},0,style.position%50==0 ? style.position/50 : -1,
                 n -> { style.position=n*50; build(); });
             LinearLayout presets=(LinearLayout)body.getChildAt(body.getChildCount()-1);
             slider(style.position,0,100,n -> {
@@ -288,9 +289,9 @@ final class Capsule {
             slider(style.opacity,40,100,n -> style.opacity=n);
             inset=section("");
             slider(style.offset,0,120,n -> style.offset=n);
-            TextView help=section("Плавающую капсулу можно двигать за название. Крестик скроет её без остановки музыки.");
+            TextView help=section(t(R.string.drag_help));
             help.setSingleLine(false);
-            body.addView(home.button("По умолчанию",() -> {
+            body.addView(home.button(t(R.string.reset),() -> {
                 style.hidden=false; style.size=1; style.position=50; style.offset=8;
                 style.theme=0; style.opacity=100; style.custom=0xff584873;
                 style.prefs.edit().remove("overlay").apply();

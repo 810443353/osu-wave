@@ -30,6 +30,15 @@ public final class MapsTest {
                 entry(zip,"../outside","never extracted");
             }
             List<Track> tracks = archive(() -> new ByteArrayInputStream(buf.toByteArray()),dir,dir,img -> 123);
+            ByteArrayOutputStream bundle=new ByteArrayOutputStream();
+            try(ZipOutputStream zip=new ZipOutputStream(bundle)){
+                zip.putNextEntry(new ZipEntry("Songs/one.osz"));
+                zip.write(buf.toByteArray());
+                zip.closeEntry();
+                entry(zip,"ignore.apk","unrelated");
+                entry(zip,"Room.osuwave","not audio");
+            }
+            assert archive(()->new ByteArrayInputStream(bundle.toByteArray()),dir,dir,img->123).size()==2;
             assert tracks.get(0).tint==123 && tracks.get(1).tint==123;
             assert tracks.size()==2 && dir.list().length==2;
             assert tracks.get(0).ids.get(42).size()==3;

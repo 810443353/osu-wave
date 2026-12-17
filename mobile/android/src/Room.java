@@ -1,5 +1,7 @@
 package com.tohrumeow.osuwave.preview;
 
+import static com.tohrumeow.osuwave.preview.Words.t;
+
 import android.app.*;
 import android.content.*;
 import android.media.*;
@@ -14,8 +16,7 @@ import java.util.*;
 import org.json.*;
 import static com.tohrumeow.osuwave.preview.Home.*;
 
-// The login window and the packaged room transport never share a JS bridge.
-// Only the transport loads local scripts. Audio is played by Android.
+// Only the offline transport asset runs in WebView. Sign-in uses the browser.
 final class Room {
     private static final String ASSET="file:///android_asset/room.html";
     private static final String OSU="https://osu.ppy.sh/";
@@ -24,19 +25,21 @@ final class Room {
     private final Handler timer=new Handler(Looper.getMainLooper());
     private final AudioManager audio;
     private final AudioFocusRequest focus;
-    private AlertDialog dialog,login;
-    private WebView engine,browser;
+    private AlertDialog dialog;
+    private WebView engine;
+    private boolean loaded,reading;
+    private final Runnable nextPoll=this::poll;
     private JSONObject account;
     private TextView status,song,copy,join,create,enter,accept,reject,leave,hold,hide,map;
     private LinearLayout list;
     private EditText code;
-    private boolean host,paused,dead,ready;
+    private boolean host,paused,ready;
     private MediaPlayer deck;
     private String current="",lastList="";
     private int set;
     private long started;
     Room(Home h,Library a){
-        home=h; app=a;
+        home=h; app=a; account=a.login.profile();
         audio=h.getSystemService(AudioManager.class);
         focus=new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
             .setOnAudioFocusChangeListener(change->{ if(change<0)background(); }).build();
@@ -53,6 +56,7 @@ final class Room {
         return b;
     }
     private void visible(View v,boolean yes){v.setVisibility(yes?View.VISIBLE:View.GONE);}
+    boolean connected(){return engine!=null;}
     void show(){
         if(dialog!=null){dialog.show();return;}
         LinearLayout body=line(home,true);
@@ -71,29 +75,29 @@ final class Room {
         song.setPadding(pad,pad,pad,pad);
         song.setBackground(bg(home,0xff33262e,10));
         song.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        enter=action(body,"Войти через osu!",()->{
-            if(account==null)signIn();
-            else{account=null;CookieManager.getInstance().removeAllCookies(null);entry("Вышли из osu!");}
+        enter=action(body,t(R.string.sign_in),()->{
+            if(account==null)app.login.start();
+            else{account=null;app.login.logout();entry(t(R.string.signed_out));}
         });
         code=new EditText(home);
-        code.setHint("Код друга");
+        code.setHint(t(R.string.code));
         code.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         code.setSingleLine();
         body.addView(code,-1,-2);
-        join=action(body,"Войти в комнату",()->connect(false));
-        create=action(body,"Создать комнату",()->connect(true));
+        join=action(body,t(R.string.join),()->connect(false));
+        create=action(body,t(R.string.create),()->connect(true));
         copy=action(body,"",()->home.getSystemService(ClipboardManager.class)
             .setPrimaryClip(ClipData.newPlainText("osu!wave",copy.getText())));
         copy.setBackground(bg(home,0xff33262e,10));
         copy.setTextSize(17);
-        accept=action(body,"Принять",()->send("mobileRoom.accept()"));
-        reject=action(body,"Отклонить",()->send("mobileRoom.reject()"));
-        map=action(body,"Открыть карту на osu!",()->openMap(set));
+        accept=action(body,t(R.string.accept),()->send("mobileRoom.accept()"));
+        reject=action(body,t(R.string.decline),()->send("mobileRoom.reject()"));
+        map=action(body,t(R.string.open_map),()->openMap(set));
         list=line(home,true);
         body.addView(list,-1,-2);
-        hold=action(body,"Пауза",()->{if(paused)paused=false;else background();});
-        hide=action(body,"К плееру",()->dialog.hide());
-        leave=action(body,"Выйти из комнаты",()->{stop();entry("");});
+        hold=action(body,t(R.string.pause),()->{if(paused)paused=false;else background();});
+        hide=action(body,t(R.string.to_player),()->dialog.hide());
+        leave=action(body,t(R.string.leave),()->{stop();entry("");});
         dialog=new AlertDialog.Builder(home).setView(scroll).create();
         dialog.setOnCancelListener(d->{stop();dialog=null;});
         dialog.setCanceledOnTouchOutside(false);
@@ -102,17 +106,17 @@ final class Room {
     }
     private void entry(String note){
         status.setText((note.isEmpty()?"":note+"\n")+(account==null?
-            "Для комнаты нужен вход через osu!. Собеседник увидит ваш ник и ID.":
-            account.optString("username")+" · Реле osu!wave\nУ каждого играет своя копия карты. При подключении вы обменяетесь никами и ID."));
+            t(R.string.account_help):
+            account.optString("username")+t(R.string.relay_help)));
         visible(enter,true);
-        enter.setText(account==null?"Войти через osu!":"Выйти из osu!");
+        enter.setText(account==null?t(R.string.sign_in):t(R.string.sign_out));
         for(View v:new View[]{code,join,create})visible(v,account!=null);
         for(View v:new View[]{song,copy,accept,reject,map,list,hold,hide,leave})visible(v,false);
     }
     private void openMap(int id){
         if(id<=0)return;
         try{home.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(OSU+"beatmapsets/"+id)));}
-        catch(ActivityNotFoundException e){Toast.makeText(home,"Нет браузера",Toast.LENGTH_SHORT).show();}
+        catch(ActivityNotFoundException e){Toast.makeText(home,t(R.string.browser_missing),Toast.LENGTH_SHORT).show();}
     }
     WebView web(){
         WebView v=new WebView(home);
@@ -124,42 +128,10 @@ final class Room {
         CookieManager.getInstance().setAcceptThirdPartyCookies(v,false);
         return v;
     }
-    private void signIn(){
-        if(browser!=null)return;
-        final WebView view=browser=web();
-        view.setWebViewClient(new WebViewClient(){
-            @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){
-                return !r.getUrl().toString().startsWith(OSU);
-            }
-        });
-        login=new AlertDialog.Builder(home).setTitle("osu.ppy.sh").setView(view)
-            .setNegativeButton("Отмена",null).setPositiveButton("Проверить вход",null).create();
-        login.setOnDismissListener(d->{
-            if(view.getParent() instanceof ViewGroup)((ViewGroup)view.getParent()).removeView(view);
-            view.destroy();browser=null;login=null;
-        });
-        login.show();
-        login.getButton(-1).setOnClickListener(v->{
-            if(view.getUrl()==null||!view.getUrl().startsWith(OSU))return;
-            // Read only the current authenticated ID and display name from
-            // the official page, never public profile data or login inputs.
-            view.evaluateJavascript("(()=>{if(location.origin!=='https://osu.ppy.sh')return null;"+
-                "const u=JSON.parse(document.getElementById('json-current-user')?.textContent||'null');"+
-                "return u&&{id:u.id,username:u.username}})()",value->{
-                if(dead||view!=browser||view.getUrl()==null||!view.getUrl().startsWith(OSU))return;
-                try{
-                    JSONObject u=new JSONObject(value);
-                    if(u.getInt("id")<=0||!u.getString("username").matches("[a-zA-Z0-9_ \\[\\]-]{1,32}"))throw new JSONException("profile");
-                    account=u;
-                    login.dismiss();
-                    entry("");
-                }catch(JSONException e){
-                    view.loadUrl(OSU);
-                    Toast.makeText(home,"После входа дождитесь загрузки страницы и нажмите ещё раз",Toast.LENGTH_LONG).show();
-                }
-            });
-        });
-        view.loadUrl(OSU);
+    void signedIn(String message){
+        account=app.login.profile();
+        show();
+        entry(message);
     }
     private JSONObject local(){
         Player p=app.player;
@@ -175,7 +147,7 @@ final class Room {
     private void connect(boolean owner){
         if(account==null||engine!=null)return;
         host=owner;
-        if(host&&local()==null){entry("Сначала включите скачанную карту с номером osu!");return;}
+        if(host&&local()==null){entry(t(R.string.play_first));return;}
         final String input=owner?"null":JSONObject.quote(code.getText().toString().trim());
         code.setText("");
         final WebView v=engine=web();
@@ -183,7 +155,7 @@ final class Room {
         started=SystemClock.elapsedRealtime();
         for(View b:new View[]{enter,code,join,create})visible(b,false);
         visible(leave,true);
-        status.setText("Соединяемся…");
+        status.setText(t(R.string.connecting));
         v.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return true;}
             @Override public void onPageFinished(WebView w,String url){
@@ -191,41 +163,59 @@ final class Room {
                 v.evaluateJavascript("(()=>{if(!window.isSecureContext||!crypto.subtle||!crypto.randomUUID)return false;"+
                     "mobileRoom.begin("+account+","+input+");return true})()",ok->{
                     if(engine!=v)return;
-                    if(!"true".equals(ok)){stop();entry("Обновите Android System WebView");return;}
+                    if(!"true".equals(ok)){stop();entry(t(R.string.update_web));return;}
+                    loaded=true;
                     poll();
                 });
             }
         });
         v.loadUrl(ASSET);
-        timer.postDelayed(()->{if(v==engine&&SystemClock.elapsedRealtime()-started>=15000){
-            stop();entry("Не удалось запустить комнату");
+        timer.postDelayed(()->{if(v==engine&&!loaded&&SystemClock.elapsedRealtime()-started>=15000){
+            stop();entry(t(R.string.room_failed));
         }},16000);
     }
     private void send(String js){if(engine!=null)engine.evaluateJavascript(js,null);}
     private void poll(){
         final WebView v=engine;
-        if(v==null)return;
+        if(v==null||!loaded||reading||(!host&&!app.visible))return;
+        timer.removeCallbacks(nextPoll);
+        reading=true;
         v.evaluateJavascript("mobileRoom.tick("+local()+")",value->{
             if(v!=engine)return;
-            started=SystemClock.elapsedRealtime();
-            try{render(new JSONObject(value));}
-            catch(Exception e){stop();entry("Не удалось обновить комнату");}
-            if(engine==v)timer.postDelayed(this::poll,350);
+            reading=false;
+            if(!app.visible&&!host)return;
+            try{
+                if(app.visible)render(new JSONObject(value));
+                else if(value==null||value.equals("null"))stop();
+            }catch(Exception e){stop();entry(t(R.string.sync_failed));}
+            // A minimized host still publishes a clock (expires at 1800 ms).
+            if(engine==v)timer.postDelayed(nextPoll,app.visible?350:1000);
         });
+    }
+    void visibility(boolean visible){
+        if(engine==null)return;
+        timer.removeCallbacks(nextPoll);
+        if(visible){engine.onResume();poll();}
+        else if(host)poll();
+        else{
+            paused=true;
+            release();
+            engine.onPause();
+        }
     }
     void render(JSONObject value) throws JSONException,IOException{
         String state=value.getString("state");
         boolean request="request".equals(state),live="live".equals(state),waiting="waiting".equals(state);
         String label;
         switch(state){
-            case "connecting":label="Соединяемся…";break;
-            case "waiting":label="Нажмите на код, чтобы скопировать. Он действует 10 минут.";break;
-            case "pending":case "request":label="Сверьте с другом · "+value.optString("digits");break;
-            case "reconnecting":label="Восстанавливаем соединение…";break;
-            case "live":label="Слушаете вместе";break;
+            case "connecting":label=t(R.string.connecting);break;
+            case "waiting":label=t(R.string.copy_invite);break;
+            case "pending":case "request":label=t(R.string.verify)+value.optString("digits");break;
+            case "reconnecting":label=t(R.string.reconnecting);break;
+            case "live":label=t(R.string.together);break;
             default:
-                stop();entry("invalid".equals(state)?"Нужен код реле osu!wave без префикса P-":
-                    "failed".equals(state)?"Нет связи. Проверьте код и сеть.":"Комната закрыта");return;
+                stop();entry("invalid".equals(state)?t(R.string.relay_code):
+                    "failed".equals(state)?t(R.string.offline):t(R.string.room_closed));return;
         }
         JSONObject other=value.optJSONObject("member");
         if(request&&!dialog.isShowing()&&app.visible)dialog.show();
@@ -241,31 +231,31 @@ final class Room {
         JSONObject frame=host?local():value.optJSONObject("now");
         if(!live||frame==null){
             release();
-            if(live)label="Ждём карту…";
-            if(!"Ждём карту…".contentEquals(song.getText()))song.setText("Ждём карту…");
+            if(live)label=t(R.string.waiting);
+            if(!t(R.string.waiting).contentEquals(song.getText()))song.setText(t(R.string.waiting));
         }else{
             JSONObject ref=frame.getJSONObject("song");
             set=ref.getInt("setId");
             String track=ref.optString("artist")+" — "+ref.optString("title");
             if(!track.contentEquals(song.getText()))song.setText(track);
-            if(!frame.getBoolean("playing"))label="Ведущий на паузе";
+            if(!frame.getBoolean("playing"))label=t(R.string.host_paused);
             if(!host){
                 if(app.player!=null&&app.player.playing)app.player.pause();
                 if(!app.tracks.containsKey(frame.getString("hash"))){
                     release();missing=true;
                 }else{
-                    follow(frame);
+                    if(!paused||deck!=null)follow(frame);
                     missing=ready&&Math.abs(deck.getDuration()-frame.getDouble("duration")*1000)>250;
                 }
             }
         }
-        if(!host&&live&&paused)label="Вы на паузе";
-        if(missing)label="Нет записи. Ждём следующий трек.";
+        if(!host&&live&&paused)label=t(R.string.paused);
+        if(missing)label=t(R.string.missing);
         if(other!=null&&(request||live||"pending".equals(state)))
             label=other.getString("username")+" (#"+other.getInt("id")+")\n"+label;
         visible(map,missing);
         visible(hold,!host&&live&&frame!=null&&!missing);
-        String toggle=paused?"Догнать":"Пауза";
+        String toggle=paused?t(R.string.catch_up):t(R.string.pause);
         if(!toggle.contentEquals(hold.getText()))hold.setText(toggle);
         if(!label.contentEquals(status.getText()))status.setText(label);
         queue(live&&frame!=null?frame.optJSONObject("upcoming"):null);
@@ -277,14 +267,14 @@ final class Room {
         if(q==null)return;
         int offset=q.getInt("start"),total=q.getInt("total");
         JSONArray items=q.getJSONArray("items");
-        label(list,14).setText("Очередь ведущего · "+(offset+1)+"–"+(offset+items.length())+" / "+total);
+        label(list,14).setText(t(R.string.queue)+(offset+1)+"–"+(offset+items.length())+" / "+total);
         for(int i=0;i<items.length();i++){
             JSONObject row=items.getJSONObject(i);
             int id=row.getInt("setId");
             action(list,row.optString("title")+"  ↗",()->openMap(id));
         }
-        if(offset>0)action(list,"Назад",()->send("mobileRoom.page("+(offset/4-1)+")"));
-        if(offset+items.length()<total)action(list,"Далее",()->send("mobileRoom.page("+(offset/4+1)+")"));
+        if(offset>0)action(list,t(R.string.back),()->send("mobileRoom.page("+(offset/4-1)+")"));
+        if(offset+items.length()<total)action(list,t(R.string.next),()->send("mobileRoom.page("+(offset/4+1)+")"));
     }
     int position(){return ready?deck.getCurrentPosition():-1;}
     boolean playing(){return ready&&deck.isPlaying();}
@@ -327,6 +317,7 @@ final class Room {
     }
     private void stop(){
         timer.removeCallbacksAndMessages(null);
+        loaded=reading=false;
         release();
         lastList="";
         if(engine!=null){
@@ -337,8 +328,7 @@ final class Room {
         }
     }
     void destroy(){
-        dead=true;stop();
-        if(login!=null)login.dismiss();
+        stop();
         if(dialog!=null)dialog.dismiss();
     }
 }

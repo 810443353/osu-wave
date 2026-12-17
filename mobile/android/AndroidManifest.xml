@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tohrumeow.osuwave.preview" android:versionCode="37" android:versionName="2.0-preview37">
+    package="com.tohrumeow.osuwave.preview" android:versionCode="38" android:versionName="2.0-preview38">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
@@ -13,6 +13,12 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="osuwave" android:host="oauth" android:path="/callback"/>
             </intent-filter>
         </activity>
         <service android:name=".Player" android:foregroundServiceType="mediaPlayback" android:exported="false"/>

@@ -59,11 +59,33 @@ final class Maps {
         }
     }
 
-    static Map<String,String> metadata(String text) throws IOException {
+    // Never let one long line in a malformed chart allocate the whole archive.
+    static final class Limited extends FilterInputStream {
+        int left;
+        Limited(InputStream input,int limit){super(input);left=limit;}
+        public int read(byte[] b,int off,int len)throws IOException{
+            int n=super.read(b,off,Math.min(len,left+1));
+            if(n>0&&(left-=n)<0)throw new IOException("Size limit");
+            return n;
+        }
+        public int read()throws IOException{
+            int n=super.read();
+            if(n>=0&&--left<0)throw new IOException("Size limit");
+            return n;
+        }
+    }
+    static Map<String,String> metadata(Source source) throws IOException {
+        try(InputStream input=source.open();BufferedReader reader=new BufferedReader(
+            new InputStreamReader(new Limited(input,8*MB),StandardCharsets.UTF_8))){
+            return metadata(reader);
+        }
+    }
+    static Map<String,String> metadata(BufferedReader lines) throws IOException {
         Map<String,String> fields = new HashMap<>();
-        BufferedReader lines = new BufferedReader(new StringReader(text));
         boolean reading = false, events = false;
+        int size=0;
         for (String line; (line = lines.readLine()) != null;) {
+            if((size+=line.length()+1)>8*MB)throw new IOException("Metadata limit");
             String s = line.trim();
             if (s.startsWith("[")) {
                 reading = s.equals("[General]") || s.equals("[Metadata]");
@@ -97,7 +119,7 @@ final class Maps {
         for (Map.Entry<String,Source> entry : files.entrySet()) {
             String path = entry.getKey();
             if (!path.endsWith(".osu")) continue;
-            Map<String,String> data = metadata(text(entry.getValue(), 8*MB));
+            Map<String,String> data = metadata(entry.getValue());
             String name = key(data.getOrDefault("AudioFilename","").replaceAll("^\"|\"$",""));
             if (!name.matches(".+\\.(mp3|ogg|wav|m4a|flac|opus|aac)")) continue;
             String prefix = path.substring(0, path.lastIndexOf('/')+1);
@@ -137,6 +159,9 @@ final class Maps {
     }
 
     static List<Track> archive(Source source, File cache, File dir, ColorReader colors) throws IOException {
+        return archive(source,cache,dir,colors,true);
+    }
+    private static List<Track> archive(Source source, File cache, File dir, ColorReader colors,boolean bundle) throws IOException {
         File tmp = File.createTempFile("wave-", ".zip", cache);
         try {
             try (InputStream in = source.open(); OutputStream out = new FileOutputStream(tmp)) {
@@ -155,7 +180,20 @@ final class Maps {
                         throw new IOException("Invalid archive");
                     entries.put(name, () -> zip.getInputStream(e));
                 }
-                return charts(entries,dir,colors);
+                List<Track> songs=charts(entries,dir,colors);
+                if(bundle&&songs.isEmpty()){
+                    // A shared ZIP can contain .osz maps, a playlist and an APK.
+                    // Only read one layer of maps. Never install or extract other entries.
+                    long total=0;
+                    int count=0;
+                    for(ZipEntry e:Collections.list(zip.entries())){
+                        String name=key(e.getName());
+                        if(!name.endsWith(".osz")||e.isDirectory())continue;
+                        if(++count>64||(total+=e.getSize())>256L*MB)throw new IOException("Bundle limit");
+                        songs.addAll(archive(entries.get(name),cache,dir,colors,false));
+                    }
+                }
+                return songs;
             }
         } finally { tmp.delete(); }
     }

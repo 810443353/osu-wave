@@ -1,5 +1,7 @@
 package com.tohrumeow.osuwave.preview;
 
+import static com.tohrumeow.osuwave.preview.Words.t;
+
 import android.app.*;
 import android.content.*;
 import android.graphics.PixelFormat;
@@ -23,6 +25,9 @@ public final class Player extends Service {
     View overlay;
     private List<Track> queue;
     private int index;
+    private int length,publishedLength;
+    private Track published;
+    private boolean publishedPlaying;
     boolean ready, playing;
     Track track;
 
@@ -75,12 +80,13 @@ public final class Player extends Service {
 
     private void release() {
         ready = playing = false;
+        length = 0;
         if (audio != null) audio.release();
         audio = null;
     }
     private void fail() {
         release();
-        Toast.makeText(this,"Не удалось открыть аудио",Toast.LENGTH_SHORT).show();
+        Toast.makeText(this,t(R.string.audio_failed),Toast.LENGTH_SHORT).show();
         stopSelf();
     }
     private void load() {
@@ -94,10 +100,15 @@ public final class Player extends Service {
         audio.setOnErrorListener((p,what,extra) -> { if (audio == p) fail(); return true; });
         audio.setOnPreparedListener(p -> {
             if (audio != p) return;
+            length = Math.max(0,p.getDuration());
             ready = true;
             if (playing) resumeAudio(); else update();
         });
-        audio.setOnSeekCompleteListener(p -> { if (audio == p) update(); });
+        audio.setOnSeekCompleteListener(p -> {
+            if (audio != p) return;
+            playbackState();
+            if(app.home!=null)app.home.syncPosition();
+        });
         audio.setOnCompletionListener(p -> {
             if (audio != p) return;
             if (index+1 < queue.size()) move(1);
@@ -132,7 +143,7 @@ public final class Player extends Service {
         }
         update();
     }
-    int duration() { return ready ? Math.max(0,audio.getDuration()) : 0; }
+    int duration() { return length; }
     int position() { return ready ? audio.getCurrentPosition() : 0; }
     void seek(int ms) { if (ready) audio.seekTo(Math.min(duration(),Math.max(0,ms))); }
 
@@ -144,16 +155,29 @@ public final class Player extends Service {
             .setAction(cmd),PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Action.Builder(icon,cmd,action).build();
     }
-    private void update() {
+    private void playbackState() {
         int state = !playing ? PlaybackState.STATE_PAUSED : ready ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_BUFFERING;
-        session.setMetadata(new MediaMetadata.Builder()
-            .putString(MediaMetadata.METADATA_KEY_TITLE,track.title)
-            .putString(MediaMetadata.METADATA_KEY_ARTIST,track.artist)
-            .putLong(MediaMetadata.METADATA_KEY_DURATION,duration()).build());
         session.setPlaybackState(new PlaybackState.Builder()
             .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE |
                 PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SEEK_TO | PlaybackState.ACTION_STOP)
             .setState(state,position(),playing && ready ? 1f : 0f).build());
+    }
+    private void update() {
+        boolean redraw=published!=track||publishedPlaying!=playing;
+        if(published!=track||publishedLength!=length){
+            session.setMetadata(new MediaMetadata.Builder()
+                .putString(MediaMetadata.METADATA_KEY_TITLE,track.title)
+                .putString(MediaMetadata.METADATA_KEY_ARTIST,track.artist)
+                .putLong(MediaMetadata.METADATA_KEY_DURATION,duration()).build());
+            published=track;
+            publishedLength=length;
+        }
+        playbackState();
+        if(!redraw){
+            if(app.home!=null)app.home.syncPosition();
+            return;
+        }
+        publishedPlaying=playing;
         Notification note = new Notification.Builder(this,"music").setSmallIcon(android.R.drawable.ic_media_play)
             .setContentTitle(track.title).setContentText(track.artist).setContentIntent(open())
             .setOnlyAlertOnce(true).setOngoing(playing)

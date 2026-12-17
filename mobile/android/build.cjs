@@ -16,6 +16,7 @@ const key=path.resolve('out/preview.keystore')
 try {
   const assets=tmp+'/assets'
   fs.mkdirSync(assets)
+  fs.copyFileSync('../../src/gallery.json',assets+'/gallery.json')
   const scripts=['room.js','room-link.js','room-relay.js','room-client.js']
   for(const name of scripts)fs.copyFileSync(name==='room-client.js'?name:'../../src/'+name,assets+'/'+name)
   if(smoke){

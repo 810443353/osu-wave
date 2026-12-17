@@ -1,5 +1,7 @@
 package com.tohrumeow.osuwave.preview;
 
+import static com.tohrumeow.osuwave.preview.Words.t;
+
 import android.app.*;
 import android.content.*;
 import android.content.res.ColorStateList;
@@ -18,6 +20,7 @@ public final class Home extends Activity {
     private static final int PINK=0xffff80ab, WHITE=0xfff7f6f7, MUTED=0xffaaa8af, PANEL=0xff202024;
     private static final int FULL=-1, WRAP=-2;
     private Library app;
+    Appearance appearance;
     Room room;
     private LinearLayout top;
     private TextView heading, count, empty, overlay, time;
@@ -33,15 +36,17 @@ public final class Home extends Activity {
             Player p = app.player;
             if (p == null) return;
             if (!seeking) {
-                seek.setMax(p.duration());
-                seek.setProgress(p.position());
-                time.setText(stamp(p.position())+" / "+stamp(p.duration()));
+                int position=p.position(),duration=p.duration();
+                if(seek.getMax()!=duration)seek.setMax(duration);
+                seek.setProgress(position);
+                String label=stamp(position)+" / "+stamp(duration);
+                if(!label.contentEquals(time.getText()))time.setText(label);
             }
             if (p.playing && app.visible) clock.postDelayed(this,750);
         }
     };
     static int dp(Context c,int units) { return Math.round(c.getResources().getDisplayMetrics().density*units); }
-    private static String stamp(int ms) { return String.format(Locale.ROOT,"%d:%02d",ms/60000,ms/1000%60); }
+    private static String stamp(int ms) { int sec=ms/1000%60; return ms/60000+(sec<10?":0":":")+sec; }
     static GradientDrawable bg(Context c,int color,int radius) {
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(color);
@@ -104,7 +109,7 @@ public final class Home extends Activity {
             root.addView(controls,dp(this,304),FULL);
             root.addView(content,new LinearLayout.LayoutParams(0,FULL,1));
         }
-        root.setBackgroundColor(0xff101012);
+        appearance=new Appearance(this,root);
         root.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         // Some system decor themes consume all insets before they reach our view.
         int sidePadding = Math.max(dp(this,18),(getResources().getDisplayMetrics().widthPixels-dp(this,wide ? 1000 : 700))/2);
@@ -124,17 +129,23 @@ public final class Home extends Activity {
         TextView brand = text(this,"  osu!wave",22,WHITE);
         brand.setTypeface(Typeface.DEFAULT_BOLD);
         header.addView(brand,stretch());
-        TextView add = button("＋  Импорт",this::imports);
+        TextView add = button(t(R.string.import_btn),this::imports);
         add.setTextColor(0xff1a151a);
         add.setBackground(bg(this,PINK,25));
         header.addView(add,dp(this,112),dp(this,48));
-        controls.addView(header,FULL,dp(this,68));
+        controls.addView(header,FULL,dp(this,62));
+        LinearLayout tools=line(this,false);
+        TextView themes=button(t(R.string.themes),appearance::show);
+        themes.setTag("themes");
+        tools.addView(themes,stretch());
+        tools.addView(button(t(R.string.languages),()->Words.choose(this)),stretch());
+        controls.addView(tools,FULL,WRAP);
         heading = button("",this::chooseList);
         heading.setGravity(Gravity.CENTER_VERTICAL);
         heading.setTextSize(20);
         content.addView(heading,FULL,WRAP);
         search = new EditText(this);
-        search.setHint("Поиск по названию или артисту");
+        search.setHint(t(R.string.search));
         search.setHintTextColor(MUTED);
         search.setTextSize(15);
         search.setSingleLine();
@@ -165,8 +176,8 @@ public final class Home extends Activity {
         });
         content.addView(songs,new LinearLayout.LayoutParams(FULL,0,1));
         LinearLayout footer = line(this,false);
-        footer.addView(button("Плейлисты",this::chooseList),stretch());
-        footer.addView(button("Комната",()->{
+        footer.addView(button(t(R.string.playlists),this::chooseList),stretch());
+        footer.addView(button(t(R.string.room),()->{
             if (room==null) room=new Room(this,app);
             room.show();
         }),stretch());
@@ -174,12 +185,30 @@ public final class Home extends Activity {
         footer.addView(overlay,stretch());
         controls.addView(footer,FULL,WRAP);
         setContentView(root);
+        handleReturn(getIntent());
+    }
+    @Override protected void onNewIntent(Intent intent){
+        super.onNewIntent(intent);
+        handleReturn(intent);
+    }
+    private void handleReturn(Intent intent){
+        if(intent!=null&&Intent.ACTION_VIEW.equals(intent.getAction())&&BrowserLogin.callback(intent.getData())){
+            app.login.finish(intent.getData());
+            setIntent(new Intent(this,Home.class));
+        }
+    }
+    void loginStatus(String message){
+        if(room==null)room=new Room(this,app);
+        room.signedIn(message);
     }
 
     @Override protected void onStart() {
         super.onStart();
         app.visible = true;
         app.home = this;
+        appearance.resume();
+        if(room!=null)room.visibility(true);
+        if(app.loginMessage!=null){loginStatus(app.loginMessage);app.loginMessage=null;}
         if (app.player != null) app.player.overlay();
         refresh();
     }
@@ -193,6 +222,7 @@ public final class Home extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle b) { b.putBoolean("request",requesting); super.onSaveInstanceState(b); }
     @Override protected void onDestroy() {
+        appearance.destroy();
         if (room!=null) room.destroy();
         if (options!=null) {
             options.setOnDismissListener(null);
@@ -202,10 +232,11 @@ public final class Home extends Activity {
         super.onDestroy();
     }
     @Override protected void onStop() {
-        if (room!=null) room.background();
+        appearance.pause();
         clock.removeCallbacks(tick);
         if (app.home == this) {
             app.visible = false;
+            if (room!=null) room.visibility(false);
             app.home = null;
             if (app.player != null) app.player.overlay();
         }
@@ -213,24 +244,29 @@ public final class Home extends Activity {
     }
     void overlayLabel() {
         boolean on = getSharedPreferences("wave",0).getBoolean("overlay",false) && Settings.canDrawOverlays(this);
-        overlay.setText(on ? "Капсула · вкл" : "Капсула ⚙");
+        overlay.setText(on ? t(R.string.pill_on) : t(R.string.pill_off));
     }
     void toggleOverlay() {
         SharedPreferences prefs = getSharedPreferences("wave",0);
         if (Settings.canDrawOverlays(this)) {
             prefs.edit().putBoolean("overlay",!prefs.getBoolean("overlay",false)).apply();
             overlayLabel();
-        } else new AlertDialog.Builder(this).setTitle("Капсула поверх приложений")
-            .setMessage("Разреши показ поверх других окон для osu!wave. После сворачивания плеера сверху появятся кнопки управления музыкой.")
-            .setNegativeButton("Отмена",null).setPositiveButton("Открыть настройки",(d,i) -> {
+        } else new AlertDialog.Builder(this).setTitle(t(R.string.overlay_title))
+            .setMessage(t(R.string.overlay_help))
+            .setNegativeButton(t(R.string.cancel),null).setPositiveButton(t(R.string.open_settings),(d,i) -> {
                 try {
                     requesting = true;
                     startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName())));
-                } catch (ActivityNotFoundException e) { requesting = false; toast("Недоступно на этом устройстве"); }
+                } catch (ActivityNotFoundException e) { requesting = false; toast(t(R.string.unavailable)); }
             }).show();
     }
     private void toast(String message) { Toast.makeText(this,message,Toast.LENGTH_SHORT).show(); }
+    void syncPosition(){
+        clock.removeCallbacks(tick);
+        if(app.home==this&&seek!=null&&seek.isAttachedToWindow())tick.run();
+    }
     void now() {
+        if(app.home!=this||!app.visible)return;
         top.removeAllViews();
         clock.removeCallbacks(tick);
         rows.notifyDataSetChanged();
@@ -258,7 +294,7 @@ public final class Home extends Activity {
         tick.run();
     }
     void refresh() {
-        heading.setText(app.lists.getOrDefault(app.selected,"Вся музыка")+"  ▾");
+        heading.setText(app.lists.getOrDefault(app.selected,t(R.string.all_music))+"  ▾");
         filter();
         now();
     }
@@ -270,19 +306,19 @@ public final class Home extends Activity {
             shown.add(t);
             if (app.index.match(t) != null) available++;
         }
-        count.setText(app.busy ? "Чтение файлов…" : "Доступно "+available+" из "+shown.size()+"     "+app.status);
-        empty.setText(!q.isEmpty() ? "Нет совпадений" : app.selected!=0 ? "Плейлист пуст" :
-            "Музыка с твоих карт\n\nВыбери папку Songs из osu!droid или экспортированные .osz из lazer через «Импорт».\n\nДля плейлиста с ПК добавь .osuwave и сами карты.");
+        count.setText(app.busy ? t(R.string.reading) : t(R.string.available)+available+t(R.string.of_total)+shown.size()+"     "+app.status);
+        empty.setText(!q.isEmpty() ? t(R.string.no_matches) : app.selected!=0 ? t(R.string.empty_list) :
+            t(R.string.empty_help));
         rows.notifyDataSetChanged();
     }
     private void imports() {
         if (app.busy) return;
-        new AlertDialog.Builder(this).setTitle("Скопировать музыку на устройство")
-            .setItems(new String[]{"Карты .osz или плейлист .osuwave","Папка с картами .osu и аудио"},(d,i) -> {
+        new AlertDialog.Builder(this).setTitle(t(R.string.copy_music))
+            .setItems(new String[]{t(R.string.import_files),t(R.string.import_dir)},(d,i) -> {
                 Intent intent = new Intent(i == 1 ? Intent.ACTION_OPEN_DOCUMENT_TREE : Intent.ACTION_OPEN_DOCUMENT);
                 if (i==0) intent.setType("*/*").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
                 try { startActivityForResult(intent,i+1); }
-                catch (ActivityNotFoundException e) { toast("Нет приложения для выбора файлов"); }
+                catch (ActivityNotFoundException e) { toast(t(R.string.no_picker)); }
             }).show();
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
@@ -299,11 +335,11 @@ public final class Home extends Activity {
         Track row = shown.get(pos);
         if (app.index.match(row)==null) {
             AlertDialog.Builder missing = new AlertDialog.Builder(this).setTitle(row.title)
-                .setMessage("Нужна соответствующая карта. Добавь её через «Импорт».")
-                .setPositiveButton("Импорт",(d,i) -> imports());
-            if (!row.ids.isEmpty()) missing.setNeutralButton("На osu!",(d,i) -> {
+                .setMessage(t(R.string.need_map))
+                .setPositiveButton(t(R.string.import_action),(d,i) -> imports());
+            if (!row.ids.isEmpty()) missing.setNeutralButton(t(R.string.visit),(d,i) -> {
                 try { startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://osu.ppy.sh/beatmapsets/"+row.ids.keySet().iterator().next()))); }
-                catch (ActivityNotFoundException e) { toast("Браузер недоступен"); }
+                catch (ActivityNotFoundException e) { toast(t(R.string.no_browser)); }
             });
             missing.show();
             return;
@@ -320,11 +356,11 @@ public final class Home extends Activity {
         if (app.busy) return;
         List<Long> ids = new ArrayList<>(app.lists.keySet());
         List<String> options = new ArrayList<>(app.lists.values());
-        options.add(0,"Вся музыка");
-        if (app.selected!=0) options.add("Удалить текущий плейлист…");
-        new AlertDialog.Builder(this).setTitle("Плейлисты").setItems(options.toArray(new String[0]),(d,i) -> {
-            if (i>ids.size()) new AlertDialog.Builder(this).setTitle("Удалить плейлист?").setMessage("Музыка останется в библиотеке.")
-                .setNegativeButton("Отмена",null).setPositiveButton("Удалить",(dialog,k) -> app.deleteList()).show();
+        options.add(0,t(R.string.all_music));
+        if (app.selected!=0) options.add(t(R.string.delete_current));
+        new AlertDialog.Builder(this).setTitle(t(R.string.playlists)).setItems(options.toArray(new String[0]),(d,i) -> {
+            if (i>ids.size()) new AlertDialog.Builder(this).setTitle(t(R.string.delete_list)).setMessage(t(R.string.music_stays))
+                .setNegativeButton(t(R.string.cancel),null).setPositiveButton(t(R.string.delete_action),(dialog,k) -> app.deleteList()).show();
             else { search.setText(""); app.select(i==0 ? 0 : ids.get(i-1)); }
         }).show();
     }
@@ -333,18 +369,18 @@ public final class Home extends Activity {
         Track song = app.index.match(row);
         List<Long> ids = new ArrayList<>(app.lists.keySet());
         List<String> options = new ArrayList<>(app.lists.values());
-        options.add(0,"＋  Новый плейлист");
-        if (app.selected!=0) options.add("Убрать из текущего");
-        new AlertDialog.Builder(this).setTitle("Добавить в плейлист").setItems(options.toArray(new String[0]),(d,i) -> {
+        options.add(0,t(R.string.add_list));
+        if (app.selected!=0) options.add(t(R.string.remove_current));
+        new AlertDialog.Builder(this).setTitle(t(R.string.add_to)).setItems(options.toArray(new String[0]),(d,i) -> {
             if (i>ids.size()) app.remove(app.rows.indexOf(row));
-            else if (song==null) toast("Сначала импортируй карту");
+            else if (song==null) toast(t(R.string.import_first));
             else if (i!=0) app.add(ids.get(i-1),"",song);
             else {
                 EditText name = new EditText(this);
                 name.setSingleLine();
-                name.setHint("Название");
+                name.setHint(t(R.string.name));
                 name.setFilters(new InputFilter[]{new InputFilter.LengthFilter(54)});
-                new AlertDialog.Builder(this).setTitle("Новый плейлист").setView(name).setPositiveButton("Добавить",(dialog,k) -> {
+                new AlertDialog.Builder(this).setTitle(t(R.string.new_list)).setView(name).setPositiveButton(t(R.string.add),(dialog,k) -> {
                     String value = name.getText().toString().trim();
                     if (!value.isEmpty()) app.add(0,value,song);
                 }).show();
@@ -364,7 +400,7 @@ public final class Home extends Activity {
                 row.addView(labels(Home.this,"",""),stretch());
                 TextView more = button("•••",() -> {});
                 more.setFocusable(false);
-                more.setContentDescription("Изменить плейлист");
+                more.setContentDescription(t(R.string.edit_list));
                 row.addView(more,dp(Home.this,48),WRAP);
             }
             Track t = shown.get(i), match = app.index.match(t);
@@ -377,7 +413,7 @@ public final class Home extends Activity {
             TextView first = (TextView)title.getChildAt(0);
             first.setText(t.title);
             first.setTextColor(active ? PINK : match==null ? MUTED : WHITE);
-            ((TextView)title.getChildAt(1)).setText((match==null ? "Нет карты · " : "")+t.artist);
+            ((TextView)title.getChildAt(1)).setText((match==null ? t(R.string.no_map) : "")+t.artist);
             row.getChildAt(2).setOnClickListener(v -> edit(t));
             return row;
         }

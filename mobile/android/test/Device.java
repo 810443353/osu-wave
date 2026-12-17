@@ -127,6 +127,27 @@ public final class Device extends Instrumentation {
     @Override public void onStart() {
         Bundle result = new Bundle();
         try {
+            Context context=getTargetContext();
+            SharedPreferences prefs=context.getSharedPreferences("wave",0);
+            prefs.edit().putString("language","en").apply();
+            Words.init(context);
+            if(!"Sign in with osu!".equals(Words.t(R.string.sign_in)))throw new AssertionError("English");
+            if(!BrowserLogin.callback(android.net.Uri.parse("osuwave://oauth/callback?code=example"))||
+               BrowserLogin.callback(android.net.Uri.parse("osuwave://another/callback")))throw new AssertionError("return");
+            prefs.edit().putString("language","ru").apply();
+            Words.init(context);
+            org.json.JSONArray gallery=new org.json.JSONArray(Maps.text(()->context.getAssets().open("gallery.json"),2*Maps.MB));
+            int total=0;
+            for(int i=0;i<gallery.length();i++){
+                org.json.JSONArray works=gallery.getJSONObject(i).getJSONArray("works");
+                for(int j=0;j<works.length();j++){
+                    org.json.JSONArray work=works.getJSONArray(j);
+                    if(!Appearance.allowed(work.optString(1))&&!Appearance.allowed(work.optString(0)))throw new AssertionError("art");
+                    total++;
+                }
+            }
+            if(total<836)throw new AssertionError("catalog");
+            result.putString("wave_gallery","art="+total);
             Home activity = (Home)startActivitySync(new Intent(getTargetContext(),Home.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             Library app = (Library)activity.getApplication();
             until("launch",() -> !app.busy && app.visible);
@@ -162,6 +183,10 @@ public final class Device extends Instrumentation {
             until("play",() -> app.player!=null && app.player.ready && app.player.position()>2600);
             sample(app,"foreground",result);
             capture("player");
+            runOnMainSync(()->app.home.getWindow().getDecorView().findViewWithTag("themes").performClick());
+            capture("themes");
+            runOnMainSync(()->app.home.appearance.dialog.getWindow().getDecorView().findViewWithTag("theme2").performClick());
+            until("theme",()->prefs.getInt("background",-1)==2 && app.home.appearance.dialog==null);
             runOnMainSync(() -> app.home.settings());
             choose(app,"Внутри плеера");
             choose(app,"Поверх других приложений");
