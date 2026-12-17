@@ -4,7 +4,7 @@
   let bindings={...shortcuts.defaults,...JSON.parse(localStorage.keys||'{}')}
   if(player.platform!=='win32'){
     delete names.bar
-    $('bar').hidden=$('barFromMini').hidden=$('taskbarRow').hidden=true
+    $('bar').hidden=$('barFromMini').hidden=$('taskbarRow').hidden=$('capsuleTab').hidden=true
   }else{
     let display=capsuleView.read()
     try{display=capsuleView.read(JSON.parse(localStorage.capsuleDisplay))}catch{}
@@ -28,21 +28,23 @@
       display=capsuleView.read({...display,...next})
       localStorage.capsuleDisplay=JSON.stringify(display)
       player.capsuleDisplay(display)
-      if(dialog.open)renderCapsule()
+      if(dialog.open||!$('capsulePane').hidden)renderCapsule()
     }
     for(const button of sizes)button.onclick=()=>change({size:button.dataset.size})
     for(const button of themes)button.onclick=()=>change({theme:button.dataset.theme})
     for(const button of alignment)button.onclick=()=>{
       change({align:button.dataset.align})
-      if(dialog.open&&display.align==='free')slider.focus()
+      if((dialog.open||!$('capsulePane').hidden)&&display.align==='free')slider.focus()
     }
     slider.oninput=()=>change({position:slider.valueAsNumber,align:'free'})
     $('capsuleColor').oninput=()=>change({color:$('capsuleColor').value})
     $('capsuleReset').onclick=()=>change(capsuleView.read())
-    $('capsuleDone').onclick=()=>dialog.close()
-    $('capsuleOpen').onclick=()=>{
+    $('capsuleDone').onclick=()=>(dialog.open?dialog:$('preferences')).close()
+    // Both entry points use the same live preview and the same controls.
+    function showCapsule(panel){
+      panel.append($('capsuleControls'))
       renderCapsule()
-      if(!dialog.open)dialog.showModal()
+      if(panel===dialog&&!dialog.open)dialog.showModal()
       rail.classList.toggle('playing',!audio.paused)
       $('barPlay').innerHTML=icon(audio.paused?'play':'pause')
       for(const img of [$('barGlow'),$('barCover')]){
@@ -50,6 +52,8 @@
         else img.removeAttribute('src')
       }
     }
+    $('capsuleOpen').onclick=()=>showCapsule(dialog)
+    $('capsuleTab').addEventListener('click',()=>showCapsule($('capsulePane')))
     capsuleView.drag(rail,()=>({travel:rail.clientWidth-$('pill').offsetWidth,position:display.position}),
       position=>change({position,align:'free'}))
     player.capsuleDisplay(display)
@@ -307,7 +311,7 @@
   $('eqPreset').onchange=()=>changeAudio({preset:$('eqPreset').value})
   $('eqReset').onclick=()=>changeAudio({preset:'flat',custom:sound.presets.flat})
   drawAudio()
-  const panes=['look','audio','mini','key','update']
+  const panes=['look','audio','mini','capsule','key','update']
   const prefs=$('preferences'),query=$('settingQuery'),matches=$('settingMatches')
   const help=$('playerHelp')
   $('helpOpen').onclick=()=>help.showModal()
@@ -364,6 +368,7 @@
       ['startup','Запускать при входе в систему','автозапуск вход пуск startup automatic launch login mini capsule 起動'],
       ['transferOpen','Перенос данных','экспорт импорт копия восстановление backup data restore transfer import export バックアップ'],
       ['powerSave','Энергосбережение','экономия батареи анимации power saver battery energy animations 省電力'],
+      ['animations','Анимации интерфейса','анимация переходы плавность motion transition animations'],
       ['spin','Вращение пластинки'],['grain','Зернистость'],['dots','Пиксельный фон']
     ],
     audio:[
@@ -432,7 +437,7 @@
         const node=target(id)
         if(!node||node.closest('[hidden]:not(#'+pane+'Pane)'))continue
         const own=clean(words(key)+' '+extra)
-        const appearance=pane==='look'&&['capsuleOpen','cursorOpen','powerSave','spin','grain','dots'].includes(id)
+        const appearance=pane==='look'&&['capsuleOpen','cursorOpen','powerSave','animations','spin','grain','dots'].includes(id)
         const full=own+' '+clean(context+(appearance?' '+words('Оформление'):''))
         if(!terms.every(term=>full.includes(term)))continue
         const button=tag('button')

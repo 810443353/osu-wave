@@ -454,7 +454,9 @@ select{height:34px;padding:0 6px;background:var(--base);cursor:var(--aim)}
 #capsuleAlign button{padding-inline:8px}
 :is(#capsuleSizes,#capsuleAlign) button[aria-pressed=true]{color:white;background:#323137}
 #capsulePosition{width:100%;margin-top:12px}
-#capsuleOptions p{margin:12px 0 18px;font-size:12px;line-height:1.55;color:var(--muted)}
+#capsuleControls p{margin:12px 0 18px;font-size:12px;line-height:1.55;color:var(--muted)}
+#preferences #capsuleControls label{margin:0}
+#preferences #capsulePosition{width:100%}
 #capsuleThemes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border-top:1px solid var(--line);padding-top:16px}
 #capsuleThemes button{justify-content:flex-start;padding:0 10px;font-size:13px;border:1px solid transparent;height:39px}
 #capsuleThemes button[aria-pressed=true]{border-color:var(--pink);color:#fff;background:#ff80ab12}
@@ -480,7 +482,7 @@ select{height:34px;padding:0 6px;background:var(--base);cursor:var(--aim)}
 .bar-shape{height:13px;width:29px;border-radius:20px}
 .bar-shape:before{content:'';position:absolute;top:2px;left:2px;width:7px;height:7px;border-radius:50%;background:var(--pink)}
 .bar-shape:after{content:'';position:absolute;left:14px;top:2px;width:2px;height:7px;background:currentColor;box-shadow:4px 0 currentColor}
-#preferences{width:476px;padding:24px 28px}
+#preferences{width:540px;padding:24px 28px}
 #preferences #lang{min-width:140px}
 .tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin-bottom:14px}
 .tabs button{font-size:13px;padding:0 2px;border-radius:0;height:40px}
@@ -534,6 +536,10 @@ select{height:34px;padding:0 6px;background:var(--base);cursor:var(--aim)}
 #preferences #lastButton{width:100%;justify-content:flex-start;background:#ffffff06;padding:0 12px;color:#fff;margin:-5px 0 15px}
 #lastDialog p{color:var(--muted);line-height:1.55;font-size:13px}
 #lastDialog #lastState{color:var(--pink)}
+#lastSetup{padding:0 14px;border:1px solid var(--line);border-radius:8px}
+#lastSetup label{display:flex;align-items:center;justify-content:space-between;font-size:13px;margin:12px 0}
+#lastSetup input{width:63%;height:34px;background:#0003;border:1px solid var(--line);padding:0 10px;border-radius:6px}
+#lastRegister{color:var(--pink);padding-inline:0}
 #lastOptions label{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
 #lastActions{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:16px}
 #preferences #powerRow{gap:14px;margin:12px 0}
@@ -541,6 +547,26 @@ select{height:34px;padding:0 6px;background:var(--base);cursor:var(--aim)}
 #powerSave{flex:none}
 .saving *,.saving *:before,.saving *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 .saving label:has(#spin){opacity:.55}
+/* Use compositor-friendly transitions on entire panes, never on virtual rows. */
+@keyframes waveIn{from{opacity:0;translate:0 7px}}
+@keyframes waveFade{from{opacity:0}}
+@keyframes wavePageA{from{opacity:.3;translate:9px 0}}
+@keyframes wavePageB{from{opacity:.3;translate:9px 0}}
+@media(prefers-reduced-motion:no-preference){
+  [data-slide=a]{animation:wavePageA .21s cubic-bezier(.15,.83,.26,1)}
+  [data-slide=b]{animation:wavePageB .21s cubic-bezier(.15,.83,.26,1)}
+  dialog[open]::backdrop,#sceneView[open],#browsePane:not([hidden]){animation:waveFade .17s ease-out}
+  dialog[open]:not(#sceneView),[popover]:popover-open,#queuePane,#artistPane,#preferences>[id$=Pane],
+  #lyricPanel,#lyricEditor,#artStage,#toast,#settingMatches,#roomEntry,#roomConnected{
+    animation:waveIn .19s cubic-bezier(.16,.76,.25,1)
+  }
+  #preferences input[type=checkbox]:before{transition:transform .16s ease-out}
+  #preferences input[type=checkbox]{transition:background .16s ease-out}
+}
+:root.still *:not(.label),:root.still *:before,:root.still *:after,:root.still dialog::backdrop,
+:root.still #player *:not(.label),:root.saving #player *{
+  animation:none!important;transition:none!important;scroll-behavior:auto!important
+}
 #discordStatus{display:block;color:var(--muted);font-size:12px;font-weight:550;margin-top:4px;line-height:1.45}
 #discordStatus[data-state=connected]{color:var(--pink)}
 #discordStatus:is([data-state=error],[data-state=offline]){color:#fac98b}

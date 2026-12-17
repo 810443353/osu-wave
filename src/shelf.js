@@ -352,6 +352,7 @@ const shelf=(()=>{
     if(selected===page)render(true)
   }
   const updateArtistPlays=()=>artistView.summary()
+  let pageKey=''
   function layout(preserve){
     const page=group(),lib=page==='Все',owc=tournaments.active()
     const albums=page==='artist'&&selected?.tab==='albums'&&!selected.record
@@ -366,6 +367,14 @@ const shelf=(()=>{
     for(const b of document.querySelectorAll('#sources button'))b.classList.toggle('active',b.dataset.filter===filter)
     $('landing').hidden=!landing
     $('list').hidden=landing
+    // Alternate animations on navigation only. Filtering, scrolling and
+    // background library updates must not replay the transition.
+    const key=[filter,!!selected,selected?.tab,!!selected?.record].join('/')
+    if(key!==pageKey){
+      const panel=$(landing?'landing':'list')
+      panel.dataset.slide=panel.dataset.slide==='a'?'b':'a'
+      pageKey=key
+    }
     $('sources').hidden=!lib
     $('pool').hidden=!owc
     document.querySelector('.line').hidden=landing&&!game

@@ -24,6 +24,7 @@ const local=fresh||recordingsOnly||upgrade||modes||artistsOnly||skinTest||tempoT
 const tour=process.argv.includes('--guide')
 const screenshots=process.argv.includes('--release-screens')
 const pitchTest=process.argv.includes('--pitch')
+const lyricsTest=process.argv.includes('--preview47')&&!local&&!tour&&!screenshots
 if(pitchTest&&(local||tour||screenshots))throw Error('Pitch test requires an isolated fixture')
 if(screenshots&&(local||tour||process.argv.some(arg=>arg.endsWith('-online'))))throw Error('Release captures require an offline demo profile')
 const online=process.argv.includes('--artist-online')&&!local&&!tour
@@ -66,7 +67,7 @@ async function run(){
     assert.equal(scanned.errors.length,0)
   }
   const tracks=local?scanned.tracks.map(require(path.join(source,'media-index.cjs')).visible):demo()
-  if(screenshots)require('./screens.cjs').prepare(tracks,temp)
+  if(screenshots||lyricsTest)require('./screens.cjs').prepare(tracks,temp)
   if(pitchTest){
     require('./screens.cjs').prepare(tracks,temp)
     const name=path.join(temp,'test.wav'),wave=fs.readFileSync(name)
@@ -89,7 +90,7 @@ async function run(){
       }
     }
   }
-  if(!local&&!screenshots&&!pitchTest){
+  if(!local&&!screenshots&&!pitchTest&&!lyricsTest){
     tracks[0].titleUnicode='星'
     tracks[0].artistUnicode='夢'
     tracks[0].charts=[{mode:0,name:'Easy',stars:1,bpm:120,genre:['Rock'],lang:['English']},
@@ -139,7 +140,9 @@ async function run(){
   })
   const textData={version:'original',delay:0,files:{original:'[00:00.00]Intro\n[00:05.00]Verse\n[00:10.00]Chorus\n[00:15.00]Bridge\n[00:20.00]Outro',
     russian:'Вступление\nКуплет\nПрипев\nПереход\nФинал'}}
+  const lyricsFixture=lyricsTest&&require('./lyrics-ui.cjs').fixture(source,temp)
   ipcMain.handle('lyrics',(_,url,action,prefs)=>{
+    if(lyricsTest)return lyricsFixture.act(url,action,prefs)
     if(action==='prefs')Object.assign(textData,prefs)
     return textData
   })
@@ -172,8 +175,8 @@ async function run(){
   })
   let mockStory=false
   for(const name of ['identity','updates'])ipcMain.handle(name,()=>null)
-  const fm=lastTest&&require(path.join(source,'lastfm.cjs')).create({
-    env:{OSUWAVE_LASTFM_KEY:'a'.repeat(32),OSUWAVE_LASTFM_SECRET:'b'.repeat(32)},
+  const fm=require(path.join(source,'lastfm.cjs')).create({
+    env:{},
     dir:temp,storage:{isEncryptionAvailable:()=>false},open:()=>{},
     request:async url=>({ok:true,json:async()=>url.includes('auth.getToken')?{token:'temporary'}:{session:{name:'demo',key:'test-session'}}})
   })
@@ -239,7 +242,7 @@ async function run(){
   }
   async function capture(name){
     const preview45=process.argv.includes('--preview45')&&name.startsWith('45-')&&!process.env.CI
-    if(!preview45&&!local&&!online&&!galleryOnline&&!lastTest&&(!tour||process.env.CI))return
+    if(!preview45&&!local&&!online&&!galleryOnline&&!lastTest&&(!tour||process.env.CI)&&!(lyricsTest&&!process.env.CI))return
     fs.mkdirSync(path.resolve('Архив'),{recursive:true})
     await wc.capturePage()
     await delay(800)
@@ -248,6 +251,17 @@ async function run(){
   async function load(){
     await win.loadFile(path.join(source,'index.html'))
     await until("typeof current!=='undefined'&&!busy&&audio.readyState>=1&&rows.children.length>0")
+  }
+  if(lyricsTest){
+    const links=[]
+    ipcMain.on('window',(_,command)=>links.push(command))
+    await load()
+    await require('./lyrics-ui.cjs').check({js,until,delay,capture,lyricsFixture,wc,win})
+    await js("$('profileMenu').click();$('osuHome').click();document.querySelector('[data-win=osu]').click()")
+    await delay(120)
+    assert.deepEqual(links.filter(cmd=>cmd==='osu'),['osu','osu'])
+    assert.deepEqual(errors,[])
+    return
   }
   if(roomTest){
     const digests=require(path.join(source,'room-file.cjs')).create(()=>new Set(tracks.map(t=>t.audio)))
@@ -298,8 +312,14 @@ async function run(){
   if(lastTest){
     await load()
     await until("!$('lastButton').hidden")
-    await js("$('preferences').showModal();$('lastButton').click();$('lastAction').click()")
+    await js("$('lang').value='ru';$('lang').onchange();$('preferences').showModal();$('lastButton').click()")
+    await until("!$('lastSetup').hidden")
+    await capture('47-lastfm')
+    await js("$('lastAction').click()")
+    await until("$('lastState').textContent.includes('API Key')")
+    await js("$('lastKey').value='a'.repeat(32);$('lastSecret').value='b'.repeat(32);$('lastAction').click()")
     await until("!$('lastCancel').hidden")
+    assert.ok(await js("!$('lastKey').value&&!$('lastSecret').value&&$('lastSetup').hidden"))
     await js("$('lastAction').click()")
     await until("!$('lastOptions').hidden")
     assert.ok(await js("!$('lastSave').checked&&!$('lastLive').checked&&!$('lastDialog').textContent.includes('test-session')"))
@@ -1189,7 +1209,7 @@ async function run(){
   assert.ok(await js('audio.playbackRate===1&&audio.preservesPitch&&!audio.loop'))
   await js("$('settings').click()")
   assert.equal(await js("$('roots').querySelectorAll('button').length"),3)
-  assert.ok(await js("$('lastButton').hidden"))
+  assert.ok(await js("!$('lastButton').hidden"))
   assert.ok(await js("$('roots').innerText.includes('osu!stable')&&$('roots').innerText.includes('osu!lazer')&&$('roots').innerText.includes('osu!wave')"))
   if(!local){
     await js("$('findSources').click()")
@@ -1757,7 +1777,7 @@ async function run(){
   }
   // Measure samples from the actual processing chain offline. Nothing plays on the user's speakers.
   const amplitudes=await js(`(async()=>{
-    const run=async(eq,db,volume)=>{
+    const run=async(eq,db,volume,music=1,hits=false)=>{
       const ctx=new OfflineAudioContext(1,24000,48000)
       const graph=sound.createGraph(ctx)
       const signal=ctx.createOscillator(),quiet=ctx.createGain()
@@ -1765,16 +1785,20 @@ async function run(){
       quiet.gain.value=.1
       const path=graph.attach(signal.connect(quiet))
       path.volume(db)
+      path.musicLevel(music,true)
+      if(hits)quiet.connect(path.fader)
       graph.master.gain.value=volume
       graph.adjust({eq,preset:'custom',custom:[0,0,0,-6,0,0,0],fade:0,normalize:false})
       signal.start()
       const samples=(await ctx.startRendering()).getChannelData(0)
       return Math.max(...samples.slice(-2400))
     }
-    return [await run(false,0,1),await run(true,0,1),await run(false,-6,1),await run(true,0,0)]
+    return [await run(false,0,1),await run(true,0,1),await run(false,-6,1),await run(true,0,0),
+      await run(false,0,1,0),await run(false,0,1,0,true),await run(false,0,0,0,true)]
   })()`)
-  console.log('Offline samples (flat, EQ cut, volume trim, mute)',amplitudes)
-  const [flat,cut,trim,mute]=amplitudes
+  console.log('Offline samples (flat, EQ cut, volume trim, mute, no music, hits only, muted hits)',amplitudes)
+  const [flat,cut,trim,mute,silent,hitsOnly,mutedHits]=amplitudes
+  assert.ok(silent===0&&Math.abs(flat-hitsOnly)<.001&&mutedHits===0)
   assert.ok(flat>.09&&flat<.11&&cut/flat>.45&&cut/flat<.55&&trim/flat>.45&&trim/flat<.55&&mute===0)
   assert.deepEqual(errors,[])
   console.log('PASS · history, mixes, hiding, cursor, muted playback, EQ, crossfade, normalization, speed, A–B loop, outputs, queue, search, restore, languages, small window, Fn and media controls')

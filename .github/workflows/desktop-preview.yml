@@ -51,3 +51,9 @@ jobs:
       - name: Test Windows mini player and recovery controls
         if: runner.os == 'Windows'
         run: npm run test:mini -- --packed
+      - name: Test lyrics, mixer, capsule, animations and Last.fm offline
+        if: runner.os == 'Windows'
+        run: |
+          npm run test:ui -- --packed --preview47
+          if ($LASTEXITCODE) { exit 1 }
+          npm run test:ui -- --packed --lastfm-test

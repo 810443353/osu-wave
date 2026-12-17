@@ -10,6 +10,7 @@
 #playerHelp details button:hover{background:#ffffff15}
 #guideReplay{margin:16px 0 20px;background:#ff80ab14;color:var(--pink);padding:0 13px}
 #guideReplay:hover{background:#ff80ab22}
+#playerHelp [data-win=osu]{color:var(--pink);padding:0;margin-top:8px}
 .helpLinks{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px;border-top:1px solid var(--line);font-size:13px}
 #guideRoot:has(#guideStrip:not([hidden]))~main{height:calc(100vh - 124px)}
 #guideStrip{height:64px;display:flex;align-items:center;gap:14px;padding:0 26px;background:#251d24;border-bottom:1px solid #ff80ab2e}

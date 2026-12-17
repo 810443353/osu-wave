@@ -135,13 +135,81 @@ function drawTone(){
   $('speedToggle').classList.toggle('shifted',!!shift)
 }
 
+function bindMixer(){
+  const music=$('musicDial'),hits=$('hitDial'),level=$('hitVolume'),enabled=$('hits')
+  function draw(input){
+    const dial=input.parentNode
+    dial.style.setProperty('--arc',input.value*2.7+'deg')
+    dial.querySelector('output').value=input.value+'%'
+    input.setAttribute('aria-valuetext',input.value+'%')
+  }
+  function refresh(){
+    hits.value=level.value
+    $('mixHits').checked=enabled.checked
+    $('mixHint').hidden=!enabled.checked||!level.disabled
+    draw(hits)
+  }
+  music.value=localStorage.waveMusicVolume??100
+  audio.musicVolume=music.valueAsNumber/100
+  draw(music)
+  music.oninput=()=>{
+    localStorage.waveMusicVolume=music.value
+    audio.musicVolume=music.valueAsNumber/100
+    draw(music)
+  }
+  hits.oninput=()=>{
+    level.value=hits.value
+    level.oninput()
+    draw(hits)
+  }
+  $('mixHits').onchange=()=>{
+    if(enabled.checked!==$('mixHits').checked)enabled.click()
+    refresh()
+  }
+  $('mixReset').onclick=()=>{
+    music.value=100
+    hits.value=35
+    music.oninput()
+    hits.oninput()
+  }
+  for(const input of [music,hits]){
+    const dial=input.parentNode
+    function set(value){
+      input.value=Math.round(value)
+      input.oninput()
+    }
+    function move(e){
+      const box=dial.getBoundingClientRect()
+      const x=e.clientX-box.left-box.width/2,y=e.clientY-box.top-box.height/2
+      if(Math.hypot(x,y)<box.width*.18)return
+      const angle=Math.atan2(x,-y)*180/Math.PI
+      if(Math.abs(angle)>135&&Math.sign(angle)!==Math.sign(input.valueAsNumber-50))return
+      set(50+angle/2.7)
+    }
+    dial.onpointerdown=e=>{
+      if(e.button!==0)return
+      e.preventDefault()
+      input.focus()
+      dial.setPointerCapture(e.pointerId)
+      move(e)
+    }
+    dial.onpointermove=e=>{if(dial.hasPointerCapture(e.pointerId))move(e)}
+    dial.onwheel=e=>{e.preventDefault();set(input.valueAsNumber-2*Math.sign(e.deltaY))}
+  }
+  level.addEventListener('input',refresh)
+  enabled.addEventListener('change',refresh)
+  refresh()
+  return refresh
+}
 function bindSoundMenus(){
+  const refreshMix=bindMixer()
   function anchor(menu,button){
     const position=()=>{
       if(!menu.matches(':popover-open'))return
       const box=button.getBoundingClientRect()
       if(!box.width)return menu.hidePopover()
-      const x=menu.id==='speedMenu'?$('mods').getBoundingClientRect().left:box.right-menu.offsetWidth
+      const x=menu.id==='speedMenu'?$('mods').getBoundingClientRect().left:
+        menu.id==='mixMenu'?box.left-16:box.right-menu.offsetWidth
       menu.style.left=Math.max(10,Math.min(innerWidth-menu.offsetWidth-10,x))+'px'
       menu.style.top=Math.max(10,box.top-menu.offsetHeight-9)+'px'
     }
@@ -150,12 +218,14 @@ function bindSoundMenus(){
         position()
         if(menu.id==='outputMenu')outputs.refresh()
         if(menu.id==='speedMenu')drawTone()
+        if(menu.id==='mixMenu')refreshMix()
       }else if(menu.id==='outputMenu')outputs.cancelTest()
     }
     new ResizeObserver(position).observe(menu)
     window.addEventListener('resize',position)
   }
   anchor($('outputMenu'),$('outputToggle'))
+  anchor($('mixMenu'),$('mixToggle'))
   anchor($('speedMenu'),$('speedToggle'))
   $('outputRefresh').onclick=()=>outputs.refresh()
   $('testOutput').onclick=()=>outputs.test()

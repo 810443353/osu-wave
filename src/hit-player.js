@@ -132,6 +132,7 @@ function createHitPlayer(audio,effects){
     const charts=song?.map&&song.audio?.startsWith('file:')?song.charts||[]:[]
     charts.forEach((c,i)=>chart.add(new Option(c.name||'#'+(i+1),String(i))))
     chart.disabled=volume.disabled=!charts.length
+    $('mixHint').hidden=!!charts.length
     const info=$('hitInfo')
     info.textContent=charts.length?'…':tr('Выберите локальный трек с картой.')
     if(!charts.length)return

@@ -464,6 +464,46 @@ Discord не принял статус. Если ошибка повторитс
 Дней с музыкой|Listening days|音楽を聴いた日数
 Самый активный день|Busiest day|一番聴いた日
 Текст песни|Lyrics|歌詞
+Заменить свой текст и метки для этой версии?|Replace your lyrics and timing marks for this version?|このバージョンの歌詞と時刻を置き換えますか？
+Официальный сайт osu!|Official osu! website|osu! 公式サイト
+Игру osu! создал Дин Герберт (peppy). Плеер osu!wave разработал tohrumeow. Чтобы слушать музыку без запуска игры, укажите папку Songs из osu!stable или папку данных osu!lazer.|Dean Herbert (peppy) created osu!. tohrumeow developed osu!wave. Select your osu!stable Songs folder or your osu!lazer data folder to listen without running the game.|osu! の作者は Dean Herbert (peppy)、osu!wave の開発者は tohrumeow です。osu!stable の Songs フォルダーまたは osu!lazer のデータフォルダーを指定すると、ゲームを起動せずに音楽を聴けます。
+В этой сборке нужны ваши API Key и Shared Secret. Получите их на Last.fm. Пароль вводите только в браузере.|This build needs your own API Key and Shared Secret from Last.fm. Enter your password only in the browser.|このビルドでは Last.fm で取得した API Key と Shared Secret が必要です。パスワードはブラウザーでのみ入力してください。
+Получить ключи Last.fm|Get Last.fm keys|Last.fm のキーを取得
+Проверьте API Key и Shared Secret от Last.fm.|Check your Last.fm API Key and Shared Secret.|Last.fm の API Key と Shared Secret を確認してください。
+После входа ключи и очередь сохраняются на этом устройстве с защитой ОС. При отключении профиля они удаляются.|After sign-in, keys and queued plays use OS-protected storage on this device. Disconnecting removes them.|ログイン後、キーと送信待ちの履歴は OS の保護機能で端末に保存されます。連携を解除すると削除されます。
+Музыка|Music|音楽
+Хитсаунды|Hitsounds|ヒットサウンド
+Микшер|Mixer|ミキサー
+Анимации интерфейса|Interface animations|画面アニメーション
+Режим текста|Lyrics mode|歌詞の表示
+Строки|Lines|行ごと
+Караоке|Karaoke|カラオケ
+Фокус|Focus|フォーカス
+Весь текст|Full text|全文
+По таймкодам|Timed|タイムタグ付き
+≈ по словам|≈ word timing|単語の時刻は推定
+≈ по длительности|≈ estimated|時刻は推定
+Найти в LRCLIB|Search LRCLIB|LRCLIB で検索
+Искать автоматически|Search automatically|自動検索
+Пока открыт текст песни, LRCLIB получает для поиска название и исполнителя. Свой текст имеет приоритет.|Search sends the title and artist to LRCLIB while lyrics are open. Your own lyrics take priority.|歌詞の表示中に曲名とアーティスト名で LRCLIB を検索します。自分の歌詞を優先します。
+Результаты LRCLIB|LRCLIB results|LRCLIB の検索結果
+Ищем текст…|Searching for lyrics…|歌詞を検索中…
+Дождитесь загрузки трека.|Wait for the track to load.|曲の読み込みをお待ちください。
+Слишком много запросов. Попробуйте позже.|Too many requests. Try again later.|リクエストが多すぎます。しばらくしてからお試しください。
+Подходящий текст не найден.|No matching lyrics found.|一致する歌詞が見つかりませんでした。
+Не хватает данных о записи.|Missing track details.|曲の情報が不足しています。
+Инструментальная запись.|Instrumental track.|インストゥルメンタル曲です。
+LRCLIB недоступен. Попробуйте позже.|LRCLIB unavailable. Try again later.|LRCLIB に接続できません。しばらくしてからお試しください。
+Мой текст|My lyrics|自分の歌詞
+Выберите версию|Choose a version|バージョンを選択
+Вставить текст|Paste lyrics|歌詞を貼り付ける
+Текст или LRC с таймкодами|Plain lyrics or timed LRC|歌詞またはタイムタグ付き LRC
+Разметить строки|Time the lines|行ごとに時刻を設定
+Сбросить метки|Reset timing|時刻をリセット
+Нажмите на строку в начале вокала. Повторный клик снимает метку.|Click a line when the vocals start. Click again to remove the timestamp.|歌い始めに行をクリックします。もう一度クリックすると時刻を解除します。
+Метки должны идти по порядку.|Timestamps must be in order.|時刻は順番に設定してください。
+Не удалось сохранить метку.|Could not save timestamp.|時刻を保存できませんでした。
+Поиск текста в LRCLIB включается вручную. Сервис видит ваш IP, название и исполнителя. Аудио, пути к файлам и вставленный текст остаются на устройстве.|Lyrics lookup is optional. LRCLIB sees your IP address, song title and artist. Audio, file paths and pasted lyrics stay on your device.|歌詞の検索は任意です。LRCLIB に IP アドレス、曲名、アーティスト名が伝わります。音声、ファイルパス、貼り付けた歌詞は端末内に残ります。
 Откройте локальный файл LRC с таймкодами или обычный TXT.|Open a timed LRC file or a plain TXT file from your device.|タイムタグ付き LRC または通常の TXT を開きます。
 Не удалось открыть текст. Выберите LRC или TXT в UTF-8 до 128 КБ.|Could not load lyrics. Choose a UTF-8 LRC or TXT file up to 128 KB.|歌詞を開けませんでした。128 KB 以下の UTF-8 の LRC または TXT を選んでください。
 Сдвиг текста, с|Lyric delay, s|歌詞の遅延（秒）

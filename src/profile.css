@@ -139,7 +139,7 @@ nav{justify-content:flex-start;gap:clamp(12px,2vw,40px)}
 #miniDefaults{margin-top:5px}
 .miniGrip{display:none}
 #miniPosition{min-width:162px}
-#preferences .tabs{gap:14px}
+#preferences .tabs{gap:6px;overflow-x:auto}
 #preferences .tabs button{white-space:nowrap}
 :lang(ru) #preferences .tabs button{font-size:12px}
 #miniDefaults{padding:0 0;color:var(--muted)}

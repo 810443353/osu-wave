@@ -98,6 +98,7 @@
   <button id="openRoom" data-icon="headphones">Listen Together</button>
   <button id="openGallery" data-icon="image">Галерея osu!</button>
   <button id="findUser" data-icon="search">Поиск игроков</button>
+  <button id="osuHome" data-icon="site">Официальный сайт osu!</button>
   <button id="privacyButton" data-icon="shield">Данные и подключения</button>
   <button id="signIn" data-icon="link">Войти через osu!</button>
   <button id="signOut" data-icon="unlink" hidden>Выйти из osu!wave</button>
@@ -217,6 +218,7 @@
         <button id="queueToggle" data-icon="queue" title="Очередь" aria-controls="queuePane" aria-expanded="false"></button>
         <button id="mute" data-icon="volume" title="Звук"></button>
         <input id="volume" type="range" max="100" aria-label="Громкость">
+        <button id="mixToggle" data-icon="sliders" title="Микшер" popovertarget="mixMenu"></button>
         <button id="outputToggle" data-icon="headphones" title="Аудиовыход" popovertarget="outputMenu"></button>
       </div>
     </div>
@@ -309,6 +311,15 @@
     <div id="queueEmpty" hidden><span data-icon="queue"></span><h3>Очередь пуста</h3><p>Откройте меню ··· рядом с песней, чтобы добавить её в очередь.</p><button id="queueBrowse" data-icon="back">Назад</button></div>
   </section>
 </main>
+<div id="mixMenu" class="soundMenu" popover aria-label="Микшер">
+  <div class="soundRow"><b>Микшер</b><button id="mixReset" title="По умолчанию" data-icon="refresh"></button></div>
+  <div class="mixDials">
+    <label><span class="mixDial"><input type="range" min="0" max="100" id="musicDial" value="100" aria-label="Музыка"><output for="musicDial"></output></span>Музыка</label>
+    <label><span class="mixDial"><input type="range" min="0" max="100" id="hitDial" value="35" aria-label="Громкость хитсаундов"><output for="hitDial"></output></span>Хитсаунды</label>
+  </div>
+  <label class="soundRow"><input type="checkbox" id="mixHits">Хитсаунды карты</label>
+  <p id="mixHint" hidden>Выберите локальный трек с картой.</p>
+</div>
 <div id="outputMenu" class="soundMenu" popover>
   <div class="soundRow"><b>Аудиовыход</b><button id="outputRefresh" title="Обновить список" data-icon="refresh"></button></div>
   <div id="outputs" role="group" aria-label="Аудиовыход"></div>
@@ -431,19 +442,41 @@
       <button id="theaterClose" data-icon="close" title="Закрыть"></button>
     </div>
     <section id="lyricPanel" aria-label="Текст песни" hidden>
-      <div id="lyricLines"></div>
+      <div id="lyricViewport"><div id="lyricLines"></div></div>
       <div id="lyricControls">
-        <h3>Текст песни</h3>
+        <div><h3>Текст песни</h3><span id="lyricInfo"></span></div>
+        <select id="lyricMode" aria-label="Режим текста">
+          <option value="lines">Строки</option><option value="karaoke">Караоке</option>
+          <option value="focus">Фокус</option><option value="read">Весь текст</option>
+        </select>
         <button id="lyricEdit" data-icon="sliders" title="Настроить" aria-expanded="false"></button>
         <button id="lyricClose" data-icon="close" title="Закрыть"></button>
       </div>
+      <div id="lyricStamp" hidden><span role="status"></span><button id="lyricFinish">Готово</button></div>
       <div id="lyricEditor" hidden>
+        <div class="lyricActions">
+          <button id="lyricSearch">Найти в LRCLIB</button>
+          <label><input id="lyricAuto" type="checkbox"> Искать автоматически</label>
+        </div>
+        <p>Пока открыт текст песни, LRCLIB получает для поиска название и исполнителя. Свой текст имеет приоритет.</p>
+        <p id="lyricStatus" role="status" hidden></p>
+        <select id="lyricMatch" aria-label="Результаты LRCLIB" hidden></select>
+        <hr>
         <p id="lyricHint"></p>
         <select id="lyricVersion" aria-label="Текст песни">
           <option value="original">Оригинал</option><option value="latin">Ромадзи</option><option value="english">Английский перевод</option><option value="russian">Русский перевод</option>
         </select>
         <label id="lyricPair"><input id="lyricBoth" type="checkbox"> Вместе с оригиналом</label>
         <label id="lyricTiming">Сдвиг текста, с <input type="number" id="lyricDelay" min="-30" max="30" step="0.1" value="0"></label>
+        <div id="lyricCalibration" class="lyricActions" hidden>
+          <button id="lyricMark">Разметить строки</button>
+          <button id="lyricReset">Сбросить метки</button>
+        </div>
+        <details id="lyricPaste">
+          <summary>Вставить текст</summary>
+          <textarea id="lyricInput" rows="5" spellcheck="false" maxlength="131072" placeholder="Текст или LRC с таймкодами"></textarea>
+          <button id="lyricSave">Сохранить</button>
+        </details>
         <p id="lyricWarning" role="status" hidden></p>
         <div class="lyricActions">
           <button id="lyricImport" data-icon="folder">Загрузить файл</button>
@@ -573,12 +606,14 @@
   <h3>Listen Together</h3>
   <p>Только при создании комнаты или входе используются PeerJS Cloud, Google STUN и при необходимости TURN от PeerJS. Службы подключения и второй участник могут видеть ваш IP. После подтверждения передаются названия, номера карт, контрольная сумма записи и команды воспроизведения. Если разрешить вход через Discord, он получит временный код комнаты.</p>
   <h3>Медиа и карты</h3>
+  <p>Поиск текста в LRCLIB включается вручную. Сервис видит ваш IP, название и исполнителя. Аудио, пути к файлам и вставленный текст остаются на устройстве.</p>
   <p>a.ppy.sh и assets.ppy.sh отдают аватары и обложки, b.ppy.sh — превью, packs.ppy.sh — карты. Серверы видят ваш IP и запрошенные ресурсы. Изображения могут остаться в кэше.</p>
   <button id="policy" data-icon="site">Политика конфиденциальности osu!</button>
 </dialog>
 <dialog id="capsuleOptions" aria-labelledby="capsuleHeading">
   <button class="exit" data-icon="close" title="Закрыть"></button>
   <h2 id="capsuleHeading">Капсула на панели задач</h2>
+  <div id="capsuleControls">
   <div id="capsuleTrack">
     <div id="capsuleRail"><div id="pill" inert></div></div>
   </div>
@@ -607,11 +642,14 @@
     <label id="capsuleTint" hidden>Цвет фона<input id="capsuleColor" type="color"></label>
   </div>
   <div class="capsuleSetting"><button id="capsuleReset">По умолчанию</button><button class="exitDone" id="capsuleDone">Готово</button></div>
+  </div>
 </dialog>
 <dialog id="playerHelp" aria-labelledby="helpTitle">
   <button class="exit" data-icon="close" title="Закрыть"></button>
   <h2 id="helpTitle">Справка</h2>
   <p id="projectIntro">osu!wave — бесплатный независимый плеер для сообщества osu!. Он собирает музыку из скачанных карт в одну библиотеку на вашем устройстве. Проект не связан с командой osu! или ppy.</p>
+  <p>Игру osu! создал Дин Герберт (peppy). Плеер osu!wave разработал tohrumeow. Чтобы слушать музыку без запуска игры, укажите папку Songs из osu!stable или папку данных osu!lazer.</p>
+  <button data-win="osu" data-icon="site">Официальный сайт osu!</button>
   <button id="guideReplay" data-icon="play">Пройти обучение</button>
   <details open>
     <summary>Откуда берётся музыка?</summary>
@@ -660,7 +698,8 @@
   </div>
   <div id="settingMatches" hidden></div>
   <label>Язык<select id="lang"><option value="ru">Русский</option><option value="en">English</option><option value="ja">日本語</option></select></label>
-  <div class="tabs"><button class="active" id="lookTab">Общие</button><button id="audioTab">Аудио</button><button id="miniTab">Мини-плеер</button><button id="keyTab">Горячие клавиши</button><button id="updateTab">Обновления</button></div>
+  <div class="tabs"><button class="active" id="lookTab">Общие</button><button id="audioTab">Аудио</button><button id="miniTab">Мини-плеер</button><button id="capsuleTab">Капсула</button><button id="keyTab">Горячие клавиши</button><button id="updateTab">Обновления</button></div>
+  <div id="capsulePane" hidden></div>
   <div id="lookPane">
   <h3>Библиотека</h3>
   <button id="librarySettings" data-icon="folder">Папки и названия треков</button>
@@ -683,6 +722,7 @@
     <small id="startupInfo" role="status"></small>
   </div>
   <h3>Оформление</h3>
+  <label>Анимации интерфейса<input type="checkbox" id="animations" checked></label>
   <label id="powerRow">
     <span>Энергосбережение<small id="powerHint">Без анимаций, сторибордов и фонового сравнения треков.</small></span>
     <input id="powerSave" type="checkbox" aria-label="Энергосбережение" aria-describedby="powerHint">
@@ -818,6 +858,13 @@
   <button class="exit" data-icon="close" title="Закрыть"></button>
   <h2 id="lastTitle">Last.fm</h2>
   <p id="lastInfo"></p>
+  <div id="lastSetup" hidden>
+    <p>В этой сборке нужны ваши API Key и Shared Secret. Получите их на Last.fm. Пароль вводите только в браузере.</p>
+    <button id="lastRegister" data-icon="site">Получить ключи Last.fm</button>
+    <label>API Key<input type="password" id="lastKey" autocomplete="off" spellcheck="false" maxlength="64"></label>
+    <label>Shared Secret<input type="password" id="lastSecret" autocomplete="off" spellcheck="false" maxlength="64"></label>
+    <p id="lastStorage">После входа ключи и очередь сохраняются на этом устройстве с защитой ОС. При отключении профиля они удаляются.</p>
+  </div>
   <p id="lastState" role="status"></p>
   <div id="lastOptions" hidden>
     <label>Сейчас играет в Last.fm<input type="checkbox" id="lastLive"></label>

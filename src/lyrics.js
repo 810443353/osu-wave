@@ -1,8 +1,25 @@
-// Files are provided by the listener. Never interpret text as markup or run a network search.
+// All timings use milliseconds on the source audio clock, independent of speed.
 const lyrics=(()=>{
+  const ms=(m,s,f='')=>(Number(m)*60+Number(s))*1000+Number(f.padEnd(3,'0'))
+  function enhanced(raw,start){
+    const tags=Array.from(raw.matchAll(/<(\d{1,3}):([0-5]\d)(?:[.:](\d{1,3}))?>/g))
+    if(!tags.length)return {text:raw}
+    let at=start,offset=0
+    const words=[]
+    for(const tag of tags){
+      const next=ms(tag[1],tag[2],tag[3])
+      if(tag.index>offset)words.push({text:raw.slice(offset,tag.index),at,end:next})
+      at=next
+      offset=tag.index+tag[0].length
+    }
+    if(offset<raw.length)words.push({at,text:raw.slice(offset)})
+    const text=words.map(w=>w.text).join('')
+    if(!words.length||words.length>512||words.some(w=>w.at<start||w.end<w.at))return {text:text.trim()}
+    return {text,words}
+  }
   function parse(raw){
     const timed=[],plain=[]
-    let adjustment=0
+    let adjustment=0,expanded=0
     const code=/\[(\d{1,3}):([0-5]\d)(?:[.:](\d{1,3}))?\]/g
     for(const line of raw.replace(/^\uFEFF/,'').split(/\r\n?|\n/)){
       if(line.length>4096)throw Error('Line too long')
@@ -12,18 +29,28 @@ const lyrics=(()=>{
       if(!stamps.length){
         if(!/^\s*\[(ar|ti|al|by|length|re|ve|la|au):/i.test(line)&&line.trim())plain.push(line.trim())
       }else{
-        const text=line.replace(code,'').replace(/<\d{1,3}:\d\d(?:\.\d{1,3})?>/g,'').trim()
-        for(const [,m,s,ms=''] of stamps)timed.push({at:(Number(m)*60+Number(s))*1000+Number(ms.padEnd(3,'0')),text})
+        const start=ms(...stamps[0].slice(1))
+        const {text,words}=enhanced(line.replace(code,'').trim(),start)
+        expanded+=stamps.length*(text.length+(words?.length||0)*16)
+        if(expanded>512*1024)throw Error('Lyrics too large')
+        for(const stamp of stamps)timed.push({at:ms(...stamp.slice(1)),text,words,start})
       }
       if(timed.length+plain.length>4000)throw Error('Too many lines')
     }
     if(!timed.length)return {synced:false,lines:plain.map(text=>({text}))}
     const lines=[]
-    for(const {at,text} of timed.sort((a,b)=>a.at-b.at)){
+    for(const {at,text,words,start} of timed.sort((a,b)=>a.at-b.at)){
       const time=at-adjustment,last=lines[lines.length-1]
       if(last?.at===time){
-        if(text&&last.text!==text)last.text=[last.text,text].filter(Boolean).join('\n')
-      }else lines.push({at:time,text})
+        if(text&&last.text!==text){
+          last.text=[last.text,text].filter(Boolean).join('\n')
+          delete last.words
+        }
+      }else{
+        const row={at:time,text}
+        if(words)row.words=words.map(w=>({text:w.text,at:w.at+time-start,end:w.end==null?undefined:w.end+time-start}))
+        lines.push(row)
+      }
     }
     return {synced:true,lines}
   }
@@ -62,6 +89,58 @@ const lyrics=(()=>{
       return other&&l.text&&other.text&&nearest(primary.lines,other.at)===i?{...l,secondary:other.text}:l
     })}
   }
-  return {parse,position,pair}
+  // A plain file has no evidence of when the vocalist starts or stops.
+  // Interpolate by line length between explicit taps, keeping the raw file intact.
+  function mark(points,index,time){
+    const next=points.filter(([i])=>i!==index)
+    if(time!==null)next.push([index,Math.round(time)])
+    next.sort((a,b)=>a[0]-b[0])
+    if(next.some(([i,at],n)=>!Number.isInteger(i)||i<0||i>=4000||!Number.isSafeInteger(at)||at<0||
+      at>86400000||n&&(at<=next[n-1][1]||i===next[n-1][0])))return null
+    return next
+  }
+  function estimate(parsed,duration,marks=[]){
+    if(!parsed||parsed.synced||!Number.isFinite(duration)||duration<=0||!parsed.lines.length)return parsed
+    const rows=parsed.lines
+    const weights=[0]
+    for(const row of rows){
+      const section=/^\[[^\]]{1,64}\]$/.test(row.text)
+      const size=Math.sqrt(4+row.text.replace(/\s+/g,'').length)
+      weights.push(weights.at(-1)+(section?1.5:Math.min(10,size)))
+    }
+    const points=marks.filter(([i,at])=>i<rows.length&&at<duration)
+    if(!points.length||points[0][0]!==0)points.unshift([0,0])
+    points.push([rows.length,duration])
+    let part=0
+    const lines=rows.map((row,i)=>{
+      while(points[part+1][0]<=i)part++
+      const [from,a]=points[part],[to,b]=points[part+1]
+      return {...row,at:Math.round(a+(b-a)*(weights[i]-weights[from])/(weights[to]-weights[from]))}
+    })
+    return {synced:true,approximate:true,lines}
+  }
+  let segmenter
+  function words(row,end){
+    if(row.words?.length)return row.words
+    if(!row.text)return []
+    segmenter??=new Intl.Segmenter(undefined,{granularity:'word'})
+    const chunks=[]
+    for(const part of segmenter.segment(row.text)){
+      if(!part.isWordLike&&chunks.length)chunks[chunks.length-1]+=part.segment
+      else chunks.push(part.segment)
+    }
+    // Huge lines can be prose. Avoid building thousands of inline elements.
+    if(chunks.length>256)return [{text:row.text,at:row.at,end}]
+    const span=Math.max(1,Math.min(end-row.at,Math.max(3000,chunks.length*900)))
+    const weight=s=>Math.sqrt(s.trim().length+1)
+    const total=chunks.reduce((n,s)=>n+weight(s),0)
+    let sum=0
+    return chunks.map(text=>{
+      const at=row.at+span*sum/total
+      sum+=weight(text)
+      return {text,at,end:row.at+span*sum/total}
+    })
+  }
+  return {parse,position,pair,words,estimate,mark}
 })()
 if(typeof module!=='undefined')module.exports=lyrics

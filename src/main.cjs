@@ -169,9 +169,13 @@ ipcMain.handle('playlist-file',async(event,action,data)=>{
     }
   }catch{return {error:true}}
 })
-let lyricFiles
+let lyricFiles,lookupLyrics
 ipcMain.handle('lyrics',async(event,audio,action,options)=>{
   if(!trusted(event)||!libraryIndex.has(audio)||!audio.startsWith('file:'))return {error:true}
+  if(action==='lookup'){
+    lookupLyrics??=require('./lyrics-online.cjs').create()
+    return lookupLyrics(libraryIndex.get(audio),options?.duration)
+  }
   lyricFiles??=require('./lyrics-file.cjs').create(app.getPath('userData'),async()=>{
     const result=await dialog.showOpenDialog(win,{title:tr('Текст песни'),properties:['openFile'],
       filters:[{name:'LRC / TXT',extensions:['lrc','txt']}]})
@@ -641,8 +645,8 @@ ipcMain.handle('preview',async(_,id)=>{
 })
 ipcMain.on('status',status)
 ipcMain.on('window',(event,cmd)=>{
-  if((cmd==='website'||cmd==='repository')&&trusted(event)){
-    const url=cmd==='website'?'https://tohrumeow.github.io/osu-wave/':'https://github.com/tohrumeow/osu-wave'
+  if((cmd==='website'||cmd==='repository'||cmd==='osu')&&trusted(event)){
+    const url=cmd==='osu'?'https://osu.ppy.sh/':cmd==='website'?'https://tohrumeow.github.io/osu-wave/':'https://github.com/tohrumeow/osu-wave'
     shell.openExternal(url).catch(()=>dialog.showErrorBox('osu!wave',url))
     return
   }

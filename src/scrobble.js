@@ -40,6 +40,7 @@ const scrobbler=typeof document==='undefined'?null:(()=>{
   const send=(action,data)=>player.lastfm(action,data).catch(()=>null)
   const dialog=$('lastDialog'),entry=$('lastButton'),live=$('lastLive'),save=$('lastSave')
   const failures={
+    keys:'Проверьте API Key и Shared Secret от Last.fm.',
     approve:'Сначала разрешите доступ на Last.fm.',
     auth:'Не удалось подключиться. Проверьте сеть и повторите вход.',
     expired:'Last.fm отозвал доступ. Подключитесь снова.',
@@ -55,6 +56,8 @@ const scrobbler=typeof document==='undefined'?null:(()=>{
     entry.hidden=$('lastPrivacy').hidden=false
     entry.textContent=s.name?'Last.fm · '+s.name:'Last.fm'
     $('lastInfo').textContent=$('lastPrivacy').textContent
+    $('lastSetup').hidden=!s.setup
+    $('lastStorage').hidden=!s.persistent
     $('lastOptions').hidden=!s.name
     $('lastAction').disabled=s.busy
     $('lastCancel').hidden=!s.pending
@@ -72,7 +75,15 @@ const scrobbler=typeof document==='undefined'?null:(()=>{
     else if(info)service.draw()
   }
   entry.onclick=()=>dialog.showModal()
+  function clearKeys(){$('lastKey').value=$('lastSecret').value=''}
+  dialog.addEventListener('close',clearKeys)
+  $('lastRegister').onclick=()=>act('register')
   $('lastAction').onclick=()=>{
+    if(info.setup){
+      const key=$('lastKey').value.trim(),secret=$('lastSecret').value.trim()
+      clearKeys()
+      return act('connect',{key,secret})
+    }
     if(info.name&&info.queued&&!window.confirm(tr('Удалить неотправленные прослушивания?')))return
     act(info.name?'disconnect':info.pending?'confirm':'connect')
   }

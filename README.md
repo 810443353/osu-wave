@@ -6,11 +6,17 @@
 
 **osu!wave is a free, independent project built for the osu! community** by [tohrumeow](https://osu.ppy.sh/users/12764986). It is unofficial and has no affiliation with the osu! team or ppy.
 
+**[Official osu! website](https://osu.ppy.sh/) · [Download the game](https://osu.ppy.sh/home/download) · [Find beatmaps](https://osu.ppy.sh/beatmapsets)**
+
+[Dean Herbert (peppy)](https://osu.ppy.sh/wiki/en/People/peppy) created osu!. [The osu! developers](https://github.com/ppy/osu) and community contributors continue to develop the game. In the desktop preview, open **Profile → Official osu! website** or use the link in Help.
+
 If you have hundreds of beatmaps, finding one song among all those folders and difficulties can be hard. osu!wave brings the music from your **osu!stable** and **osu!lazer** beatmaps into one local library. Search by song or artist, make playlists and listen offline without running the game or signing in.
 
 **[v1.03](https://github.com/tohrumeow/osu-wave/releases/tag/v1.03-r2) is a pre-release.** Three VirusTotal engines flagged v1.02. [Read the findings and compare hashes](SECURITY-CHECK.md).
 
 ## Where the music comes from and who owns it
+
+An osu! beatmap describes actions timed to music. Downloading a map usually puts the recording and its background on your computer. In **Folders**, choose the osu!stable `Songs` directory or the osu!lazer folder containing `client.realm` and `files`. The player reads the titles and artists, finds the audio files and remembers their locations. Difficulties that share audio play once. Removing the map in osu! may make that song unavailable.
 
 - **Full tracks** play from beatmap files on your device. The download includes no music collection. You can listen without uploading your files to a server.
 - **Covers and previews** may load from osu! servers. A preview is a short excerpt. Full playback requires a beatmap with audio. In the OWC section you can choose to download an available beatmap from an osu! tournament pack.
@@ -120,6 +126,20 @@ With **Use global shortcuts** on, Windows can still reserve a key. **Local only*
 **Sign in with osu!** opens osu.ppy.sh in an isolated window. Click the sign-in button again to restore the window. The player checks your session on the osu! homepage, reads your account ID and username, then clears temporary site data. Sign out to delete the encrypted profile snapshot. Personal OAuth credentials are only needed for the optional external-browser fallback.
 
 **Privacy and connections** lists network destinations. Public searches, artwork, previews and downloads contact osu! services. The player has no analytics or separate account server. It reads stable files or a temporary copy of the lazer database. Local settings use the original `beatloop` data folder so updates keep your preferences.
+
+## Lyrics and sound in Preview 47
+
+Open lyrics in the full-screen player. **Search LRCLIB** runs once. **Search automatically** is off by default and looks up missing lyrics only while the panel is open. [LRCLIB](https://lrclib.net/docs) receives the song title and artist. Audio, paths and pasted text stay on your device. The player checks the recording length locally and leaves alternate editions for manual selection. Results stay in memory temporarily. Lyrics belong to their rights holders.
+
+Paste lyrics or load a UTF-8 TXT or LRC file up to 128 KB. Personal lyrics and timing marks are saved locally for that recording. **Lines** follows the song, **Karaoke** highlights words, **Focus** shows one line, and **Full text** allows manual scrolling. The ≈ symbol indicates estimated timing. To account for an intro or instrumental break, choose **Time the lines** and click lines as they start. Click again to remove a timestamp.
+
+The regular slider controls overall volume. Open **Mixer** beside it to adjust music and hitsounds separately by dragging the dials, scrolling or using the arrow keys. Windows users can open **Settings → Capsule** to change its theme and position. Turn off transitions under **General → Interface animations**.
+
+## Last.fm in Preview 47
+
+Open **Settings → General → Last.fm** to [get personal API credentials](https://www.last.fm/api/account/create). Enter your API Key and Shared Secret locally, then [authorize in your browser](https://www.last.fm/de/api/desktopauth). Only enter your password on Last.fm. Keep credentials out of screenshots and issue reports. When available, OS-protected storage encrypts the keys, session and queue on this computer. Otherwise they last until quit. Disconnecting removes local Last.fm data and pending entries.
+
+Both sharing options start disabled. **Now playing** sends the artist, title and duration. **Scrobbling** also sends the start time. Songs over 30 seconds qualify after half their duration or four minutes, whichever comes first. Pauses, skipped time and online previews do not count. [Last.fm rules](https://www.last.fm/ja/api/scrobbling) · [Test status](tests/LASTFM.md).
 
 ## Listen Together in the v2 preview
 

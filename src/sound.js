@@ -102,11 +102,13 @@ const sound=(()=>{
       bands.forEach((band,i)=>smooth(band.gain,values[i]))
     }
     function attach(source){
-      const trim=ctx.createGain(),fader=ctx.createGain()
-      trim.connect(fader).connect(input)
+      const trim=ctx.createGain(),music=ctx.createGain(),fader=ctx.createGain()
+      // Hits enter at the fader so they follow crossfades but bypass music gain.
+      trim.connect(music).connect(fader).connect(input)
       source.connect(trim)
       return {
         fader,source,trim,
+        musicLevel:(v,instant)=>instant?music.gain.setValueAtTime(v,ctx.currentTime):smooth(music.gain,v,.01),
         level:(v,instant)=>{if(instant)fader.gain.setValueAtTime(v,ctx.currentTime)
           else smooth(fader.gain,v,.009)},
         volume:db=>smooth(trim.gain,gain(db),.09)

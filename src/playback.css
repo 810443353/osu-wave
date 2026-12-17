@@ -41,7 +41,7 @@
 .volume{gap:3px}
 .volume button{min-width:30px;padding:0}
 .volume input{min-width:42px;width:clamp(60px,8vw,130px);margin:0 4px}
-#outputToggle.active,body:has(#outputMenu:popover-open) #outputToggle,
+body:has(#mixMenu:popover-open) #mixToggle,#outputToggle.active,body:has(#outputMenu:popover-open) #outputToggle,
 body:has(#speedMenu:popover-open) #mods #speedToggle{color:var(--pink)}
 .soundMenu{
   position:fixed;inset:auto;margin:0;width:316px;max-height:calc(100vh - 84px);
@@ -51,6 +51,21 @@ body:has(#speedMenu:popover-open) #mods #speedToggle{color:var(--pink)}
 .soundRow{display:flex;align-items:center;justify-content:space-between;gap:9px}
 .soundRow b{font-size:14px;letter-spacing:-.25px}
 .soundMenu p{color:#bab8bf;font-size:12px;line-height:1.55;margin:9px 0 0}
+#mixMenu{width:242px;background:linear-gradient(145deg,#2c272eeb,#18171cf7);backdrop-filter:blur(20px);padding-top:7px}
+#mixReset{min-width:28px}
+#mixReset svg{width:15px}
+.mixDials{display:flex;justify-content:space-between;margin:6px 0 14px}
+.mixDials label{display:grid;justify-items:center;gap:6px;width:48%;font-weight:680}
+.mixDial{--tint:var(--pink);display:grid;place-items:center;position:relative;width:84px;aspect-ratio:1;border-radius:50%;background:#15141a;cursor:var(--aim);touch-action:none}
+.mixDials label+label .mixDial{--tint:#c3afff}
+.mixDial:before,.mixDial:after{content:'';position:absolute;border-radius:50%}
+.mixDial:before{inset:4px;background:conic-gradient(from 225deg,var(--tint) var(--arc),#ffffff24 var(--arc) 270deg,transparent 270deg);mask:radial-gradient(closest-side,transparent calc(100% - 5px),black calc(100% - 4px))}
+.mixDial:after{width:8px;height:8px;background:var(--tint);box-shadow:0 0 9px var(--tint);transform:rotate(calc(var(--arc) - 135deg)) translateY(-36px)}
+.mixDial input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;pointer-events:none}
+.mixDial output{font-size:17px;font-weight:760;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.mixDial:is(:focus-within,:hover){outline:1px solid var(--tint)}
+#mixMenu label.soundRow{border-top:1px solid var(--line);padding-top:12px;flex-direction:row-reverse;cursor:var(--aim)}
+#mixHits{width:16px;height:16px;accent-color:var(--pink);margin:0}
 #outputs{max-height:min(38vh,250px);overflow:auto;border-block:1px solid var(--line);margin:7px 0;padding:5px 0}
 #outputs button{width:100%;height:auto;min-height:36px;padding:8px;justify-content:space-between;text-align:left;color:#e3e1e6}
 #outputs span{overflow-wrap:anywhere}
@@ -108,11 +123,17 @@ body:has(#speedMenu:popover-open) #mods #speedToggle{color:var(--pink)}
   #mods #nm{min-width:32px}
   .volume{gap:1px}
 }
-@media(max-width:980px){
+@media(max-width:1020px){
   #mods :is(#ht,#dt,#nc) svg{display:none}
   #mods{gap:1px}
   .volume input{margin:0;width:64px}
   .volume :is(button,#queueToggle){min-width:27px;width:27px}
+}
+@media(min-width:601px) and (max-width:930px){
+  #mods button{min-width:25px;padding-inline:3px}
+  .volume :is(button,#queueToggle){min-width:25px;width:25px}
+  .volume input{width:54px}
+  .tools{gap:3px}
 }
 @media(max-width:600px){
   #abControls,#abRegion{display:none}

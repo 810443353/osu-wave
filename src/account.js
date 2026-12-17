@@ -130,7 +130,8 @@ const account=(()=>{
       const rect=$('profileMenu').getBoundingClientRect()
       menu.style.left=Math.max(8,rect.right-252)+'px'
     }
-    for(const [id,action] of Object.entries({goHome:()=>visit(),goHistory:()=>visit(null,true),findUser:search,privacyButton:()=>$('privacy').showModal(),signIn,signOut:disconnect})){
+    for(const [id,action] of Object.entries({goHome:()=>visit(),goHistory:()=>visit(null,true),findUser:search,
+      osuHome:()=>player.window('osu'),privacyButton:()=>$('privacy').showModal(),signIn,signOut:disconnect})){
       $(id).onclick=()=>{menu.hidePopover();action()}
     }
     $('oauthAlternative').onclick=()=>{$('privacy').close();oauth()}

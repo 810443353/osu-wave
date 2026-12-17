@@ -675,10 +675,12 @@ function publish(){
   }
   player.status({
     label:current?music.artist(current)+' — '+music.title(current):'osu!wave',
-    playing:!audio.paused,saving:surface.saving(),speed,rate:audio.playbackRate,cover:current?.cover,
+    playing:!audio.paused,saving:surface.saving(),still:document.documentElement.classList.contains('still'),speed,rate:audio.playbackRate,cover:current?.cover,
     volume:audio.muted?0:Math.round(audio.volume*100)
   })
 }
+$('animations').addEventListener('input',publish)
+$('defaults').addEventListener('click',publish)
 async function start(){
   if(roomSession?.following())return roomSession.control('play')
   const track=current

@@ -4,7 +4,8 @@ const surface=(()=>{
   const root=document.documentElement
   const wave=el('wave')
   const style=root.style
-  const defaults={taskbar:true,customCursor:true,powerSave:false,spin:!matchMedia('(prefers-reduced-motion: reduce)').matches,grain:38,dots:55}
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  const defaults={taskbar:true,customCursor:true,powerSave:false,animations:true,spin:!reduced.matches,grain:38,dots:55}
   const prefs={...defaults,...JSON.parse(localStorage.appearance||'{}')}
   const saving=()=>prefs.powerSave===true
 
@@ -24,9 +25,11 @@ const surface=(()=>{
   function appearance(){
     const changed=root.classList.contains('saving')!==saving()
     root.classList.toggle('saving',saving())
+    root.classList.toggle('still',saving()||reduced.matches||!prefs.animations)
     root.classList.toggle('custom',prefs.customCursor)
     root.classList.toggle('spin',prefs.spin&&!saving())
     el('spin').disabled=saving()
+    el('animations').disabled=saving()||reduced.matches
     style.setProperty('--grain',prefs.grain/860)
     style.setProperty('--dots',prefs.dots/100)
     for(const key of Object.keys(defaults)){
@@ -36,6 +39,7 @@ const surface=(()=>{
         control.style.setProperty('--progress',control.value+'%')
       }else control.checked=prefs[key]
     }
+    el('animations').checked=!root.classList.contains('still')
     localStorage.appearance=JSON.stringify(prefs)
     player.appearance(prefs.taskbar,prefs.customCursor)
     if(changed)window.dispatchEvent(new Event('wave-power'))
@@ -48,6 +52,7 @@ const surface=(()=>{
     }
   }
   el('appearance').onclick=()=>el('preferences').showModal()
+  reduced.addEventListener('change',appearance)
   el('defaults').onclick=()=>{Object.assign(prefs,defaults);appearance()}
   appearance()
 

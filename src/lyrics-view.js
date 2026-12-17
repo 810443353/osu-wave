@@ -1,31 +1,84 @@
 const lyricView=(()=>{
-  let source='',data,visibleLines,active=-2,token=0,confirm=false
+  let source='',data,visibleLines,active=-2,token=0,confirm=false,marking=false
+  let matches=[],online,request=0,timer,loaded=false,searched=false
+  let frame=0,parts,word=-1,span
   const showing=()=>!$('lyricPanel').hidden
+  const mode=()=>$('lyricMode').value
+  const duration=()=>audio.readyState&&Number.isFinite(audio.duration)?audio.duration*1000:0
+  const local=()=>Object.keys(data.files).length>0
+  const stampHint='Нажмите на строку в начале вокала. Повторный клик снимает метку.'
+  function stop(){
+    cancelAnimationFrame(frame)
+    frame=0
+  }
   function edit(on){
     confirm=false
     $('lyricEditor').hidden=!on
     $('lyricEdit').setAttribute('aria-expanded',String(on))
     $('lyricWarning').hidden=true
-    $('lyricLines').hidden=on
-    if(!on)tick(true)
+    $('lyricViewport').hidden=on
+    $('lyricMode').hidden=on||marking
+    $('lyricStamp').hidden=!marking
+    if(on)stop()
+    else tick(true)
+  }
+  function highlight(time){
+    const index=lyrics.position(parts,time)
+    if(index!==word){
+      for(let i=0;i<parts.length;i++){
+        const w=span.children[i]
+        w.classList.toggle('sung',i<index)
+        w.classList.toggle('singing',i===index)
+      }
+      word=index
+    }
+    const part=parts[word]
+    if(!part)return
+    const end=part.end??parts[word+1]?.at??visibleLines.lines[active].end??visibleLines.lines[active+1]?.at??duration()
+    const progress=Math.min(100,100*(time-part.at)/Math.max(1,end-part.at))
+    span.children[word].style.setProperty('--sung',progress.toFixed(1)+'%')
   }
   function tick(force=false){
-    if(!showing()||!visibleLines?.synced||$('lyricLines').hidden)return
-    const list=$('lyricLines')
-    const index=lyrics.position(visibleLines.lines,audio.currentTime*1000-data.delay)
-    if(index===active&&!force)return
-    const old=list.children[active]
-    if(old){old.classList.remove('now');old.tabIndex=-1}
-    active=index
-    const line=list.children[index]
-    if(line){line.classList.add('now');line.tabIndex=0}
-    const y=line?list.clientHeight/2-line.offsetTop-line.offsetHeight/2:list.clientHeight/2
-    list.style.setProperty('--shift',Math.round(y)+'px')
+    if(!showing()||!visibleLines?.synced||$('lyricViewport').hidden||marking||mode()==='read')return
+    const list=$('lyricLines'),lines=visibleLines.lines
+    const time=audio.currentTime*1000-data.delay
+    const index=lyrics.position(lines,time)
+    if(index!==active||force){
+      if(span)span.textContent=lines[active].text||'♪'
+      span=parts=null
+      word=-1
+      const old=list.children[active]
+      if(old){old.classList.remove('now');old.tabIndex=-1}
+      active=index
+      const line=list.children[index],row=lines[index]
+      if(line){
+        line.classList.add('now')
+        line.tabIndex=0
+        if(mode()==='karaoke'&&row.text){
+          parts=lyrics.words(row,row.end??lines[index+1]?.at??duration())
+          span=line.firstElementChild
+          span.replaceChildren(...parts.map(p=>{
+            const w=tag('span',p.text)
+            w.dataset.cue=p.at
+            return w
+          }))
+        }
+      }
+      if(mode()!=='focus'){
+        const y=$('lyricViewport').clientHeight/2-(line?line.offsetTop+line.offsetHeight/2:0)
+        list.style.setProperty('--shift',Math.round(y)+'px')
+      }
+    }
+    if(parts)highlight(time)
+    if(!frame&&mode()==='karaoke'&&!audio.paused&&!document.documentElement.classList.contains('still')){
+      frame=requestAnimationFrame(()=>{frame=0;tick()})
+    }
   }
   function render(){
+    stop()
     const variant=data.version,raw=data.files[variant]
-    const paired=variant!=='original'&&!!data.files.original&&!!raw
-    $('lyricHint').textContent=tr(Object.keys(data.files).length?
+    const paired=!online&&variant!=='original'&&!!data.files.original&&!!raw
+    $('lyricHint').textContent=tr(paired?
       'Для показа с оригиналом нужны близкие таймкоды LRC или столько же строк в TXT.':
       'Откройте локальный файл LRC с таймкодами или обычный TXT.')
     $('lyricVersion').value=variant
@@ -36,61 +89,151 @@ const lyricView=(()=>{
     $('lyricPair').hidden=!paired
     $('lyricBoth').checked=data.both
     $('lyricDelay').value=data.delay/1000
-    $('lyricRemove').hidden=$('lyricDone').hidden=!raw
-    $('lyricEdit').hidden=!raw
+    $('lyricRemove').hidden=!raw||!!online
+    $('lyricDone').hidden=!raw&&!online
+    $('lyricEdit').hidden=(!raw&&!online)||marking
+    $('lyricMatch').hidden=!matches.length
+    $('lyricMatch').value=online?.id||''
     const list=$('lyricLines')
     list.replaceChildren()
-    const primary=raw&&lyrics.parse(raw)
-    visibleLines=primary&&paired&&data.both?lyrics.pair(primary,lyrics.parse(data.files.original)):primary
+    const primary=online?.data||(raw&&lyrics.parse(raw))
+    const parsed=paired&&data.both?lyrics.pair(primary,lyrics.parse(data.files.original)):primary
+    const marks=new Map(online?[]:data.marks?.[variant])
+    visibleLines=lyrics.estimate(parsed,duration(),Array.from(marks))
     $('lyricTiming').hidden=!visibleLines?.synced
-    if(visibleLines?.synced&&audio.duration>0&&visibleLines.lines.at(-1)?.at+data.delay>audio.duration*1000+3000)
+    $('lyricCalibration').hidden=!raw||!!online||parsed.synced
+    $('lyricReset').hidden=!marks.size
+    if(parsed?.synced&&duration()&&parsed.lines.at(-1)?.at+data.delay>duration()+3000)
       $('lyricHint').textContent=tr('Таймкоды выходят за пределы песни. Проверьте версию трека и сдвиг.')
-    list.classList.toggle('synced',!!visibleLines?.synced)
-    list.scrollTop=0
+    const synced=!!visibleLines?.synced&&!marking&&mode()!=='read'
+    const quality=!synced?'':visibleLines.approximate?'≈ по длительности':
+      mode()==='karaoke'&&parsed.lines.some(l=>l.text&&!l.words)?'≈ по словам':'По таймкодам'
+    $('lyricInfo').textContent=[online?'LRCLIB':'',tr(quality)].filter(Boolean).join(' · ')
+    list.classList.toggle('synced',synced)
+    list.classList.toggle('marking',marking)
+    list.dataset.mode=mode()
+    $('lyricViewport').scrollTop=0
     active=-2
+    span=parts=null
     if(visibleLines){
       const frag=document.createDocumentFragment()
-      for(const row of visibleLines.lines){
-        const line=tag('div',row.text||'♪')
+      visibleLines.lines.forEach((row,i)=>{
+        const line=tag('div')
+        line.append(tag('span',row.text||'♪'))
         if(row.secondary)line.append(tag('small',row.secondary))
-        if(visibleLines.synced){
-          line.dataset.cue=row.at
-          line.tabIndex=-1
+        if(synced||marking){
+          line.dataset.cue=marking?i:row.at
+          line.tabIndex=marking?0:-1
           line.setAttribute('role','button')
-          line.title=tr('Перейти к строке')
+          line.title=tr(marking?stampHint:'Перейти к строке')
+          if(marking&&marks.has(i))line.dataset.stamp=((marks.get(i)+data.delay)/1000).toFixed(1)+' s'
         }
         frag.append(line)
-      }
+      })
       list.append(frag)
     }
   }
-  async function act(action,keepOpen=false){
+  function cancelSearch(){
+    clearTimeout(timer)
+    request++
+    $('lyricSearch').disabled=false
+  }
+  function status(key){
+    $('lyricStatus').textContent=tr(key)
+    $('lyricStatus').hidden=!key
+  }
+  async function search(){
+    cancelSearch()
+    if(!loaded||!duration())return status('Дождитесь загрузки трека.')
+    searched=true
+    const id=request
+    $('lyricSearch').disabled=true
+    status('Ищем текст…')
+    const result=await player.lyrics(source,'lookup',{duration:duration()/1000}).catch(()=>null)
+    if(id!==request||!showing())return
+    $('lyricSearch').disabled=false
+    const messages={busy:'Слишком много запросов. Попробуйте позже.',missing:'Подходящий текст не найден.',
+      unsupported:'Не хватает данных о записи.',instrumental:'Инструментальная запись.'}
+    if(!result?.matches?.length)return status(messages[result?.status]||'LRCLIB недоступен. Попробуйте позже.')
+    matches=result.matches
+    const select=$('lyricMatch')
+    select.replaceChildren(new Option(tr(local()?'Мой текст':'Выберите версию'),''),...matches.map(m=>
+      new Option(m.title+' · '+(m.data.synced?'LRC':'TXT'),m.id)))
+    select.hidden=false
+    status('')
+    // An edition suffix alone is never permission to switch recordings.
+    if(!local()&&!online&&!$('lyricPaste').open&&matches[0].exact){
+      online=matches[0]
+      render()
+      edit(false)
+    }else select.value=online?.id||''
+  }
+  function autoSearch(){
+    clearTimeout(timer)
+    if(loaded&&!searched&&!local()&&$('lyricAuto').checked&&duration())timer=setTimeout(search,500)
+  }
+  async function act(action,keepOpen=false,extra={}){
     const id=++token
     const prefs={version:$('lyricVersion').value,both:$('lyricBoth').checked,
-      delay:Math.round(Number($('lyricDelay').value)*1000)||0}
+      delay:Math.round(Number($('lyricDelay').value)*1000)||0,...extra}
+    if(['import','paste','remove'].includes(action)){
+      cancelSearch()
+      status('')
+    }
     const result=await player.lyrics(source,action,prefs).catch(()=>({error:true}))
     if(id!==token||!showing()||!result)return
     if(result.error){
+      if(marking){
+        $('lyricStamp').firstElementChild.textContent=tr(result.timing?'Метки должны идти по порядку.':'Не удалось сохранить метку.')
+        return
+      }
       edit(true)
       $('lyricWarning').textContent=tr('Не удалось открыть текст. Выберите LRC или TXT в UTF-8 до 128 КБ.')
       $('lyricWarning').hidden=false
       return
     }
+    if(action==='import'||action==='paste'||action==='remove'){
+      online=null
+      matches=[]
+      $('lyricPaste').open=false
+      $('lyricInput').value=''
+    }
     data=result
+    if(action==='get'){
+      loaded=true
+      if(!data.files[data.version]&&local())data.version=Object.keys(data.files)[0]
+      autoSearch()
+    }
+    const top=$('lyricViewport').scrollTop
     render()
     edit(keepOpen||!visibleLines)
+    if(marking){
+      $('lyricStamp').firstElementChild.textContent=tr(stampHint)
+      $('lyricViewport').scrollTop=top
+    }
+  }
+  function reset(){
+    token++
+    cancelSearch()
+    stop()
+    loaded=searched=marking=false
+    matches=[]
+    online=visibleLines=data=span=parts=null
+    $('lyricPaste').open=false
+    $('lyricInput').value=''
+    $('lyricMatch').replaceChildren()
+    status('')
   }
   function close(){
-    token++
+    reset()
     $('lyricPanel').hidden=true
     $('theaterRoot').classList.remove('withLyrics')
     $('lyricToggle').setAttribute('aria-pressed','false')
     $('lyricLines').replaceChildren()
-    visibleLines=data=null
     source=''
   }
   function load(){
-    token++
+    reset()
     source=current.audio
     data={version:'original',both:false,delay:0,files:{}}
     render()
@@ -107,7 +250,9 @@ const lyricView=(()=>{
   function init(){
     function jump(e){
       const line=e.target.closest('[data-cue]')
-      if(!line||source!==current?.audio||!data||!visibleLines?.synced||!Number.isFinite(audio.duration))return
+      if(!line||source!==current?.audio||!data||!duration())return
+      if(marking)return act('mark',false,{line:Number(line.dataset.cue),
+        at:line.hasAttribute('data-stamp')?null:Math.max(0,Math.round(audio.currentTime*1000-data.delay))})
       const seconds=Math.max(0,(Number(line.dataset.cue)+data.delay)/1000)
       if(seconds<audio.duration)audio.currentTime=seconds
     }
@@ -125,9 +270,29 @@ const lyricView=(()=>{
     $('lyricClose').onclick=close
     $('lyricEdit').onclick=()=>edit($('lyricEditor').hidden)
     $('lyricDone').onclick=()=>edit(false)
+    $('lyricMode').value=localStorage.waveLyricMode||'lines'
+    if(!$('lyricMode').value)$('lyricMode').value='lines'
+    $('lyricMode').onchange=()=>{
+      localStorage.waveLyricMode=mode()
+      render()
+      tick(true)
+    }
+    $('lyricAuto').checked=localStorage.waveLyricAuto==='1'
+    $('lyricAuto').onchange=()=>{
+      localStorage.waveLyricAuto=$('lyricAuto').checked?'1':'0'
+      if($('lyricAuto').checked){searched=false;autoSearch()}
+      else{cancelSearch();status('')}
+    }
+    $('lyricSearch').onclick=search
+    $('lyricMatch').onchange=()=>{
+      online=matches.find(m=>String(m.id)===$('lyricMatch').value)
+      if(!online&&!data.files[data.version]&&local())data.version=Object.keys(data.files)[0]
+      render()
+      edit(!visibleLines)
+    }
     $('lyricVersion').onchange=()=>{
-      // A slot without a file is just a pending import. Keep the saved choice intact.
       const version=$('lyricVersion').value
+      online=null
       if(data?.files[version])return act('prefs',true)
       data.version=version
       render()
@@ -135,13 +300,32 @@ const lyricView=(()=>{
     }
     $('lyricDelay').onchange=$('lyricBoth').onchange=()=>act('prefs',true)
     $('lyricImport').onclick=()=>act('import')
+    $('lyricSave').onclick=()=>{
+      if(data.files[data.version]&&!window.confirm(tr('Заменить свой текст и метки для этой версии?')))return
+      act('paste',false,{text:$('lyricInput').value})
+    }
+    $('lyricMark').onclick=$('lyricFinish').onclick=()=>{
+      marking=!marking
+      $('lyricStamp').firstElementChild.textContent=tr(stampHint)
+      render()
+      edit(false)
+    }
+    $('lyricReset').onclick=()=>act('clearMarks',true)
     $('lyricRemove').onclick=()=>{
       if(confirm)return act('remove',true)
       confirm=true
       $('lyricWarning').textContent=tr('Убрать эту версию текста из плеера?')
       $('lyricWarning').hidden=false
     }
-    for(const ev of ['timeupdate','seeked','playing'])audio.addEventListener(ev,()=>tick())
+    for(const ev of ['timeupdate','seeked','playing','pause'])audio.addEventListener(ev,()=>tick())
+    for(const ev of ['durationchange','loadedmetadata'])audio.addEventListener(ev,()=>{
+      if(!showing()||!loaded||!duration())return
+      autoSearch()
+      if(!marking&&visibleLines&&(!visibleLines.synced||visibleLines.approximate)){
+        render()
+        tick(true)
+      }
+    })
     window.addEventListener('resize',()=>tick(true))
   }
   return {init,track,close}

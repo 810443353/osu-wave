@@ -71,7 +71,23 @@ test('Last.fm keeps credentials in the main process and retries a single cached 
     return {ok:true,json:async()=>name==='auth.getToken'?{token:'valid_token'}:name==='auth.getSession'?
       {session:{name:'demo',key:'demo-session'}}:{scrobbles:{'@attr':{accepted:1,ignored:0}}}}
   }}
-  assert.equal(create({...config,env:{}}),null)
+  service=create({...config,env:{}})
+  assert.ok((await service.handle('status')).setup)
+  assert.equal((await service.handle('connect',{key,secret:'invalid'})).failure,'keys')
+  assert.equal(calls.length,0)
+  await service.handle('register')
+  assert.equal(link,'https://www.last.fm/api/account/create')
+  assert.ok((await service.handle('connect',{key,secret})).pending)
+  assert.ok(!fs.existsSync(path.join(dir,'lastfm.bin')))
+  const linked=await service.handle('confirm')
+  assert.equal(linked.name,'demo')
+  assert.ok(!JSON.stringify(linked).includes(secret))
+  service.stop()
+  service=create({...config,env:{}})
+  assert.equal((await service.handle('status')).name,'demo')
+  assert.ok((await service.handle('disconnect')).setup)
+  assert.ok(!fs.existsSync(path.join(dir,'lastfm.bin')))
+  calls.length=0
   t.after(()=>{service?.stop();fs.rmSync(dir,{recursive:true,force:true})})
   service=create(config)
   const call=(...args)=>service.handle(...args)
@@ -905,6 +921,56 @@ test('translations follow rounded LRC times and preserve pauses without matching
   assert.deepEqual(crowded.lines.map(l=>l.secondary),['A',undefined])
   assert.equal(pair(parse('[00:01.1]x'),parse('[00:01]a\n[00:01.2]b')).lines[0].secondary,undefined)
 })
+test('Enhanced LRC keeps word cues on repeats and offset, approximates unsynced text without modifying it',()=>{
+  const {parse,estimate,words,mark}=require('../src/lyrics.js')
+  const timed=parse('[offset:100]\n[00:02.00][00:06.00]<00:02.00>a <00:02.50>b<00:03.00>')
+  assert.equal(timed.lines[0].text,'a b')
+  assert.deepEqual(timed.lines[1].words.map(w=>[w.at,w.end]),[[5900,6400],[6400,6900]])
+  assert.equal(estimate(timed,12000),timed)
+  const plain=parse('А\n[section]\nИ снова\n夜明け')
+  assert.equal(estimate(plain,NaN),plain)
+  const marks=mark(mark([],0,1000),2,7000)
+  assert.equal(mark(marks,1,7100),null)
+  assert.deepEqual(mark(marks,2,null),[[0,1000]])
+  const {lines,approximate}=estimate(plain,10000,marks)
+  assert.ok(approximate&&lines[1].at>1000&&lines[1].at<7000&&lines[3].at<10000)
+  assert.equal(lines[0].at,1000)
+  assert.equal(lines[2].at,7000)
+  for(const row of lines){
+    const parts=words(row,10000)
+    assert.equal(parts.map(w=>w.text).join(''),row.text)
+    assert.ok(parts.every(w=>w.at>=row.at&&w.end<=10001))
+  }
+  assert.equal(plain.lines[0].at,undefined)
+})
+test('LRCLIB accepts close durations, keeps edits manual, reads word timing and rejects unrelated records',async()=>{
+  const {select,create}=require('../src/lyrics-online.cjs')
+  const track={title:'Sun',artist:'Wave',audio:'file:///private.wav'}
+  const row={id:1,trackName:'Sun',artistName:'Wave',duration:81,plainLyrics:'test'}
+  const synced={...row,id:2,trackName:'Sun (edit)',syncedLyrics:'[00:05]A'}
+  const data=select([synced,{...row,artistName:'Cover'}, {...row,duration:20},row],track,80)
+  assert.deepEqual(data.matches.map(m=>[m.id,m.exact,m.data.synced]),[[1,true,false],[2,false,true]])
+  assert.equal(select([{...row,instrumental:true}],track,80).status,'instrumental')
+  const wordRow={...row,hasWordSync:true,lyricsfile:'lines:\n- text: Test\n  start_ms: 1000\n  words: [{text: Test, start_ms: 1100, end_ms: 1600}]'}
+  assert.equal(select([wordRow],track,80).matches[0].data.lines[0].words[0].end,1600)
+  assert.equal(select([{...wordRow,lyricsfile:'lines: ['}],track,80).matches[0].data.synced,false)
+  let count=0
+  const lookup=create(async(url,options)=>{
+    assert.equal(url,'https://lrclib.net/api/search?track_name=Sun&artist_name=Wave')
+    assert.equal(options.redirect,'error')
+    count++
+    return new Response(JSON.stringify([row]))
+  })
+  for(const title of ['C:\\a.wav','/tmp/sample','https://test.site','']){
+    assert.equal((await lookup({...track,title},80)).status,'unsupported')
+  }
+  await Promise.all([lookup(track,80),lookup(track,80)])
+  assert.equal((await lookup(track,80)).matches[0].id,1)
+  assert.equal(count,1)
+  const limited=create(async()=>new Response('',{status:429}))
+  assert.equal((await limited(track,80)).status,'busy')
+  assert.equal((await create(async()=>{throw Error() })(track,80)).status,'offline')
+})
 test('local lyrics remain per recording, private, removable and bounded',async t=>{
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'wave-lyrics-'))
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
@@ -930,7 +996,18 @@ test('local lyrics remain per recording, private, removable and bounded',async t
   assert.equal((await run('import',{version:'russian',both:true})).files.russian,'Текст')
   assert.equal((await run('get')).files.original,source)
   assert.equal((await run('remove',{version:'russian'})).version,'original')
+  assert.equal((await run('paste',{text:'x'.repeat(140000)})).error,true)
+  assert.equal((await run('paste',{text:'one\ntwo'})).files.original,'one\ntwo')
+  await run('mark',{line:1,at:4000})
+  assert.ok((await run('mark',{line:0,at:5000})).timing)
+  assert.deepEqual((await run('get')).marks.original,[[1,4000]])
+  assert.deepEqual((await run('paste',{text:'new'})).marks,{})
   assert.deepEqual((await run('remove')).files,{})
+  await run('prefs',{delay:1200})
+  const saved=await run('get')
+  assert.equal(saved.delay,1200)
+  assert.deepEqual(saved.files,{})
+  await run('prefs',{delay:0})
   assert.equal(fs.readFileSync(input,'utf8'),'Текст')
   assert.ok(!fs.existsSync(fn))
 })
