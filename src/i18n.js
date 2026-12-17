@@ -461,6 +461,8 @@ Discord не принял статус. Если ошибка повторитс
 Подробности на странице релиза.|See the release page for details.|詳細はリリースページをご覧ください。
 Открыть на GitHub|Open on GitHub|GitHub で開く
 Проверять автоматически|Check automatically|自動で確認する
+Уведомлять о новых версиях|Show desktop notifications for updates|新しいバージョンをデスクトップに通知
+Нажмите, чтобы открыть страницу обновления на GitHub.|Click to open the release on GitHub.|クリックして GitHub のリリースページを開きます。
 Проверка через GitHub при запуске и каждые 6 часов. Обновления скачиваются вручную.|Automatic checks run on GitHub at startup and every 6 hours. Downloads are manual.|自動確認は起動時と6時間ごとに GitHub で行います。ダウンロードは手動です。
 Проверка обновлений запрашивает публичный релиз на api.github.com. GitHub видит ваш IP. Профиль, музыка и пути к файлам не передаются. Автопроверку можно отключить в настройках.|Update checks request public release information from api.github.com. GitHub sees your IP address. No profile, music or file paths are sent. You can turn off automatic checks in Settings.|更新確認では api.github.com の公開リリース情報を取得します。GitHub に IP アドレスが伝わります。プロフィール、音楽、パスは送信しません。自動確認は設定で無効にできます。
 Обновить профиль|Refresh profile|再同期

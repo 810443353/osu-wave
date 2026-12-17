@@ -91,7 +91,9 @@ ipcMain.handle('backup-v2',(event,data)=>{
     return true
   }catch{return false}
 })
-const {createChecker,buildLabel}=require('./updates.cjs')
+const {createChecker,buildLabel,createUpdateAlerts}=require('./updates.cjs')
+const openRelease=()=>shell.openExternal('https://github.com/tohrumeow/osu-wave/releases/latest')
+let updateAlerts
 const startup=require('./startup.cjs').create(app,process.env.OSUWAVE_LAUNCHER)
 ipcMain.handle('startup',(event,enabled,view)=>{
   if(!trusted(event))return {supported:false}
@@ -99,11 +101,12 @@ ipcMain.handle('startup',(event,enabled,view)=>{
 })
 const updates=createChecker({...require('../package.json'),platform:process.platform,arch:process.arch},process.env.OSUWAVE_LAUNCHER)
 delete process.env.OSUWAVE_LAUNCHER
-ipcMain.handle('updates',async(event,action)=>{
+ipcMain.handle('updates',async(event,action,revision)=>{
   if(!trusted(event))return
   if(action==='version')return buildLabel(require('../package.json'))
-  if(action==='check')return updates()
-  if(action==='open')return shell.openExternal('https://github.com/tohrumeow/osu-wave/releases/latest')
+  if(action==='check')return updateAlerts.remember(await updates())
+  if(action==='notify')return updateAlerts.notify(revision)
+  if(action==='open')return openRelease()
 })
 ipcMain.handle('identity',async(event,action,value)=>{
   if(!trusted(event))return
@@ -733,6 +736,7 @@ else app.whenReady().then(()=>{
   win.webContents.on('did-start-loading',()=>discord.stop())
   win.on('closed',()=>{stopProbe();library.close();app.quit()})
   tray=new Tray(icon)
+  updateAlerts=createUpdateAlerts({platform:process.platform,tray,Notification:require('electron').Notification,icon,tr,open:openRelease})
   tray.on('click',()=>mode(win.isVisible() && view==='full'?'mini':'full'))
   updateTray()
   app.on('second-instance',(_,args)=>{if(!args.includes('--wave-login'))mode('full')})

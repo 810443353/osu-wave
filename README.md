@@ -213,7 +213,9 @@ All listeners use the same public osu!wave application ID. You don't need a bot,
 
 Open **Settings → Updates** to check manually or turn off automatic checks. By default, osu!wave requests the latest public release from `api.github.com` shortly after launch and every six hours. GitHub sees your IP address. Your profile, music library and file paths stay on your PC. The check works without an account and never installs software.
 
-Click the update notice to read the changes. Choose **Open on GitHub**, download **osu-wave.exe**, quit the old player and replace the EXE. Your settings and playlists stay in your Windows profile. Builds from before update checks were introduced need this manual download once.
+In v2.0 an automatic check can also show one silent desktop notification per new stable build, even while the player is in the tray. Click it to open the release on GitHub. Your operating system may suppress notifications. To turn them off separately, go to **Settings → Updates → Show desktop notifications for updates**. Power saver pauses automatic checks.
+
+Click **Update available** in the player to read the changes. Choose **Open on GitHub**, download **osu-wave.exe**, quit the old player from the tray and replace the EXE. Your settings and playlists stay in your Windows profile. Builds from before update checks were introduced need this manual download once.
 
 For maintainers, use a fresh tag for each stable release. Minor updates go from `v1.01` to `v1.02` and so on. Reserve `v2.0` for a major change. The internal npm versions are `1.1.0`, `1.2.0` and `2.0.0` respectively. Attach **osu-wave.exe**, and start the description with up to four short bullet points. Optional headings `## What's new`, `## Что нового` and `## 更新内容` enable localized summaries. The portable build also detects a replacement under the same tag by checking the upload time and comparing GitHub's SHA-256 digest locally. Editing release notes alone won't trigger a notification.
 

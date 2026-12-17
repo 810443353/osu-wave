@@ -83,4 +83,40 @@ function createChecker(installed,launcher,request=fetch){
   }
   return ()=>pending??=check().catch(()=>({status:'unavailable'})).finally(()=>{pending=null})
 }
-module.exports={createChecker,compareRelease,notes,releaseTag,buildLabel}
+// Only the checked GitHub release can produce a notification. Never use text,
+// commands or external links supplied by the renderer or the release body.
+function createUpdateAlerts({platform,tray,Notification,icon,tr,open}){
+  let latest,announced,notice
+  const click=()=>{if(latest?.revision===announced)Promise.resolve(open()).catch(()=>{})}
+  if(platform==='win32')tray.on('balloon-click',click)
+  function remember(result){
+    if(result?.status==='available')latest=result
+    if(result?.status==='current')latest=null
+    return result
+  }
+  function notify(revision){
+    if(!latest||!revision||revision!==latest.revision||announced===revision)return false
+    const title='osu!wave · '+tr(latest.sameVersion?'Доступна новая сборка':'Доступно обновление')+' '+latest.tag
+    const body=tr('Нажмите, чтобы открыть страницу обновления на GitHub.')
+    try{
+      if(platform==='win32'){
+        // The portable EXE has no installer-created Start menu shortcut.
+        tray.displayBalloon({title,content:body,icon,iconType:'custom',noSound:true,respectQuietTime:true})
+      }else{
+        if(!Notification.isSupported())return false
+        notice?.close()
+        const n=new Notification({title,body,icon,silent:true})
+        notice=n
+        n.on('click',()=>{if(notice===n)click()})
+        const clear=()=>{if(notice===n)notice=null}
+        n.on('close',clear)
+        n.on('failed',clear)
+        n.show()
+      }
+      announced=revision
+      return true
+    }catch{return false}
+  }
+  return {remember,notify}
+}
+module.exports={createChecker,compareRelease,notes,releaseTag,buildLabel,createUpdateAlerts}

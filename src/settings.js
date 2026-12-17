@@ -404,7 +404,8 @@
       ['mediaHelp','Проверить клавиши','диагностика test fn'],['globalTyping','Клавиши ввода в фоне'],
       ...Object.entries(names).map(([id,label])=>['key:'+id,label])
     ],
-    update:[['checkUpdate','Проверить','github версия version'],['autoUpdates','Проверять автоматически']]
+    update:[['checkUpdate','Проверить','github версия version'],['autoUpdates','Проверять автоматически'],
+      ['updateAlerts','Уведомлять о новых версиях','notifications уведомления']]
   }
   function target(id){
     return id.startsWith('key:')?$('keyList').querySelector('[data-key="'+id.slice(4)+'"]'):$(id)
@@ -513,6 +514,10 @@
   startupAction()
   const auto=$('autoUpdates')
   auto.checked=localStorage.autoUpdates!=='false'
+  const alerts=$('updateAlerts')
+  alerts.checked=localStorage.updateAlerts!=='false'
+  alerts.disabled=!auto.checked
+  alerts.onchange=()=>{localStorage.updateAlerts=alerts.checked}
   player.updates('version').then(v=>{$('installedVersion').textContent=v}).catch(()=>{})
   function drawUpdate(){
     const show=!!release&&localStorage.dismissedUpdate!==release.revision
@@ -545,9 +550,14 @@
     if(checkState==='available'&&(!automatic||auto.checked))release=result
     drawUpdate()
     schedule(6*60*60*1000)
+    if(automatic&&auto.checked&&alerts.checked&&!surface.saving()&&result?.status==='available'&&
+       result.revision&&result.revision!==localStorage.dismissedUpdate&&result.revision!==localStorage.lastUpdateAlert){
+      if(await player.updates('notify',result.revision).catch(()=>false))localStorage.lastUpdateAlert=result.revision
+    }
   }
   auto.onchange=()=>{
     localStorage.autoUpdates=auto.checked
+    alerts.disabled=!auto.checked
     schedule(0)
   }
   $('checkUpdate').onclick=()=>check()

@@ -20,7 +20,7 @@ contextBridge.exposeInMainWorld('player',{
   tempoBatch:action=>ipc.invoke('tempo-batch',action),
   findSources:()=>ipc.invoke('find-sources'),
   setup:(lang,keys)=>ipc.invoke('setup',lang,keys),
-  updates:action=>ipc.invoke('updates',action),
+  updates:(action,revision)=>ipc.invoke('updates',action,revision),
   catalogue:()=>ipc.invoke('catalogue'),
   artistData:(action,name,entry)=>ipc.invoke('artist-data',action,name,entry),
   gallery:(action,group,index)=>ipc.invoke('gallery',action,group,index),

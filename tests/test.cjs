@@ -179,6 +179,49 @@ test('contest catalog keeps credits, distinct aliases, source URLs and no duplic
 const uploaded={name:'osu-wave.exe',state:'uploaded',created_at:'2026-03-10T09:00:00Z',digest:'sha256:'+'1'.repeat(64)}
 const published={tag_name:'v1.0',assets:[uploaded],body:'- **Collections**'}
 const localBuild={version:'1.0.0',builtAt:Date.parse('2026-03-10T08:00:00Z')}
+test('only a verified release can trigger one silent update notification with a fixed destination',()=>{
+  const {createUpdateAlerts}=require('../src/updates.cjs')
+  const {EventEmitter}=require('node:events')
+  for(const platform of ['win32','darwin','linux']){
+    const tray=new EventEmitter()
+    let shown=0,opened=0,click
+    tray.displayBalloon=options=>{
+      assert.equal(options.noSound,true)
+      assert.equal(options.respectQuietTime,true)
+      assert.ok(options.title.includes('v2.01'))
+      assert.ok(!options.content.includes('evil'))
+      click=()=>tray.emit('balloon-click')
+      shown++
+    }
+    class Notification extends EventEmitter{
+      static isSupported(){return true}
+      constructor(options){
+        super()
+        assert.ok(options.silent&&options.title.includes('v2.01'))
+        assert.ok(!options.body.includes('evil'))
+      }
+      show(){click=()=>this.emit('click');shown++}
+      close(){this.emit('close')}
+    }
+    const alerts=createUpdateAlerts({platform,tray,Notification,tr:k=>k,open:()=>{opened++}})
+    const release={status:'available',revision:'right',tag:'v2.01',notes:{en:['evil']}}
+    assert.equal(alerts.notify('right'),false)
+    alerts.remember(release)
+    assert.equal(alerts.notify('wrong'),false)
+    assert.equal(alerts.notify('right'),true)
+    assert.equal(alerts.notify('right'),false)
+    assert.equal(shown,1)
+    assert.equal(opened,0)
+    click()
+    assert.equal(opened,1)
+    alerts.remember({status:'current'})
+    click()
+    assert.equal(opened,1)
+    alerts.remember({...release,revision:'next'})
+    assert.equal(alerts.notify('next'),true)
+    assert.equal(shown,2)
+  }
+})
 test('public version numbers progress from v1.01 to v1.10 before a major v2.0',async()=>{
   assert.deepEqual(['1.0.0','1.1.0','1.2.0','1.9.0','1.10.0','2.0.0','2.1.0'].map(releaseTag),
     ['v1.0','v1.01','v1.02','v1.09','v1.10','v2.0','v2.01'])

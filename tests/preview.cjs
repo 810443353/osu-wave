@@ -189,7 +189,13 @@ async function run(){
     return result
   })
   let mockStory=false
-  ipcMain.handle('updates',()=>null)
+  let mockRelease,checks=0
+  const alerts=[]
+  ipcMain.handle('updates',(_,action,revision)=>{
+    if(!mockRelease)return null
+    if(action==='check'){checks++;return mockRelease}
+    if(action==='notify'){alerts.push(revision);return true}
+  })
   ipcMain.handle('identity',(event,action)=>{
     if(roomTest&&action==='info'){
       const host=event.sender===wc
@@ -357,6 +363,37 @@ async function run(){
   }
   if(screenshots){
     await load()
+    if(process.argv.includes('--dialogs')){
+      mockRelease={status:'available',revision:'r1',tag:'v2.01',notes:{en:['Offline notification test']}}
+      const autoCheck=async()=>{
+        const n=checks
+        await js("if($('autoUpdates').checked)$('autoUpdates').click();$('autoUpdates').click()")
+        for(let i=0;i<80&&checks===n;i++)await delay(50)
+        assert.ok(checks>n)
+        await until("!$('checkUpdate').disabled")
+        await delay(80)
+      }
+      await js("$('checkUpdate').click()")
+      await until("!$('updateNotice').hidden")
+      assert.deepEqual(alerts,[])
+      await autoCheck()
+      await until("localStorage.lastUpdateAlert==='r1'")
+      await autoCheck()
+      mockRelease.revision='r2'
+      await js("$('updateAlerts').click()")
+      await autoCheck()
+      await js("$('dismissUpdate').click();$('updateAlerts').click()")
+      await autoCheck()
+      assert.ok(await js("$('updateNotice').hidden"))
+      assert.deepEqual(alerts,['r1'])
+      mockRelease.revision='r3'
+      await autoCheck()
+      await until("localStorage.lastUpdateAlert==='r3'")
+      assert.deepEqual(alerts,['r1','r3'])
+      await js("$('dismissUpdate').click();$('autoUpdates').click()")
+      assert.ok(await js("$('updateAlerts').disabled"))
+      console.log('PASS · desktop update notifications, manual check, deduplication, dismiss and opt-out')
+    }
     await require('./screens.cjs').capture({win,wc,js,until,delay})
     assert.deepEqual(errors,[])
     return
