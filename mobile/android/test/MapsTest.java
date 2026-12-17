@@ -21,14 +21,16 @@ public final class MapsTest {
         try {
             ByteArrayOutputStream buf = new ByteArrayOutputStream();
             try (ZipOutputStream zip = new ZipOutputStream(buf)) {
-                for (int i=0;i<4;i++) entry(zip,"set/"+i+".osu",chart(i,i==3?"Other.OGG":"song.mp3"));
+                for (int i=0;i<4;i++) entry(zip,"set/"+i+".osu",chart(i,i==3?"Other.OGG":"song.mp3")+"\n[Events]\n0,0,\"Bg.png\",0,0");
+                entry(zip,"set/bg.png","test");
                 entry(zip,"set/song.MP3","one");
                 entry(zip,"set/other.ogg","two");
                 entry(zip,"set/unsafe.osu",chart(4,"../secret.mp3"));
                 entry(zip,"secret.mp3","never read");
                 entry(zip,"../outside","never extracted");
             }
-            List<Track> tracks = archive(() -> new ByteArrayInputStream(buf.toByteArray()),dir,dir);
+            List<Track> tracks = archive(() -> new ByteArrayInputStream(buf.toByteArray()),dir,dir,img -> 123);
+            assert tracks.get(0).tint==123 && tracks.get(1).tint==123;
             assert tracks.size()==2 && dir.list().length==2;
             assert tracks.get(0).ids.get(42).size()==3;
             assert tracks.get(0).title.equals("空");
@@ -48,7 +50,7 @@ public final class MapsTest {
             assert key("C:\\foo.mp3").isEmpty() && key("../audio.mp3").isEmpty();
             try { copy(new ByteArrayInputStream(new byte[4]),new ByteArrayOutputStream(),3); throw new AssertionError(); }
             catch (IOException expected) {}
-            try { archive(() -> new ByteArrayInputStream(new byte[2]),dir,dir); throw new AssertionError(); }
+            try { archive(() -> new ByteArrayInputStream(new byte[2]),dir,dir,img -> 0); throw new AssertionError(); }
             catch (IOException expected) {}
             assert dir.list().length == 2;
             System.out.println("OK: 4 modes, 2 recordings, deduplication, Unicode, ambiguous and missing IDs, paths, limits, corrupt archive");

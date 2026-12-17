@@ -41,19 +41,19 @@ public final class Home extends Activity {
     };
     static int dp(Context c,int units) { return Math.round(c.getResources().getDisplayMetrics().density*units); }
     private static String stamp(int ms) { return String.format(Locale.ROOT,"%d:%02d",ms/60000,ms/1000%60); }
-    private static GradientDrawable bg(Context c,int color,int radius) {
+    static GradientDrawable bg(Context c,int color,int radius) {
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(color);
         shape.setCornerRadius(dp(c,radius));
         return shape;
     }
-    private static LinearLayout line(Context c,boolean stack) {
+    static LinearLayout line(Context c,boolean stack) {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(stack ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         l.setGravity(Gravity.CENTER_VERTICAL);
         return l;
     }
-    private static TextView text(Context c,String label,int size,int color) {
+    static TextView text(Context c,String label,int size,int color) {
         TextView t = new TextView(c);
         t.setText(label);
         t.setSingleLine();
@@ -63,7 +63,7 @@ public final class Home extends Activity {
         t.setGravity(Gravity.CENTER_VERTICAL);
         return t;
     }
-    private TextView button(String title, Runnable action) {
+    TextView button(String title, Runnable action) {
         TextView t = text(this,title,14,PINK);
         t.setGravity(Gravity.CENTER);
         t.setMinHeight(dp(this,48));
@@ -71,7 +71,7 @@ public final class Home extends Activity {
         t.setOnClickListener(v -> action.run());
         return t;
     }
-    private static LinearLayout.LayoutParams stretch() { return new LinearLayout.LayoutParams(0,WRAP,1); }
+    static LinearLayout.LayoutParams stretch() { return new LinearLayout.LayoutParams(0,WRAP,1); }
     private static LinearLayout labels(Context c,String a,String b) {
         LinearLayout title = line(c,true);
         title.setPadding(dp(c,10),0,dp(c,6),0);
@@ -81,31 +81,10 @@ public final class Home extends Activity {
         title.addView(text(c,b,13,MUTED));
         return title;
     }
-    private static void icon(LinearLayout bar,int res,String name,Runnable action,boolean primary) {
-        Context c = bar.getContext();
-        ImageButton b = new ImageButton(c);
-        b.setImageResource(res);
-        b.setContentDescription(name);
-        b.setBackground(primary ? bg(c,PINK,24) : null);
-        b.setColorFilter(primary ? 0xff19191d : WHITE);
-        b.setOnClickListener(v -> action.run());
-        bar.addView(b,dp(c,44),dp(c,44));
-    }
-    static View capsule(Context c,Player p,boolean floating) {
-        LinearLayout bar = line(c,false);
-        bar.setBackground(bg(c,0xff29272f,32));
-        bar.setPadding(dp(c,6),0,dp(c,6),0);
-        icon(bar,R.drawable.previous,"Назад",() -> p.move(-1),false);
-        bar.addView(labels(c,p.track.title,p.track.artist),stretch());
-        icon(bar,p.playing ? R.drawable.pause : R.drawable.play,
-             p.playing ? "Пауза" : "Играть",p::toggle,true);
-        icon(bar,R.drawable.next,"Дальше",() -> p.move(1),false);
-        if (floating) icon(bar,R.drawable.close,"Скрыть капсулу",() -> {
-            c.getSharedPreferences("wave",0).edit().remove("overlay").apply();
-            p.overlay();
-        },false);
-        else icon(bar,R.drawable.close,"Остановить",p::stopSelf,false);
-        return bar;
+    Capsule.Options options;
+    void settings() {
+        options = new Capsule.Options(this,app.player);
+        options.show();
     }
 
     @Override public void onCreate(Bundle saved) {
@@ -186,7 +165,7 @@ public final class Home extends Activity {
         content.addView(songs,new LinearLayout.LayoutParams(FULL,0,1));
         LinearLayout footer = line(this,false);
         footer.addView(button("Плейлисты",this::chooseList),stretch());
-        overlay = button("",this::toggleOverlay);
+        overlay = button("",this::settings);
         footer.addView(overlay,stretch());
         controls.addView(footer,FULL,WRAP);
         setContentView(root);
@@ -208,6 +187,14 @@ public final class Home extends Activity {
         overlayLabel();
     }
     @Override protected void onSaveInstanceState(Bundle b) { b.putBoolean("request",requesting); super.onSaveInstanceState(b); }
+    @Override protected void onDestroy() {
+        if (options!=null) {
+            options.setOnDismissListener(null);
+            options.dismiss();
+            options=null;
+        }
+        super.onDestroy();
+    }
     @Override protected void onStop() {
         clock.removeCallbacks(tick);
         if (app.home == this) {
@@ -217,11 +204,11 @@ public final class Home extends Activity {
         }
         super.onStop();
     }
-    private void overlayLabel() {
+    void overlayLabel() {
         boolean on = getSharedPreferences("wave",0).getBoolean("overlay",false) && Settings.canDrawOverlays(this);
-        overlay.setText(on ? "Капсула · вкл" : "Капсула · выкл");
+        overlay.setText(on ? "Капсула · вкл" : "Капсула ⚙");
     }
-    private void toggleOverlay() {
+    void toggleOverlay() {
         SharedPreferences prefs = getSharedPreferences("wave",0);
         if (Settings.canDrawOverlays(this)) {
             prefs.edit().putBoolean("overlay",!prefs.getBoolean("overlay",false)).apply();
@@ -242,7 +229,9 @@ public final class Home extends Activity {
         rows.notifyDataSetChanged();
         Player p = app.player;
         if (p == null || p.track == null) return;
-        top.addView(capsule(this,p,false),FULL,dp(this,60));
+        Capsule style = new Capsule(this);
+        if (style.hidden) return;
+        top.addView(style.rail(this,p,false),FULL,dp(this,style.height()));
         LinearLayout progress = line(this,false);
         time = text(this,"",12,MUTED);
         seek = new SeekBar(this);

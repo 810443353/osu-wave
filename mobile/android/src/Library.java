@@ -5,6 +5,7 @@ import android.content.ContentResolver;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.net.Uri;
+import android.graphics.*;
 import android.os.*;
 import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
@@ -41,6 +42,7 @@ public final class Library extends Application {
         work(() -> {
             db = openOrCreateDatabase("wave.db",MODE_PRIVATE,null);
             db.execSQL("CREATE TABLE IF NOT EXISTS tracks(file TEXT PRIMARY KEY,title TEXT,artist TEXT)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS colors(file TEXT PRIMARY KEY,tint INTEGER)");
             db.execSQL("CREATE TABLE IF NOT EXISTS ids(file TEXT,sid INTEGER,mid INTEGER,PRIMARY KEY(file,sid,mid))");
             db.execSQL("CREATE TABLE IF NOT EXISTS lists(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT)");
             db.execSQL("CREATE TABLE IF NOT EXISTS songs(list INTEGER,title TEXT,artist TEXT,sid INTEGER,mid INTEGER,file TEXT)");
@@ -77,6 +79,9 @@ public final class Library extends Application {
         }
         try (Cursor c = db.rawQuery("SELECT * FROM ids",null)) {
             while (c.moveToNext()) all.get(c.getString(0)).add(c.getInt(1),c.getInt(2));
+        }
+        try (Cursor c = db.rawQuery("SELECT * FROM colors",null)) {
+            while (c.moveToNext()) all.get(c.getString(0)).tint = c.getInt(1);
         }
         try (Cursor c = db.rawQuery("SELECT * FROM lists",null)) {
             while (c.moveToNext()) names.put(c.getLong(0),c.getString(1));
@@ -174,12 +179,39 @@ public final class Library extends Application {
         try {
             for (Track t : songs) {
                 db.execSQL("INSERT OR IGNORE INTO tracks VALUES(?,?,?)",new Object[]{t.file,t.title,t.artist});
+                if (t.tint != 0) db.execSQL("INSERT OR REPLACE INTO colors VALUES(?,?)",new Object[]{t.file,t.tint});
                 t.ids.forEach((set,maps) -> {
                     for (int map : maps) db.execSQL("INSERT OR IGNORE INTO ids VALUES(?,?,?)",new Object[]{t.file,set,map});
                 });
             }
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
+    }
+
+    // Sample the map background once on the import worker. Persist one RGB value, never the bitmap.
+    static int tint(Source image) {
+        try (InputStream input = image.open()) {
+            ByteArrayOutputStream data = new ByteArrayOutputStream();
+            copy(input,data,5*MB);
+            byte[] raw = data.toByteArray();
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(raw,0,raw.length,opts);
+            int dim = Math.max(opts.outWidth,opts.outHeight);
+            if (dim <= 0 || dim > 8192) return 0;
+            opts.inJustDecodeBounds = false;
+            opts.inSampleSize = Math.max(1,Integer.highestOneBit(dim/32));
+            Bitmap b = BitmapFactory.decodeByteArray(raw,0,raw.length,opts);
+            if (b == null) return 0;
+            int r=0,g=0,blue=0,n=0;
+            for (int y=0;y<b.getHeight();y++) for (int x=0;x<b.getWidth();x++) {
+                int c=b.getPixel(x,y);
+                if (Color.alpha(c)<128) continue;
+                r+=Color.red(c); g+=Color.green(c); blue+=Color.blue(c); n++;
+            }
+            b.recycle();
+            return n==0 ? 0 : Color.rgb(12+r/n/2,12+g/n/2,12+blue/n/2);
+        } catch (IOException | RuntimeException e) { return 0; }
     }
 
     private Source open(Uri uri) {
@@ -207,10 +239,10 @@ public final class Library extends Application {
             }
         }
         if (files.keySet().stream().anyMatch(k -> k.endsWith(".osu"))) {
-            try { store(charts(files,dir)); } catch (Exception e) { skipped++; }
+            try { store(charts(files,dir,Library::tint)); } catch (Exception e) { skipped++; }
         }
         for (String k : files.keySet()) if (k.endsWith(".osz")) {
-            try { store(archive(files.get(k),getCacheDir(),dir)); } catch (Exception e) { skipped++; }
+            try { store(archive(files.get(k),getCacheDir(),dir,Library::tint)); } catch (Exception e) { skipped++; }
         }
         for (String id : dirs) {
             if (visited >= 30000) throw new IOException();
@@ -229,7 +261,7 @@ public final class Library extends Application {
                     name = key(c.getString(0));
                 }
                 if (name.endsWith(".osuwave")) list = playlist(open(uri));
-                else if (name.endsWith(".osz") || name.endsWith(".zip")) store(archive(open(uri),getCacheDir(),dir));
+                else if (name.endsWith(".osz") || name.endsWith(".zip")) store(archive(open(uri),getCacheDir(),dir,Library::tint));
                 else skipped++;
             } catch (Exception e) { skipped++; }
             return list;

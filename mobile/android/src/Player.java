@@ -175,15 +175,24 @@ public final class Player extends Service {
         }
         if (track == null || app.visible || !app.getSharedPreferences("wave",0).getBoolean("overlay",false)
                 || !Settings.canDrawOverlays(this)) return;
-        View pill = Home.capsule(this,this,true);
-        int width = Math.min(Home.dp(this,332),getResources().getDisplayMetrics().widthPixels-Home.dp(this,24));
-        WindowManager.LayoutParams params = new WindowManager.LayoutParams(width,Home.dp(this,54),
+        Capsule style = new Capsule(this);
+        View pill = style.bar(this,this,true,false);
+        int screen = getResources().getDisplayMetrics().widthPixels;
+        int width = Math.min(Home.dp(this,style.width()),screen-Home.dp(this,24));
+        WindowManager.LayoutParams params = new WindowManager.LayoutParams(width,Home.dp(this,style.height()),
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT);
-        params.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        params.y = Home.dp(this,8);
+        params.gravity = Gravity.TOP | Gravity.LEFT;
+        int margin = Home.dp(this,12), travel = Math.max(0,screen-width-2*margin);
+        params.x = margin + Math.round(style.position*travel/100f);
+        params.y = Home.dp(this,style.offset);
+        style.drag(pill,windows,params,margin,travel);
         try { windows.addView(pill,params); overlay = pill; }
         catch (RuntimeException e) { app.getSharedPreferences("wave",0).edit().remove("overlay").apply(); }
+    }
+    @Override public void onConfigurationChanged(android.content.res.Configuration config) {
+        super.onConfigurationChanged(config);
+        overlay();
     }
     @Override public void onDestroy() {
         release();

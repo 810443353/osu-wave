@@ -11,9 +11,13 @@ import java.util.zip.*;
 final class Maps {
     static final int MB = 1024 * 1024;
     interface Source { InputStream open() throws IOException; }
+    interface ColorReader { int read(Source source); }
+    private static final java.util.regex.Pattern COVER = java.util.regex.Pattern.compile(
+        "^(?:0|Background),\\s*0,\\s*\"([^\"]+\\.(?:png|jpe?g|webp))\"",java.util.regex.Pattern.CASE_INSENSITIVE);
 
     static final class Track {
         String title, artist, file;
+        int tint;
         final Map<Integer, Set<Integer>> ids = new LinkedHashMap<>();
         Track(String title, String artist, String file) {
             this.title = title;
@@ -58,12 +62,17 @@ final class Maps {
     static Map<String,String> metadata(String text) throws IOException {
         Map<String,String> fields = new HashMap<>();
         BufferedReader lines = new BufferedReader(new StringReader(text));
-        boolean reading = false;
+        boolean reading = false, events = false;
         for (String line; (line = lines.readLine()) != null;) {
             String s = line.trim();
             if (s.startsWith("[")) {
                 reading = s.equals("[General]") || s.equals("[Metadata]");
+                events = s.equals("[Events]");
                 if (s.equals("[HitObjects]")) break;
+            }
+            if (events && s.length() <= 1024 && !fields.containsKey("cover")) {
+                java.util.regex.Matcher m = COVER.matcher(s);
+                if (m.find()) fields.put("cover",key(m.group(1)));
             }
             int split = s.indexOf(':');
             if (!reading || split <= 0 || s.length() > 1024) continue;
@@ -82,15 +91,17 @@ final class Maps {
     }
 
     // Only the referenced audio is copied. Archive paths never become device paths.
-    static List<Track> charts(Map<String,Source> files, File dir) throws IOException {
+    static List<Track> charts(Map<String,Source> files, File dir, ColorReader colors) throws IOException {
         Map<String, Track> found = new LinkedHashMap<>();
+        Map<String,Integer> tints = new HashMap<>();
         for (Map.Entry<String,Source> entry : files.entrySet()) {
             String path = entry.getKey();
             if (!path.endsWith(".osu")) continue;
             Map<String,String> data = metadata(text(entry.getValue(), 8*MB));
             String name = key(data.getOrDefault("AudioFilename","").replaceAll("^\"|\"$",""));
             if (!name.matches(".+\\.(mp3|ogg|wav|m4a|flac|opus|aac)")) continue;
-            String audio = path.substring(0, path.lastIndexOf('/')+1) + name;
+            String prefix = path.substring(0, path.lastIndexOf('/')+1);
+            String audio = prefix + name;
             Source source = files.get(audio);
             if (source == null) continue;
             Track track = found.get(audio);
@@ -98,6 +109,10 @@ final class Maps {
                 String stored = save(source, dir);
                 track = new Track(label(data,"Title"), label(data,"Artist"), stored);
                 found.put(audio, track);
+            }
+            String image = data.get("cover");
+            if (track.tint == 0 && image != null && !image.isEmpty() && files.containsKey(prefix+image)) {
+                track.tint = tints.computeIfAbsent(prefix+image,k -> colors.read(files.get(k)));
             }
             track.add(number(data.get("BeatmapSetID")), number(data.get("BeatmapID")));
         }
@@ -121,7 +136,7 @@ final class Maps {
         } finally { part.delete(); }
     }
 
-    static List<Track> archive(Source source, File cache, File dir) throws IOException {
+    static List<Track> archive(Source source, File cache, File dir, ColorReader colors) throws IOException {
         File tmp = File.createTempFile("wave-", ".zip", cache);
         try {
             try (InputStream in = source.open(); OutputStream out = new FileOutputStream(tmp)) {
@@ -140,7 +155,7 @@ final class Maps {
                         throw new IOException("Invalid archive");
                     entries.put(name, () -> zip.getInputStream(e));
                 }
-                return charts(entries,dir);
+                return charts(entries,dir,colors);
             }
         } finally { tmp.delete(); }
     }

@@ -24,6 +24,11 @@ public final class Device extends Instrumentation {
 
     @Override public void onCreate(Bundle b) { super.onCreate(b); start(); }
 
+    private void choose(Library app,String option) {
+        runOnMainSync(() -> app.home.options.getWindow().getDecorView().findViewWithTag(option).performClick());
+        waitForIdleSync();
+    }
+
     private void until(String message,BooleanSupplier condition) {
         for (int i=0;i<120;i++) {
             boolean[] ok = {false};
@@ -69,7 +74,7 @@ public final class Device extends Instrumentation {
             runOnMainSync(() -> app.work(() -> app.playlist(() -> new ByteArrayInputStream(playlist))));
             until("playlist",() -> !app.busy && app.rows.size()==titles.length && app.index.match(app.rows.get(0))==null);
             runOnMainSync(() -> app.work(() -> {
-                app.store(Maps.archive(() -> new ByteArrayInputStream(data),app.getCacheDir(),app.getDir("music",0)));
+                app.store(Maps.archive(() -> new ByteArrayInputStream(data),app.getCacheDir(),app.getDir("music",0),Library::tint));
                 return app.selected;
             }));
             until("relink",() -> !app.busy && app.tracks.size()==titles.length-1 &&
@@ -90,6 +95,22 @@ public final class Device extends Instrumentation {
             });
             until("play",() -> app.player!=null && app.player.ready && app.player.position()>2600);
             capture("player");
+            runOnMainSync(() -> app.home.settings());
+            choose(app,"Внутри плеера");
+            choose(app,"Поверх других приложений");
+            choose(app,"Компактная");
+            choose(app,"Сакура");
+            choose(app,"Справа");
+            until("settings",() -> {
+                Capsule style=new Capsule(app);
+                return style.hidden && style.size==0 && style.position==100 && style.theme==3
+                    && app.getSharedPreferences("wave",0).getBoolean("overlay",false);
+            });
+            choose(app,"Внутри плеера");
+            choose(app,"По центру");
+            capture("settings");
+            runOnMainSync(() -> app.home.options.dismiss());
+            until("return from settings",() -> app.home.options==null && !new Capsule(app).hidden);
             runOnMainSync(() -> {
                 app.player.pause();
                 app.player.seek(4000);
@@ -97,7 +118,6 @@ public final class Device extends Instrumentation {
             until("seek",() -> app.player!=null && !app.player.playing && app.player.position()>3500);
             runOnMainSync(() -> {
                 app.player.toggle();
-                app.getSharedPreferences("wave",0).edit().putBoolean("overlay",true).apply();
                 app.home.startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             });
@@ -116,6 +136,9 @@ public final class Device extends Instrumentation {
                 bar.getChildAt(2).performClick();
             });
             until("pause via overlay",() -> !app.player.playing);
+            runOnMainSync(() -> ((android.view.ViewGroup)app.player.overlay).getChildAt(4).performClick());
+            until("hide without stopping",() -> app.player!=null && app.player.overlay==null &&
+                !app.getSharedPreferences("wave",0).getBoolean("overlay",true));
             runOnMainSync(() -> app.player.stopSelf());
             until("stop",() -> app.player==null);
             result.putString("result","WAVE_OK");
