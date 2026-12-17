@@ -1,6 +1,6 @@
 // Keep the wire format independent from the library, user profile and player state.
 const waveRoom=(()=>{
-  const validCode=s=>typeof s==='string'&&/^ow1-[0-9a-f]{32}$/.test(s)
+  const validCode=s=>typeof s==='string'&&/^ow[12]-[0-9a-f]{32}$/.test(s)
   const id=n=>Number.isSafeInteger(n)&&n>0&&n<=2147483647?n:0
   const hash=s=>typeof s==='string'&&/^[0-9a-f]{64}$/.test(s)
   const text=s=>typeof s==='string'&&!/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069\\]|(?:\b[a-z][a-z0-9+.-]*:\/)|(?:^|\s)(?:~?\/|\.\.\/)\S/i.test(s)?s.trim().slice(0,160):''
@@ -43,9 +43,10 @@ const waveRoom=(()=>{
         m[3]&&(+m[3]<1||+m[3]>65535)||/^turns:/i.test(url)&&/udp$/i.test(url)||!user||!password)return null
       servers.push({urls:url,username:user,credential:password})
     }
-    if(!only||!servers.length)for(const server of defaults.iceServers){
-      const urls=[].concat(server.urls).filter(u=>!only||/^turns?:/.test(u))
-      for(const u of urls.slice())if(/^turn:[^?]+$/.test(u))urls.push(u+'?transport=tcp')
+    if(only&&!servers.length)return null
+    // The free TURN hosts still shipped in PeerJS were retired in 2023.
+    if(!only)for(const server of defaults.iceServers){
+      const urls=[].concat(server.urls).filter(u=>/^stuns?:/.test(u))
       if(urls.length)servers.push({...server,urls})
     }
     return {...defaults,iceServers:servers,iceTransportPolicy:only?'relay':'all'}

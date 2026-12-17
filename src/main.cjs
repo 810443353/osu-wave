@@ -677,7 +677,7 @@ ipcMain.on('window',(event,cmd)=>{
 })
 if(!app.requestSingleInstanceLock())app.quit()
 else app.whenReady().then(()=>{
-  lastfm=require('./lastfm.cjs').create({dir:app.getPath('userData'),storage:safeStorage,
+  lastfm=require('./lastfm.cjs').create({dir:app.getPath('userData'),storage:safeStorage,sharedAccess:true,
     open:url=>shell.openExternal(url),notify:state=>send('lastfm',state)})
   app.on('before-quit',()=>lastfm?.stop())
   identity=require('./identity.cjs')(app.getPath('userData'),safeStorage,url=>shell.openExternal(url),undefined,undefined,(signal,ready)=>require('./site-login.cjs').siteLogin(win,signal,ready))

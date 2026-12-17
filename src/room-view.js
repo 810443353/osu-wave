@@ -210,6 +210,7 @@ roomSession=(()=>{
     }
     if(!done&&!live&&!host)resetDeck()
     hide('roomEntry',!done)
+    hide('roomPath',done)
     hide('roomBadge',done)
     $('roomBadge').classList.toggle('waiting',mode==='request')
     hide('roomInvite',!host||mode!=='waiting')
@@ -254,9 +255,10 @@ roomSession=(()=>{
     if(session)return
     if(!waveRoom.validCode(value))return message('Проверьте код комнаты')
     if(isHost&&!localSong(current))return message('Выберите скачанную карту с номером osu!')
+    const relay=value.startsWith('ow2-')
     const network={url:$('roomTurn').value.trim(),user:$('roomUser').value.trim(),
       password:$('roomPassword').value,only:$('roomRelay').checked}
-    if(!waveRoom.ice({iceServers:[]},network)){
+    if(!relay&&!waveRoom.ice({iceServers:[]},network)){
       $('roomNetwork').open=true
       return message('Проверьте адрес, логин и пароль TURN')
     }
@@ -265,11 +267,14 @@ roomSession=(()=>{
     held=false
     code=value
     $('roomInput').value=''
-    session=createRoomLink({host,code,peerFactory:id=>peerFactory(id,network),change,onFrame:follow,snapshot})
+    $('roomPath').textContent=tr(relay?'Реле osu!wave':network.only?'Только через реле':'Прямое соединение')
+    const factory=relay?(_,route)=>createRelayPeer(isHost,value,route):id=>peerFactory(id,network)
+    session=createRoomLink({host,code,peerFactory:factory,change,onFrame:follow,snapshot})
     session.start()
   }
   function invite(value){
     if(session||!discordToggle.checked||!waveRoom.validCode(value))return
+    $('roomPassword').value=''
     $('roomInput').value=value
     message('Приглашение из Discord. Подтвердите вход.')
     show()
@@ -277,7 +282,12 @@ roomSession=(()=>{
   const stop=()=>session?.finish()
   $('openRoom').onclick=()=>{$('profileActions').hidePopover();show()}
   $('roomBadge').onclick=show
-  $('roomCreate').onclick=()=>begin(true,'ow1-'+crypto.randomUUID().replaceAll('-',''))
+  for(const id of ['roomTurn','roomUser','roomPassword','roomRelay']){
+    $(id).addEventListener('input',()=>{
+      if($('roomTurn').value.trim()||$('roomRelay').checked)$('roomDirect').checked=true
+    })
+  }
+  $('roomCreate').onclick=()=>begin(true,($('roomDirect').checked?'ow1-':'ow2-')+crypto.randomUUID().replaceAll('-',''))
   $('roomJoin').onsubmit=e=>{e.preventDefault();begin(false,$('roomInput').value.trim().toLowerCase())}
   $('roomCopy').onclick=async()=>{
     if(await player.copyRoom(code).catch(()=>false))message('Код скопирован')

@@ -1,7 +1,7 @@
 // Optional UI test. Run with Electron from the project root.
 // Uses a temporary profile, muted audio and no Discord. --artist-online and
 // --gallery-online opt into public osu! content with a synthetic library.
-// --room-online connects two isolated test windows via PeerJS.
+// --room-online uses PeerJS. Add --relay-only to test the hosted WSS route.
 const {app,BrowserWindow,session,ipcMain}=require('electron')
 // A test runner may disappear while Electron is still logging. Fail the
 // headless check instead of opening a desktop exception dialog on EPIPE.
@@ -13,6 +13,7 @@ const {pathToFileURL}=require('node:url')
 const temp=fs.mkdtempSync(path.join(app.getPath('temp'),'wave-ui-'))
 app.setPath('userData',temp)
 app.disableHardwareAcceleration()
+if(process.argv.includes('--custom-turn'))app.commandLine.appendSwitch('allow-loopback-in-peer-connection')
 const fresh=process.argv.includes('--first-library')
 const recordingsOnly=process.argv.includes('--recordings')
 const upgrade=process.argv.includes('--upgrade')
@@ -178,9 +179,16 @@ async function run(){
   let mockStory=false
   for(const name of ['identity','updates'])ipcMain.handle(name,()=>null)
   const fm=require(path.join(source,'lastfm.cjs')).create({
-    env:{},
+    env:{},sharedAccess:lastTest,
     dir:temp,storage:{isEncryptionAvailable:()=>false},open:()=>{},
-    request:async url=>({ok:true,json:async()=>url.includes('auth.getToken')?{token:'temporary'}:{session:{name:'demo',key:'test-session'}}})
+    request:async(url,options)=>{
+      if(url==='https://osu-wave-connect.vercel.app/api/wave'){
+        const {method}=JSON.parse(options.body)
+        return Response.json(method==='auth.getToken'?{client:'a'.repeat(32),token:'c'.repeat(32),grant:'y'.repeat(75)}:
+          {session:{name:'demo',key:'test-session'}})
+      }
+      return Response.json(url.includes('auth.getToken')?{token:'temporary'}:{session:{name:'demo',key:'test-session'}})
+    }
   })
   ipcMain.handle('lastfm',(_,action,value)=>fm?fm.handle(action,value):null)
   ipcMain.handle('story',(_,url,load)=>!mockStory?null:!load?true:{
@@ -317,8 +325,18 @@ async function run(){
     await load()
     await until("!$('lastButton').hidden")
     await js("$('lang').value='ru';$('lang').onchange();$('preferences').showModal();$('lastButton').click()")
+    await until("$('lastSetup').hidden&&!$('lastService').hidden&&!$('lastPersonal').checked")
+    await capture('49-lastfm')
+    await js("$('lastAction').click()")
+    await until("!$('lastCancel').hidden")
+    await js("window.dispatchEvent(new Event('focus'))")
+    await until("!$('lastOptions').hidden&&$('lastState').textContent.includes('demo')")
+    assert.ok(await js("!$('lastSave').checked&&!$('lastLive').checked&&$('lastMethod').hidden"))
+    await js("$('lastAction').click()")
+    await until("!$('lastMethod').hidden")
+    await js("$('lastPersonal').click()")
     await until("!$('lastSetup').hidden")
-    await capture('48-lastfm')
+    await capture('49-personal')
     await js("$('lastAction').click()")
     await until("$('lastState').textContent.includes('API Key')")
     await js("$('lastKey').value='a'.repeat(32);$('lastSecret').value='b'.repeat(32);$('lastAction').click()")
@@ -329,7 +347,7 @@ async function run(){
     assert.ok(await js("!$('lastSave').checked&&!$('lastLive').checked&&!$('lastDialog').textContent.includes('test-session')"))
     await js("$('lastSave').click()")
     await until("$('lastSave').checked")
-    await capture('48-lastfm-test')
+    await capture('49-lastfm-test')
     await js("$('lastAction').click()")
     await until("$('lastOptions').hidden")
     console.log('PASS · simulated Last.fm linking, opt-in and disconnect')

@@ -26,7 +26,7 @@ module.exports=async({load,source,js,wc,delay,errors,presence})=>{
     await contents.capturePage()
     await delay(620)
     fs.mkdirSync(path.resolve('Архив'),{recursive:true})
-    fs.writeFileSync(path.resolve('Архив','osu-wave-listen-'+name+'.png'),(await contents.capturePage()).toPNG())
+    fs.writeFileSync(path.resolve('Архив','osu-wave-v2-49-listen-'+name+'.png'),(await contents.capturePage()).toPNG())
   }
   await load()
   await win.loadFile(path.join(source,'index.html'))
@@ -47,15 +47,40 @@ module.exports=async({load,source,js,wc,delay,errors,presence})=>{
       return el
     }
   })()`)
-  if(process.argv.includes('--relay-only')){
+  let fixturePassword
+  const relay=process.argv.includes('--relay-only')
+  if(!relay&&!process.argv.includes('--custom-turn'))await js("$('roomDirect').checked=true")
+  if(relay)for(const fn of [js,run])await fn(`(()=>{
+    const WS=window.WebSocket
+    window.testSockets=[]
+    window.testPackets=[]
+    window.WebSocket=class extends WS{
+      constructor(...args){super(...args);window.testSockets.push(this)}
+      send(data){window.testPackets.push(data);super.send(data)}
+    }
+  })()`)
+  if(process.argv.includes('--custom-turn')){
+    const Turn=require('../dist/relay-fixture/node_modules/node-turn')
+    const {randomBytes}=require('node:crypto')
+    fixturePassword=randomBytes(16).toString('hex')
+    const loopback=['127.0.0.1']
+    const server=new Turn({listeningPort:31478,relayIps:loopback,listeningIps:loopback,
+      authMech:'long-term',credentials:{fixture:fixturePassword}})
+    server.start()
+    win.once('closed',()=>server.stop())
     for(const fn of [js,run])await fn(`(async()=>{
       await import('../node_modules/peerjs/dist/peerjs.min.js')
-      $('roomRelay').checked=true
+      $('roomTurn').value='turn:127.0.0.1:31478'
+      $('roomUser').value='fixture'
+      $('roomPassword').value='${fixturePassword}'
+      $('roomRelay').click()
+      if(!$('roomDirect').checked)throw Error('Private relay must select WebRTC')
       window.roomICE=[]
       const RTC=window.RTCPeerConnection
       window.RTCPeerConnection=class extends RTC{
         constructor(...args){
           super(...args)
+          window.roomICE.push('policy-'+this.getConfiguration().iceTransportPolicy)
           this.onicecandidateerror=e=>window.roomICE.push([e.url?.split(':')[0],e.errorCode])
           this.addEventListener('icecandidate',e=>{if(e.candidate)window.roomICE.push(e.candidate.type)})
         }
@@ -78,9 +103,16 @@ module.exports=async({load,source,js,wc,delay,errors,presence})=>{
   guest.send('action','roomJoin',invite)
   await check(run,"$('room').open&&!!$('roomInput').value")
   assert.ok(!await run('roomSession.following()'))
+  if(process.argv.includes('--custom-turn')){
+    assert.ok(await run("!$('roomPassword').value"))
+    await run("$('roomPassword').value="+JSON.stringify(fixturePassword))
+  }
   await run("$('roomJoin').requestSubmit()")
   try{await check(js,"!$('roomDecision').hidden&&!$('roomVerify').hidden",26000)}
-  finally{if(process.argv.includes('--relay-only'))console.log('ICE candidates',await js('window.roomICE'),await run('window.roomICE'))}
+  finally{if(process.argv.includes('--custom-turn'))console.log('ICE candidates',await js('window.roomICE'),await run('window.roomICE'),await run("$('roomStatus').textContent"))}
+  if(process.argv.includes('--custom-turn'))for(const fn of [js,run])assert.ok(await fn("!$('roomPassword').value&&roomICE.includes('relay')&&!roomICE.includes('host')"))
+  assert.equal(invite.slice(0,4),relay?'ow2-':'ow1-')
+  if(relay)for(const fn of [js,run])assert.ok(await fn("!window.peerjs&&$('roomPath').textContent==='Реле osu!wave'"))
   await check(run,"!$('roomVerify').hidden")
   assert.equal(await js("$('roomDigits').textContent"),await run("$('roomDigits').textContent"))
   assert.ok(await run("!roomSession.following()&&audio.paused"))
@@ -91,6 +123,16 @@ module.exports=async({load,source,js,wc,delay,errors,presence})=>{
   const gap=Math.abs(await js('audio.currentTime')-await run("roomAudio.find(el=>!el.paused).currentTime"))
   assert.ok(gap<.5,'playback gap '+gap)
   console.log('Initial playback gap on one host, seconds',gap.toFixed(3))
+  if(relay){
+    for(const fn of [js,run]){
+      assert.equal(await fn("testSockets[0].url"),'wss://osu-wave-connect.vercel.app/api/room')
+      assert.ok(await fn("testPackets.length>1&&testPackets.every(p=>!p.includes('ow2-')&&!p.includes('file:')&&!p.includes('Song '))"))
+    }
+    await run("testSockets[0].close()")
+    await check(run,"testSockets.length>1&&testSockets.at(-1).readyState===1")
+    await delay(350)
+    console.log('PASS · relay rejoined after forced socket loss')
+  }
   await capture(guest,'live')
   await js("audio.pause();audio.currentTime=10;setSpeed('dt');$('toneUp').click()")
   await check(run,"$('roomStatus').textContent==='Ведущий на паузе'&&$('roomSpeed').textContent.includes('1.5×')&&$('roomSpeed').textContent.includes('+1')&&Math.abs($('roomProgress').value-1/3)<.03")
@@ -116,6 +158,6 @@ module.exports=async({load,source,js,wc,delay,errors,presence})=>{
   assert.deepEqual(await run("[current.audio,localStorage.waveQueue,localStorage.speed]"),original)
   assert.ok(await run('audio.paused'))
   assert.deepEqual(errors,[])
-  console.log('PASS · PeerJS Cloud / WebRTC approval, pause, seek, speed, pitch, missing track, return, local volume, queue and exit')
+  console.log('PASS ·',relay?'WSS relay':'PeerJS / WebRTC','approval, pause, seek, speed, pitch, missing track, return, local volume, queue and exit')
   win.destroy()
 }

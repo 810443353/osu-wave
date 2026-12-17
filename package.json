@@ -14,11 +14,11 @@
   },
   "name": "beatloop",
   "version": "2.0.0",
-  "preview": 48,
+  "preview": 49,
   "main": "src/main.cjs",
   "scripts": {
     "start": "electron .",
-    "test": "node --test tests/test.cjs tests/discord.cjs tests/queue.cjs tests/listening.cjs tests/playback.cjs tests/site.cjs tests/mini-window.cjs tests/room.cjs",
+    "test": "node --test tests/test.cjs tests/discord.cjs tests/queue.cjs tests/listening.cjs tests/playback.cjs tests/site.cjs tests/mini-window.cjs tests/room.cjs tests/shared-login.cjs",
     "test:ui": "electron tests/preview.cjs",
     "pretest:ui": "node scripts/stretch.cjs",
     "test:mini": "electron tests/mini-native.cjs",

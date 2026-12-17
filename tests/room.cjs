@@ -12,9 +12,9 @@ test('TURN overrides are local to a single room and relay-only excludes direct c
   const custom={url:'turns:my.example.org:443?transport=tcp',user:'sample',password:'private'}
   const normal=rules.ice(config)
   assert.equal(normal.iceTransportPolicy,'all')
-  assert.equal(normal.iceServers[1].urls[1],'turn:relay.example.org:3478?transport=tcp')
+  assert.deepEqual(normal.iceServers,[{urls:['stun:example.org']}])
   assert.equal(config.iceServers[1].urls.length,1)
-  assert.equal(rules.ice(config,{only:true}).iceServers.length,1)
+  assert.equal(rules.ice(config,{only:true}),null)
   const relay=rules.ice(config,{...custom,only:true})
   assert.equal(relay.iceTransportPolicy,'relay')
   assert.deepEqual(relay.iceServers,[{urls:custom.url,username:'sample',credential:'private'}])
@@ -46,6 +46,7 @@ test('Listen Together transmits only a strict allowlist, including the actual ne
     assert.equal(rules.frame({...state,...bad}),undefined)
   }
   assert.ok(rules.validCode(code))
+  assert.ok(rules.validCode(code.replace('ow1-','ow2-')))
   for(const bad of [code+'x',code+'\n','file:///tmp','ow1-111',42])assert.ok(!rules.validCode(bad))
   assert.deepEqual(rules.frame({...state,song:null}),{song:null,seq:0})
 })

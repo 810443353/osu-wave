@@ -31,6 +31,45 @@ test('relay forwards opaque packets across separate function instances',async t=
   sockets[1].send('file:///not-allowed')
   assert.equal((await once(sockets[1],'close'))[0].code,1008)
 })
+test('paired encrypted playback survives a dropped socket across two relay instances',async t=>{
+  const createPeer=require('../src/room-relay.js')
+  const createLink=require('../src/room-link.js')
+  const store=new Map(),cache=()=>({get:k=>store.get(k),set:(k,v)=>store.set(k,v)})
+  const packets=[],sockets=[],states=[],frames=[]
+  const code='ow2-'+require('node:crypto').randomBytes(16).toString('hex')
+  const keep=async f=>{
+    for(let i=0;i<130;i++){
+      if(f())return
+      await new Promise(resolve=>setTimeout(resolve,70))
+    }
+    assert.fail('timeout '+states)
+  }
+  const members=[]
+  for(const i of [0,1]){
+    const url='ws://'+await run(t,relay(cache))+'/api/room'
+    class TestSocket extends WebSocket{
+      constructor(){super(url);sockets[i]=this}
+      send(data){packets.push(data);super.send(data)}
+    }
+    const link=createLink({host:i===0,code,peerFactory:(_,id)=>createPeer(i===0,code,id,TestSocket),
+      change:s=>states[i]=s,onFrame:f=>frames.push(f),snapshot:()=>({song:null})})
+    members.push(link)
+    t.after(()=>link.finish())
+    await link.start()
+  }
+  await keep(()=>states[0]==='request'&&states[1]==='pending')
+  assert.equal(frames.length,0)
+  members[0].accept()
+  await keep(()=>frames.length>0)
+  const previous=sockets[1]
+  previous.close()
+  await keep(()=>sockets[1]!==previous&&sockets[1].readyState===1)
+  const n=frames.length
+  await keep(()=>frames.length>n)
+  assert.ok(packets.every(s=>!s.includes(code)&&!s.includes('challenge')&&!s.includes('song')))
+  members[0].finish()
+  await keep(()=>states[1]==='ended')
+})
 test('authorized sessions can only call approved methods, scoped to one registered app',async t=>{
   const key='1'.repeat(32),secret='2'.repeat(32),token='3'.repeat(32),sk='z'.repeat(32)
   let time=1000000,calls=0

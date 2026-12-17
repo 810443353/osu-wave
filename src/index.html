@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' file: wss://0.peerjs.com/peerjs; img-src https://osu.ppy.sh/wiki/images/shared/news/ file: data: https://assets.ppy.sh https://a.ppy.sh; media-src file: https://b.ppy.sh https://assets.ppy.sh/artists/; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' file: wss://0.peerjs.com/peerjs wss://osu-wave-connect.vercel.app/api/room; img-src https://osu.ppy.sh/wiki/images/shared/news/ file: data: https://assets.ppy.sh https://a.ppy.sh; media-src file: https://b.ppy.sh https://assets.ppy.sh/artists/; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
   <title>osu!wave</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="shelf.css">
@@ -53,6 +53,7 @@
   <script defer src="ui.js"></script>
   <script defer src="room.js"></script>
   <script defer src="room-link.js"></script>
+  <script defer src="room-relay.js"></script>
   <script defer src="room-view.js"></script>
   <script defer src="scrobble.js"></script>
   <script defer src="settings.js"></script>
@@ -106,6 +107,7 @@
 <dialog id="room" aria-labelledby="roomHeading">
   <button id="roomClose" class="exit" data-icon="close" title="Закрыть"></button>
   <h2 id="roomHeading">Listen Together</h2>
+  <p id="roomPath" class="roomNote" hidden></p>
   <p id="roomStatus" role="status"></p>
   <div id="roomEntry">
     <div class="roomLead">
@@ -113,9 +115,10 @@
       <div><strong>Слушайте вдвоём</strong><p>Ведущий выбирает музыку. У каждого играет своя копия из osu!.</p></div>
     </div>
     <details id="roomNetwork">
-      <summary>Сеть и реле TURN</summary>
-      <label><input id="roomRelay" type="checkbox"> Только через реле</label>
-      <p class="roomNote">Если нет прямого соединения, можно указать своё реле. Оставьте поля пустыми для PeerJS. Пароль действует только в этой комнате.</p>
+      <summary>Реле osu!wave и прямое соединение</summary>
+      <label><input id="roomDirect" type="checkbox"> Создать комнату через PeerJS (ow1)</label>
+      <p class="roomNote">Для ow1 можно указать свой сервер TURN. Пароль не сохраняется. Коды ow2 всегда используют реле osu!wave.</p>
+      <label><input id="roomRelay" type="checkbox"> В ow1 использовать только свой TURN</label>
       <label for="roomTurn">Адрес TURN</label>
       <input id="roomTurn" placeholder="turns:relay.example.org:443" maxlength="300" autocomplete="off" spellcheck="false">
       <div class="line"><label>Логин<input id="roomUser" maxlength="256" autocomplete="off" spellcheck="false"></label><label>Пароль<input id="roomPassword" type="password" maxlength="512" autocomplete="off"></label></div>
@@ -125,7 +128,7 @@
       <label for="roomInput">Приглашение друга</label>
       <div class="line"><input id="roomInput" maxlength="64" required autocomplete="off" spellcheck="false" placeholder="Код комнаты"><button class="pink" type="submit">Войти</button></div>
     </form>
-    <p class="roomNote">Соединение через PeerJS и Google STUN. Другу может быть виден ваш IP. Передаются данные текущей и следующей карты и команды плеера. Музыка остаётся на устройстве.</p>
+    <p class="roomNote">По умолчанию команды идут через реле osu!wave (ow2). Для кода ow1 используются PeerJS и Google STUN, собеседник может видеть ваш IP. Музыка остаётся на устройстве.</p>
     <p class="roomNote">Плавные переходы у ведущего временно отключаются. Если карты нет, плеер дождётся следующей.</p>
   </div>
   <div id="roomInvite" hidden>
@@ -606,7 +609,7 @@
   <button class="exit" data-icon="close" title="Закрыть"></button>
   <h2>Данные и подключения</h2>
   <h3>На этом компьютере</h3>
-  <p>История прослушивания, избранное, плейлисты и пути к файлам хранятся на этом устройстве. Плеер не отправляет их разработчику. Встроенной аналитики и рекламных трекеров нет.</p>
+  <p>Избранное, плейлисты, история и пути к файлам хранятся на устройстве. При общем входе в Last.fm авторизация и выбранные вами данные прослушивания проходят через сервер osu!wave на Vercel. Встроенной аналитики и рекламных трекеров нет.</p>
   <h3>osu.ppy.sh</h3>
   <p>Галерея загружает изображения с osu! при просмотре. Поиск по художникам работает на устройстве. Ссылки на архив сообщества открывают Google Drive в браузере.</p>
   <p>Прямой вход открывает osu.ppy.sh в отдельном окне. Плеер проверяет ID на сайте и очищает временный сеанс. Пароль вводится только на сайте.</p>
@@ -619,7 +622,7 @@
   <h3>Discord Rich Presence</h3>
   <p>Если включить статус, Discord получит название трека, исполнителя, мод и время воспроизведения. Для карт с публичным ID также передаются ссылки на обложку и карту osu!. Локальные файлы, пути и данные профиля osu! не передаются.</p>
   <h3>Listen Together</h3>
-  <p>Только при создании комнаты или входе используются PeerJS Cloud, Google STUN и при необходимости TURN от PeerJS. Службы подключения и второй участник могут видеть ваш IP. После подтверждения передаются названия, номера карт, контрольная сумма записи и команды воспроизведения. Если разрешить вход через Discord, он получит временный код комнаты.</p>
+  <p>Для комнат ow2 сервер osu!wave на Vercel получает IP и передаёт зашифрованные команды. В комнатах ow1 используются PeerJS, Google STUN и по выбору ваш TURN. В этом режиме собеседник может видеть ваш IP. После подтверждения передаются данные двух карт, контрольная сумма и команды. Discord получает код только при включённом приглашении.</p>
   <h3>Медиа и карты</h3>
   <p>Поиск текста отправляет название и исполнителя в LRCLIB и, по выбору, Lyrics.ovh. MyMemory получает только название и языки при включённом переводе. Сервисы видят ваш IP. Аудио, пути и вставленный текст остаются на устройстве.</p>
   <p>a.ppy.sh и assets.ppy.sh отдают аватары и обложки, b.ppy.sh — превью, packs.ppy.sh — карты. Серверы видят ваш IP и запрошенные ресурсы. Изображения могут остаться в кэше.</p>
@@ -873,8 +876,10 @@
   <button class="exit" data-icon="close" title="Закрыть"></button>
   <h2 id="lastTitle">Last.fm</h2>
   <p id="lastInfo"></p>
+  <p id="lastService" hidden>Войдите на Last.fm в браузере. Авторизация и включённые вами отправки проходят через сервер osu!wave на Vercel. У каждого слушателя свой аккаунт.</p>
+  <label id="lastMethod" hidden>Использовать личные ключи<input id="lastPersonal" type="checkbox"></label>
   <div id="lastSetup" hidden>
-    <p>В этой сборке нужны ваши API Key и Shared Secret. Получите их на Last.fm. Пароль вводите только в браузере.</p>
+    <p>Для прямой связи с Last.fm укажите свои API Key и Shared Secret. Пароль вводите только в браузере.</p>
     <button id="lastRegister" data-icon="site">Получить ключи Last.fm</button>
     <label>API Key<input type="password" id="lastKey" autocomplete="off" spellcheck="false" maxlength="64"></label>
     <label>Shared Secret<input type="password" id="lastSecret" autocomplete="off" spellcheck="false" maxlength="64"></label>

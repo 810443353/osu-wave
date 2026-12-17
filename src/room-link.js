@@ -171,7 +171,7 @@ function createRoomLink({host,code,peerFactory,change,onFrame,snapshot,random=()
     try{
       remote='ow-'+(await proof('peer-id')).slice(0,40)
       if(closed)return
-      peer=await peerFactory(host?remote:'ow-'+random())
+      peer=await peerFactory(host?remote:'ow-'+random(),remote)
       if(closed)return peer.destroy()
       peer.on('call',call=>call.close())
       peer.on('connection',conn=>host?attach(conn):conn.close())

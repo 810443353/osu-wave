@@ -542,7 +542,9 @@ select{height:34px;padding:0 6px;background:var(--base);cursor:var(--aim)}
 #lastSetup label{display:flex;align-items:center;justify-content:space-between;font-size:13px;margin:12px 0}
 #lastSetup input{width:63%;height:34px;background:#0003;border:1px solid var(--line);padding:0 10px;border-radius:6px}
 #lastRegister{color:var(--pink);padding-inline:0}
-#lastOptions label{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+#lastOptions label,#lastMethod:not([hidden]){display:flex;justify-content:space-between;align-items:center;gap:14px;padding:11px 0;border-top:1px solid var(--line)}
+#lastDialog #lastService{color:inherit}
+#lastDialog #lastPersonal{flex:none}
 #lastActions{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:16px}
 #preferences #powerRow{gap:14px;margin:12px 0}
 #powerHint{display:block;color:var(--muted);font-size:12px;font-weight:550;margin-top:3px;line-height:1.35}

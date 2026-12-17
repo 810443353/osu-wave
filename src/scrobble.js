@@ -40,6 +40,7 @@ const scrobbler=typeof document==='undefined'?null:(()=>{
   const send=(action,data)=>player.lastfm(action,data).catch(()=>null)
   const dialog=$('lastDialog'),entry=$('lastButton'),live=$('lastLive'),save=$('lastSave')
   const failures={
+    unconfigured:'Общий вход пока недоступен. Можно подключить личные ключи.',
     keys:'Проверьте API Key и Shared Secret от Last.fm.',
     approve:'Сначала разрешите доступ на Last.fm.',
     auth:'Не удалось подключиться. Проверьте сеть и повторите вход.',
@@ -56,6 +57,9 @@ const scrobbler=typeof document==='undefined'?null:(()=>{
     entry.hidden=$('lastPrivacy').hidden=false
     entry.textContent=s.name?'Last.fm · '+s.name:'Last.fm'
     $('lastInfo').textContent=$('lastPrivacy').textContent
+    $('lastService').hidden=!s.shared
+    $('lastMethod').hidden=!s.canSwitch
+    $('lastPersonal').checked=!s.shared
     $('lastSetup').hidden=!s.setup
     $('lastStorage').hidden=!s.persistent
     $('lastOptions').hidden=!s.name
@@ -83,6 +87,7 @@ const scrobbler=typeof document==='undefined'?null:(()=>{
   entry.onclick=()=>{dialog.showModal();resumeLogin()}
   function clearKeys(){$('lastKey').value=$('lastSecret').value=''}
   dialog.addEventListener('close',clearKeys)
+  $('lastPersonal').onchange=()=>{clearKeys();act('personal',$('lastPersonal').checked)}
   $('lastRegister').onclick=()=>act('register')
   $('lastAction').onclick=()=>{
     if(info.setup){

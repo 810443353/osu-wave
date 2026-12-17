@@ -125,7 +125,7 @@ With **Use global shortcuts** on, Windows can still reserve a key. **Local only*
 
 **Sign in with osu!** opens osu.ppy.sh in an isolated window. Click the sign-in button again to restore the window. The player checks your session on the osu! homepage, reads your account ID and username, then clears temporary site data. Sign out to delete the encrypted profile snapshot. Personal OAuth credentials are only needed for the optional external-browser fallback.
 
-**Privacy and connections** lists network destinations. Public searches, artwork, previews and downloads contact osu! services. The player has no analytics or separate account server. It reads stable files or a temporary copy of the lazer database. Local settings use the original `beatloop` data folder so updates keep your preferences.
+**Privacy and connections** lists network destinations. Public searches, artwork, previews and downloads contact osu! services. The player has no built-in analytics. If enabled, Listen Together and shared Last.fm authorization use the [osu!wave service](https://osu-wave-connect.vercel.app/) on Vercel. It reads stable files or a temporary copy of the lazer database. Local settings use the original `beatloop` data folder so updates keep your preferences.
 
 ## Lyrics and sound in Preview 48
 
@@ -145,25 +145,25 @@ Open **Settings → General → osu!wave cursor**. On Windows **Try for 15 s** t
 
 Windows users can open **Settings → Capsule** to change its theme and position. Turn off transitions under **General → Interface animations**.
 
-## Last.fm in Preview 48
+## Last.fm in Preview 49
 
-Return to the open Last.fm dialog after granting access in the browser. The player checks for approval when it regains focus. Manual confirmation remains available. This preview has no shared API registration.
+Open **Settings → General → Last.fm → Connect**. The project needs one active [API registration](https://www.last.fm/api/account/create) for shared sign-in. Each listener authorizes their own account in the browser. Enter your password only on Last.fm and switch back to the open player dialog. You can also confirm manually.
 
-Open **Settings → General → Last.fm** to [get personal API credentials](https://www.last.fm/api/account/create). Enter your API Key and Shared Secret locally, then [authorize in your browser](https://www.last.fm/de/api/desktopauth). Only enter your password on Last.fm. Keep credentials out of screenshots and issue reports. When available, OS-protected storage encrypts the keys, session and queue on this computer. Otherwise they last until quit. Disconnecting removes local Last.fm data and pending entries.
+Shared sign-in sends authorization and any listening updates you enable through the osu!wave service on Vercel. It signs requests for Last.fm and returns a sealed session to your device. The service processes these requests without maintaining a listening history. Network services see your IP. For direct access, enable **Use personal API keys** and supply your own credentials. When available, OS-protected storage encrypts the session and queue on your device. Otherwise they last until quit. Disconnecting removes local Last.fm data and pending entries.
 
 Both sharing options start disabled. **Now playing** sends the artist, title and duration. **Scrobbling** also sends the start time. Songs over 30 seconds qualify after half their duration or four minutes, whichever comes first. Pauses, skipped time and online previews do not count. [Last.fm rules](https://www.last.fm/ja/api/scrobbling) · [Test status](tests/LASTFM.md).
 
 ## Listen Together in the v2 preview
 
-If a direct connection fails, open **Network and TURN relay** before creating or joining a room in Preview 48. Leave the fields empty for PeerJS or supply credentials for your own trusted relay. The password is never saved in your profile. **Relay only** requires a working relay.
+Preview 49 uses the osu!wave relay by default. Both players need Preview 49 or newer for codes starting with `ow2-`. No TURN account is required. To create a room compatible with earlier previews, open **osu!wave relay and direct connection** and select PeerJS (`ow1-`). You can supply a private TURN server in this mode. Its password is never saved in your profile.
 
-Two desktop players can sync over the internet. Use Preview 46 or a compatible build on both computers. Select a downloaded map with an osu! set ID, then open **Profile → Listen Together → Create room**. Share the ten-minute invitation code privately. Your friend enters it in **Profile → Listen Together**. Compare the six characters on both screens before accepting. Use the headphones in the top bar to return to the room.
+Two desktop players can sync over the internet. Select a downloaded map with an osu! set ID, then open **Profile → Listen Together → Create room**. Share the ten-minute invitation code privately. Your friend enters it in **Profile → Listen Together**. Compare the six characters on both screens before accepting. Use the headphones in the top bar to return to the room.
 
 The host controls track order, playback, seeking, speed and pitch. Crossfade pauses for the session. Each listener keeps their own volume, EQ, audio output and personal queue. The guest can pause locally and catch up later. If a matching file and duration are missing, the guest waits silently for the next available song. **Open beatmap** opens the map page on osu!. The app never sends music to another listener or automatically downloads a map.
 
 Joining through Discord is experimental. Enable Discord track sharing on both players, then allow joining from the host’s room while playing. Discord receives the temporary invitation code. Anyone who can see that activity can request access. If the desktop client supports [Join](https://docs.discord.com/developers/topics/rpc#activity-join), the running player asks you to confirm. Otherwise, use the code.
 
-Creating or joining a room contacts [PeerJS Cloud](https://peerjs.com/client/faq) for WebRTC signaling, Google STUN and, when needed, PeerJS TURN. Connection services and the other participant may see your IP before approval. Only connect with people you trust. Once accepted, the session shares current and next map details, a recording checksum and playback controls. Files, local paths, account data and the full queue stay on each device. Some networks require a [TURN relay](https://webrtc.org/getting-started/turn-server), whose availability is not guaranteed. The player allows 25 seconds to reconnect after losing contact.
+With `ow2-`, the app encrypts messages before sending them to the relay over WebSocket. The relay sees the connection IP and a derived room identifier. Encrypted packets can be cached for up to eight seconds to reach another server instance. Keep the invitation private. With `ow1-`, [PeerJS Cloud](https://peerjs.com/client/faq), Google STUN, your optional TURN server and the other participant may see your IP. After approval, the app shares current and next map details, a recording checksum and playback controls. Files, local paths, account data and the full queue stay on each device. The player allows 25 seconds to reconnect after losing contact.
 
 ## Discord Rich Presence
 

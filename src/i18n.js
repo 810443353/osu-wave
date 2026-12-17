@@ -310,8 +310,8 @@ Nightcore · ×1,5 с повышением тона|Nightcore · ×1.5 with high
 Приглашение друга|Invitation from a friend|友達からの招待
 Код комнаты|Room code|ルームコード
 Войти|Join|参加
-Только при создании комнаты или входе используются PeerJS Cloud, Google STUN и при необходимости TURN от PeerJS. Службы подключения и второй участник могут видеть ваш IP. После подтверждения передаются названия, номера карт, контрольная сумма записи и команды воспроизведения. Если разрешить вход через Discord, он получит временный код комнаты.|Only creating or joining a room contacts PeerJS Cloud, Google STUN and, if needed, PeerJS TURN. Connection services and the other participant may see your IP. Once accepted, the session shares track names, map IDs, a recording checksum and playback commands. If you enable joining from Discord, it receives the temporary room code.|ルーム作成時と参加時に限り、PeerJS Cloud、Google STUN、必要に応じて PeerJS TURN を使用します。接続サービスと相手に IP アドレスが見える場合があります。承認後に曲名、マップ ID、音源のチェックサムと再生情報を共有します。Discord からの参加を許可すると、一時コードが Discord に送信されます。
-Соединение через PeerJS и Google STUN. Другу может быть виден ваш IP. Передаются данные текущей и следующей карты и команды плеера. Музыка остаётся на устройстве.|Uses PeerJS and Google STUN. Your peer may see your IP. Only playback commands and details of the current and next maps are shared. Music stays on your device.|PeerJS と Google STUN を使用します。相手に IP アドレスが見える場合があります。再生情報と現在および次のマップの情報のみを共有し、音楽は端末に残ります。
+Для комнат ow2 сервер osu!wave на Vercel получает IP и передаёт зашифрованные команды. В комнатах ow1 используются PeerJS, Google STUN и по выбору ваш TURN. В этом режиме собеседник может видеть ваш IP. После подтверждения передаются данные двух карт, контрольная сумма и команды. Discord получает код только при включённом приглашении.|For ow2 rooms, the osu!wave server on Vercel sees your IP and relays encrypted commands. In ow1 rooms, PeerJS, Google STUN and optionally your TURN server are used. The other listener may see your IP in this mode. Approval shares details of two maps, a checksum and controls. Discord receives the code only if invites are enabled.|ow2 では Vercel の osu!wave サーバーが IP を取得し暗号化した操作を中継します。ow1 では PeerJS、Google STUN、任意の TURN を使用し、相手に IP が見える場合があります。承認後にマップ情報、チェックサムと操作を共有します。招待時のみ Discord にコードが送られます。
+По умолчанию команды идут через реле osu!wave (ow2). Для кода ow1 используются PeerJS и Google STUN, собеседник может видеть ваш IP. Музыка остаётся на устройстве.|By default, osu!wave relays commands (ow2). Codes starting with ow1 use PeerJS and Google STUN and may reveal your IP to the other listener. Music stays on your device.|通常は osu!wave リレー（ow2）を使用します。ow1 は PeerJS と Google STUN を使用し、相手に IP が見えることがあります。音楽は端末に残ります。
 Плавные переходы у ведущего временно отключаются. Если карты нет, плеер дождётся следующей.|Crossfade pauses during the session. If a map is missing, the player waits for the next one.|参加中はクロスフェードが無効になります。マップがない場合は次の曲を待ちます。
 Код на 10 минут|Code valid for 10 minutes|10 分間有効なコード
 Копировать|Copy|コピー
@@ -372,7 +372,7 @@ Discord не принял приглашение. Отправьте код др
 Войти не удалось. Попробуйте ещё раз.|Sign-in failed. Try again.|ログインできません。もう一度お試しください。
 Войти удалось. Обновите подборки.|Signed in. Refresh to load your lists.|ログイン済みです。リストを更新してください。
 На этом компьютере|On this computer|この PC 上のデータ
-История прослушивания, избранное, плейлисты и пути к файлам хранятся на этом устройстве. Плеер не отправляет их разработчику. Встроенной аналитики и рекламных трекеров нет.|Listening history, favorites, playlists and file paths stay on this device. The player does not send them to the developer. It has no analytics or ad trackers.|再生履歴、お気に入り、プレイリスト、ファイルパスはこの端末に保存されます。開発者への送信、分析や広告のトラッキングはありません。
+Избранное, плейлисты, история и пути к файлам хранятся на устройстве. При общем входе в Last.fm авторизация и выбранные вами данные прослушивания проходят через сервер osu!wave на Vercel. Встроенной аналитики и рекламных трекеров нет.|Favorites, playlists, history and paths are stored locally. Shared Last.fm sign-in routes authorization and the listening data you enable through the osu!wave server on Vercel. There are no built-in analytics or ad trackers.|お気に入り、プレイリスト、履歴とパスは端末に保存されます。Last.fm 共通ログインでは認証と許可した再生データが Vercel の osu!wave サーバーを経由します。分析や広告トラッカーはありません。
 Прямой вход открывает osu.ppy.sh в отдельном окне. Плеер проверяет ID на сайте и очищает временный сеанс. Пароль вводится только на сайте.|Direct sign-in opens osu.ppy.sh in an isolated window. The player verifies your ID with osu! and clears the temporary session. Enter your password only on the site.|専用ウィンドウで osu.ppy.sh を開き、ID 確認後に一時セッションを削除します。パスワードは公式サイトでのみ入力してください。
 Другой способ входа (OAuth)|Alternative sign-in (OAuth)|別のログイン方法 (OAuth)
 Для OAuth вход проходит в браузере. Локальный адрес 127.0.0.1 принимает одноразовый ответ. Плеер отправляет Client ID и Client Secret только на osu.ppy.sh, не сохраняет их и токены. Плеер запрашивает отзыв токена после проверки ID.|OAuth uses your browser and a one-time callback on 127.0.0.1. The player sends the Client ID and Client Secret only to osu.ppy.sh and does not save them or tokens. It requests token revocation after verifying your ID.|ブラウザーでログインし、127.0.0.1 で一度だけ応答を受け取ります。Client ID と Client Secret は osu.ppy.sh にのみ送信します。これらとトークンは保存せず、ID 確認後に失効を要求します。
@@ -466,9 +466,13 @@ Discord не принял статус. Если ошибка повторитс
 Самый активный день|Busiest day|一番聴いた日
 Текст песни|Lyrics|歌詞
 Сообщить об ошибке|Report an issue|問題を報告
-Сеть и реле TURN|Network and TURN relay|ネットワークと TURN リレー
+Реле osu!wave и прямое соединение|osu!wave relay and direct connection|osu!wave リレーと直接接続
+Реле osu!wave|osu!wave relay|osu!wave リレー
+Прямое соединение|Direct connection|直接接続
+Создать комнату через PeerJS (ow1)|Create a PeerJS room (ow1)|PeerJS の部屋を作る（ow1）
+В ow1 использовать только свой TURN|Only use my TURN server for ow1|ow1 では自分の TURN のみ使用
 Только через реле|Relay only|リレーのみ
-Если нет прямого соединения, можно указать своё реле. Оставьте поля пустыми для PeerJS. Пароль действует только в этой комнате.|If a direct connection fails, you can use your own relay. Leave blank for PeerJS. The password is only used for this room.|直接接続できない場合は独自のリレーを指定できます。空欄の場合は PeerJS を使用します。パスワードはこの部屋でのみ使用します。
+Для ow1 можно указать свой сервер TURN. Пароль не сохраняется. Коды ow2 всегда используют реле osu!wave.|For ow1 you may enter a TURN server. The password is not saved. Codes starting with ow2 always use the osu!wave relay.|ow1 では TURN を指定できます。パスワードは保存されません。ow2 は常に osu!wave リレーを使います。
 Адрес TURN|TURN address|TURN アドレス
 Логин|Username|ユーザー名
 Пароль|Password|パスワード
@@ -497,7 +501,10 @@ Discord не принял статус. Если ошибка повторитс
 Заменить свой текст и метки для этой версии?|Replace your lyrics and timing marks for this version?|このバージョンの歌詞と時刻を置き換えますか？
 Официальный сайт osu!|Official osu! website|osu! 公式サイト
 Игру osu! создал Дин Герберт (peppy). Плеер osu!wave разработал tohrumeow. Чтобы слушать музыку без запуска игры, укажите папку Songs из osu!stable или папку данных osu!lazer.|Dean Herbert (peppy) created osu!. tohrumeow developed osu!wave. Select your osu!stable Songs folder or your osu!lazer data folder to listen without running the game.|osu! の作者は Dean Herbert (peppy)、osu!wave の開発者は tohrumeow です。osu!stable の Songs フォルダーまたは osu!lazer のデータフォルダーを指定すると、ゲームを起動せずに音楽を聴けます。
-В этой сборке нужны ваши API Key и Shared Secret. Получите их на Last.fm. Пароль вводите только в браузере.|This build needs your own API Key and Shared Secret from Last.fm. Enter your password only in the browser.|このビルドでは Last.fm で取得した API Key と Shared Secret が必要です。パスワードはブラウザーでのみ入力してください。
+Для прямой связи с Last.fm укажите свои API Key и Shared Secret. Пароль вводите только в браузере.|For a direct connection, enter your own Last.fm API Key and Shared Secret. Enter your password only in the browser.|直接接続するには、個人の Last.fm API Key と Shared Secret を入力してください。パスワードはブラウザーでのみ入力してください。
+Общий вход пока недоступен. Можно подключить личные ключи.|Shared sign-in is unavailable. You can use personal keys.|共通ログインは現在利用できません。個人キーを使用できます。
+Войдите на Last.fm в браузере. Авторизация и включённые вами отправки проходят через сервер osu!wave на Vercel. У каждого слушателя свой аккаунт.|Sign in to your own Last.fm account in the browser. Authorization and any updates you enable go through the osu!wave server on Vercel.|ブラウザーで自分の Last.fm アカウントにログインします。認証と有効にした送信は Vercel 上の osu!wave サーバーを経由します。
+Использовать личные ключи|Use personal API keys|個人の API キーを使用
 Получить ключи Last.fm|Get Last.fm keys|Last.fm のキーを取得
 Проверьте API Key и Shared Secret от Last.fm.|Check your Last.fm API Key and Shared Secret.|Last.fm の API Key と Shared Secret を確認してください。
 После входа ключи и очередь сохраняются на этом устройстве с защитой ОС. При отключении профиля они удаляются.|After sign-in, keys and queued plays use OS-protected storage on this device. Disconnecting removes them.|ログイン後、キーと送信待ちの履歴は OS の保護機能で端末に保存されます。連携を解除すると削除されます。

@@ -1,10 +1,11 @@
 // https://www.last.fm/api/desktopauth and https://www.last.fm/api/scrobbling
-// Credentials come from the environment or an explicit local setup. Never
+// App credentials stay on the signing service or in an explicit local setup. Never
 // return credentials, tokens or the session key in a renderer notification.
 const {createHash}=require('node:crypto')
 const path=require('node:path')
 const fs=require('node:fs')
 const api='https://ws.audioscrobbler.com/2.0/'
+const gateway='https://osu-wave-connect.vercel.app/api/wave'
 function parameters(key,secret,method,args){
   const values={api_key:key,method,...args}
   const text=Object.keys(values).sort().map(k=>k+values[k]).join('')
@@ -21,9 +22,10 @@ function track(input,now){
   return {artist,track:title,duration,timestamp}
 }
 const same=(a,b)=>a.timestamp===b.timestamp&&a.artist===b.artist&&a.track===b.track
-function create({dir,storage,open,notify=()=>{},env=process.env,request=fetch,platform=process.platform,now=()=>Math.floor(Date.now()/1000)}){
+function create({dir,storage,open,notify=()=>{},env=process.env,request=fetch,sharedAccess=false,platform=process.platform,now=()=>Math.floor(Date.now()/1000)}){
   const valid=s=>typeof s==='string'&&/^[a-f0-9]{32}$/i.test(s)
   const managed=valid(env.OSUWAVE_LASTFM_KEY)&&valid(env.OSUWAVE_LASTFM_SECRET)
+  let shared=sharedAccess&&!managed
   let key=managed?env.OSUWAVE_LASTFM_KEY:'',secret=managed?env.OSUWAVE_LASTFM_SECRET:''
   const file=path.join(dir,'lastfm.bin')
   let persistent=false,user=null,token='',busy=false,failure='',timer,sending=false,wait=15000
@@ -33,23 +35,27 @@ function create({dir,storage,open,notify=()=>{},env=process.env,request=fetch,pl
     persistent=storage.isEncryptionAvailable()&&(platform!=='linux'||['gnome_libsecret','kwallet','kwallet5','kwallet6'].includes(storage.getSelectedStorageBackend()))
     if(persistent&&fs.existsSync(file)){
       const data=JSON.parse(storage.decryptString(fs.readFileSync(file)))
-      if(!managed&&valid(data.client)&&valid(data.secret)){
+      if(!managed&&!data.gateway&&valid(data.client)&&valid(data.secret)){
+        shared=false
         key=data.client
         secret=data.secret
+      }else if(shared&&data.gateway===gateway&&valid(data.client)){
+        key=data.client
       }
-      if(key&&data.client===key&&typeof data.name==='string'&&typeof data.sk==='string'&&data.sk){
+      if(key&&data.client===key&&(shared?data.gateway===gateway:!data.gateway)&&typeof data.name==='string'&&typeof data.sk==='string'&&data.sk){
         user={name:data.name,sk:data.sk,save:data.save===true,live:data.live===true,
           queue:data.queue.map(t=>track(t,now())).filter(Boolean).slice(-1000)}
       }
     }
   }catch{persistent=false}
   const state=()=>({name:user?.name||'',save:!!user?.save,live:!!user?.live,queued:user?.queue.length||0,
-    setup:!managed&&!token&&!user&&!busy,pending:!!token,persistent,busy,failure})
+    shared,canSwitch:sharedAccess&&!managed&&!token&&!user&&!busy,
+    setup:!shared&&!managed&&!token&&!user&&!busy,pending:!!token,persistent,busy,failure})
   const signal=()=>notify(state())
   function persist(){
     if(!persistent)return
     try{
-      const data=storage.encryptString(JSON.stringify({client:key,secret:managed?undefined:secret,...user}))
+      const data=storage.encryptString(JSON.stringify({client:key,gateway:shared?gateway:undefined,secret:managed||shared?undefined:secret,...user}))
       fs.writeFileSync(file+'.tmp',data,{mode:0o600})
       fs.renameSync(file+'.tmp',file)
     }catch{
@@ -80,6 +86,13 @@ function create({dir,storage,open,notify=()=>{},env=process.env,request=fetch,pl
     requests.add(c)
     const timeout=setTimeout(()=>c.abort(),12000)
     try{
+      if(shared){
+        const result=await request(gateway,{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({method,args}),redirect:'error',signal:c.signal})
+        const data=await result.json()
+        if(!result.ok||data.error)throw Number(data.error)||11
+        return data
+      }
       const body=parameters(key,secret,method,args)
       const get=method.startsWith('auth.')
       const result=await request(api+(get?'?'+body:''),{
@@ -133,13 +146,18 @@ function create({dir,storage,open,notify=()=>{},env=process.env,request=fetch,pl
     }
   }
   async function handle(action,value){
-    if(action==='register'&&!managed&&!user){
+    if(action==='register'&&!shared&&!managed&&!user){
       try{await open('https://www.last.fm/api/account/create')}catch{failure='auth'}
       return state()
     }
     if(action==='disconnect'||action==='cancel'&&!user){forget();return state()}
     if(busy)return state()
-    if(action==='connect'&&!managed&&!user&&!token){
+    if(action==='personal'&&state().canSwitch&&typeof value==='boolean'){
+      shared=!value
+      key=secret=failure=''
+      return state()
+    }
+    if(action==='connect'&&!shared&&!managed&&!user&&!token){
       if(!valid(value?.key)||!valid(value?.secret)){
         failure='keys'
         return state()
@@ -147,7 +165,7 @@ function create({dir,storage,open,notify=()=>{},env=process.env,request=fetch,pl
       key=value.key
       secret=value.secret
     }
-    if(!key)return state()
+    if(!key&&!shared)return state()
     if(!user&&(action==='connect'||action==='confirm'&&token)){
       const id=epoch
       busy=true
@@ -158,10 +176,14 @@ function create({dir,storage,open,notify=()=>{},env=process.env,request=fetch,pl
           const response=await call('auth.getToken',{})
           if(id!==epoch)return state()
           if(!/^[a-z0-9_-]{8,128}$/i.test(response.token||''))throw 4
-          token=response.token
-          await open('https://www.last.fm/api/auth/?'+new URLSearchParams({api_key:key,token}))
+          if(shared){
+            if(!valid(response.client)||typeof response.grant!=='string'||!/^[a-zA-Z0-9_-]{40,1024}$/.test(response.grant))throw 4
+            key=response.client
+          }
+          token=shared?response.grant:response.token
+          await open('https://www.last.fm/api/auth/?'+new URLSearchParams({api_key:key,token:response.token}))
         }else{
-          const {session}=await call('auth.getSession',{token})
+          const {session}=await call('auth.getSession',shared?{grant:token}:{token})
           if(id!==epoch)return state()
           if(!session?.name||!session?.key)throw 4
           user={name:session.name,sk:session.key,queue:[],save:false,live:false}
@@ -172,7 +194,7 @@ function create({dir,storage,open,notify=()=>{},env=process.env,request=fetch,pl
         if(id===epoch){
           if([4,15].includes(code)||action==='connect')token=''
           if(!token&&!managed)key=secret=''
-          failure=code===14?'approve':[10,13,26].includes(code)?'keys':'auth'
+          failure=code===14?'approve':[10,13,26].includes(code)?(shared?'unconfigured':'keys'):'auth'
         }
       }finally{if(id===epoch){busy=false;signal()}}
     }else if(user){

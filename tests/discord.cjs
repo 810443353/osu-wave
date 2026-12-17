@@ -77,7 +77,7 @@ function harness(t,options={}){
   return {rpc,sockets,states}
 }
 test('one-time Discord Join is opt-in, subscribes while paused and rejects non-room data',async t=>{
-  const joins=[],room='ow1-'+'a'.repeat(32)
+  const joins=[],room='ow2-'+'a'.repeat(32)
   const {rpc,sockets}=harness(t,{onJoin:id=>joins.push(id)})
   rpc.update(null,true)
   const s=sockets[0]

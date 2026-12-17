@@ -1,0 +1,27 @@
+# osu!wave connections
+
+This directory is a separate Node.js project. The Windows, Linux and macOS packages include the clients only. Deploy this directory alone with its lockfile. The [desktop source](../src/room-relay.js) and Content Security Policy point to the fixed service origin. Update both and the [Last.fm client](../src/lastfm.cjs) if you operate a different origin.
+
+## Listen Together
+
+The default `ow2-` invitation opens a [WebSocket](https://vercel.com/docs/functions/websockets) at `/api/room` for each participant. Each side derives a room identifier and separate send and receive keys from the invitation. The client encrypts commands with AES-GCM. Keep the invitation private. Anyone who obtains it could derive the same keys. Both participants should compare their verification code before approval.
+
+The server sees the connection IP, room identifier, direction, traffic sizes and timing. It accepts a single host and guest per process for a given room. Different function instances share recent encrypted packets through [Vercel Runtime Cache](https://vercel.com/docs/runtime-cache) with an eight-second TTL. Keep the function in one region. Cache eviction, deployment changes or connection timeouts can interrupt a session. The client reconnects after socket loss. Test a long session across two networks before public release.
+
+No audio, covers, playlists or credentials belong on this channel. There is no application database. The hosting provider can keep infrastructure logs. Monitor function, network and cache usage in the project dashboard. Limit connection upgrades at the hosting edge before expanding access. Per-process limits are only a second safeguard.
+
+For older clients, the host may choose an `ow1-` room through PeerJS instead. Its former [free TURN service was discontinued](https://github.com/orgs/peers/discussions/1172). Optional private TURN credentials stay local to the individual client and the selected TURN service.
+
+## Last.fm
+
+Register one desktop application with [Last.fm](https://www.last.fm/api/account/create). Store the API key as `OSUWAVE_LASTFM_KEY` and shared secret as `OSUWAVE_LASTFM_SECRET` in the hosting project's production environment and redeploy. Mark the secret sensitive. Avoid committing credentials or including them in screenshots. Rotating either value invalidates sealed sessions.
+
+`GET /api/wave` reports the service version and whether both settings have the expected format. No Last.fm request occurs during this check. A successful check alone cannot confirm authorization.
+
+`POST /api/wave` allows only the two desktop authentication methods, now playing and scrobbling. The service signs fixed requests to Last.fm. It processes the selected metadata and returns a sealed session for the player to store. The password stays in the Last.fm browser page. Avoid recording request bodies, authorization URLs or upstream responses. See [account verification](../tests/LASTFM.md).
+
+## Local checks
+
+From the repository root, install the separate server dependencies with `npm ci --prefix gateway` and run `node --test gateway/check.cjs`. The latter test uses two loopback WebSocket listeners and an in-memory cache to exercise two separate instances. The root `npm test` includes the shared-login client and HTTP gateway with synthetic responses.
+
+With a packaged build, `npm run test:ui -- --packed --room-online --relay-only` uses the real relay and two temporary profiles. Omit `--relay-only` for PeerJS. The separate `--custom-turn` fixture requires `npm install --prefix dist/relay-fixture --ignore-scripts --no-save node-turn@0.0.6`. This temporary test server listens on loopback only. Keep this old fixture out of production packages.
