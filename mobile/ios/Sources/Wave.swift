@@ -198,7 +198,7 @@ struct LibraryView: View {
         }
     }
 
-    @ViewBuilder private func heart(_ song: Song?) -> some View {
+    @ViewBuilder private func heart(_ song: Song?, compact: Bool = false) -> some View {
         if let file = song?.file {
             let liked = favorites.files.contains(file)
             Button {
@@ -211,26 +211,38 @@ struct LibraryView: View {
             } label: {
                 Image(systemName: liked ? "heart.fill" : "heart")
                     .foregroundStyle(liked ? pink : Color.secondary)
-                    .frame(width: 44, height: 44).contentShape(Rectangle())
+                    .frame(width: compact ? 35 : 44, height: 44).contentShape(Rectangle())
             }.buttonStyle(.borderless)
             .accessibilityLabel(liked ? "Убрать из избранного" : "В избранное")
         }
     }
 
     private var capsule: some View {
-        HStack(spacing: 10) {
-            Button { player.skip(-1) } label: { Image(systemName: "backward.fill") }
-            VStack(alignment: .leading) {
-                Text(player.current?.title ?? "").bold()
-                Text(player.current?.artist ?? "").font(.caption).foregroundStyle(.secondary)
-            }.lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-            heart(player.current)
+        HStack(spacing: 0) {
+            Button { expanded = true } label: {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(player.current?.title ?? "").font(.system(size: 13, weight: .semibold))
+                    Text(player.current?.artist ?? "").font(.system(size: 11)).foregroundStyle(.secondary)
+                }.lineLimit(1).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
+            }.accessibilityHint("Открыть плеер")
+            Button { player.skip(-1) } label: {
+                Image(systemName: "backward.end.fill").frame(width: 35, height: 44).contentShape(Rectangle())
+            }
             Button { player.playing ? player.pause() : player.resume() } label: {
                 Image(systemName: player.playing ? "pause.fill" : "play.fill")
-                    .foregroundStyle(.black).frame(width: 44, height: 44).background(pink, in: Circle())
+                    .foregroundStyle(.black).frame(width: 32, height: 32).background(pink, in: Circle())
+                    .frame(width: 38, height: 44).contentShape(Rectangle())
             }
-            Button { player.skip(1) } label: { Image(systemName: "forward.fill") }
-        }.padding(.horizontal, 18).padding(.vertical, 7).background(Color(white: 0.16), in: Capsule())
+            Button { player.skip(1) } label: {
+                Image(systemName: "forward.end.fill").frame(width: 35, height: 44).contentShape(Rectangle())
+            }
+            heart(player.current, compact: true).font(.system(size: 16))
+        }.buttonStyle(.plain).font(.system(size: 13, weight: .semibold))
+            .padding(.leading, 17).padding(.trailing, 7)
+            .frame(maxWidth: 252, minHeight: 48)
+            .background(Color(red: 0.14, green: 0.13, blue: 0.17).opacity(0.96), in: Capsule())
+            .overlay(Capsule().stroke(.white.opacity(0.12), lineWidth: 0.7).allowsHitTesting(false))
+            .shadow(color: .black.opacity(0.2), radius: 8, y: 3)
     }
 
     private var sidebar: some View {
@@ -320,7 +332,7 @@ struct LibraryView: View {
                         sidebar
                         if player.current != nil {
                             if geo.size.height > 580 { sleeve(min(118, geo.size.height * 0.14)) }
-                            capsule.onTapGesture { expanded = true }
+                            capsule
                         }
                         library
                     }.padding(.horizontal, 18).padding(.vertical, 8)
@@ -337,6 +349,7 @@ struct LibraryView: View {
         }
         .onAppear {
             wallpaper.load()
+            guard busy, catalog.music.isEmpty else { return }
             do {
                 try FileManager.default.createDirectory(at: Player.folder, withIntermediateDirectories: true)
                 if FileManager.default.fileExists(atPath: indexURL.path) {

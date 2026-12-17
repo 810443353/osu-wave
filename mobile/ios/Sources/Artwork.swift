@@ -53,7 +53,6 @@ struct NowPlaying<Heart: View>: View {
     @ObservedObject var player: Player
     @ViewBuilder var heart: () -> Heart
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.scenePhase) private var phase
     @State private var drag: Double?
     private func time(_ seconds: Double) -> String {
         String(format: "%d:%02d", Int(seconds)/60, Int(seconds)%60)
@@ -70,7 +69,7 @@ struct NowPlaying<Heart: View>: View {
                 }
                 Button { player.skip(1) } label: { Image(systemName: "forward.end.fill") }
             }.font(.title2).foregroundStyle(.white).padding(.top, 12)
-            TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+            TimelineView(.animation(minimumInterval: 0.5, paused: !player.playing)) { _ in
                 let pos = drag ?? player.elapsed
                 VStack(spacing: 2) {
                     Slider(value: Binding(get: { min(pos, player.length) }, set: { drag = $0 }),
