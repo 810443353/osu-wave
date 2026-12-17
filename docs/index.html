@@ -25,7 +25,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <link rel="preload" href="./site/manrope.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./site/style.css?v=c2f06ad287ba">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"osu!wave","operatingSystem":"Windows x64","applicationCategory":"MultimediaApplication","description":"Play music from your osu!stable and osu!lazer beatmaps offline. Explore Listen Together, Last.fm and the seven-band equalizer in osu!wave v2.0.","url":"https://tohrumeow.github.io/osu-wave/","inLanguage":"en","image":"https://tohrumeow.github.io/osu-wave/release-v2.0-en.png","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"tohrumeow","url":"https://osu.ppy.sh/users/12764986"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"osu!wave","operatingSystem":["Windows x64","Linux","macOS"],"applicationCategory":"MultimediaApplication","description":"Play music from your osu!stable and osu!lazer beatmaps offline. Explore Listen Together, Last.fm and the seven-band equalizer in osu!wave v2.0.","url":"https://tohrumeow.github.io/osu-wave/","inLanguage":"en","downloadUrl":"https://github.com/tohrumeow/osu-wave/releases/latest/download/osu-wave.exe","image":"https://tohrumeow.github.io/osu-wave/release-v2.0-en.png","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"tohrumeow","url":"https://osu.ppy.sh/users/12764986"}}</script>
 <script defer src="./site/shared.js?v=86db027aaf3d"></script>
 <script defer src="./site/preview.js?v=8c5c283f223e"></script>
 </head>
@@ -50,14 +50,26 @@
     <canvas id="dots" aria-hidden="true"></canvas>
     <div class="wrap intro">
       <div class="copy">
-        <a class="v2-link" href="#v2">v2.0 preview<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></a>
+        <a class="v2-link" href="#v2">New in v2.0<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></a>
         <h1>Your osu! music,<br>on repeat<span>.</span></h1>
         <p>Play the beatmaps you already have in osu!stable and osu!lazer without opening the game.</p>
         <div class="actions">
-          <a class="download" href="https://github.com/tohrumeow/osu-wave/blob/main/SECURITY-CHECK.md"><svg class="icon windows" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 1H11.2V11.2H1ZM12.8 1H23V11.2H12.8ZM1 12.8H11.2V23H1ZM12.8 12.8H23V23H12.8Z"/></svg>Windows file checks</a>
+          <a class="download" href="https://github.com/tohrumeow/osu-wave/releases/latest/download/osu-wave.exe"><svg class="icon windows" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 1H11.2V11.2H1ZM12.8 1H23V11.2H12.8ZM1 12.8H11.2V23H1ZM12.8 12.8H23V23H12.8Z"/></svg>Download for Windows</a>
           <a class="github" href="https://github.com/tohrumeow/osu-wave"><img width="21" height="21" src="./site/github.svg" alt="">View on GitHub</a>
         </div>
-        <div class="meta"><a href="./updates/" data-version>v1.03</a><i></i>Windows x64<i></i>Pre-release</div>
+        <div class="meta"><a href="./updates/" data-version>v2.0</a><i></i>Windows x64<i></i>Free and open source</div>
+        <details class="platform-files">
+          <summary>Linux · macOS · Android · iOS<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></summary>
+          <div>
+            <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-linux-x64.AppImage">Linux x64 · AppImage</a>
+            <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-macos-arm64.dmg">macOS · Apple silicon</a>
+            <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-macos-x64.dmg">macOS · Intel</a>
+            <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-android-v2-42.apk">Android · Preview 42</a>
+            <a href="https://github.com/tohrumeow/osu-wave/tree/v2.0/mobile/ios">iOS · Xcode preview</a>
+            <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-windows-x64.zip">Windows x64 · ZIP</a>
+          </div>
+          <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.0/SHA256SUMS.txt">SHA-256</a> · <a href="https://github.com/tohrumeow/osu-wave/blob/main/SECURITY-CHECK.md">Build checks</a>
+        </details>
       </div>
       <div class="player" aria-label="Beatmap preview" role="group">
         <div class="jacket">
@@ -89,7 +101,7 @@
   </section>
   <section class="wrap release" id="v2">
     <div>
-      <div class="stamp"><a href="#v2">v2.0 preview</a></div>
+      <div class="stamp"><a href="#v2">New in v2.0</a></div>
       <h2>Listen Together</h2>
       <ul><li>Invite a friend with a room code. When you replay the drop, you both hear it in sync. Each of you needs a local copy of the same recording.</li><li>Set your own hitsound volume and seven-band EQ. Connect Last.fm to save your listening history.</li><li>Bring your osu! skin cursor to the Windows desktop, complete with its trail.</li><li>Desktop builds cover Windows, Linux and macOS. Android is in testing. The iPhone preview requires Xcode.</li></ul>
       <a class="source" href="./v2/">See all changes and screenshots<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></a>
@@ -128,7 +140,7 @@
   </section>
   <a class="recent wrap" href="./updates/">
     <span>Updates</span>
-    <strong><b data-version>v1.03</b><span data-latest>osu!wave · Windows preview</span></strong>
+    <strong><b data-version>v2.0</b><span data-latest>Listen Together, Last.fm and the new mixer</span></strong>
     <svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg>
   </a>
   <section id="faq" class="wrap faq">

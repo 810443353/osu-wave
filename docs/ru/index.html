@@ -25,7 +25,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
 <link rel="preload" href="../site/manrope.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../site/style.css?v=c2f06ad287ba">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"osu!wave","operatingSystem":"Windows x64","applicationCategory":"MultimediaApplication","description":"Слушайте музыку из карт osu!stable и osu!lazer без запуска игры. В osu!wave v2.0 появились комнаты Listen Together, Last.fm и семиполосный эквалайзер.","url":"https://tohrumeow.github.io/osu-wave/ru/","inLanguage":"ru","image":"https://tohrumeow.github.io/osu-wave/release-v2.0-ru.png","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"tohrumeow","url":"https://osu.ppy.sh/users/12764986"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"osu!wave","operatingSystem":["Windows x64","Linux","macOS"],"applicationCategory":"MultimediaApplication","description":"Слушайте музыку из карт osu!stable и osu!lazer без запуска игры. В osu!wave v2.0 появились комнаты Listen Together, Last.fm и семиполосный эквалайзер.","url":"https://tohrumeow.github.io/osu-wave/ru/","inLanguage":"ru","downloadUrl":"https://github.com/tohrumeow/osu-wave/releases/latest/download/osu-wave.exe","image":"https://tohrumeow.github.io/osu-wave/release-v2.0-ru.png","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"tohrumeow","url":"https://osu.ppy.sh/users/12764986"}}</script>
 <script defer src="../site/shared.js?v=86db027aaf3d"></script>
 <script defer src="../site/preview.js?v=8c5c283f223e"></script>
 </head>
@@ -50,14 +50,26 @@
     <canvas id="dots" aria-hidden="true"></canvas>
     <div class="wrap intro">
       <div class="copy">
-        <a class="v2-link" href="#v2">Превью v2.0<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></a>
+        <a class="v2-link" href="#v2">Что нового в v2.0<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></a>
         <h1>Музыка из osu!<br>на повторе<span>.</span></h1>
         <p>Слушай треки из скачанных карт osu!stable и osu!lazer без запуска игры.</p>
         <div class="actions">
-          <a class="download" href="https://github.com/tohrumeow/osu-wave/blob/main/SECURITY-CHECK.ru.md"><svg class="icon windows" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 1H11.2V11.2H1ZM12.8 1H23V11.2H12.8ZM1 12.8H11.2V23H1ZM12.8 12.8H23V23H12.8Z"/></svg>Проверка EXE</a>
+          <a class="download" href="https://github.com/tohrumeow/osu-wave/releases/latest/download/osu-wave.exe"><svg class="icon windows" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 1H11.2V11.2H1ZM12.8 1H23V11.2H12.8ZM1 12.8H11.2V23H1ZM12.8 12.8H23V23H12.8Z"/></svg>Скачать для Windows</a>
           <a class="github" href="https://github.com/tohrumeow/osu-wave"><img width="21" height="21" src="../site/github.svg" alt="">Код на GitHub</a>
         </div>
-        <div class="meta"><a href="./updates/" data-version>v1.03</a><i></i>Windows x64<i></i>Предрелиз</div>
+        <div class="meta"><a href="./updates/" data-version>v2.0</a><i></i>Windows x64<i></i>Бесплатно, с открытым кодом</div>
+        <details class="platform-files">
+          <summary>Linux · macOS · Android · iOS<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></summary>
+          <div>
+            <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-linux-x64.AppImage">Linux x64 · AppImage</a>
+            <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-macos-arm64.dmg">macOS · Apple silicon</a>
+            <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-macos-x64.dmg">macOS · Intel</a>
+            <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-android-v2-42.apk">Android · Preview 42</a>
+            <a href="https://github.com/tohrumeow/osu-wave/tree/v2.0/mobile/ios">iOS · Xcode preview</a>
+            <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-windows-x64.zip">Windows x64 · ZIP</a>
+          </div>
+          <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.0/SHA256SUMS.txt">SHA-256</a> · <a href="https://github.com/tohrumeow/osu-wave/blob/main/SECURITY-CHECK.ru.md">Проверки сборок</a>
+        </details>
       </div>
       <div class="player" aria-label="Превью карты" role="group">
         <div class="jacket">
@@ -89,7 +101,7 @@
   </section>
   <section class="wrap release" id="v2">
     <div>
-      <div class="stamp"><a href="#v2">Превью v2.0</a></div>
+      <div class="stamp"><a href="#v2">Что нового в v2.0</a></div>
       <h2>Listen Together</h2>
       <ul><li>Пригласи друга в комнату по коду. Перемотай к дропу, и вы услышите его одновременно. У каждого должна быть своя копия одной и той же записи.</li><li>У каждого свои настройки хитсаундов и семиполосного эквалайзера. Подключи Last.fm, чтобы сохранять историю прослушиваний.</li><li>Поставь курсор из скина osu! на рабочий стол Windows и включи след.</li><li>Для компьютеров есть сборки под Windows, Linux и macOS. Версия для Android проходит тестирование. Для превью на iPhone нужен Xcode.</li></ul>
       <a class="source" href="./v2/">Все изменения и скриншоты<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></a>
@@ -128,7 +140,7 @@
   </section>
   <a class="recent wrap" href="./updates/">
     <span>Обновления</span>
-    <strong><b data-version>v1.03</b><span data-latest>osu!wave · Предрелиз для Windows</span></strong>
+    <strong><b data-version>v2.0</b><span data-latest>Listen Together, Last.fm и новый микшер</span></strong>
     <svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg>
   </a>
   <section id="faq" class="wrap faq">
