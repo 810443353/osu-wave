@@ -4,6 +4,10 @@
 #roomStatus{color:var(--pink);font-weight:680;min-height:20px}
 #roomStatus:empty{display:none}
 #room #roomMember{font-size:15px;font-weight:650;overflow-wrap:anywhere}
+#roomShareControl{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:12px}
+#roomAllowSkip{accent-color:var(--pink)}
+#roomSkip{margin-top:8px;flex-wrap:wrap}
+#roomSkip button{flex:1}
 #roomLogin p{line-height:1.55;color:#d7d1d6}
 #roomLogin button{width:100%;margin-top:16px}
 #room button:not(.exit){min-height:37px;flex-shrink:0;justify-content:center;white-space:nowrap;gap:7px;padding:0 15px}

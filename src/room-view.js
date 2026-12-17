@@ -167,8 +167,9 @@ roomSession=(()=>{
       }
     }
   }
-  async function follow(s,latency){
+  async function follow(s,latency,allowed){
     if(!following())return
+    hide('roomSkip',!allowed)
     if(!s.song){
       if(frame||local)resetDeck()
       hide('roomMap',true)
@@ -298,6 +299,9 @@ roomSession=(()=>{
     hide('roomMember',!visible)
     $('roomMember').textContent=visible?tr(host?'Гость комнаты':'Ведущий комнаты')+' · '+member.username+' (#'+member.id+')':''
     hide('roomDecision',!host)
+    hide('roomShareControl',!host||!live)
+    if(!live||host)hide('roomSkip',true)
+    if(done)$('roomAllowSkip').checked=false
     $('roomDigits').textContent=digits||''
     hide('roomTrack',!live)
     hide('roomSound',host)
@@ -356,7 +360,9 @@ roomSession=(()=>{
     $('roomInput').value=''
     $('roomPath').textContent=tr(relay?'Реле osu!wave':network.only?'Только через реле':'Прямое соединение')
     const factory=relay?(_,route)=>createRelayPeer(isHost,value,route):id=>peerFactory(id,network)
-    session=createRoomLink({host,code,profile,peerFactory:factory,change,onFrame:follow,snapshot})
+    session=createRoomLink({host,code,profile,peerFactory:factory,change,onFrame:follow,snapshot,
+      canSkip:()=>hosting()&&$('roomAllowSkip').checked,
+      onSkip:delta=>$(delta===1?'next':'prev').click()})
     session.start()
   }
   function invite(value){
@@ -394,6 +400,9 @@ roomSession=(()=>{
   $('roomHide').onclick=()=>dialog.close()
   $('roomMap').onclick=()=>{if(following()&&frame?.song)player.map('set',frame.song.setId)}
   $('roomHold').onclick=()=>control()
+  $('roomAllowSkip').onchange=()=>session?.pulse()
+  $('roomPreviousTrack').onclick=()=>session?.skip(-1)
+  $('roomNextTrack').onclick=()=>session?.skip(1)
   $('roomDiscord').onchange=shareTrack
   // A queued close event can arrive after a Discord invitation reopens the dialog.
   function dismiss(){

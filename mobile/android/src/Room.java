@@ -34,6 +34,15 @@ final class Room {
     private LinearLayout list;
     private EditText code;
     private boolean host,paused,ready;
+    private Switch permit;
+    private boolean allowGuest,allowed;
+    void skip(int direction){
+        if(!allowed){
+            Toast.makeText(app,t(R.string.skip_locked),Toast.LENGTH_SHORT).show();
+            return;
+        }
+        send("mobileRoom.skip("+(direction>0?1:-1)+")");
+    }
     private JSONObject lastFrame;
     boolean guest(){return !host;}
     boolean paused(){return paused;}
@@ -48,7 +57,7 @@ final class Room {
         dialog=null;
         home=null;
         status=song=copy=join=create=enter=accept=reject=leave=hold=hide=map=null;
-        list=null;code=null;lastList="";
+        list=null;code=null;permit=null;lastList="";
     }
     void attach(Home h){
         home=h;
@@ -97,6 +106,16 @@ final class Room {
         song.setPadding(pad,pad,pad,pad);
         song.setBackground(bg(home,0xff33262e,10));
         song.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        permit=new Switch(home);
+        permit.setText(t(R.string.share_controls));
+        permit.setTextColor(0xfff7f6f7);
+        permit.setMinHeight(dp(home,48));
+        permit.setChecked(allowGuest);
+        permit.setOnCheckedChangeListener((b,on)->{
+            allowGuest=on;
+            send("mobileRoom.permit("+on+")");
+        });
+        body.addView(permit,-1,-2);
         enter=action(body,t(R.string.sign_in),()->{
             if(account==null)app.login.start();
             else{account=null;app.login.logout();entry(t(R.string.signed_out));}
@@ -140,6 +159,7 @@ final class Room {
             t(R.string.account_help):
             account.optString("username")+t(R.string.relay_help)));
         visible(enter,true);
+        visible(permit,false);
         enter.setText(account==null?t(R.string.sign_in):t(R.string.sign_out));
         for(View v:new View[]{code,join,create})visible(v,account!=null);
         for(View v:new View[]{song,copy,accept,reject,map,list,hold,hide,leave})visible(v,false);
@@ -258,6 +278,13 @@ final class Room {
         visible(accept,request);visible(reject,request);
         visible(hide,live||waiting);
         visible(song,live);
+        visible(permit,live&&host);
+        allowed=live&&!host&&value.optBoolean("allowed");
+        int delta=value.optInt("delta");
+        value.remove("delta");
+        if(live&&host&&allowGuest&&(delta==1||delta==-1)&&app.player!=null){
+            app.player.move(delta);
+        }
         boolean missing=false;
         JSONObject frame=host?local():value.optJSONObject("now");
         if(!live||frame==null){
@@ -355,6 +382,8 @@ final class Room {
     }
     private void stop(){
         lastFrame=null;
+        allowGuest=allowed=false;
+        if(permit!=null)permit.setChecked(false);
         timer.removeCallbacksAndMessages(null);
         loaded=reading=false;
         release();

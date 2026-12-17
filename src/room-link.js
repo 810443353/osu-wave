@@ -1,5 +1,5 @@
 // One invitation, one listener. No discovery, account, audio or media tracks.
-function createRoomLink({host,code,profile,peerFactory,change,onFrame,snapshot,random=()=>crypto.randomUUID().replaceAll('-','')}){
+function createRoomLink({host,code,profile,peerFactory,change,onFrame,snapshot,canSkip=()=>false,onSkip,random=()=>crypto.randomUUID().replaceAll('-','')}){
   const rules=typeof module!=='undefined'&&module.exports?require('./room.js'):waveRoom
   if(!rules.validCode(code))throw Error('Invalid invitation')
   const self=rules.member(profile)
@@ -10,6 +10,13 @@ function createRoomLink({host,code,profile,peerFactory,change,onFrame,snapshot,r
   let expiry=Date.now()+600000,beat,attempt=0,connectAt=0,lastPush=0
   const visitor=random(),enc=new TextEncoder()
   let page=0
+  let allowed=false,lastSkip=-Infinity
+  const permitsSkip=()=>!!onSkip&&canSkip()===true
+  function skip(delta){
+    if(closed||host||status!=='live'||!allowed||(delta!==-1&&delta!==1))return false
+    send({type:'skip',delta})
+    return true
+  }
   const key=crypto.subtle.importKey('raw',enc.encode(code),{name:'HMAC',hash:'SHA-256'},false,['sign'])
   async function proof(label){
     const value=await crypto.subtle.sign('HMAC',await key,enc.encode(label))
@@ -18,6 +25,7 @@ function createRoomLink({host,code,profile,peerFactory,change,onFrame,snapshot,r
   function state(next){
     if(closed)return
     status=next
+    if(next!=='live')allowed=false
     change(next,candidate.slice(0,6).toUpperCase(),member)
   }
   function send(data){
@@ -53,7 +61,7 @@ function createRoomLink({host,code,profile,peerFactory,change,onFrame,snapshot,r
     if(!host||status!=='live'||closed)return
     lastPush=performance.now()
     const frame=rules.frame({...snapshot(page),seq:0})
-    if(frame)send({type:'sync',frame})
+    if(frame)send({type:'sync',frame,skip:permitsSkip()})
   }
   function ping(){
     if(pings.size>=8)pings.delete(pings.keys().next().value)
@@ -85,7 +93,10 @@ function createRoomLink({host,code,profile,peerFactory,change,onFrame,snapshot,r
         lastPush=performance.now()
         page=Number.isSafeInteger(msg.page)&&msg.page>0?msg.page:0
         const frame=rules.frame({...snapshot(page),seq:msg.seq})
-        if(frame)send({type:'sync',frame})
+        if(frame)send({type:'sync',frame,skip:permitsSkip()})
+      }else if(host&&msg.type==='skip'&&permitsSkip()&&(msg.delta===1||msg.delta===-1)){
+        const now=performance.now()
+        if(now-lastSkip>=500){lastSkip=now;onSkip(msg.delta)}
       }else if(!host&&msg.type==='sync'){
         const frame=rules.frame(msg.frame)
         if(!frame||frame.seq&&!pings.has(frame.seq))return
@@ -96,7 +107,8 @@ function createRoomLink({host,code,profile,peerFactory,change,onFrame,snapshot,r
           latency=latency?latency*.7+sample*.3:sample
         }
         last=Date.now()
-        onFrame(frame,latency)
+        allowed=msg.skip===true
+        onFrame(frame,latency,allowed)
       }
       return
     }
@@ -205,6 +217,6 @@ function createRoomLink({host,code,profile,peerFactory,change,onFrame,snapshot,r
     page=index
     ping()
   }
-  return {start,finish,accept,pulse,requestPage,reject:()=>lost(link)}
+  return {start,finish,accept,pulse,requestPage,skip,reject:()=>lost(link)}
 }
 if(typeof module!=='undefined')module.exports=createRoomLink

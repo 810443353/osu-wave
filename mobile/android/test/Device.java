@@ -148,6 +148,13 @@ public final class Device extends Instrumentation {
         SystemClock.sleep(4300);
         until("guest playing in background",()->app.player.playing&&app.player.position()>start[0]+3800);
         capture("room-overlay");
+        runOnMainSync(()->app.player.overlay.findViewWithTag("next").performClick());
+        SystemClock.sleep(850);
+        runOnMainSync(()->app.player.overlay.findViewWithTag("previous").performClick());
+        until("authorized guest next and previous",()->{
+            web[0].evaluateJavascript("window.steps",v->result[0]=v);
+            return "[1,-1]".equals(result[0]);
+        });
         runOnMainSync(()->{
             app.getSharedPreferences("wave",0).edit().remove("overlay").apply();
             app.player.overlay();
@@ -236,6 +243,32 @@ public final class Device extends Instrumentation {
             capture("themes");
             runOnMainSync(()->app.home.appearance.dialog.getWindow().getDecorView().findViewWithTag("theme2").performClick());
             until("theme",()->prefs.getInt("background",-1)==2 && app.home.appearance.dialog==null);
+            try(InputStream art=context.getAssets().open("art.jpg");
+                OutputStream out=new FileOutputStream(new File(context.getFilesDir(),"wallpaper.jpg"))){
+                Maps.copy(art,out,Maps.MB);
+            }
+            prefs.edit().putInt("background",-1).apply();
+            runOnMainSync(()->app.home.appearance.resume());
+            until("wallpaper",()->app.home.appearance.loaded());
+            runOnMainSync(()->app.home.appearance.adjust());
+            capture("wallpaper");
+            runOnMainSync(()->{
+                android.view.View v=app.home.appearance.editor.getWindow().getDecorView();
+                long at=SystemClock.uptimeMillis();
+                for(int action:new int[]{0,2,1}){
+                    android.view.MotionEvent e=android.view.MotionEvent.obtain(at,at+40*action,action,
+                        v.getWidth()*(action==0?.72f:.23f),v.getHeight()*(action==0?.65f:.26f),0);
+                    v.dispatchTouchEvent(e);e.recycle();
+                }
+                v.findViewWithTag("applyCrop").performClick();
+            });
+            until("wallpaper moved",()->{
+                for(String dir:new String[]{"wallPortrait","wallLandscape"})
+                    if(prefs.getFloat(dir+"X",.5f)>.5f||prefs.getFloat(dir+"Y",.5f)>.5f)return true;
+                return false;
+            });
+            result.putString("wave_crop","ok");
+            capture("framed");
             runOnMainSync(() -> app.home.settings());
             choose(app,R.string.inside);
             choose(app,R.string.floating);
@@ -274,20 +307,20 @@ public final class Device extends Instrumentation {
             sample(app,"overlay",result);
             runOnMainSync(() -> {
                 android.view.ViewGroup bar = (android.view.ViewGroup)app.player.overlay;
-                bar.getChildAt(3).performClick();
+                bar.findViewWithTag("next").performClick();
             });
             until("next via overlay",() -> app.player.ready && titles[1].equals(app.player.track.title));
             runOnMainSync(() -> {
                 android.view.ViewGroup bar = (android.view.ViewGroup)app.player.overlay;
-                bar.getChildAt(2).performClick();
+                bar.findViewWithTag("toggle").performClick();
             });
             until("pause via overlay",() -> !app.player.playing);
-            runOnMainSync(() -> ((android.view.ViewGroup)app.player.overlay).getChildAt(2).performClick());
+            runOnMainSync(() -> app.player.overlay.findViewWithTag("toggle").performClick());
             until("resume via overlay",() -> app.player.playing && app.player.position()>200);
             int[] atClose = new int[1];
             runOnMainSync(() -> {
                 atClose[0] = app.player.position();
-                ((android.view.ViewGroup)app.player.overlay).getChildAt(5).performClick();
+                app.player.overlay.findViewWithTag("hide").performClick();
             });
             until("hide without stopping",() -> app.player!=null && app.player.overlay==null &&
                 !app.getSharedPreferences("wave",0).getBoolean("overlay",false) &&

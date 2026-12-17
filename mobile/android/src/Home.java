@@ -37,7 +37,7 @@ public final class Home extends Activity {
     private final Runnable tick = new Runnable() {
         public void run() {
             Player p = app.player;
-            if (p == null) return;
+            if (p == null || sleeve.dialog!=null) return;
             if (!seeking) {
                 int position=p.position(),duration=p.duration();
                 if(seek.getMax()!=duration)seek.setMax(duration);
@@ -300,7 +300,7 @@ public final class Home extends Activity {
     private void toast(String message) { Toast.makeText(this,message,Toast.LENGTH_SHORT).show(); }
     void syncPosition(){
         clock.removeCallbacks(tick);
-        if(app.home==this&&seek!=null&&seek.isAttachedToWindow())tick.run();
+        if(app.home==this&&sleeve.dialog==null&&seek!=null&&seek.isAttachedToWindow())tick.run();
     }
     void now() {
         if(app.home!=this||!app.visible)return;
@@ -308,12 +308,12 @@ public final class Home extends Activity {
         clock.removeCallbacks(tick);
         rows.notifyDataSetChanged();
         Player p = app.player;
-        roomBanner.setVisibility(app.activeRoom==null?View.GONE:View.VISIBLE);
+        Capsule style = new Capsule(this);
+        roomBanner.setVisibility(app.activeRoom!=null&&(style.hidden||p==null||p.track==null)?View.VISIBLE:View.GONE);
         sleeve.update(p);
         if (p == null || p.track == null) return;
-        Capsule style = new Capsule(this);
         if (style.hidden) return;
-        top.addView(style.rail(this,p,false),FULL,dp(this,style.height()));
+        top.addView(style.rail(this,p,false),FULL,dp(this,style.height(p)));
         LinearLayout progress = line(this,false);
         time = text(this,"",12,MUTED);
         if(p.guest!=null)return;

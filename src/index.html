@@ -111,6 +111,7 @@
   <p id="roomPath" class="roomNote" hidden></p>
   <p id="roomStatus" role="status"></p>
   <p id="roomMember" hidden></p>
+  <label id="roomShareControl" hidden><input type="checkbox" id="roomAllowSkip"> Разрешить гостю переключать треки</label>
   <div id="roomLogin" hidden>
     <p>Чтобы создать комнату или войти, подключите аккаунт osu!. Друг увидит ваш ник и ID.</p>
     <button id="roomSignIn" class="pink">Войти через osu!</button>
@@ -167,6 +168,10 @@
     <div class="line" id="roomSound">
       <label for="roomVolume">Громкость</label><input id="roomVolume" type="range" min="0" max="100">
       <button id="roomHold"></button>
+    </div>
+    <div class="line" id="roomSkip" hidden>
+      <button id="roomPreviousTrack" data-icon="prev">Предыдущий</button>
+      <button id="roomNextTrack" data-icon="next">Следующий</button>
     </div>
   </div>
   <div class="line" id="roomActions" hidden><button id="roomLeave">Выйти из комнаты</button><button class="pink" id="roomHide">К плееру</button></div>

@@ -3,6 +3,7 @@
 const mobileRoom=(()=>{
   let link,host,latest,received,frame,at,member,digits,state='idle',invite=''
   const clock=()=>performance.now()
+  let allowed=false,permission=false,step=0
   function snapshot(){
     if(!latest?.song||clock()-at>1800)return {song:null}
     return {...latest,time:waveRoom.position(latest,clock()-at)}
@@ -22,9 +23,11 @@ const mobileRoom=(()=>{
         state=next
         member=other
         digits=token
-        if(next!=='live')frame=null
+        if(next!=='live'){frame=null;allowed=false;step=0}
       },
-      onFrame:(data,latency)=>{frame=data;received=clock()-latency}
+      canSkip:()=>permission,
+      onSkip:delta=>{step=delta},
+      onFrame:(data,latency,enabled)=>{frame=data;received=clock()-latency;allowed=enabled}
     })
     link.start()
   }
@@ -38,7 +41,11 @@ const mobileRoom=(()=>{
     }
     const now=frame?.song&&clock()-received<3500?
       {...frame,time:waveRoom.position(frame,clock()-received)}:null
-    return {state,member,digits,invite:state==='waiting'?invite:'',now}
+    const delta=step
+    step=0
+    return {state,member,digits,invite:state==='waiting'?invite:'',now,allowed,delta}
   }
-  return {begin,tick,accept:()=>link?.accept(),reject:()=>link?.reject(),page:n=>link?.requestPage(n),stop:()=>link?.finish()}
+  return {begin,tick,accept:()=>link?.accept(),reject:()=>link?.reject(),page:n=>link?.requestPage(n),
+    permit:value=>{permission=value===true;if(!permission)step=0;link?.pulse()},
+    skip:delta=>link?.skip(delta),stop:()=>link?.finish()}
 })()

@@ -150,6 +150,7 @@ public final class Player extends Service {
     }
 
     void move(int delta) {
+        if(guest!=null){guest.skip(delta);return;}
         if (queue == null) return;
         index = (index + queue.size() + delta) % queue.size();
         load();
@@ -195,7 +196,8 @@ public final class Player extends Service {
         int state = !playing ? PlaybackState.STATE_PAUSED : ready ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_BUFFERING;
         session.setPlaybackState(new PlaybackState.Builder()
             .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE |
-                (guest==null?PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SEEK_TO:0) | PlaybackState.ACTION_STOP)
+                PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SKIP_TO_NEXT |
+                (guest==null?PlaybackState.ACTION_SEEK_TO:0) | PlaybackState.ACTION_STOP)
             .setState(state,position(),playing && ready ? 1f : 0f).build());
     }
     private void update() {
@@ -219,12 +221,12 @@ public final class Player extends Service {
             .setContentTitle(track.title).setContentText(track.artist).setContentIntent(open())
             .setOnlyAlertOnce(true).setOngoing(playing||inRoom());
         if(inRoom())builder.setSubText("Listening Room");
-        if(guest==null)builder.addAction(button("prev",android.R.drawable.ic_media_previous));
+        builder.addAction(button("prev",android.R.drawable.ic_media_previous));
         builder.addAction(button("toggle",playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play));
-        if(guest==null)builder.addAction(button("next",android.R.drawable.ic_media_next));
+        builder.addAction(button("next",android.R.drawable.ic_media_next));
         Notification note=builder.addAction(button("stop",android.R.drawable.ic_menu_close_clear_cancel))
             .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken())
-                .setShowActionsInCompactView(guest==null?new int[]{0,1,2}:new int[]{0})).build();
+                .setShowActionsInCompactView(0,1,2)).build();
         startForeground(1,note);
         if (app.home != null) app.home.now();
         overlay();
@@ -240,8 +242,8 @@ public final class Player extends Service {
         Capsule style = new Capsule(this);
         View pill = style.bar(this,this,true,false);
         int screen = getResources().getDisplayMetrics().widthPixels;
-        int width = Math.min(Home.dp(this,style.width()),screen-Home.dp(this,24));
-        WindowManager.LayoutParams params = new WindowManager.LayoutParams(width,Home.dp(this,style.height()),
+        int width = Math.min(Home.dp(this,style.width()+24),screen-Home.dp(this,24));
+        WindowManager.LayoutParams params = new WindowManager.LayoutParams(width,Home.dp(this,style.height(this)),
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT);
         params.gravity = Gravity.TOP | Gravity.LEFT;

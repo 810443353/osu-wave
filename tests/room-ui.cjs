@@ -140,6 +140,11 @@ module.exports=async({load,source,js,wc,delay,errors,presence,mapRequests})=>{
     console.log('PASS · relay rejoined after forced socket loss')
   }
   await capture(guest,'live')
+  assert.ok(await run("$('roomSkip').hidden"))
+  await js("$('roomAllowSkip').click()")
+  await check(run,"!$('roomSkip').hidden")
+  await js("$('roomAllowSkip').click()")
+  await check(run,"$('roomSkip').hidden")
   assert.ok(await run("$('roomQueue').hidden&&!$('roomNext').textContent"))
   await js(`(()=>{
     for(const id of [2,3,4,5,6]){
@@ -204,6 +209,7 @@ module.exports=async({load,source,js,wc,delay,errors,presence,mapRequests})=>{
   await run("$('roomLeave').click()")
   await check(run,"!roomSession.following()&&!$('roomEntry').hidden")
   await check(js,"!roomSession.hosting()&&$('roomBadge').hidden")
+  assert.ok(await js("!$('roomAllowSkip').checked&&$('roomShareControl').hidden"))
   assert.ok(await run("$('roomBadge').hidden&&roomAudio.every(el=>el.paused)"))
   assert.deepEqual(await run("[current.audio,localStorage.waveQueue,localStorage.speed]"),original)
   assert.ok(await run('audio.paused'))

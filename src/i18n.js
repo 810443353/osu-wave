@@ -326,6 +326,7 @@ Nightcore · ×1,5 с повышением тона|Nightcore · ×1.5 with high
 Чтобы создать комнату или войти, подключите аккаунт osu!. Друг увидит ваш ник и ID.|Sign in to osu! to create or join a room. Your friend will see your username and ID.|ルームの作成・参加には osu! へのログインが必要です。相手にユーザー名と ID が表示されます。
 Ведущий комнаты|Room host|ホスト
 Гость комнаты|Listener|リスナー
+Разрешить гостю переключать треки|Allow the listener to change tracks|リスナーに曲の切り替えを許可
 Очередь ведущего|Host’s queue|ホストのキュー
 Предыдущая страница|Previous page|前のページ
 Следующая страница|Next page|次のページ

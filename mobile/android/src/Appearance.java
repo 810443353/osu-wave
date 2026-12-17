@@ -74,7 +74,8 @@ final class Appearance {
             canvas.drawColor(preview?0x35070710:0xb8070710);
         }
     }
-    private Dialog editor;
+    Dialog editor;
+    boolean loaded(){return root.getBackground() instanceof Crop;}
     private void draw(Bitmap bitmap){
         Crop crop=new Crop(bitmap);
         crop.read(prefs,home.getResources().getConfiguration().orientation==2);

@@ -7,6 +7,7 @@ import android.content.*;
 import android.content.res.*;
 import android.graphics.*;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.InsetDrawable;
 import android.provider.Settings;
 import android.text.*;
 import android.view.*;
@@ -36,10 +37,11 @@ final class Capsule {
             .putBoolean("pillHidden",hidden).apply();
     }
     private static int clamp(int x,int min,int max) { return Math.min(max,Math.max(min,x)); }
-    int width() { return new int[]{286,364,420}[size]; }
-    int height() { return new int[]{44,54,66}[size]; }
+    int width() { return new int[]{212,242,276}[size]; }
+    int height() { return new int[]{40,46,50}[size]; }
+    int height(Player p) { return height()+(p!=null&&p.inRoom()?18:0); }
     private int background(Context c,Player p) {
-        int graphite=0xff29272f, light=0xfff3eff6;
+        int graphite=0xf624222c, light=0xfff3eff6;
         switch (theme) {
             case 1: return light;
             case 2: return 0xff191b39;
@@ -52,54 +54,75 @@ final class Capsule {
         }
     }
 
-    private void icon(LinearLayout bar,int res,String name,Runnable action,int ink,boolean primary,boolean preview) {
-        Context c = bar.getContext();
-        ImageButton b = new ImageButton(c);
+    private void icon(LinearLayout row,String tag,int res,String name,Runnable action,int ink,boolean primary,boolean preview) {
+        Context c=row.getContext();
+        ImageButton b=new ImageButton(c);
         b.setImageResource(res);
+        b.setTag(tag);
         b.setContentDescription(name);
-        b.setBackground(primary ? bg(c,ink==WHITE ? PINK : 0xff27212b,32) : null);
-        b.setColorFilter(primary ? (ink==WHITE ? 0xff19191d : WHITE) : ink);
-        if (!preview) b.setOnClickListener(v -> action.run());
-        int side=dp(c,new int[]{36,41,48}[size]);
-        bar.addView(b,side,side);
+        int width=dp(c,new int[]{31,35,39}[size]);
+        if(primary)width+=dp(c,3);
+        int height=dp(c,height());
+        int trim=(width-dp(c,28+size*3))/2;
+        int inset=(height-width)/2+trim;
+        b.setBackground(primary?new InsetDrawable(bg(c,ink==WHITE?PINK:0xff27212b,30),trim,inset,trim,inset):null);
+        int glyph=dp(c,(primary?19:17)+size);
+        b.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        b.setPadding((width-glyph)/2,(height-glyph)/2,(width-glyph)/2,(height-glyph)/2);
+        b.setColorFilter(primary?(ink==WHITE?0xff19191d:WHITE):ink);
+        if(!preview)b.setOnClickListener(v->action.run());
+        row.addView(b,width,height);
     }
 
     LinearLayout bar(Context c,Player p,boolean floating,boolean preview) {
-        LinearLayout bar = line(c,false);
-        int color=background(c,p), ink=Color.luminance(color)>.35f ? 0xff221e29 : WHITE;
-        bar.setBackground(bg(c,color,36));
+        LinearLayout bar=line(c,true),row=line(c,false);
+        int color=background(c,p), ink=Color.luminance(color)>.35f?0xff221e29:WHITE;
+        int accent=ink==WHITE?PINK:0xffa5124c;
+        android.graphics.drawable.GradientDrawable surface=bg(c,color,32);
+        surface.setStroke(1,ink==WHITE?0x40ffffff:0x24000000);
+        bar.setBackground(surface);
         bar.setAlpha(opacity/100f);
-        int pad=dp(c,size==0 ? 3 : 6);
-        bar.setPadding(pad,0,pad,0);
-        icon(bar,R.drawable.previous,t(R.string.back),() -> p.move(-1),ink,false,preview);
-        LinearLayout title = line(c,true);
-        boolean haveSong = p!=null && p.track!=null;
-        boolean room=haveSong&&p.inRoom(),guest=room&&p.guest!=null;
-        TextView name = text(c,room?"Listening Room":haveSong ? p.track.title : "Snow",size+14,ink);
+        boolean haveSong=p!=null&&p.track!=null,room=haveSong&&p.inRoom();
+        row.setPadding(dp(c,15),0,dp(c,7),0);
+        bar.addView(row,-1,dp(c,height()));
+        LinearLayout title=line(c,true);
+        title.setTag("grip");
+        TextView name=text(c,haveSong?p.track.title:"Snow",size+12,ink);
         name.setTypeface(Typeface.DEFAULT_BOLD);
+        name.setIncludeFontPadding(false);
         title.addView(name);
-        if (size>0) title.addView(text(c,haveSong ? (room?p.track.title:p.track.artist) : "Wave",size+12,ink==WHITE ? 0xffd0cdd6 : 0xff514957));
-        if(room&&!preview)title.setOnClickListener(v->p.openRoom());
-        title.setPadding(pad,0,pad,0);
-        bar.addView(title,stretch());
-        boolean playing = p==null || p.playing;
-        icon(bar,playing ? R.drawable.pause : R.drawable.play,playing ? t(R.string.pause) : t(R.string.play),
-            () -> p.toggle(),ink,true,preview);
-        icon(bar,R.drawable.next,t(R.string.next_song),() -> p.move(1),ink,false,preview);
-        if(guest){bar.getChildAt(0).setVisibility(View.GONE);bar.getChildAt(3).setVisibility(View.GONE);}
+        if(size>0&&!room){
+            TextView artist=text(c,haveSong?p.track.artist:"Wave",size+10,ink==WHITE?0xffbcb9c7:0xff534a59);
+            artist.setIncludeFontPadding(false);
+            title.addView(artist);
+        }
+        if(!preview&&room)title.setOnClickListener(v->p.openRoom());
+        if(!preview&&!floating&&!room&&c instanceof Home){
+            title.setOnClickListener(v->((Home)c).sleeve.expand());
+            title.setOnLongClickListener(v->{p.stopSelf();return true;});
+        }
+        row.addView(title,new LinearLayout.LayoutParams(0,-1,1));
+        icon(row,"previous",R.drawable.previous,t(R.string.back),()->p.move(-1),ink,false,preview);
+        boolean playing=p==null||p.playing;
+        icon(row,"toggle",playing?R.drawable.pause:R.drawable.play,t(playing?R.string.pause:R.string.play),
+            ()->p.toggle(),ink,true,preview);
+        icon(row,"next",R.drawable.next,t(R.string.next_song),()->p.move(1),ink,false,preview);
         boolean liked=haveSong&&p.liked();
-        icon(bar,liked?R.drawable.liked:R.drawable.heart,t(liked?R.string.unlike:R.string.like),
-            ()->p.favorite(),liked?(ink==WHITE?PINK:0xffa5124c):ink,false,preview);
-        bar.getChildAt(4).setTag("heart");
-        if(haveSong&&p.track.file==null)bar.getChildAt(4).setVisibility(View.GONE);
-        icon(bar,R.drawable.close,floating ? t(R.string.hide_capsule) : t(R.string.stop),() -> {
-            if (floating) {
-                prefs.edit().remove("overlay").apply();
-                p.overlay();
-            } else if(room)p.openRoom();
-            else p.stopSelf();
+        if(!haveSong||p.track.file!=null)icon(row,"heart",liked?R.drawable.liked:R.drawable.heart,
+            t(liked?R.string.unlike:R.string.like),()->p.favorite(),liked?accent:ink,false,preview);
+        if(floating)icon(row,"hide",R.drawable.close,t(R.string.hide_capsule),()->{
+            prefs.edit().remove("overlay").apply();
+            p.overlay();
         },ink,false,preview);
-        if(room&&!floating)bar.getChildAt(5).setVisibility(View.GONE);
+        if(room){
+            TextView badge=text(c,"Listening Room",11,accent);
+            badge.setGravity(Gravity.CENTER_HORIZONTAL|Gravity.TOP);
+            badge.setIncludeFontPadding(false);
+            badge.setTypeface(Typeface.DEFAULT_BOLD);
+            badge.setTag("room");
+            if(!preview)badge.setOnClickListener(v->p.openRoom());
+            bar.addView(badge,-1,dp(c,18));
+        }
         return bar;
     }
 
@@ -107,7 +130,7 @@ final class Capsule {
     View rail(Context c,Player p,boolean preview) {
         LinearLayout rail = line(c,false);
         View pill = bar(c,p,false,preview);
-        rail.addView(pill,dp(c,width()),dp(c,height()));
+        rail.addView(pill,dp(c,width()),dp(c,height(p)));
         rail.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
             int w=Math.min(r-l,dp(c,width()));
             if (w<=0) return;
@@ -123,7 +146,7 @@ final class Capsule {
     }
 
     void drag(View pill,WindowManager windows,WindowManager.LayoutParams params,int margin,int travel) {
-        View handle=((LinearLayout)pill).getChildAt(1);
+        View handle=pill.findViewWithTag("grip");
         handle.setContentDescription((handle.isClickable()?"Listening Room · ":"")+t(R.string.drag));
         handle.setOnTouchListener(new View.OnTouchListener() {
             float x,y;
@@ -201,7 +224,7 @@ final class Capsule {
         private void update() {
             style.save();
             preview.removeAllViews();
-            preview.addView(style.rail(home,player,true),FULL,dp(home,style.height()));
+            preview.addView(style.rail(home,player,true),FULL,dp(home,style.height(player)));
             align.setText(t(R.string.position)+style.position+"%");
             alpha.setText(t(R.string.opacity)+style.opacity+"%");
             inset.setText(t(R.string.offset)+style.offset+" dp");

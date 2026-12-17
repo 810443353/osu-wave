@@ -23,7 +23,12 @@ async function run(Socket,phoneHosts){
   const song={setId:1,title:'Test song',artist:'Test artist'}
   const playing={song,time:4,duration:20,rate:1,preserve:true,playing:false,tone:0,hash:'a'.repeat(64)}
   let state,other,desktop,frame,mobile
-  const beat=setInterval(()=>mobile=phone.tick(phoneHosts?playing:null),100)
+  let allowed=false,permission=false
+  const steps=[]
+  const beat=setInterval(()=>{
+    mobile=phone.tick(phoneHosts?playing:null)
+    if(mobile.delta)steps.push(mobile.delta)
+  },100)
   try{
     let code
     if(phoneHosts){
@@ -35,7 +40,8 @@ async function run(Socket,phoneHosts){
       peerFactory:(_,id)=>createRelay(!phoneHosts,code,id,Socket),
       change:(next,digits,member)=>{state=next;other=member},
       snapshot:()=>({...playing,upcoming:wire.page([{...song,setId:2}],0)}),
-      onFrame:data=>frame=data})
+      canSkip:()=>permission,onSkip:d=>steps.push(d),
+      onFrame:(data,delay,canSkip)=>{frame=data;allowed=canSkip}})
     await desktop.start()
     if(!phoneHosts){
       await until(()=>state==='waiting')
@@ -50,6 +56,22 @@ async function run(Socket,phoneHosts){
     const received=()=>phoneHosts?frame:mobile.now
     await until(()=>received()?.song?.setId===1)
     if(!phoneHosts)assert.equal(mobile.now.upcoming.items[0].setId,2)
+    const guest=phoneHosts?desktop:phone
+    const permit=on=>{if(phoneHosts)phone.permit(on);else{permission=on;desktop.pulse()}}
+    const enabled=()=>phoneHosts?allowed:mobile.allowed
+    assert.equal(guest.skip(1),false)
+    permit(true)
+    await until(enabled)
+    assert.equal(guest.skip(4),false)
+    assert.equal(guest.skip(1),true)
+    await until(()=>steps.length===1)
+    await wait(550)
+    assert.equal(guest.skip(-1),true)
+    await until(()=>steps.length===2)
+    permit(false)
+    await until(()=>!enabled())
+    assert.equal(guest.skip(1),false)
+    assert.deepEqual(steps,[1,-1])
     playing.time=8
     playing.playing=true
     await until(()=>received()?.playing&&received().time>=8)

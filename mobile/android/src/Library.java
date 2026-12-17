@@ -123,7 +123,10 @@ public final class Library extends Application {
             index = lookup;
             status = skipped == 0 ? "" : t(R.string.skipped)+skipped;
             busy = false;
-            if (home != null) home.refresh();
+            if (home != null) {
+                home.sleeve.clear();
+                home.refresh();
+            }
         });
     }
 

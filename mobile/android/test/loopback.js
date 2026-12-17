@@ -23,12 +23,14 @@ function testLoopback(track){
   const code=waveRoom.newCode()
   let host
   const start=performance.now()
+  window.steps=[]
   host=createRoomLink({host:true,profile:{id:45,username:'DesktopTest'},code,
     peerFactory:(_,id)=>createRelayPeer(true,code,id),
     change:(state,token,member)=>{
       if(state==='waiting')mobileRoom.begin({id:9,username:'PhoneTest'},waveRoom.displayCode(code))
       if(state==='request'&&member?.username==='PhoneTest')host.accept()
     },
+    canSkip:()=>true,onSkip:delta=>window.steps.push(delta),
     snapshot:()=>({...track,time:track.time+(performance.now()-start)/1000})
   })
   host.start()

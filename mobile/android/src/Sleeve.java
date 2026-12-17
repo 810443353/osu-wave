@@ -187,10 +187,10 @@ final class Sleeve extends FrameLayout {
         buttons.setBackground(bg(home,0x880e0d14,42));
         int gap=dp(home,8);
         buttons.setPadding(gap,gap,gap,gap);
-        if(p.guest==null)icon(buttons,R.drawable.previous,R.string.back,()->p.move(-1),60);
+        icon(buttons,R.drawable.previous,R.string.back,()->p.move(-1),60);
         play=icon(buttons,R.drawable.play,R.string.play,p::toggle,56);
         play.setBackground(bg(home,0xfffcf8fa,32));play.setColorFilter(0xff16161c);
-        if(p.guest==null)icon(buttons,R.drawable.next,R.string.next_song,()->p.move(1),60);
+        icon(buttons,R.drawable.next,R.string.next_song,()->p.move(1),60);
         controls.addView(new Space(home),1,dp(home,16));
         controls.addView(buttons,-2,-2);
         middle.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
@@ -226,6 +226,7 @@ final class Sleeve extends FrameLayout {
             home.syncPosition();
         });
         dialog.show();
+        home.syncPosition();
         update(p);
     }
 }
