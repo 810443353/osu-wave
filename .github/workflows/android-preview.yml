@@ -30,13 +30,13 @@ jobs:
           export ANDROID_USER_HOME="$HOME/.android"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          image="system-images;android-35;google_apis;x86_64"
+          image="system-images;android-35;default;x86_64"
           sdkmanager "$image" emulator
           echo no | avdmanager create avd -f -n wave -k "$image" -d pixel_6 -p "$ANDROID_AVD_HOME/wave.avd"
           test -s "$ANDROID_AVD_HOME/wave.avd/config.ini"
           printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/wave.avd" > "$ANDROID_AVD_HOME/wave.ini"
           emulator -list-avds | grep -Fx wave
-          emulator -avd wave -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader -no-metrics > /tmp/emu.log 2>&1 &
+          emulator -avd wave -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader -no-metrics -memory 3072 -cores 2 > /tmp/emu.log 2>&1 &
           emulator_pid=$!
           trap 'tail -60 /tmp/emu.log; timeout 10 adb logcat -b crash -d || true; timeout 10 adb emu kill || true' EXIT
           for n in {1..100}; do
@@ -47,11 +47,14 @@ jobs:
           adb shell getprop sys.boot_completed | grep -q 1
           adb shell input keyevent 82
           adb shell wm dismiss-keyguard
+          adb shell wm size 720x1600
+          adb shell wm density 280
           adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME
-          sleep 5
+          sleep 12
           adb shell cmd connectivity airplane-mode enable
           adb install mobile/android/out/smoke.apk
           adb shell appops set com.tohrumeow.osuwave.preview SYSTEM_ALERT_WINDOW allow
+          adb shell appops set --uid com.tohrumeow.osuwave.preview SYSTEM_ALERT_WINDOW allow
           timeout 120 adb shell am instrument -w com.tohrumeow.osuwave.preview/.Device | tee /tmp/result
           mkdir -p screens
           adb pull /sdcard/Android/data/com.tohrumeow.osuwave.preview/files/. screens/

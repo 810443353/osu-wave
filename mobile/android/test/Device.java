@@ -98,10 +98,14 @@ public final class Device extends Instrumentation {
             runOnMainSync(() -> {
                 app.player.toggle();
                 app.getSharedPreferences("wave",0).edit().putBoolean("overlay",true).apply();
-                app.home.moveTaskToBack(true);
+                app.home.startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             });
-            until("background and overlay",() -> !app.visible && app.player!=null && app.player.overlay!=null && app.player.position()>5100);
+            until("background",() -> !app.visible);
+            until("overlay permission",() -> android.provider.Settings.canDrawOverlays(app));
+            until("overlay",() -> app.player!=null && app.player.overlay!=null);
             capture("capsule");
+            until("background audio",() -> app.player!=null && app.player.position()>5100);
             runOnMainSync(() -> app.player.stopSelf());
             until("stop",() -> app.player==null);
             result.putString("result","WAVE_OK");
