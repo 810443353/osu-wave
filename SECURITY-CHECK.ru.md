@@ -3,6 +3,16 @@
 
 **Для публичного файла v1.02 сработали три движка VirusTotal.** При сверке исходников и отдельной проверке ClamAV подтвердить наличие трояна не удалось. Причина срабатываний остаётся открытой. Называть их ложными или гарантировать безопасность файлов пока нельзя.
 
+## [osu!wave v2.0](https://github.com/tohrumeow/osu-wave/releases/tag/v2.0) · SHA-256
+
+| Платформа | Файл | SHA-256 |
+|---|---|---|
+| Windows x64 | `osu-wave.exe` | `94be3294875e15b9cdc2fe2f91e9ebb698aa1a36a8a422c5ddd88441b4edb473` |
+| Android | `osu-wave-android-v2-42.apk` | `8d93815a7255c4604799ff567c575787e23ae908a37671f807ecdd95dce490a8` |
+| Linux x64 | `osu-wave-linux-x64.AppImage` | `132e587e18f4cbeae4bdb206f6ba6ef59a1c42104724fca13a6cda0c4613a27b` |
+| macOS · Apple silicon | `osu-wave-macos-arm64.dmg` | `ab14efdbf3c2cf94ce88f2c094c203b81b43683a7e79753f7dc2c94d706babd9` |
+| macOS · Intel | `osu-wave-macos-x64.dmg` | `0092518b1d506595af108e93855b4db22924d6a49430cd372035aa167792b5b0` |
+
 ## Повторная проверка перед выпуском · 17 декабря 2026
 
 Сверены контрольные суммы SHA-256 [сборок RC7](https://github.com/tohrumeow/osu-wave/actions/runs/50062845167) для Windows x64, Linux x64 и macOS на Intel и Apple Silicon. Отдельная локальная проверка ClamAV 1.5.5 с базой 28214 охватила пакеты Windows, Linux и macOS Intel, распакованную Windows-сборку и тестовые файлы. На 1 443 файлах обнаружений нет. При [общей проверке](https://github.com/tohrumeow/osu-wave/actions/runs/50062845167/job/154354437728) в каждом из четырёх пакетов совпали с исходниками все 123 файла приложения. ClamAV 1.5.5 с базой 28210 проверил 6 256 файлов. Обнаружений нет.

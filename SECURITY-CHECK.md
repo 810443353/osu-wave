@@ -3,6 +3,16 @@
 
 **Three engines flagged the public v1.02 file on VirusTotal.** The source comparison and a separate ClamAV scan did not confirm a Trojan. The detections remain unresolved. These checks cannot certify either file as safe.
 
+## [osu!wave v2.0](https://github.com/tohrumeow/osu-wave/releases/tag/v2.0) · SHA-256
+
+| Platform | File | SHA-256 |
+|---|---|---|
+| Windows x64 | `osu-wave.exe` | `94be3294875e15b9cdc2fe2f91e9ebb698aa1a36a8a422c5ddd88441b4edb473` |
+| Android | `osu-wave-android-v2-42.apk` | `8d93815a7255c4604799ff567c575787e23ae908a37671f807ecdd95dce490a8` |
+| Linux x64 | `osu-wave-linux-x64.AppImage` | `132e587e18f4cbeae4bdb206f6ba6ef59a1c42104724fca13a6cda0c4613a27b` |
+| macOS · Apple silicon | `osu-wave-macos-arm64.dmg` | `ab14efdbf3c2cf94ce88f2c094c203b81b43683a7e79753f7dc2c94d706babd9` |
+| macOS · Intel | `osu-wave-macos-x64.dmg` | `0092518b1d506595af108e93855b4db22924d6a49430cd372035aa167792b5b0` |
+
 ## Pre-release recheck · 17 December 2026
 
 The [RC7 workflow](https://github.com/tohrumeow/osu-wave/actions/runs/50062845167) produced Windows x64, Linux x64 and macOS candidates for Intel and Apple Silicon. Their SHA-256 files matched the downloaded packages. A separate local ClamAV 1.5.5 scan with database 28214 covered the Windows, Linux and Intel Mac packages, extracted Windows files and test files. There were zero detections in 1,443 files. The [combined check](https://github.com/tohrumeow/osu-wave/actions/runs/50062845167/job/154354437728) matched all 123 application files in each of the four packages against the source tree. ClamAV 1.5.5 with database 28210 reported zero detections in 6,256 files.
@@ -11,7 +21,7 @@ The unsigned local `osu!wave V2.0.exe` has SHA-256 `94be3294875e15b9cdc2fe2f91e9
 
 The [iOS check](https://github.com/tohrumeow/osu-wave/actions/runs/50056635409/job/154328079389) scanned 84 files in the iPhone simulator build, sources and tests. ClamAV 1.5.5 with database 28210 reported zero detections. Device signing and a separate scan of the final distribution package are pending.
 
-The local Android Preview 42 file `osu-wave-android-v2-42.apk` has SHA-256 `8d93815a7255c4604799ff567c575787e23ae908a37671f807ecdd95dce490a8`. Android signing verification passed for v2 and v3. The test certificate matches Preview 41. The [emulator run](https://github.com/tohrumeow/osu-wave/actions/runs/50049238234) builds its own instrumentation APK.
+The local Android APK (build 42) `osu-wave-android-v2-42.apk` has SHA-256 `8d93815a7255c4604799ff567c575787e23ae908a37671f807ecdd95dce490a8`. Android signing verification passed for v2 and v3. The test certificate matches Preview 41. The [emulator run](https://github.com/tohrumeow/osu-wave/actions/runs/50049238234) builds its own instrumentation APK.
 
 ClamAV 1.5.5 with database 28214 reported zero detections in two local runs. The first scanned 1,642 files including RC6, its extracted contents, Android 41, mobile sources and tests. The second scanned 41 files including Android 42, its sources and the map import fixture. The [desktop scan](https://github.com/tohrumeow/osu-wave/actions/runs/50037524247/job/154265140298) covered 6,256 files including Windows, Linux and both Mac builds with zero detections. All four downloaded desktop packages matched their recorded SHA-256 hashes. Repeat the checks on the final signed packages.
 

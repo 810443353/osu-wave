@@ -20,9 +20,9 @@ If you have hundreds of beatmaps, finding one song among all those folders and d
 
 Queue songs from stable and lazer together, close both games and use the mini player or the Windows taskbar capsule. In v2.0, invite a friend to **Listen Together**. When you replay a section, your friend hears it too. You each control your own EQ and hitsounds. Connect **Last.fm** to save your listening history.
 
-Choose your build on the [release page](https://github.com/tohrumeow/osu-wave/releases). Windows x64 has a portable EXE and a ZIP. Linux x64 uses AppImage. On macOS choose the Apple silicon or Intel DMG. [Android Preview 42](mobile/android/README.md) is a test APK. The [iPhone and iPad preview](mobile/ios/README.md) requires Xcode.
+Choose your build on the [release page](https://github.com/tohrumeow/osu-wave/releases). Windows x64 uses a portable .exe file. Linux x64 uses AppImage. On macOS choose the Apple silicon or Intel DMG. Download the [Android APK](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-android-v2-42.apk) for phones and tablets. The [iPhone and iPad preview](mobile/ios/README.md) requires Xcode.
 
-The Windows build is unsigned, the macOS images are not notarized and the Android preview uses a test certificate. Compare the SHA-256 digest of your download with the entry in **SHA256SUMS.txt** on the release page. [Build checks](SECURITY-CHECK.md)
+The Windows build is unsigned, the macOS images are not notarized and the Android APK uses a test certificate. [Build checks and SHA-256 digests](SECURITY-CHECK.md)
 
 ![OWC 2026 queue with absolute and both tiebreakers](docs/release-v2.0-en.png)
 
@@ -73,7 +73,7 @@ Click **osu!wave** to return to all tracks. The paper plane next to the name ope
 
 ## First launch
 
-1. Under **Assets** on the release page, download **osu-wave.exe**. The v2.0 ZIP also contains the same player named **osu!wave V2.0.exe**. Choose one copy. Quit the old player from the tray before replacing it, then double-click the new EXE. The unsigned build unpacks on first launch.
+1. Download **osu!wave V2.0.exe** from the Windows row on the release page. The file is saved as **osu-wave.exe**. Quit the old player from the tray before replacing it, then double-click the new EXE.
 2. Wait for the library to load. If your maps are missing, click **Folders** in the top left and select the folder below. Open new **.osz** beatmap files in the game.
 3. Search by song, artist or mapper. Click a row to play, press **Space** to pause and click the waveform to seek.
 4. Open **Settings** next to **Themes** (the sliders icon in older builds). Choose English, Русский or 日本語. Changes are saved automatically.
@@ -227,7 +227,7 @@ Both sharing options start disabled. **Now playing** sends the artist, title and
 
 ## Phones and tablets
 
-[Android Preview 42](mobile/android/README.md) supports phones and tablets. Choose **Import → first option → Downloads** and select the .osz or your ZIP containing .osz files directly. The floating capsule is optional. Desktop playback uses the game library.
+[Android APK](mobile/android/README.md) supports phones and tablets. Choose **Import → first option → Downloads** and select the .osz or your ZIP containing .osz files directly. The floating capsule is optional. Desktop playback uses the game library.
 
 [iPhone and iPad](mobile/ios/README.md) have a test project for Xcode with English and Russian controls. Listening Room uses the same relay as Android and desktop. Sign in with osu! in your browser and choose **Create room** or **Join room**. Both devices need the same audio file. Missing recordings link to the beatmap on osu!. iPhone uses system playback controls. A signed iOS build is still pending.
 

@@ -2,7 +2,7 @@
 
 osu!wave is a free, independent music player for your osu!stable and osu!lazer beatmaps. You can listen offline without opening the game or signing in.
 
-The room uses a sample guest. The mobile previews were captured on an Android emulator and an iPhone simulator.
+The room uses a sample guest. The mobile screenshots were captured on an Android emulator and an iPhone simulator.
 
 ## Listen Together
 
@@ -88,11 +88,11 @@ There are separate DMG builds for Apple silicon and Intel Macs. Playback, the li
 
 [<img src="../../docs/v2/screens/macos.png" width="720" alt="osu!wave · macOS">](../../docs/v2/screens/macos.png)
 
-## Android preview
+## Android APK
 
-On a phone or tablet, open Import and pick an .osz file or a ZIP of beatmaps from Downloads. Use the floating capsule to control playback, or join a listening room with a friend.
+Install the .apk on your phone or tablet. Then open Import and pick an .osz file or a ZIP of beatmaps from Downloads. Use the floating capsule to control playback, or join a listening room with a friend.
 
-[<img src="../../docs/v2/screens/android.jpg" width="260" alt="osu!wave · Android preview">](../../docs/v2/screens/android.jpg)
+[<img src="../../docs/v2/screens/android.jpg" width="260" alt="osu!wave · Android APK">](../../docs/v2/screens/android.jpg)
 
 ## iPhone and iPad preview
 
@@ -102,6 +102,6 @@ The Xcode project includes a local library, system playback controls and listeni
 
 ## Updating on Windows
 
-Quit the old player from the tray. On the v2.0 release page, download osu-wave.exe or extract osu!wave V2.0.exe from the Windows ZIP. Replace your old EXE and start the new one. The original v1.03 preview needs a manual download.
+Quit the old player from the tray. On the v2.0 release page, download osu-wave.exe. Replace your old EXE and start the new one. The original v1.03 preview needs a manual download.
 
 [GitHub releases](https://github.com/tohrumeow/osu-wave/releases) · [Telegram](https://t.me/osuwave)

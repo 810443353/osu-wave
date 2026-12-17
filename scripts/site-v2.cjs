@@ -4,22 +4,22 @@ const labels = {
     title:'What’s new in v2.0', link:'See all changes and screenshots',
     intro:'Play a song with a friend, tune your own mix and take your library to more devices. Select any screenshot to enlarge it.',
     groups:['Listen together','Sound','Personalization','Library','Platforms'],
-    demo:'The room uses a sample guest. The mobile previews were captured on an Android emulator and an iPhone simulator.',
-    upgrade:'Updating on Windows', steps:'Quit the old player from the tray. On the v2.0 release page, download osu-wave.exe or extract osu!wave V2.0.exe from the Windows ZIP. Replace your old EXE and start the new one. The original v1.03 preview needs a manual download.'
+    demo:'The room uses a sample guest. The mobile screenshots were captured on an Android emulator and an iPhone simulator.',
+    upgrade:'Updating on Windows', steps:'Quit the old player from the tray. On the v2.0 release page, download osu-wave.exe. Replace your old EXE and start the new one. The original v1.03 preview needs a manual download.'
   },
   ru:{
     title:'Что нового в v2.0', link:'Все изменения и скриншоты',
     intro:'Слушайте музыку вместе, настраивайте звук под себя и открывайте библиотеку на новых устройствах. Нажмите на скриншот, чтобы увеличить его.',
     groups:['Вместе','Звук','Оформление','Библиотека','Платформы'],
     demo:'В комнате показан тестовый участник. Мобильные версии сняты в эмуляторе Android и симуляторе iPhone.',
-    upgrade:'Обновление на Windows', steps:'Закройте старый плеер через трей. На странице релиза v2.0 скачайте osu-wave.exe или извлеките osu!wave V2.0.exe из архива для Windows. Замените старый EXE и запустите новый. Для первой версии v1.03 нужна ручная загрузка.'
+    upgrade:'Обновление на Windows', steps:'Закройте старый плеер через трей. На странице релиза v2.0 скачайте osu-wave.exe. Замените старый EXE и запустите новый. Для первой версии v1.03 нужна ручная загрузка.'
   },
   ja:{
     title:'v2.0 の新機能', link:'変更点とスクリーンショットを見る',
     intro:'友達と同じ曲を聴きながら、自分の好みに音を調整できます。新しい対応機種も紹介します。画像をクリックすると拡大できます。',
     groups:['一緒に聴く','サウンド','カスタマイズ','ライブラリ','対応機種'],
     demo:'ルームの参加者はデモ用です。モバイル版は Android エミュレーターと iPhone シミュレーターで撮影しました。',
-    upgrade:'Windows での更新', steps:'トレイから古いプレイヤーを終了します。v2.0 のリリースページから osu-wave.exe をダウンロードするか、Windows 用 ZIP から osu!wave V2.0.exe を取り出し、古いファイルと置き換えて起動します。初期の v1.03 は手動で更新してください。'
+    upgrade:'Windows での更新', steps:'トレイから古いプレイヤーを終了します。v2.0 のリリースページから osu-wave.exe をダウンロードし、古いファイルと置き換えて起動します。初期の v1.03 は手動で更新してください。'
   }
 }
 
@@ -52,8 +52,7 @@ function gallery({lang,root,repo,zoom,icon,escape,versionLabel,published}) {
     </div>
     <p class="demo-note">${t.demo}</p>
     <section class="upgrade"><h2>${t.upgrade}</h2><p>${t.steps}</p>
-      <a class="source" href="${link}">GitHub Releases${icon('external')}</a>${published?`
-      <a class="source" href="${repo}/releases/download/v2.0/osu-wave-v2-patch-notes-en.pdf">PDF · English${icon('down')}</a>`:''}
+      <a class="source" href="${link}">GitHub Releases${icon('external')}</a>
     </section>
   </main>`
 }

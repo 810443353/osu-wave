@@ -1,4 +1,8 @@
-# osu!wave • Android Preview 42
+# osu!wave v2.0 · Android
+
+[Скачать osu!wave V2.0.apk](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-android-v2-42.apk) · Телефоны и планшеты · Android 8+
+
+Сборка 42 подписана тестовым ключом.
 
 На планшете обложка, кнопки плеера и перемотка находятся под логотипом и двумя рядами меню. Положение кнопок импорта и настроек при смене трека сохраняется.
 

@@ -8,7 +8,7 @@
 
 osu!wave is a free, independent community player for music in your local osu! beatmaps. It is unaffiliated with the osu! team or ppy.
 
-- Windows v2.0 on GitHub. Download osu-wave.exe or open the ZIP for osu!wave V2.0.exe. Quit the old player from the tray before replacing it.
+- Windows v2.0 on GitHub. Choose osu!wave V2.0.exe to download osu-wave.exe. Quit the old player from the tray before replacing it.
 - Listen Together keeps two players in sync over the internet. Each person plays their own local copy. Share playlists without audio.
 - Seek in full screen, follow karaoke lyrics, adjust the seven-band EQ and mix beatmap hitsounds separately from music.
 - Customize the record label, mini player, Windows capsule and cursor. Connect Last.fm to save your listening history.
@@ -67,7 +67,7 @@ Karaoke clears the highlight until the next vocal cue. If a phrase has no end ti
 
 osu!wave — независимый бесплатный плеер для сообщества osu!. Он собирает музыку из ваших карт в одну локальную библиотеку. Проект не связан с командой osu! или ppy.
 
-- Windows v2.0 на GitHub. Скачай osu-wave.exe или распакуй osu!wave V2.0.exe из ZIP. Перед заменой закрой старый плеер через трей.
+- Windows v2.0 на GitHub. Нажми на osu!wave V2.0.exe, чтобы скачать osu-wave.exe. Перед заменой закрой старый плеер через трей.
 - Listen Together синхронизирует два плеера через интернет. Каждый слушает свою копию трека. Плейлистами можно делиться без аудио.
 - Перематывай в полном экране, подпевай в караоке, настраивай семиполосный эквалайзер и меняй громкость хитсаундов отдельно от музыки.
 - Настраивай пластинку, мини-плеер, капсулу Windows и курсор. Подключи Last.fm, чтобы сохранять историю прослушиваний.
@@ -126,7 +126,7 @@ osu!wave — независимый бесплатный плеер для со�
 
 osu!wave は端末内の譜面の音楽をまとめて聴ける、コミュニティ向けの無料プレイヤーです。osu! チームや ppy とは独立した非公式プロジェクトです。
 
-- Windows 版 v2.0 は GitHub から osu-wave.exe をダウンロードするか、ZIP 内の osu!wave V2.0.exe を使ってください。置き換える前にトレイから古いプレイヤーを終了してください。
+- Windows 版 v2.0 は GitHub の osu!wave V2.0.exe から osu-wave.exe をダウンロードし、トレイから古いプレイヤーを終了して置き換えてください。
 - Listen Together で二人の再生をインターネット経由で同期できます。各自の音源を使い、音声を含めずにプレイリストを共有できます。
 - 全画面でのシーク、カラオケ、7バンドのイコライザーに対応しました。ヒットサウンドと音楽の音量を別々に調整できます。
 - レコードのラベル、ミニプレイヤー、Windows のカプセルやカーソルを変更できます。Last.fm で再生履歴を保存できます。

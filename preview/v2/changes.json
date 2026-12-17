@@ -85,9 +85,9 @@
   },
   {
     "id": "android",
-    "en": ["Android preview", "On a phone or tablet, open Import and pick an .osz file or a ZIP of beatmaps from Downloads. Use the floating capsule to control playback, or join a listening room with a friend."],
-    "ru": ["Превью для Android", "На телефоне или планшете откройте импорт и выберите в загрузках файл .osz или ZIP с картами. Управляйте музыкой из плавающей капсулы или подключайтесь к комнате друга."],
-    "ja": ["Android プレビュー", "スマートフォンやタブレットでインポートを開き、ダウンロードから .osz または譜面の ZIP を選択します。フローティングカプセルでの操作や友達のルームへの参加もできます。"]
+    "en": ["Android APK", "Install the .apk on your phone or tablet. Then open Import and pick an .osz file or a ZIP of beatmaps from Downloads. Use the floating capsule to control playback, or join a listening room with a friend."],
+    "ru": ["Android · APK", "Установите .apk на телефон или планшет. Откройте импорт и выберите в загрузках файл .osz или ZIP с картами. Управляйте музыкой из плавающей капсулы или подключайтесь к комнате друга."],
+    "ja": ["Android APK", "スマートフォンやタブレットに APK をインストールし、インポートを開き、ダウンロードから .osz または譜面の ZIP を選択します。フローティングカプセルでの操作や友達のルームへの参加もできます。"]
   },
   {
     "id": "ios",
