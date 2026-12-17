@@ -1,5 +1,15 @@
 ## Download · Скачать · ダウンロード
 
+> [!IMPORTANT]
+> **Windows v2.0 · Launch at login fixed**
+> Already downloaded v2.0 for Windows? Quit osu!wave from the system tray, download the new EXE below and replace the old file in the same folder. Open it and check **Launch at login**.
+>
+> **Windows v2.0 · Исправлен автозапуск**
+> Уже скачал v2.0 для Windows? Закрой osu!wave через трей, скачай новый EXE ниже и замени старый файл в той же папке. Открой плеер и проверь настройку **«Запускать при входе в систему»**.
+>
+> **Windows 版 v2.0 · 自動起動の設定を修正しました**
+> すでに Windows 版 v2.0 をお使いの方も、タスクトレイから osu!wave を終了し、下の新しい EXE で同じフォルダーの旧ファイルを置き換えてください。起動後に自動起動の設定をご確認ください。
+
 | Platform | Device | Download |
 | :--- | :--- | :--- |
 | **Windows** | x64 | [osu!wave V2.0.exe](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave.exe) |
@@ -10,7 +20,7 @@
 
 [Illustrated patch notes](https://tohrumeow.github.io/osu-wave/v2/) · [File checks & SHA-256](https://github.com/tohrumeow/osu-wave/blob/main/SECURITY-CHECK.md) · [iPhone & iPad · Xcode project](https://github.com/tohrumeow/osu-wave/tree/v2.0/mobile/ios)
 
-Windows is unsigned. The APK uses a test certificate. The macOS builds are not notarized.
+[Windows hotfix source](https://github.com/tohrumeow/osu-wave/tree/9bb4721d69809926bc870d0bccad32713141b2d5) · Windows is unsigned. The APK uses a test certificate. The macOS builds are not notarized.
 
 <details>
 <summary>Installation notes · Установка · インストール</summary>
@@ -28,19 +38,19 @@ If the original v1.03 preview cannot find the update, download the Windows file 
 </details>
 
 ## What's new
-- Windows v2.0 on GitHub. Choose osu!wave V2.0.exe to download osu-wave.exe. Quit the old player from the tray before replacing it.
+- Windows v2.0 fixes Launch at login. Already using v2.0? Download osu!wave V2.0.exe from GitHub and replace your old osu-wave.exe.
 - Listen Together keeps two players in sync over the internet. Each person plays their own local copy. Share playlists without audio.
 - Seek in full screen, follow karaoke lyrics, adjust the seven-band EQ and mix beatmap hitsounds separately from music.
 - Customize the record label, mini player, Windows capsule and cursor. Connect Last.fm to save your listening history.
 
 ## Что нового
-- Windows v2.0 на GitHub. Нажми на osu!wave V2.0.exe, чтобы скачать osu-wave.exe. Перед заменой закрой старый плеер через трей.
+- В Windows-версии v2.0 исправлен автозапуск. Уже установлена v2.0? Скачай osu!wave V2.0.exe с GitHub и замени старый osu-wave.exe.
 - Listen Together синхронизирует два плеера через интернет. Каждый слушает свою копию трека. Плейлистами можно делиться без аудио.
 - Перематывай в полном экране, подпевай в караоке, настраивай семиполосный эквалайзер и меняй громкость хитсаундов отдельно от музыки.
 - Настраивай пластинку, мини-плеер, капсулу Windows и курсор. Подключи Last.fm, чтобы сохранять историю прослушиваний.
 
 ## 更新内容
-- Windows 版 v2.0 は GitHub の osu!wave V2.0.exe から osu-wave.exe をダウンロードし、トレイから古いプレイヤーを終了して置き換えてください。
+- Windows 版 v2.0 の自動起動を修正しました。すでに v2.0 をお使いの方も GitHub から osu!wave V2.0.exe をダウンロードし、古い osu-wave.exe を置き換えてください。
 - Listen Together で二人の再生をインターネット経由で同期できます。各自の音源を使い、音声を含めずにプレイリストを共有できます。
 - 全画面でのシーク、カラオケ、7バンドのイコライザーに対応しました。ヒットサウンドと音楽の音量を別々に調整できます。
 - レコードのラベル、ミニプレイヤー、Windows のカプセルやカーソルを変更できます。Last.fm で再生履歴を保存できます。
