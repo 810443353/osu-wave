@@ -43,7 +43,7 @@ const lyricView=(()=>{
     const part=parts[word]
     if(!part)return
     // A word start without a matching end must not stretch across a break.
-    const end=part.end??(visibleLines.strict?part.at:parts[word+1]?.at??visibleLines.lines[active].end??visibleLines.lines[active+1]?.at??duration())
+    const end=part.end??parts[word+1]?.at??visibleLines.lines[active].end??visibleLines.lines[active+1]?.at??duration()
     const progress=Math.max(0,Math.min(100,100*(time-part.at)/Math.max(1,end-part.at)))
     span.children[word].style.setProperty('--sung',progress.toFixed(1)+'%')
   }
@@ -58,7 +58,9 @@ const lyricView=(()=>{
     for(const i of [index,index+1]){
       const row=lines[i]
       if(!row?.text||row.rest||nearby.has(i))continue
-      if(visibleLines.strict&&!(row.words?.length>1))continue
+      // Sparse manual marks can't tell us where the next lyric begins.
+      // A timed LRC, including Japanese, gives us a bounded interval to fill.
+      if(visibleLines.cues||!Number.isFinite(row.at))continue
       const span=list.children[i].firstElementChild
       const parts=lyrics.words(row,row.end??lines[i+1]?.at??duration())
       span.replaceChildren(...parts.map(p=>{
@@ -122,8 +124,7 @@ const lyricView=(()=>{
     if(!synced)return ''
     if(approximate)return '≈ по длительности'
     if(strict){
-      if(!lines.some(l=>l.words?.length>1))return 'По строкам'
-      return lines.some(l=>l.text&&!(l.words?.length>1))?'По таймкодам':'По словам'
+      return lines.some(l=>l.text&&!l.rest&&!l.words)?'≈ по словам':'По словам'
     }
     return mode()==='karaoke'&&lines.some(l=>l.text&&!l.words)?'≈ по словам':'По таймкодам'
   }
@@ -176,7 +177,7 @@ const lyricView=(()=>{
         if(row.secondary)line.append(tag('small',row.secondary))
         if((synced&&Number.isFinite(row.at))||marking){
           line.dataset.cue=marking?i:row.at
-          if(!marking&&visibleLines.strict&&!(row.words?.length>1))line.classList.add('wholeLine')
+          if(!marking&&visibleLines.cues)line.classList.add('wholeLine')
           line.tabIndex=marking?0:-1
           line.setAttribute('role','button')
           line.title=tr(marking?stampHint:'Перейти к строке')
