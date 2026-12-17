@@ -14,11 +14,15 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Build and test on iPhone simulator
+      - name: Build and test on iPhone and iPad simulators
         working-directory: mobile/ios
         run: |
           brew install xcodegen
           mkdir -p out
           xcodegen generate
-          device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for group in json.load(sys.stdin)["devices"].values() for d in group if d["name"].startswith("iPhone")))')
-          xcodebuild -quiet -project Wave.xcodeproj -scheme Wave -destination "id=$device" -parallel-testing-enabled NO test
+          for family in iPhone iPad; do
+            device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for group in json.load(sys.stdin)["devices"].values() for d in group if d["name"].startswith(sys.argv[1])))' "$family")
+            echo "Testing import, playlist matching and audio on $family"
+            xcodebuild -quiet -project Wave.xcodeproj -scheme Wave -destination "id=$device" -parallel-testing-enabled NO test
+            xcrun simctl shutdown "$device" || true
+          done

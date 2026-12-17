@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("osu!wave")]
-[assembly: AssemblyProduct("osu!wave — music player for osu!")]
+[assembly: AssemblyProduct("osu!wave")]
 [assembly: AssemblyCompany("tohrumeow")]
 
 static class Launcher {

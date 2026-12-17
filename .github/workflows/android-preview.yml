@@ -9,6 +9,16 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - layout: phone
+            size: 720x1600
+            density: 280
+          - layout: tablet
+            size: 1600x2560
+            density: 320
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v6
@@ -47,8 +57,10 @@ jobs:
           adb shell getprop sys.boot_completed | grep -q 1
           adb shell input keyevent 82
           adb shell wm dismiss-keyguard
-          adb shell wm size 720x1600
-          adb shell wm density 280
+          adb shell wm size ${{ matrix.size }}
+          adb shell wm density ${{ matrix.density }}
+          adb shell wm size
+          adb shell wm density
           adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME
           sleep 12
           adb shell cmd connectivity airplane-mode enable
@@ -63,10 +75,11 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: android-screens
+          name: android-screens-${{ matrix.layout }}
           path: screens/*.jpg
           retention-days: 7
-      - uses: actions/upload-artifact@v4
+      - if: matrix.layout == 'phone'
+        uses: actions/upload-artifact@v4
         with:
           name: osu-wave-android-preview
           path: mobile/android/out/osu-wave-preview.apk

@@ -30,6 +30,19 @@ jobs:
       - run: npm test
       - name: Package native app
         run: npm run pack
+      - name: Check Windows Task Manager branding
+        if: runner.os == 'Windows'
+        run: |
+          $info = (Get-Item -LiteralPath 'dist/osu-wave/osu-wave.exe').VersionInfo
+          if ($info.FileDescription -cne 'osu!wave' -or $info.ProductName -cne 'osu!wave') { throw 'Incorrect player metadata' }
+      - name: Test packed Last.fm authorization offline
+        if: runner.os != 'Windows'
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run -a npm run test:ui -- --packed --lastfm-test
+          else
+            npm run test:ui -- --packed --lastfm-test
+          fi
       - name: Test packed interface in a virtual display
         if: runner.os == 'Linux'
         run: xvfb-run -a npm run test:ui -- --packed

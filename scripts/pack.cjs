@@ -17,8 +17,15 @@ const runtime=join('node_modules','electron','dist')
 copy(mac?join(runtime,'Electron.app'):runtime,mac?bundle:folder,p=>!p.endsWith('default_app.asar'))
 if(windows){
   fs.renameSync(join(folder,'electron.exe'),join(folder,'osu-wave.exe'))
+  // Windows groups all Chromium subprocesses under this binary's version resource.
+  // Keep the package name unchanged so Electron uses the existing beatloop profile.
+  const {version,author,preview}=require('../package.json')
+  const meta={FileDescription:'osu!wave',ProductName:'osu!wave',CompanyName:author,
+    InternalName:'osu-wave',OriginalFilename:'osu-wave.exe'}
   run(require.resolve('rcedit/bin/rcedit-x64.exe'),
-    [join(folder,'osu-wave.exe'),'--set-icon','dist/osu-wave.ico'],
+    [join(folder,'osu-wave.exe'),'--set-icon','dist/osu-wave.ico',
+      '--set-file-version',version+'.'+(preview||0),'--set-product-version',version,
+      ...Object.entries(meta).flatMap(([name,value])=>['--set-version-string',name,value])],
     {windowsHide:true,stdio:'inherit'})
 }else if(mac){
   const plist=join(bundle,'Contents/Info.plist')
