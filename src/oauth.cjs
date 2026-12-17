@@ -5,10 +5,10 @@ const {randomBytes,createHash}=require('node:crypto')
 const origin='https://osu.ppy.sh'
 const redirect='http://127.0.0.1:42819/callback'
 const random=()=>randomBytes(32).toString('base64url')
-function authorize(id,open,signal){
-  const state=random(),verifier=random()
+function authorize(id,open,signal,shared){
+  const {state,verifier}=shared||{state:random(),verifier:random()}
   const url=new URL(origin+'/oauth/authorize')
-  url.search=new URLSearchParams({client_id:id,redirect_uri:redirect,response_type:'code',scope:'identify',state,
+  url.search=new URLSearchParams({client_id:id,redirect_uri:shared?gateway:redirect,response_type:'code',scope:'identify',state,
     code_challenge_method:'S256',code_challenge:createHash('sha256').update(verifier).digest('base64url')})
   return new Promise((resolve,reject)=>{
     const callback=new URL(redirect)
@@ -77,4 +77,22 @@ async function identify(client,open,signal,request=fetch){
       signal:AbortSignal.timeout(5000)}).catch(()=>{})
   }
 }
-module.exports={identify,redirect}
+const gateway='https://connect.osuwave.app/api/osu'
+async function sharedLogin(open,signal,ready,request=fetch){
+  async function post(data){
+    const r=await request(gateway,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},
+      signal:AbortSignal.any([signal,AbortSignal.timeout(16000)]),body:JSON.stringify(data)})
+    if(!r.ok)throw Error('failed')
+    return r.json()
+  }
+  const verifier=random(),challenge=createHash('sha256').update(verifier).digest('base64url')
+  const {id,state}=await post({action:'begin',platform:'pc',challenge})
+  if(!/^[1-9]\d{0,9}$/.test(id)||typeof state!=='string'||!state.startsWith('pc.')||state.length>200||
+    state.split('.')[3]!==challenge)throw Error('failed')
+  const {code}=await authorize(id,url=>{
+    ready?.(()=>open(url).catch(()=>{}))
+    return open(url)
+  },signal,{state,verifier})
+  return post({action:'finish',code,state,verifier})
+}
+module.exports={identify,redirect,sharedLogin}

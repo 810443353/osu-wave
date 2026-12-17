@@ -143,7 +143,7 @@ With **Use global shortcuts** on, Windows can still reserve a key. **Local only*
 
 **Profile → My profile** shows your listening time, weekly activity and most played songs. **Find a player** lets you browse public favorites and most played maps without linking an account.
 
-**Sign in with osu!** opens osu.ppy.sh in an isolated window. Click the sign-in button again to restore the window. The player checks your session on the osu! homepage, reads your account ID and username, then clears temporary site data. Sign out to delete the encrypted profile snapshot. Personal OAuth credentials are only needed for the optional external-browser fallback.
+**Sign in with osu!** opens osu.ppy.sh in your default browser. After you allow the identify permission, the browser returns to the player. The osu!wave service exchanges a temporary code for your ID and username and requests token revocation. Enter your password only on osu.ppy.sh. The player stores an encrypted profile on this PC. Signing out of the player leaves your browser session alone. You can also register a personal OAuth client to connect directly to osu!.
 
 **Privacy and connections** lists network destinations. Public searches, artwork and previews contact osu! services. The player has no built-in analytics. If enabled, Listen Together and shared Last.fm authorization use the [osu!wave service](https://connect.osuwave.app/) on Vercel. Preview 49 uses the same service at `osu-wave-connect.vercel.app`. The player reads stable files or a temporary copy of the lazer database. Local settings use the original `beatloop` data folder so updates keep your preferences.
 

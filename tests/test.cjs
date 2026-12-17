@@ -4,6 +4,26 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os')
 const scan=require('../src/scan.cjs')
 const {compareRelease,createChecker,notes,releaseTag}=require('../src/updates.cjs')
 
+test('Nightcore Jump Practice hearts stay on one recording, including legacy likes and backup',()=>{
+  const music=require('../src/music.js')
+  const songs=Array.from({length:19},(_,i)=>({source:'lazer',setId:2282323,mapId:4866533+i,
+    audio:'file:///'+i,title:'Nightcore Jump Practice',artist:'Various Artists'}))
+  const liked=new Set(['set:2282323'])
+  assert.ok(music.migrateHearts(liked,songs,{},songs[5].audio))
+  const list=()=>songs.filter(t=>music.contains(liked,t))
+  assert.deepEqual(list(),[songs[5]])
+  liked.add(music.favoriteKey(songs[12]))
+  assert.deepEqual(list(),[songs[5],songs[12]])
+  const transfer=require('../src/transfer.js')(music,require('../src/shortcuts.js'),require('../src/sound.js'),require('../src/capsule.js'))
+  const data=transfer.pack({favorites:JSON.stringify([...liked])},songs)
+  assert.deepEqual(data.favorites.map(r=>r.mapId),[songs[5].mapId,songs[12].mapId])
+  const out=transfer.plan(data,{},songs,true)
+  assert.deepEqual(new Set(JSON.parse(out.values.favorites)),liked)
+  for(const id of music.keys(songs[5]))liked.delete(id)
+  assert.deepEqual(list(),[songs[12]])
+  assert.ok(music.contains(liked,{...songs[12],mapId:8,charts:[{mapId:songs[12].mapId}]}))
+})
+
 test('library refresh reuses identical payloads but sends live status and invalidates on edits',()=>{
   const {transport}=require('../src/media-index.cjs')
   const track={audio:'file:///sample',artist:'昔',title:'Пример',charts:[{mapId:8,name:'Hard'}]}

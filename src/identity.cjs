@@ -31,7 +31,7 @@ function identity(directory,storage,open,login=identify,lookup=connect,siteLogin
     if((action==='login'||action==='site')&&!pending&&!account){
       if(!storage.isEncryptionAvailable())return {error:'storage'}
       const controller=pending=new AbortController()
-      const timer=setTimeout(()=>controller.abort(),180000)
+      const timer=setTimeout(()=>controller.abort(),300000)
       try{
         const {id,username}=action==='site'
           ?await siteLogin(controller.signal,resume=>{controller.resume=resume})

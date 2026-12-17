@@ -889,7 +889,7 @@ async function run(){
     assert.ok(await js("visible.some(t=>t.featureId===302)&&audio.paused"))
     tracks.push({artist:'nuphory',title:'Song 2',source:'lazer',setId:98456,mapId:98457,audio:tracks[1].audio.split('#')[0]+'#nuphory',added:33000})
     await js("load('auto')")
-    assert.ok(await js("visible.filter(t=>t.artist==='nuphory').length===1&&fav.has('set:98456')&&!fav.has('artist:302')"))
+    assert.ok(await js("visible.filter(t=>t.artist==='nuphory').length===1&&music.contains(fav,visible.find(t=>t.artist==='nuphory'))&&!fav.has('artist:302')"))
     console.log('PASS · artist album selection, save playlist and like official preview, no autoplay')
     const versions=[{setId:9150,mapId:9151,artist:'Test',title:'Twin original'},
       {setId:9150,mapId:9152,artist:'Test',title:'Twin remix'}]
@@ -1741,7 +1741,7 @@ async function run(){
   await js("$('toast').querySelector('button').click();startList(all.slice(0,3),all[0])")
   await until("!audio.paused&&audio.readyState>=2")
   await js("audio.pause();$('like').click();rows.firstChild.querySelector('.songMenu').click();$('hideTrack').click()")
-  assert.ok(await js("current===all[1]&&audio.paused&&!visible.includes(all[0])&&fav.has(music.key(all[0]))&&journal.history().length===1"))
+  assert.ok(await js("current===all[1]&&audio.paused&&!visible.includes(all[0])&&fav.has(music.favoriteKey(all[0]))&&journal.history().length===1"))
   await js("$('toast').querySelector('button').click()")
   assert.ok(await js("visible.includes(all[0])&&current===all[1]&&audio.paused"))
   await js("startList(all.slice(0,3),all[0]);$('queueToggle').click()")

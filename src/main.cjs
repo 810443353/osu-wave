@@ -110,7 +110,14 @@ ipcMain.handle('updates',async(event,action,revision)=>{
 })
 ipcMain.handle('identity',async(event,action,value)=>{
   if(!trusted(event))return
-  try{return await identity(action,value)}
+  try{
+    const result=await identity(action,value)
+    if((action==='site'||action==='login')&&result?.account&&!win.isDestroyed()){
+      mode('full')
+      win.focus()
+    }
+    return result
+  }
   catch{return {error:'failed'}}
 })
 ipcMain.handle('copy-map',(event,id)=>{
@@ -662,7 +669,9 @@ else app.whenReady().then(()=>{
   lastfm=require('./lastfm.cjs').create({dir:app.getPath('userData'),storage:safeStorage,sharedAccess:true,
     open:url=>shell.openExternal(url),notify:state=>send('lastfm',state)})
   app.on('before-quit',()=>lastfm?.stop())
-  identity=require('./identity.cjs')(app.getPath('userData'),safeStorage,url=>shell.openExternal(url),undefined,undefined,(signal,ready)=>require('./site-login.cjs').siteLogin(win,signal,ready))
+  const openBrowser=url=>shell.openExternal(url)
+  identity=require('./identity.cjs')(app.getPath('userData'),safeStorage,openBrowser,undefined,undefined,
+    (signal,ready)=>require('./oauth.cjs').sharedLogin(openBrowser,signal,ready))
   const ses=session.defaultSession
   const playerPage=pathToFileURL(join(__dirname,'index.html')).href
   const localPlayer=wc=>!!wc&&wc===win?.webContents&&wc.getURL()===playerPage

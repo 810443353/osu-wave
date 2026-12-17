@@ -95,8 +95,14 @@ function createTransfer(music,shortcuts,sound,capsule){
     for(const t of library)for(const r of music.copies(t)){
       byId.set(r.audio,r)
       byId.set(music.key(r),r)
+      byId.set(music.favoriteKey(r),r)
+      if(r.setId)for(const c of r.charts||[])if(c.mapId&&(!c.setId||c.setId===r.setId))
+        byId.set('map:'+r.setId+':'+c.mapId,r)
     }
-    const favorites=get('favorites',[]).map(k=>previews[k]||byId.get(k)||(/^set:\d+$/.test(k)?{setId:Number(k.slice(4))}:null)).filter(Boolean)
+    const favorites=get('favorites',[]).map(k=>{
+      const m=/^map:(\d+):(\d+)$/.exec(k)
+      return previews[k]||byId.get(k)||(m?{setId:+m[1],mapId:+m[2]}:/^set:\d+$/.test(k)?{setId:Number(k.slice(4))}:null)
+    }).filter(Boolean)
     const stats=get('listening',{tracks:{},days:{},modes:{}})
     const indices=new Map(Object.keys(stats.tracks).map((k,i)=>[k,i])),periods={}
     for(const [m,b] of Object.entries(stats.periods||{}))periods[m]={...b,
@@ -140,10 +146,11 @@ function createTransfer(music,shortcuts,sound,capsule){
         names.set(key,{...old,cover:old.cover||p.cover,songs:old.songs.concat(extra)})
       }else names.set(key,p)
     }
-    const favorites=join(current.favorites,data.favorites)
-    const previewLikes=Object.fromEntries(favorites.filter(r=>!match(r)).map(r=>[music.key(r),r]))
+    const heart=r=>music.favoriteKey(match(r)||r)
+    const favorites=join(current.favorites,data.favorites,heart)
+    const previewLikes=Object.fromEntries(favorites.filter(r=>!match(r)).map(r=>[heart(r),r]))
     const history=join(current.history,data.history,r=>r.when+'|'+mapKey(r)).sort((a,b)=>b.when-a.when).slice(0,1000)
-    const result={playlists:[...names.values()],favorites:favorites.map(mapKey),previewLikes,
+    const result={playlists:[...names.values()],favorites:favorites.map(heart),previewLikes,
       waveHistory:history.map(r=>({...local(r),when:r.when})),waveHidden:join(current.hidden,data.hidden).map(local),
       waveArtists:join(current.artists,data.artists,t=>t.artist.toLowerCase())}
     // For overlapping histories keep the higher counter rather than counting a backup twice.

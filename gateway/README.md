@@ -16,6 +16,8 @@ For older clients, the host may choose an `ow1-` room through PeerJS instead. It
 
 ## Last.fm
 
+The Last.fm credentials are separate from the osu! registration below.
+
 Register one desktop application with [Last.fm](https://www.last.fm/api/account/create). For osu!wave, use `https://osuwave.app/` as the homepage and `https://connect.osuwave.app/` as the callback page. The desktop client finishes authentication with its request token. The page itself does not exchange tokens.
 
 Store the API key as `OSUWAVE_LASTFM_KEY` and shared secret as `OSUWAVE_LASTFM_SECRET` in the hosting project's production environment and redeploy. Use the Secret type. Avoid committing credentials or including them in screenshots. Rotating either value invalidates sealed sessions.
@@ -25,6 +27,10 @@ Store the API key as `OSUWAVE_LASTFM_KEY` and shared secret as `OSUWAVE_LASTFM_S
 `POST /api/wave` allows only the two desktop authentication methods, now playing and scrobbling. The service signs fixed requests to Last.fm. It processes the selected metadata and returns a sealed session for the player to store. The password stays in the Last.fm browser page. Avoid recording request bodies, authorization URLs or upstream responses. See [account verification](../tests/LASTFM.md).
 
 ## Local checks
+
+### Browser sign-in for osu!
+
+Register the exact callback `https://connect.osuwave.app/api/osu` in the osu! account settings. Store OSUWAVE_OSU_CLIENT_ID and OSUWAVE_OSU_CLIENT_SECRET only in this project's production environment. The browser uses the official authorization page with the identify scope. The service signs a five-minute state bound to the platform and device challenge. It only returns to the fixed desktop loopback or Android app link. It exchanges the authorization code, reads the authenticated ID and username and requests token revocation. Never log the callback query, codes, authorization headers or verifier.
 
 From the repository root, install the separate server dependencies with `npm ci --prefix gateway` and run `node --test gateway/check.cjs`. The latter test uses two loopback WebSocket listeners and an in-memory cache to exercise two separate instances. The root `npm test` includes the shared-login client and HTTP gateway with synthetic responses.
 

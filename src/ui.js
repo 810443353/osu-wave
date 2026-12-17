@@ -83,7 +83,7 @@ function tag(name,text,cls=''){
 }
 function favorite(t){
   if(!t)return
-  const key=music.key(t)
+  const key=music.favoriteKey(t)
   if(music.contains(fav,t)){
     for(const id of music.keys(t)){
       fav.delete(id)
@@ -398,11 +398,10 @@ async function load(action){
     const local=music.dedupe(result.tracks,versionChoices)
     const groups=audioMatches.prepare(local.unique)
     const {unique:tracks,alias}=music.mergeRecordings(local,groups,versionChoices,action==='versions'?null:current)
-    let migrated=false
-    for(const t of result.tracks){
-      if(t.setId&&fav.delete(t.audio)){fav.add(music.key(t));migrated=true}
+    if(music.migrateHearts(fav,tracks,previewLikes,localStorage.last)){
+      localStorage.favorites=JSON.stringify([...fav])
+      localStorage.previewLikes=JSON.stringify(previewLikes)
     }
-    if(migrated)localStorage.favorites=JSON.stringify([...fav])
     if(alias.has(localStorage.last))localStorage.last=alias.get(localStorage.last).audio
     const old=automatic&&new Map(all.map(t=>[t.audio,t]))
     const previousPaths=automatic&&music.paths(all)
@@ -431,8 +430,8 @@ async function load(action){
       if(!(row.featureId||row.shared)||!fav.has(key))continue
       const local=resolve(row)
       if(!local||local.source==='превью')continue
-      fav.add(music.key(local))
       fav.delete(key)
+      fav.add(music.favoriteKey(local))
       delete previewLikes[key]
       updatedLikes=true
     }

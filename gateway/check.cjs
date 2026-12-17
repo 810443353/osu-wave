@@ -5,6 +5,57 @@ const http=require('node:http')
 const {once}=require('node:events')
 const {create}=require('./service.cjs')
 const {relay}=require('./relay.cjs')
+
+test('browser-only osu! login binds Android and PC returns to the initiating device',async t=>{
+  const {create,callback}=require('./osu.cjs')
+  const {sharedLogin}=require('../src/oauth.cjs')
+  const {createHash}=require('node:crypto')
+  let time=Date.now(),calls=0,revoked=0
+  const env={OSUWAVE_OSU_CLIENT_ID:'123',OSUWAVE_OSU_CLIENT_SECRET:'fixture-not-a-real-secret'}
+  async function request(url,opts){
+    if(url.endsWith('/oauth/token')){
+      calls++
+      assert.equal(opts.body.get('redirect_uri'),callback)
+      assert.equal(opts.body.get('code'),'test-code')
+      return Response.json({access_token:'token-fixture'})
+    }
+    assert.equal(opts.headers.Authorization,'Bearer token-fixture')
+    if(opts.method==='DELETE'){revoked++;return new Response('')}
+    assert.equal(url,'https://osu.ppy.sh/api/v2/me')
+    return Response.json({id:42,username:'Player',privateData:'hidden'})
+  }
+  const local='http://'+await run(t,http.createServer(create({env,request,now:()=>time})))+'/api/osu'
+  const client=(url,options)=>{assert.equal(url,callback);return fetch(local,options)}
+  const browser=async url=>{
+    const u=new URL(url)
+    assert.equal(u.origin+u.pathname,'https://osu.ppy.sh/oauth/authorize')
+    assert.equal(u.searchParams.get('scope'),'identify')
+    assert.equal(u.searchParams.get('redirect_uri'),callback)
+    assert.ok(!url.includes(env.OSUWAVE_OSU_CLIENT_SECRET))
+    const r=await fetch(local+'?code=test-code&state='+u.searchParams.get('state'),{redirect:'manual'})
+    const target=new URL(r.headers.get('location'))
+    assert.equal(target.origin,'http://127.0.0.1:42819')
+    assert.ok((await fetch(target)).ok)
+  }
+  const expected={id:42,username:'Player'}
+  assert.deepEqual(await sharedLogin(browser,AbortSignal.timeout(6000),null,client),expected)
+  const post=payload=>fetch(local,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+  const verifier='a'.repeat(43),challenge=createHash('sha256').update(verifier).digest('base64url')
+  const {state}=await (await post({action:'begin',platform:'android',challenge})).json()
+  const back=s=>fetch(local+'?state='+s+'&code=test-code&redirect_uri=https://example.com',{redirect:'manual'})
+  const reply=await back(state)
+  assert.ok(reply.headers.get('location').startsWith('osuwave://oauth/callback?'))
+  assert.equal((await back(state.replace('android','pc'))).status,400)
+  const finish={action:'finish',code:'test-code',state,verifier}
+  assert.equal((await post({...finish,verifier:'b'.repeat(43)})).status,400)
+  assert.equal((await post({...finish,state:state+'a'})).status,400)
+  assert.deepEqual(await (await post(finish)).json(),expected)
+  time+=301000
+  assert.equal((await back(state)).status,400)
+  assert.equal((await post(finish)).status,400)
+  assert.equal(calls,2)
+  assert.equal(revoked,2)
+})
 async function run(t,server){
   server.listen(0,'127.0.0.1')
   await once(server,'listening')

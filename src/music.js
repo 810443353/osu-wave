@@ -71,8 +71,47 @@ const music=(()=>{
     !!(t.recordings&&!t.split&&copies(t).some(row=>[row.title,row.titleUnicode,row.artistUnicode,row.mapper].join(' ').toLowerCase().includes(q)))
   const label=t=>[t.artist,t.title].map(s=>String(s||'').trim().toLowerCase()).join('|')
   const key=t=>t?.setId?'set:'+t.setId:t?.featureId?'artist:'+t.featureId:t?.shared&&!t.audio?'shared:'+label(t):t?.audio
-  const keys=t=>t?.recordings&&!t.split?[...new Set(copies(t).map(key))]:[key(t)]
-  const contains=(set,t)=>keys(t).some(id=>set.has(id))
+  // A set can contain unrelated recordings with identical names. Hearts use
+  // a difficulty ID, shared by copies of that recording across installations.
+  function favoriteKey(t){
+    if(!t?.setId||t.featureId)return key(t)
+    if(t.mapId>0)return 'map:'+t.setId+':'+t.mapId
+    return t.source!=='превью'&&t.audio?t.audio:key(t)
+  }
+  function keys(t){
+    if(!t)return []
+    const ids=new Set()
+    for(const row of copies(t)){
+      ids.add(favoriteKey(row))
+      ids.add(key(row)) // legacy set-only heart, narrowed on library load
+      if(row.setId)for(const id of chartIds(row))ids.add('map:'+row.setId+':'+id)
+    }
+    return [...ids]
+  }
+  const contains=(set,t)=>!!t&&(set.has(favoriteKey(t))||set.has(key(t))||keys(t).some(id=>set.has(id)))
+  function migrateHearts(fav,tracks,previews,last){
+    let changed=false
+    const groups=new Map()
+    for(const track of tracks)for(const t of copies(track)){
+      if(!t.setId||t.source==='превью')continue
+      const id=key(t),next=favoriteKey(t)
+      if(t.audio&&next!==t.audio&&fav.delete(t.audio)){fav.add(next);changed=true}
+      if(!fav.has(id))continue
+      if(!groups.has(id))groups.set(id,new Map())
+      const files=groups.get(id)
+      if(!files.has(track)||t.audio===last)files.set(track,t)
+    }
+    for(const [id,files] of groups){
+      if(files.size<2)continue
+      const rows=[...files.values()],map=previews[id]?.mapId
+      const selected=rows.find(t=>map&&chartIds(t).has(map))||rows.find(t=>t.audio===last)||rows[0]
+      fav.delete(id)
+      fav.add(favoriteKey(selected))
+      delete previews[id]
+      changed=true
+    }
+    return changed
+  }
   // Resolve a playlist row against the current library first. A local
   // recording may have many difficulties, while a set may have many files.
   function playlistKey(t){
@@ -376,6 +415,6 @@ const music=(()=>{
     if(played)state.counted=true
     return {seconds,played}
   }
-  return {ref,key,keys,playlistKey,contains,featuredTrack,dedupe,defaultVersion,position,mergeRecordings,index,forSource,sameTrack,paths,day,record,sample,title,subtitle,nameKey,detected,translations,artist,setNames,matches,copies,distinct}
+  return {ref,key,keys,favoriteKey,migrateHearts,playlistKey,contains,featuredTrack,dedupe,defaultVersion,position,mergeRecordings,index,forSource,sameTrack,paths,day,record,sample,title,subtitle,nameKey,detected,translations,artist,setNames,matches,copies,distinct}
 })()
 if(typeof module!=='undefined')module.exports=music

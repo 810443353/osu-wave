@@ -422,7 +422,7 @@ const shelf=(()=>{
     if(filter==='fav'){
       const local=all.filter(t=>music.contains(fav,t))
       const keys=new Set(local.flatMap(music.keys))
-      const remaining=Object.values(previewLikes).filter(row=>!keys.has(music.key(row)))
+      const remaining=Object.values(previewLikes).filter(row=>!keys.has(music.favoriteKey(row)))
       return local.concat(remaining.map(music.index(all)).filter(Boolean))
     }
     if(!selected)return all
