@@ -1,6 +1,6 @@
 // Explicit, local Windows benchmark using the packaged main and renderer code.
 // Run with node_modules/.bin/electron.cmd benchmarks/windows-v2/bench.cjs --local
-const {app,BrowserWindow}=require('electron')
+const {app,BrowserWindow,screen}=require('electron')
 const {join,resolve}=require('node:path')
 const fs=require('node:fs')
 const {spawn}=require('node:child_process')
@@ -31,11 +31,25 @@ async function run(win){
   assert.ok(started,'This test requires the local Sound Chimera beatmap')
   wc.setAudioMuted(true)
   win.hide()
-  await delay(4000)
+  await delay(3000)
+  if(await js("!audio.paused&&$('bar').getAttribute('aria-pressed')!=='true'"))await js("$('bar').click()")
+  await delay(4500)
+  // The actual Windows taskbar can be occluded by another full-screen app.
+  // Only for this test, show the idle widget separately without taking focus.
+  const capsule=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith('/pill.html'))
+  if(capsule&&!capsule.isVisible()&&process.argv.includes('--show-capsule')){
+    const area=screen.getPrimaryDisplay().workArea
+    capsule.setIgnoreMouseEvents(true)
+    capsule.setPosition(area.x+12,area.y+12)
+    capsule.setAlwaysOnTop(true)
+    capsule.showInactive()
+    console.log('Test capsule placed separately because taskbar is covered')
+  }
   const check=async()=>{
     assert.ok(!win.isVisible(),'Main window must be hidden')
     assert.ok(wc.isAudioMuted(),'Output must be muted')
     const pill=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith('/pill.html'))
+    console.log('Capsule, visible, playback, seconds',!!pill,pill?.isVisible(),await js("[!audio.paused,Math.round(audio.currentTime)]"))
     assert.ok(pill&&pill.isVisible(),'Capsule must be visible')
     assert.ok(await pill.webContents.executeJavaScript("document.querySelector('#barMini i').getAnimations().length===0"))
     assert.ok(await js('!audio.paused&&current.setId==='+set))

@@ -18,6 +18,10 @@ try {
   fs.mkdirSync(assets)
   const scripts=['room.js','room-link.js','room-relay.js','room-client.js']
   for(const name of scripts)fs.copyFileSync(name==='room-client.js'?name:'../../src/'+name,assets+'/'+name)
+  if(smoke){
+    fs.copyFileSync('test/loopback.js',assets+'/loopback.js')
+    scripts.push('loopback.js')
+  }
   fs.writeFileSync(assets+'/room.html',`<!doctype html><meta charset="utf-8">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src file:; connect-src wss://connect.osuwave.app/api/room; base-uri 'none'; form-action 'none'">
     `+scripts.map(name=>'<script src="'+name+'"></script>').join(''))

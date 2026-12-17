@@ -61,8 +61,16 @@ final class Room {
         body.setBackgroundColor(0xff1e1b21);
         ScrollView scroll=new ScrollView(home);
         scroll.addView(body);
+        TextView title=label(body,21);
+        title.setText("Listening Room");
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         status=label(body,15);
-        song=label(body,14);
+        status.setTextColor(0xffcbc7ce);
+        status.setPadding(0,pad/2,0,pad);
+        song=label(body,16);
+        song.setPadding(pad,pad,pad,pad);
+        song.setBackground(bg(home,0xff33262e,10));
+        song.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         enter=action(body,"Войти через osu!",()->{
             if(account==null)signIn();
             else{account=null;CookieManager.getInstance().removeAllCookies(null);entry("Вышли из osu!");}
@@ -76,6 +84,8 @@ final class Room {
         create=action(body,"Создать комнату",()->connect(true));
         copy=action(body,"",()->home.getSystemService(ClipboardManager.class)
             .setPrimaryClip(ClipData.newPlainText("osu!wave",copy.getText())));
+        copy.setBackground(bg(home,0xff33262e,10));
+        copy.setTextSize(17);
         accept=action(body,"Принять",()->send("mobileRoom.accept()"));
         reject=action(body,"Отклонить",()->send("mobileRoom.reject()"));
         map=action(body,"Открыть карту на osu!",()->openMap(set));
@@ -84,7 +94,7 @@ final class Room {
         hold=action(body,"Пауза",()->{if(paused)paused=false;else background();});
         hide=action(body,"К плееру",()->dialog.hide());
         leave=action(body,"Выйти из комнаты",()->{stop();entry("");});
-        dialog=new AlertDialog.Builder(home).setTitle("Listening Room").setView(scroll).create();
+        dialog=new AlertDialog.Builder(home).setView(scroll).create();
         dialog.setOnCancelListener(d->{stop();dialog=null;});
         dialog.setCanceledOnTouchOutside(false);
         entry("");
@@ -218,31 +228,45 @@ final class Room {
                     "failed".equals(state)?"Нет связи. Проверьте код и сеть.":"Комната закрыта");return;
         }
         JSONObject other=value.optJSONObject("member");
-        if(other!=null&&(request||live||"pending".equals(state)))
-            label=other.getString("username")+" (#"+other.getInt("id")+")\n"+label;
         if(request&&!dialog.isShowing()&&app.visible)dialog.show();
-        visible(copy,waiting);copy.setText(value.optString("invite"));
+        for(View b:new View[]{enter,code,join,create})visible(b,false);
+        visible(leave,true);
+        visible(copy,waiting);
+        String invitation=value.optString("invite");
+        if(!invitation.contentEquals(copy.getText()))copy.setText(invitation);
         visible(accept,request);visible(reject,request);
         visible(hide,host&&(live||waiting));
-        visible(hold,!host&&live);
-        visible(song,live);visible(map,false);
+        visible(song,live);
+        boolean missing=false;
         JSONObject frame=host?local():value.optJSONObject("now");
         if(!live||frame==null){
             release();
-            song.setText("Ждём карту…");
+            if(live)label="Ждём карту…";
+            if(!"Ждём карту…".contentEquals(song.getText()))song.setText("Ждём карту…");
         }else{
             JSONObject ref=frame.getJSONObject("song");
             set=ref.getInt("setId");
-            song.setText(ref.optString("artist")+" — "+ref.optString("title"));
+            String track=ref.optString("artist")+" — "+ref.optString("title");
+            if(!track.contentEquals(song.getText()))song.setText(track);
+            if(!frame.getBoolean("playing"))label="Ведущий на паузе";
             if(!host){
                 if(app.player!=null&&app.player.playing)app.player.pause();
                 if(!app.tracks.containsKey(frame.getString("hash"))){
-                    release();visible(map,true);label+="\nНет записи. Ждём следующий трек.";
-                }else follow(frame);
+                    release();missing=true;
+                }else{
+                    follow(frame);
+                    missing=ready&&Math.abs(deck.getDuration()-frame.getDouble("duration")*1000)>250;
+                }
             }
         }
-        if(!host&&live&&paused)label+="\nВы на паузе";
-        hold.setText(paused?"Догнать":"Пауза");
+        if(!host&&live&&paused)label="Вы на паузе";
+        if(missing)label="Нет записи. Ждём следующий трек.";
+        if(other!=null&&(request||live||"pending".equals(state)))
+            label=other.getString("username")+" (#"+other.getInt("id")+")\n"+label;
+        visible(map,missing);
+        visible(hold,!host&&live&&frame!=null&&!missing);
+        String toggle=paused?"Догнать":"Пауза";
+        if(!toggle.contentEquals(hold.getText()))hold.setText(toggle);
         if(!label.contentEquals(status.getText()))status.setText(label);
         queue(live&&frame!=null?frame.optJSONObject("upcoming"):null);
     }
@@ -278,7 +302,7 @@ final class Room {
         }
         if(!ready)return;
         double duration=data.getDouble("duration");
-        if(Math.abs(deck.getDuration()-duration*1000)>250){background();visible(map,true);return;}
+        if(Math.abs(deck.getDuration()-duration*1000)>250){if(deck.isPlaying())deck.pause();return;}
         boolean play=app.visible&&!paused&&data.getBoolean("playing")&&data.getDouble("time")<duration;
         if(!play&&deck.isPlaying())deck.pause();
         long target=(long)(data.getDouble("time")*1000);

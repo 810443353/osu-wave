@@ -80,22 +80,29 @@ public final class Device extends Instrumentation {
         });
         until("Android transport loaded",()->result[0]!=null);
         if(!"true".equals(result[0]))throw new AssertionError("Android WebView / Web Crypto: "+result[0]);
-        runOnMainSync(()->web[0].destroy());
         Maps.Track track=app.index.match(app.rows.get(0));
         org.json.JSONObject song=new org.json.JSONObject().put("title",track.title).put("artist",track.artist).put("setId",73);
         org.json.JSONObject frame=new org.json.JSONObject().put("song",song).put("duration",30).put("time",5)
             .put("playing",true).put("rate",1).put("tone",0).put("preserve",true).put("hash",track.file);
-        org.json.JSONObject value=new org.json.JSONObject().put("state","live").put("now",frame)
-            .put("member",new org.json.JSONObject().put("username","DesktopTest").put("id",45));
+        result[0]=null;
+        runOnMainSync(()->web[0].evaluateJavascript("testLoopback("+frame+")",v->result[0]=v));
+        until("start loopback room",()->"true".equals(result[0]));
+        until("signed-in desktop handshake and encrypted sync",()->{
+            web[0].evaluateJavascript("mobileRoom.tick(null)",v->result[0]=v);
+            return result[0]!=null&&result[0].contains(track.file)&&result[0].contains("DesktopTest");
+        });
+        org.json.JSONObject value=new org.json.JSONObject(result[0]);
+        runOnMainSync(()->web[0].destroy());
+
         Runnable event=()->{try{room[0].render(value);}catch(Exception e){throw new AssertionError(e);}};
         runOnMainSync(event);
         until("room decoder",()->room[0].position()>=0);
         runOnMainSync(event);
         until("room playback position",()->room[0].playing()&&room[0].position()>=5000);
-        frame.put("playing",false).put("time",10);
+        value.getJSONObject("now").put("playing",false).put("time",10);
         runOnMainSync(event);
         until("room pause and seek",()->!room[0].playing()&&Math.abs(room[0].position()-10000)<250);
-        frame.put("hash","missing");
+        value.getJSONObject("now").put("hash","missing");
         runOnMainSync(event);
         until("room missing",()->room[0].position()==-1);
         capture("listening-room");
