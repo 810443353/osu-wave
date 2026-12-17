@@ -20,7 +20,7 @@ import static com.tohrumeow.osuwave.preview.Home.*;
 final class Room {
     private static final String ASSET="file:///android_asset/room.html";
     private static final String OSU="https://osu.ppy.sh/";
-    private final Home home;
+    private Home home;
     private final Library app;
     private final Handler timer=new Handler(Looper.getMainLooper());
     private final AudioManager audio;
@@ -34,13 +34,35 @@ final class Room {
     private LinearLayout list;
     private EditText code;
     private boolean host,paused,ready;
+    private JSONObject lastFrame;
+    boolean guest(){return !host;}
+    boolean paused(){return paused;}
+    int duration(){return ready?deck.getDuration():0;}
+    Maps.Track currentTrack(){return app.tracks.get(current);}
+    void togglePause(){
+        if(paused){paused=false;poll();}
+        else background();
+    }
+    void detach(){
+        if(dialog!=null)dialog.dismiss();
+        dialog=null;
+        home=null;
+        status=song=copy=join=create=enter=accept=reject=leave=hold=hide=map=null;
+        list=null;code=null;lastList="";
+    }
+    void attach(Home h){
+        home=h;
+        show();
+        dialog.hide();
+        if(lastFrame!=null)try{render(lastFrame);}catch(Exception e){stop();entry(t(R.string.sync_failed));}
+    }
     private MediaPlayer deck;
     private String current="",lastList="";
     private int set;
     private long started;
     Room(Home h,Library a){
         home=h; app=a; account=a.login.profile();
-        audio=h.getSystemService(AudioManager.class);
+        audio=a.getSystemService(AudioManager.class);
         focus=new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
             .setOnAudioFocusChangeListener(change->{ if(change<0)background(); }).build();
     }
@@ -95,11 +117,20 @@ final class Room {
         map=action(body,t(R.string.open_map),()->openMap(set));
         list=line(home,true);
         body.addView(list,-1,-2);
-        hold=action(body,t(R.string.pause),()->{if(paused)paused=false;else background();});
+        hold=action(body,t(R.string.pause),this::togglePause);
         hide=action(body,t(R.string.to_player),()->dialog.hide());
+        hide.setTag("toPlayer");
         leave=action(body,t(R.string.leave),()->{stop();entry("");});
         dialog=new AlertDialog.Builder(home).setView(scroll).create();
-        dialog.setOnCancelListener(d->{stop();dialog=null;});
+        dialog.setOnKeyListener((d,key,event)->{
+            if(key!=KeyEvent.KEYCODE_BACK||engine==null)return false;
+            if(event.getAction()==KeyEvent.ACTION_UP)dialog.hide();
+            return true;
+        });
+        dialog.setOnCancelListener(d->{
+            dialog=null;
+            if(connected()&&home!=null)attach(home);
+        });
         dialog.setCanceledOnTouchOutside(false);
         entry("");
         dialog.show();
@@ -119,7 +150,7 @@ final class Room {
         catch(ActivityNotFoundException e){Toast.makeText(home,t(R.string.browser_missing),Toast.LENGTH_SHORT).show();}
     }
     WebView web(){
-        WebView v=new WebView(home);
+        WebView v=new WebView(app);
         WebSettings settings=v.getSettings();
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
@@ -150,8 +181,8 @@ final class Room {
         if(host&&local()==null){entry(t(R.string.play_first));return;}
         final String input=owner?"null":JSONObject.quote(code.getText().toString().trim());
         code.setText("");
-        final WebView v=engine=web();
-        paused=false;
+        final WebView v=web();
+        register(v);
         started=SystemClock.elapsedRealtime();
         for(View b:new View[]{enter,code,join,create})visible(b,false);
         visible(leave,true);
@@ -164,8 +195,7 @@ final class Room {
                     "mobileRoom.begin("+account+","+input+");return true})()",ok->{
                     if(engine!=v)return;
                     if(!"true".equals(ok)){stop();entry(t(R.string.update_web));return;}
-                    loaded=true;
-                    poll();
+                    startSync();
                 });
             }
         });
@@ -174,36 +204,37 @@ final class Room {
             stop();entry(t(R.string.room_failed));
         }},16000);
     }
+    void register(WebView v){
+        engine=v; paused=false;
+        app.activeRoom=this;
+        if(!host)app.startForegroundService(new Intent(app,Player.class).setAction("room"));
+        else if(app.player!=null)app.player.roomChanged();
+        if(app.home!=null)app.home.now();
+    }
+    void startSync(){loaded=true;poll();}
     private void send(String js){if(engine!=null)engine.evaluateJavascript(js,null);}
     private void poll(){
         final WebView v=engine;
-        if(v==null||!loaded||reading||(!host&&!app.visible))return;
+        if(v==null||!loaded||reading)return;
         timer.removeCallbacks(nextPoll);
         reading=true;
         v.evaluateJavascript("mobileRoom.tick("+local()+")",value->{
             if(v!=engine)return;
             reading=false;
-            if(!app.visible&&!host)return;
             try{
-                if(app.visible)render(new JSONObject(value));
-                else if(value==null||value.equals("null"))stop();
+                if(home!=null)render(new JSONObject(value));
             }catch(Exception e){stop();entry(t(R.string.sync_failed));}
             // A minimized host still publishes a clock (expires at 1800 ms).
-            if(engine==v)timer.postDelayed(nextPoll,app.visible?350:1000);
+            if(engine==v)timer.postDelayed(nextPoll,app.visible?350:host?1000:650);
         });
     }
     void visibility(boolean visible){
         if(engine==null)return;
         timer.removeCallbacks(nextPoll);
-        if(visible){engine.onResume();poll();}
-        else if(host)poll();
-        else{
-            paused=true;
-            release();
-            engine.onPause();
-        }
+        poll();
     }
     void render(JSONObject value) throws JSONException,IOException{
+        lastFrame=value;
         String state=value.getString("state");
         boolean request="request".equals(state),live="live".equals(state),waiting="waiting".equals(state);
         String label;
@@ -225,7 +256,7 @@ final class Room {
         String invitation=value.optString("invite");
         if(!invitation.contentEquals(copy.getText()))copy.setText(invitation);
         visible(accept,request);visible(reject,request);
-        visible(hide,host&&(live||waiting));
+        visible(hide,live||waiting);
         visible(song,live);
         boolean missing=false;
         JSONObject frame=host?local():value.optJSONObject("now");
@@ -240,11 +271,11 @@ final class Room {
             if(!track.contentEquals(song.getText()))song.setText(track);
             if(!frame.getBoolean("playing"))label=t(R.string.host_paused);
             if(!host){
-                if(app.player!=null&&app.player.playing)app.player.pause();
+                if(app.player!=null&&app.player.guest==null&&app.player.playing)app.player.pause();
                 if(!app.tracks.containsKey(frame.getString("hash"))){
                     release();missing=true;
                 }else{
-                    if(!paused||deck!=null)follow(frame);
+                    follow(frame);
                     missing=ready&&Math.abs(deck.getDuration()-frame.getDouble("duration")*1000)>250;
                 }
             }
@@ -258,6 +289,7 @@ final class Room {
         String toggle=paused?t(R.string.catch_up):t(R.string.pause);
         if(!toggle.contentEquals(hold.getText()))hold.setText(toggle);
         if(!label.contentEquals(status.getText()))status.setText(label);
+        if(!host&&app.player!=null)app.player.guestState(this);
         queue(live&&frame!=null?frame.optJSONObject("upcoming"):null);
     }
     private void queue(JSONObject q)throws JSONException{
@@ -284,16 +316,17 @@ final class Room {
             release();
             current=hash;
             deck=new MediaPlayer();
+            deck.setWakeMode(app,PowerManager.PARTIAL_WAKE_LOCK);
             deck.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build());
             deck.setOnPreparedListener(p->{if(deck==p)ready=true;});
             deck.setOnErrorListener((p,a,b)->{if(deck==p){release();paused=true;}return true;});
-            deck.setDataSource(new File(home.getDir("music",0),app.tracks.get(hash).file).getPath());
+            deck.setDataSource(new File(app.getDir("music",0),app.tracks.get(hash).file).getPath());
             deck.prepareAsync();
         }
         if(!ready)return;
         double duration=data.getDouble("duration");
         if(Math.abs(deck.getDuration()-duration*1000)>250){if(deck.isPlaying())deck.pause();return;}
-        boolean play=app.visible&&!paused&&data.getBoolean("playing")&&data.getDouble("time")<duration;
+        boolean play=!paused&&data.getBoolean("playing")&&data.getDouble("time")<duration;
         if(!play&&deck.isPlaying())deck.pause();
         long target=(long)(data.getDouble("time")*1000);
         if(!paused&&Math.abs(deck.getCurrentPosition()-target)>(play?230:60))deck.seekTo(target,MediaPlayer.SEEK_CLOSEST);
@@ -310,12 +343,18 @@ final class Room {
         paused=true;
         if(ready&&deck.isPlaying())deck.pause();
         if(deck!=null)audio.abandonAudioFocusRequest(focus);
+        if(!host&&app.player!=null)app.player.guestState(this);
     }
     private void release(){
         if(deck!=null){deck.release();audio.abandonAudioFocusRequest(focus);}
         deck=null;ready=false;current="";
     }
+    void end(){
+        stop();
+        if(dialog!=null)entry("");
+    }
     private void stop(){
+        lastFrame=null;
         timer.removeCallbacksAndMessages(null);
         loaded=reading=false;
         release();
@@ -325,6 +364,14 @@ final class Room {
             engine=null;
             old.evaluateJavascript("mobileRoom.stop()",null);
             new Handler(Looper.getMainLooper()).postDelayed(old::destroy,250);
+        }
+        if(app.activeRoom==this){
+            app.activeRoom=null;
+            if(app.player!=null){
+                if(app.player.guest==this)app.player.stopSelf();
+                else app.player.roomChanged();
+            }
+            if(app.home!=null)app.home.now();
         }
     }
     void destroy(){

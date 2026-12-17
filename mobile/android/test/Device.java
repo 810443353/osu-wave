@@ -40,8 +40,14 @@ public final class Device extends Instrumentation {
         result.putString("wave_"+name,"cpuMs="+used+" wallMs="+elapsed+" pssKiB="+pss+" playedMs="+advanced);
     }
 
-    private void choose(Library app,String option) {
-        runOnMainSync(() -> app.home.options.getWindow().getDecorView().findViewWithTag(option).performClick());
+    private void choose(Library app,int resource) {
+        String option=Words.t(resource);
+        boolean[] found={false};
+        runOnMainSync(() -> {
+            android.view.View v=app.home.options.getWindow().getDecorView().findViewWithTag(option);
+            if(v!=null)found[0]=v.performClick();
+        });
+        if(!found[0])throw new AssertionError("Option "+option);
         waitForIdleSync();
     }
 
@@ -64,10 +70,12 @@ public final class Device extends Instrumentation {
                .putShort((short)1).putShort((short)1).putInt(44100).putInt(88200).putShort((short)2)
                .putShort((short)16).put("data".getBytes()).putInt(length);
             for (int i=0;i<length/2;i++) wav.putShort((short)(100*Math.sin(i*0.03)));
+            zip.putNextEntry(new ZipEntry("art.jpg"));
+            try(InputStream art=getTargetContext().getAssets().open("art.jpg")){Maps.copy(art,zip,Maps.MB);}
             for (int i=0;i<titles.length-1;i++) {
                 zip.putNextEntry(new ZipEntry(i+".osu"));
                 zip.write(("[General]\nAudioFilename: "+i+".wav\n[Metadata]\nTitle: "+titles[i]+
-                    "\nArtist: "+artists[i]+"\nBeatmapSetID: "+(73+i)+"\nBeatmapID: "+(74+i)).getBytes("UTF-8"));
+                    "\nArtist: "+artists[i]+"\nBeatmapSetID: "+(73+i)+"\nBeatmapID: "+(74+i)+"\n[Events]\n0,0,\"art.jpg\",0,0").getBytes("UTF-8"));
                 zip.putNextEntry(new ZipEntry(i+".wav"));
                 wav.putShort(44,(short)i);
                 zip.write(wav.array());
@@ -108,7 +116,12 @@ public final class Device extends Instrumentation {
             return result[0]!=null&&result[0].contains(track.file)&&result[0].contains("DesktopTest");
         });
         org.json.JSONObject value=new org.json.JSONObject(result[0]);
-        runOnMainSync(()->web[0].destroy());
+        runOnMainSync(()->{
+            app.home.room=room[0];
+            app.getSharedPreferences("wave",0).edit().putBoolean("overlay",true).apply();
+            room[0].register(web[0]);
+        });
+        until("room service",()->app.player!=null&&app.player.guest==room[0]);
 
         Runnable event=()->{try{room[0].render(value);}catch(Exception e){throw new AssertionError(e);}};
         runOnMainSync(event);
@@ -122,7 +135,30 @@ public final class Device extends Instrumentation {
         runOnMainSync(event);
         until("room missing",()->room[0].position()==-1);
         capture("listening-room");
-        runOnMainSync(room[0]::destroy);
+        runOnMainSync(room[0]::startSync);
+        until("live guest",()->app.player.playing&&room[0].playing());
+        sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+        until("back keeps room",()->app.visible&&app.home.hasWindowFocus()&&app.activeRoom==room[0]);
+        capture("guest");
+        runOnMainSync(()->app.home.startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
+        until("guest overlay",()->!app.visible&&app.player!=null&&app.player.overlay!=null);
+        int[] start={0};
+        runOnMainSync(()->start[0]=app.player.position());
+        SystemClock.sleep(4300);
+        until("guest playing in background",()->app.player.playing&&app.player.position()>start[0]+3800);
+        capture("room-overlay");
+        runOnMainSync(()->{
+            app.getSharedPreferences("wave",0).edit().remove("overlay").apply();
+            app.player.overlay();
+            start[0]=app.player.position();
+        });
+        SystemClock.sleep(2200);
+        until("guest playing without overlay",()->app.player.overlay==null&&app.player.playing&&app.player.position()>start[0]+1700);
+        runOnMainSync(()->app.startActivity(new Intent(app,Home.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP)));
+        until("room returns",()->app.visible&&app.home!=null&&app.activeRoom==room[0]);
+        runOnMainSync(()->{room[0].destroy();app.home.room=null;});
+        until("guest service stopped",()->app.player==null&&app.activeRoom==null);
     }
     @Override public void onStart() {
         Bundle result = new Bundle();
@@ -175,7 +211,15 @@ public final class Device extends Instrumentation {
                 android.widget.ListView list = app.home.findViewById(android.R.id.list);
                 return list.getCount() == titles.length && list.getChildCount() > 0;
             });
+            if(!new File(app.getDir("music",0),app.index.match(app.rows.get(0)).file+".jpg").isFile())
+                throw new AssertionError("album image");
             checkRoom(app);
+            result.putString("wave_guest","background with and without overlay");
+            runOnMainSync(()->{
+                android.widget.ListView list=app.home.findViewById(android.R.id.list);
+                list.getChildAt(0).findViewWithTag("heart").performClick();
+            });
+            until("favorite in library",()->app.liked(app.index.match(app.rows.get(0)))&&!app.liked(app.index.match(app.rows.get(1))));
             runOnMainSync(() -> {
                 android.widget.ListView list = app.home.findViewById(android.R.id.list);
                 list.performItemClick(list.getChildAt(0),0,0);
@@ -183,23 +227,28 @@ public final class Device extends Instrumentation {
             until("play",() -> app.player!=null && app.player.ready && app.player.position()>2600);
             sample(app,"foreground",result);
             capture("player");
+            runOnMainSync(()->app.home.sleeve.performClick());
+            until("expanded player",()->app.home.sleeve.dialog!=null&&app.home.sleeve.dialog.isShowing());
+            capture("expanded");
+            runOnMainSync(()->app.home.sleeve.dialog.dismiss());
+            until("dismiss player",()->app.home.sleeve.dialog==null);
             runOnMainSync(()->app.home.getWindow().getDecorView().findViewWithTag("themes").performClick());
             capture("themes");
             runOnMainSync(()->app.home.appearance.dialog.getWindow().getDecorView().findViewWithTag("theme2").performClick());
             until("theme",()->prefs.getInt("background",-1)==2 && app.home.appearance.dialog==null);
             runOnMainSync(() -> app.home.settings());
-            choose(app,"Внутри плеера");
-            choose(app,"Поверх других приложений");
-            choose(app,"Компактная");
-            choose(app,"Сакура");
-            choose(app,"Справа");
+            choose(app,R.string.inside);
+            choose(app,R.string.floating);
+            choose(app,R.string.small);
+            choose(app,R.string.sakura);
+            choose(app,R.string.right);
             until("settings",() -> {
                 Capsule style=new Capsule(app);
                 return style.hidden && style.size==0 && style.position==100 && style.theme==3
                     && app.getSharedPreferences("wave",0).getBoolean("overlay",false);
             });
-            choose(app,"Внутри плеера");
-            choose(app,"По центру");
+            choose(app,R.string.inside);
+            choose(app,R.string.center);
             capture("settings");
             runOnMainSync(() -> app.home.options.dismiss());
             until("return from settings",() -> app.home.options==null && !new Capsule(app).hidden);
@@ -217,6 +266,10 @@ public final class Device extends Instrumentation {
             until("overlay permission",() -> android.provider.Settings.canDrawOverlays(app));
             until("overlay",() -> app.player!=null && app.player.overlay!=null);
             capture("capsule");
+            runOnMainSync(()->app.player.overlay.findViewWithTag("heart").performClick());
+            until("remove like in overlay",()->!app.liked(app.player.track));
+            runOnMainSync(()->app.player.overlay.findViewWithTag("heart").performClick());
+            until("add like in overlay",()->app.liked(app.player.track));
             until("background audio",() -> app.player!=null && app.player.position()>5100);
             sample(app,"overlay",result);
             runOnMainSync(() -> {
@@ -234,7 +287,7 @@ public final class Device extends Instrumentation {
             int[] atClose = new int[1];
             runOnMainSync(() -> {
                 atClose[0] = app.player.position();
-                ((android.view.ViewGroup)app.player.overlay).getChildAt(4).performClick();
+                ((android.view.ViewGroup)app.player.overlay).getChildAt(5).performClick();
             });
             until("hide without stopping",() -> app.player!=null && app.player.overlay==null &&
                 !app.getSharedPreferences("wave",0).getBoolean("overlay",false) &&

@@ -30,6 +30,27 @@ public final class Player extends Service {
     private boolean publishedPlaying;
     boolean ready, playing;
     Track track;
+    Room guest;
+    private final Track waiting = new Track("Listening Room","osu!wave",null);
+    boolean inRoom(){return app.activeRoom!=null;}
+    void roomChanged(){
+        published=null;
+        if(track!=null)update();
+    }
+    void guestState(Room room){
+        if(room!=guest)return;
+        Track current=room.currentTrack();
+        if(current==null)current=waiting;
+        boolean active=room.playing(),prepared=room.position()>=0;
+        if(track==current&&playing==active&&ready==prepared)return;
+        track=current;
+        ready=prepared;
+        playing=active;
+        length=room.duration();
+        update();
+    }
+    void favorite(){app.toggleHeart(track);}
+    boolean liked(){return app.liked(track);}
 
     private final BroadcastReceiver unplug = new BroadcastReceiver() {
         public void onReceive(Context c, Intent i) { pause(); }
@@ -67,7 +88,15 @@ public final class Player extends Service {
 
     @Override public int onStartCommand(Intent intent,int flags,int id) {
         String cmd = intent == null ? "" : intent.getAction();
-        if ("play".equals(cmd) && !app.queue.isEmpty()) {
+        if ("room".equals(cmd)) {
+            if(!inRoom()||!app.activeRoom.guest()){stopSelf();return START_NOT_STICKY;}
+            if(playing)pause();
+            release();
+            queue=null;
+            guest=app.activeRoom;
+            track=null;
+            guestState(guest);
+        } else if ("play".equals(cmd) && !app.queue.isEmpty() && guest==null) {
             queue = app.queue;
             index = app.start;
             load();
@@ -125,8 +154,9 @@ public final class Player extends Service {
         index = (index + queue.size() + delta) % queue.size();
         load();
     }
-    void toggle() { if (playing) pause(); else resumeAudio(); }
+    void toggle() { if(guest!=null)guest.togglePause();else if (playing) pause(); else resumeAudio(); }
     void pause() {
+        if(guest!=null){guest.background();return;}
         if (!playing) return;
         playing = false;
         if (ready) audio.pause();
@@ -134,6 +164,7 @@ public final class Player extends Service {
         update();
     }
     private void resumeAudio() {
+        if(guest!=null){if(guest.paused())guest.togglePause();return;}
         if (audio == null) return;
         playing = true;
         if (ready) {
@@ -144,11 +175,16 @@ public final class Player extends Service {
         update();
     }
     int duration() { return length; }
-    int position() { return ready ? audio.getCurrentPosition() : 0; }
-    void seek(int ms) { if (ready) audio.seekTo(Math.min(duration(),Math.max(0,ms))); }
+    int position() { return guest!=null ? Math.max(0,guest.position()) : ready ? audio.getCurrentPosition() : 0; }
+    void seek(int ms) { if (guest==null && ready) audio.seekTo(Math.min(duration(),Math.max(0,ms))); }
 
     private PendingIntent open() {
-        return PendingIntent.getActivity(this,0,new Intent(this,Home.class),PendingIntent.FLAG_IMMUTABLE);
+        return PendingIntent.getActivity(this,inRoom()?1:0,new Intent(this,Home.class)
+            .setAction(inRoom()?"listening-room":Intent.ACTION_MAIN),PendingIntent.FLAG_IMMUTABLE);
+    }
+    void openRoom(){
+        if(app.home!=null)app.home.openRoom();
+        else startActivity(new Intent(this,Home.class).setAction("listening-room").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP));
     }
     private Notification.Action button(String cmd,int icon) {
         PendingIntent action = PendingIntent.getService(this,0,new Intent(this,Player.class)
@@ -159,7 +195,7 @@ public final class Player extends Service {
         int state = !playing ? PlaybackState.STATE_PAUSED : ready ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_BUFFERING;
         session.setPlaybackState(new PlaybackState.Builder()
             .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE |
-                PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SEEK_TO | PlaybackState.ACTION_STOP)
+                (guest==null?PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SEEK_TO:0) | PlaybackState.ACTION_STOP)
             .setState(state,position(),playing && ready ? 1f : 0f).build());
     }
     private void update() {
@@ -178,15 +214,17 @@ public final class Player extends Service {
             return;
         }
         publishedPlaying=playing;
-        Notification note = new Notification.Builder(this,"music").setSmallIcon(android.R.drawable.ic_media_play)
+        session.setSessionActivity(open());
+        Notification.Builder builder = new Notification.Builder(this,"music").setSmallIcon(android.R.drawable.ic_media_play)
             .setContentTitle(track.title).setContentText(track.artist).setContentIntent(open())
-            .setOnlyAlertOnce(true).setOngoing(playing)
-            .addAction(button("prev",android.R.drawable.ic_media_previous))
-            .addAction(button("toggle",playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play))
-            .addAction(button("next",android.R.drawable.ic_media_next))
-            .addAction(button("stop",android.R.drawable.ic_menu_close_clear_cancel))
-            .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0,1,2))
-            .build();
+            .setOnlyAlertOnce(true).setOngoing(playing||inRoom());
+        if(inRoom())builder.setSubText("Listening Room");
+        if(guest==null)builder.addAction(button("prev",android.R.drawable.ic_media_previous));
+        builder.addAction(button("toggle",playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play));
+        if(guest==null)builder.addAction(button("next",android.R.drawable.ic_media_next));
+        Notification note=builder.addAction(button("stop",android.R.drawable.ic_menu_close_clear_cancel))
+            .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken())
+                .setShowActionsInCompactView(guest==null?new int[]{0,1,2}:new int[]{0})).build();
         startForeground(1,note);
         if (app.home != null) app.home.now();
         overlay();
@@ -219,6 +257,9 @@ public final class Player extends Service {
         overlay();
     }
     @Override public void onDestroy() {
+        Room room=guest;
+        guest=null;
+        if(room!=null&&app.activeRoom==room){app.activeRoom=null;room.end();}
         release();
         manager.abandonAudioFocusRequest(focus);
         session.release();

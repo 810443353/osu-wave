@@ -19,6 +19,9 @@ jobs:
           - layout: tablet
             size: 1600x2560
             density: 320
+          - layout: landscape
+            size: 1280x800
+            density: 160
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v6

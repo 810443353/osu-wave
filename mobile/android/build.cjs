@@ -20,6 +20,7 @@ try {
   const scripts=['room.js','room-link.js','room-relay.js','room-client.js']
   for(const name of scripts)fs.copyFileSync(name==='room-client.js'?name:'../../src/'+name,assets+'/'+name)
   if(smoke){
+    fs.copyFileSync('../../src/assets/owc/2025.jpg',assets+'/art.jpg')
     fs.copyFileSync('test/loopback.js',assets+'/loopback.js')
     scripts.push('loopback.js')
   }

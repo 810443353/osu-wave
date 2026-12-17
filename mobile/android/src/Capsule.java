@@ -36,7 +36,7 @@ final class Capsule {
             .putBoolean("pillHidden",hidden).apply();
     }
     private static int clamp(int x,int min,int max) { return Math.min(max,Math.max(min,x)); }
-    int width() { return new int[]{236,332,402}[size]; }
+    int width() { return new int[]{286,364,420}[size]; }
     int height() { return new int[]{44,54,66}[size]; }
     private int background(Context c,Player p) {
         int graphite=0xff29272f, light=0xfff3eff6;
@@ -60,7 +60,7 @@ final class Capsule {
         b.setBackground(primary ? bg(c,ink==WHITE ? PINK : 0xff27212b,32) : null);
         b.setColorFilter(primary ? (ink==WHITE ? 0xff19191d : WHITE) : ink);
         if (!preview) b.setOnClickListener(v -> action.run());
-        int side=dp(c,new int[]{38,44,50}[size]);
+        int side=dp(c,new int[]{36,41,48}[size]);
         bar.addView(b,side,side);
     }
 
@@ -74,22 +74,32 @@ final class Capsule {
         icon(bar,R.drawable.previous,t(R.string.back),() -> p.move(-1),ink,false,preview);
         LinearLayout title = line(c,true);
         boolean haveSong = p!=null && p.track!=null;
-        TextView name = text(c,haveSong ? p.track.title : "Snow",size+14,ink);
+        boolean room=haveSong&&p.inRoom(),guest=room&&p.guest!=null;
+        TextView name = text(c,room?"Listening Room":haveSong ? p.track.title : "Snow",size+14,ink);
         name.setTypeface(Typeface.DEFAULT_BOLD);
         title.addView(name);
-        if (size>0) title.addView(text(c,haveSong ? p.track.artist : "Wave",size+12,ink==WHITE ? 0xffd0cdd6 : 0xff514957));
+        if (size>0) title.addView(text(c,haveSong ? (room?p.track.title:p.track.artist) : "Wave",size+12,ink==WHITE ? 0xffd0cdd6 : 0xff514957));
+        if(room&&!preview)title.setOnClickListener(v->p.openRoom());
         title.setPadding(pad,0,pad,0);
         bar.addView(title,stretch());
         boolean playing = p==null || p.playing;
         icon(bar,playing ? R.drawable.pause : R.drawable.play,playing ? t(R.string.pause) : t(R.string.play),
             () -> p.toggle(),ink,true,preview);
         icon(bar,R.drawable.next,t(R.string.next_song),() -> p.move(1),ink,false,preview);
+        if(guest){bar.getChildAt(0).setVisibility(View.GONE);bar.getChildAt(3).setVisibility(View.GONE);}
+        boolean liked=haveSong&&p.liked();
+        icon(bar,liked?R.drawable.liked:R.drawable.heart,t(liked?R.string.unlike:R.string.like),
+            ()->p.favorite(),liked?(ink==WHITE?PINK:0xffa5124c):ink,false,preview);
+        bar.getChildAt(4).setTag("heart");
+        if(haveSong&&p.track.file==null)bar.getChildAt(4).setVisibility(View.GONE);
         icon(bar,R.drawable.close,floating ? t(R.string.hide_capsule) : t(R.string.stop),() -> {
             if (floating) {
                 prefs.edit().remove("overlay").apply();
                 p.overlay();
-            } else p.stopSelf();
+            } else if(room)p.openRoom();
+            else p.stopSelf();
         },ink,false,preview);
+        if(room&&!floating)bar.getChildAt(5).setVisibility(View.GONE);
         return bar;
     }
 
@@ -114,22 +124,26 @@ final class Capsule {
 
     void drag(View pill,WindowManager windows,WindowManager.LayoutParams params,int margin,int travel) {
         View handle=((LinearLayout)pill).getChildAt(1);
-        handle.setContentDescription(t(R.string.drag));
+        handle.setContentDescription((handle.isClickable()?"Listening Room · ":"")+t(R.string.drag));
         handle.setOnTouchListener(new View.OnTouchListener() {
             float x,y;
             int left,top;
+            boolean moved;
             public boolean onTouch(View v,MotionEvent e) {
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
-                        x=e.getRawX(); y=e.getRawY(); left=params.x; top=params.y;
+                        x=e.getRawX(); y=e.getRawY(); left=params.x; top=params.y;moved=false;
                         return true;
                     case MotionEvent.ACTION_MOVE:
+                        if(!moved&&Math.hypot(e.getRawX()-x,e.getRawY()-y)<ViewConfiguration.get(v.getContext()).getScaledTouchSlop())return true;
+                        moved=true;
                         params.x=clamp(left+Math.round(e.getRawX()-x),margin,margin+travel);
                         params.y=clamp(top+Math.round(e.getRawY()-y),0,dp(v.getContext(),120));
                         if (pill.isAttachedToWindow()) windows.updateViewLayout(pill,params);
                         return true;
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
+                        if(!moved){if(e.getActionMasked()==MotionEvent.ACTION_UP)v.performClick();return true;}
                         if (travel>0) position=Math.round((params.x-margin)*100f/travel);
                         offset=Math.round(params.y/v.getResources().getDisplayMetrics().density);
                         save();

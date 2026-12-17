@@ -41,21 +41,96 @@ final class Appearance {
     private GradientDrawable swatch(int i){
         return new GradientDrawable(GradientDrawable.Orientation.TL_BR,colors[i]);
     }
+    private static final class Crop extends Drawable {
+        final Bitmap image;
+        final Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG);
+        final Rect src=new Rect();
+        float x=.5f,y=.5f,zoom=1f,extraX,extraY;
+        boolean preview;
+        Crop(Bitmap b){image=b;}
+        String key(){return getBounds().width()>getBounds().height()?"wallLandscape":"wallPortrait";}
+        void read(SharedPreferences prefs,boolean wide){
+            String key=wide?"wallLandscape":"wallPortrait";
+            x=prefs.getFloat(key+"X",.5f);y=prefs.getFloat(key+"Y",.5f);
+            zoom=prefs.getFloat(key+"Z",1);
+        }
+        void save(SharedPreferences prefs){
+            prefs.edit().putFloat(key()+"X",x).putFloat(key()+"Y",y).putFloat(key()+"Z",zoom).apply();
+        }
+        @Override public void setAlpha(int a){paint.setAlpha(a);}
+        @Override public void setColorFilter(ColorFilter f){paint.setColorFilter(f);}
+        @Override public int getOpacity(){return PixelFormat.OPAQUE;}
+        @Override public void draw(Canvas canvas){
+            Rect b=getBounds();
+            if(b.isEmpty())return;
+            int w=image.getWidth(),h=image.getHeight();
+            float scale=Math.max((float)b.width()/w,(float)b.height()/h)*zoom;
+            int cw=Math.max(1,Math.min(w,Math.round(b.width()/scale)));
+            int ch=Math.max(1,Math.min(h,Math.round(b.height()/scale)));
+            extraX=(w-cw)*scale;extraY=(h-ch)*scale;
+            int left=Math.round((w-cw)*x),top=Math.round((h-ch)*y);
+            src.set(left,top,left+cw,top+ch);
+            canvas.drawBitmap(image,src,b,paint);
+            canvas.drawColor(preview?0x35070710:0xb8070710);
+        }
+    }
+    private Dialog editor;
     private void draw(Bitmap bitmap){
-        // Crop to the viewport without allocating a second full-size image.
-        root.setBackground(new BitmapDrawable(home.getResources(),bitmap){
-            final Rect src=new Rect();
-            @Override public void draw(Canvas canvas){
-                Rect b=getBounds();
-                if(b.isEmpty())return;
-                int w=bitmap.getWidth(),h=bitmap.getHeight();
-                float scale=Math.max((float)b.width()/w,(float)b.height()/h);
-                int x=(int)((w-b.width()/scale)/2),y=(int)((h-b.height()/scale)/2);
-                src.set(x,y,w-x,h-y);
-                canvas.drawBitmap(bitmap,src,b,getPaint());
-                canvas.drawColor(0xb8070710);
+        Crop crop=new Crop(bitmap);
+        crop.read(prefs,home.getResources().getConfiguration().orientation==2);
+        root.setBackground(crop);
+    }
+    void adjust(){
+        if(editor!=null||!(root.getBackground() instanceof Crop))return;
+        Crop current=(Crop)root.getBackground();
+        Crop crop=new Crop(current.image);
+        crop.preview=true;
+        crop.x=current.x;crop.y=current.y;crop.zoom=current.zoom;
+        editor=new Dialog(home,android.R.style.Theme_Material_NoActionBar);
+        FrameLayout stage=new FrameLayout(home);
+        stage.setBackground(crop);
+        ScaleGestureDetector scale=new ScaleGestureDetector(home,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
+            @Override public boolean onScale(ScaleGestureDetector d){
+                crop.zoom=Math.min(3,Math.max(1,crop.zoom*d.getScaleFactor()));
+                crop.invalidateSelf();return true;
             }
         });
+        stage.setOnTouchListener(new View.OnTouchListener(){
+            float x,y;
+            public boolean onTouch(View v,MotionEvent e){
+                scale.onTouchEvent(e);
+                if(e.getActionMasked()==MotionEvent.ACTION_MOVE&&e.getPointerCount()==1&&!scale.isInProgress()){
+                    if(crop.extraX>0)crop.x=Math.max(0,Math.min(1,crop.x+(x-e.getX())/crop.extraX));
+                    if(crop.extraY>0)crop.y=Math.max(0,Math.min(1,crop.y+(y-e.getY())/crop.extraY));
+                    crop.invalidateSelf();
+                }
+                int index=e.getActionMasked()==MotionEvent.ACTION_POINTER_UP&&e.getActionIndex()==0?1:0;
+                x=e.getX(index);y=e.getY(index);return true;
+            }
+        });
+        LinearLayout tray=line(home,true);
+        tray.setBackground(bg(home,0xef201e29,22));
+        TextView hint=text(home,t(R.string.pan),14,Color.WHITE);
+        hint.setGravity(Gravity.CENTER);hint.setSingleLine(false);
+        tray.addView(hint,-1,dp(home,44));
+        LinearLayout actions=line(home,false);
+        actions.addView(home.button(t(R.string.cancel),()->editor.dismiss()),stretch());
+        actions.addView(home.button(t(R.string.center),()->{crop.x=crop.y=.5f;crop.zoom=1;crop.invalidateSelf();}),stretch());
+        TextView done=home.button(t(R.string.done),()->{
+            crop.save(prefs);draw(crop.image);editor.dismiss();
+        });
+        done.setTag("applyCrop");
+        actions.addView(done,stretch());
+        tray.addView(actions,-1,-2);
+        FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);
+        int gap=dp(home,16);
+        lp.setMargins(gap,gap,gap,gap);
+        stage.addView(tray,lp);
+        stage.setOnApplyWindowInsetsListener((v,i)->{
+            v.setPadding(i.getSystemWindowInsetLeft(),0,i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i;
+        });
+        editor.setOnDismissListener(d->editor=null);
+        editor.setContentView(stage);editor.show();
     }
     void resume(){
         active=true;
@@ -68,6 +143,7 @@ final class Appearance {
     }
     void pause(){
         active=false;
+        if(editor!=null)editor.dismiss();
         ++generation;
         ++revision;
         root.setBackgroundColor(0xff111115);
@@ -120,9 +196,13 @@ final class Appearance {
                         result.delete();status.setText(t(R.string.load_error));return;
                     }
                     ++revision;
-                    prefs.edit().putInt("background",-1).putString("artCredit",credit).apply();
+                    SharedPreferences.Editor change=prefs.edit().putInt("background",-1).putString("artCredit",credit);
+                    for(String key:new String[]{"wallPortrait","wallLandscape"})
+                        change.remove(key+"X").remove(key+"Y").remove(key+"Z");
+                    change.apply();
                     draw(b);
                     dialog.dismiss();
+                    adjust();
                 });
                 if(full)file=null;
             }catch(Exception e){
@@ -242,6 +322,8 @@ final class Appearance {
             }
             body.addView(pair,-1,-2);
         }
+        if(n==-1&&root.getBackground() instanceof Crop)
+            body.addView(home.button(t(R.string.adjust),()->{dialog.dismiss();adjust();}),-1,-2);
         TextView open=home.button(t(R.string.gallery)+"  ›",()->{});
         open.setOnClickListener(v->{v.setVisibility(View.GONE);gallery(body);});
         body.addView(open,-1,-2);

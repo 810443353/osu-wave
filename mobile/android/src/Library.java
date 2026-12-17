@@ -33,6 +33,16 @@ public final class Library extends Application {
     BrowserLogin login;
     String loginMessage;
     Player player;
+    Room activeRoom;
+    private final Set<String> hearts = new HashSet<>();
+    boolean liked(Track song) { return song!=null && hearts.contains(song.file); }
+    void toggleHeart(Track song) {
+        if (song==null || song.file==null) return;
+        if (!hearts.add(song.file)) hearts.remove(song.file);
+        getSharedPreferences("favorites",0).edit().putStringSet("files",new HashSet<>(hearts)).apply();
+        if (home!=null) home.refresh();
+        if (player!=null && !visible) player.overlay();
+    }
     List<Track> queue = new ArrayList<>();
     int start;
     boolean visible;
@@ -42,6 +52,7 @@ public final class Library extends Application {
     @Override public void onCreate() {
         super.onCreate();
         Words.init(this);
+        hearts.addAll(getSharedPreferences("favorites",0).getStringSet("files",Collections.emptySet()));
         login=new BrowserLogin(this);
         dir = getDir("music", MODE_PRIVATE);
         long last = getSharedPreferences("wave",0).getLong("list",0);
@@ -93,8 +104,8 @@ public final class Library extends Application {
         try (Cursor c = db.rawQuery("SELECT * FROM lists",null)) {
             while (c.moveToNext()) names.put(c.getLong(0),c.getString(1));
         }
-        long id = names.containsKey(target) ? target : 0;
-        if (id == 0) current.addAll(all.values());
+        long id = target==-1 || names.containsKey(target) ? target : 0;
+        if (id <= 0) current.addAll(all.values());
         else try (Cursor c = db.rawQuery("SELECT * FROM songs WHERE list=? ORDER BY rowid",new String[]{""+id})) {
             while (c.moveToNext()) {
                 Track row = new Track(c.getString(1),c.getString(2),c.getString(5));
@@ -195,21 +206,32 @@ public final class Library extends Application {
         } finally { db.endTransaction(); }
     }
 
-    // Sample the map background once on the import worker. Persist one RGB value, never the bitmap.
-    static int tint(Source image) {
+    // The archive is open only on the import worker. Cache one bounded JPEG per recording.
+    static int tint(Source image, File dest) {
         try {
             BitmapFactory.Options opts = new BitmapFactory.Options();
             opts.inJustDecodeBounds = true;
-            try(InputStream input=new Limited(image.open(),5*MB)){BitmapFactory.decodeStream(input,null,opts);}
+            try(InputStream input=new Limited(image.open(),12*MB)){BitmapFactory.decodeStream(input,null,opts);}
             int dim = Math.max(opts.outWidth,opts.outHeight);
             if (dim <= 0 || dim > 8192) return 0;
             opts.inJustDecodeBounds = false;
-            opts.inSampleSize = Math.max(1,Integer.highestOneBit(dim/32));
+            opts.inSampleSize = 1;
+            while(dim/opts.inSampleSize>960)opts.inSampleSize*=2;
             Bitmap b;
-            try(InputStream input=new Limited(image.open(),5*MB)){b=BitmapFactory.decodeStream(input,null,opts);}
+            try(InputStream input=new Limited(image.open(),12*MB)){b=BitmapFactory.decodeStream(input,null,opts);}
             if (b == null) return 0;
+            if (!dest.isFile()) {
+                File part = File.createTempFile("cover-", ".part", dest.getParentFile());
+                try {
+                    try(FileOutputStream out=new FileOutputStream(part)){
+                        if(!b.compress(Bitmap.CompressFormat.JPEG,87,out))throw new IOException();
+                    }
+                    part.renameTo(dest);
+                } finally { part.delete(); }
+            }
             int r=0,g=0,blue=0,n=0;
-            for (int y=0;y<b.getHeight();y++) for (int x=0;x<b.getWidth();x++) {
+            int step=Math.max(1,dim/opts.inSampleSize/32);
+            for (int y=0;y<b.getHeight();y+=step) for (int x=0;x<b.getWidth();x+=step) {
                 int c=b.getPixel(x,y);
                 if (Color.alpha(c)<128) continue;
                 r+=Color.red(c); g+=Color.green(c); blue+=Color.blue(c); n++;

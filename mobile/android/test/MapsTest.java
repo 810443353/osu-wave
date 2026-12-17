@@ -29,7 +29,7 @@ public final class MapsTest {
                 entry(zip,"secret.mp3","never read");
                 entry(zip,"../outside","never extracted");
             }
-            List<Track> tracks = archive(() -> new ByteArrayInputStream(buf.toByteArray()),dir,dir,img -> 123);
+            List<Track> tracks = archive(() -> new ByteArrayInputStream(buf.toByteArray()),dir,dir,(img,dest) -> 123);
             ByteArrayOutputStream bundle=new ByteArrayOutputStream();
             try(ZipOutputStream zip=new ZipOutputStream(bundle)){
                 zip.putNextEntry(new ZipEntry("Songs/one.osz"));
@@ -38,7 +38,7 @@ public final class MapsTest {
                 entry(zip,"ignore.apk","unrelated");
                 entry(zip,"Room.osuwave","not audio");
             }
-            assert archive(()->new ByteArrayInputStream(bundle.toByteArray()),dir,dir,img->123).size()==2;
+            assert archive(()->new ByteArrayInputStream(bundle.toByteArray()),dir,dir,(img,dest)->123).size()==2;
             assert tracks.get(0).tint==123 && tracks.get(1).tint==123;
             assert tracks.size()==2 && dir.list().length==2;
             assert tracks.get(0).ids.get(42).size()==3;
@@ -59,7 +59,7 @@ public final class MapsTest {
             assert key("C:\\foo.mp3").isEmpty() && key("../audio.mp3").isEmpty();
             try { copy(new ByteArrayInputStream(new byte[4]),new ByteArrayOutputStream(),3); throw new AssertionError(); }
             catch (IOException expected) {}
-            try { archive(() -> new ByteArrayInputStream(new byte[2]),dir,dir,img -> 0); throw new AssertionError(); }
+            try { archive(() -> new ByteArrayInputStream(new byte[2]),dir,dir,(img,dest) -> 0); throw new AssertionError(); }
             catch (IOException expected) {}
             assert dir.list().length == 2;
             System.out.println("OK: 4 modes, 2 recordings, deduplication, Unicode, ambiguous and missing IDs, paths, limits, corrupt archive");

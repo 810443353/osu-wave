@@ -11,7 +11,7 @@ import java.util.zip.*;
 final class Maps {
     static final int MB = 1024 * 1024;
     interface Source { InputStream open() throws IOException; }
-    interface ColorReader { int read(Source source); }
+    interface ColorReader { int read(Source source, File dest); }
     private static final java.util.regex.Pattern COVER = java.util.regex.Pattern.compile(
         "^(?:0|Background),\\s*0,\\s*\"([^\"]+\\.(?:png|jpe?g|webp))\"",java.util.regex.Pattern.CASE_INSENSITIVE);
 
@@ -115,7 +115,7 @@ final class Maps {
     // Only the referenced audio is copied. Archive paths never become device paths.
     static List<Track> charts(Map<String,Source> files, File dir, ColorReader colors) throws IOException {
         Map<String, Track> found = new LinkedHashMap<>();
-        Map<String,Integer> tints = new HashMap<>();
+        Set<String> attempted = new HashSet<>();
         for (Map.Entry<String,Source> entry : files.entrySet()) {
             String path = entry.getKey();
             if (!path.endsWith(".osu")) continue;
@@ -133,8 +133,8 @@ final class Maps {
                 found.put(audio, track);
             }
             String image = data.get("cover");
-            if (track.tint == 0 && image != null && !image.isEmpty() && files.containsKey(prefix+image)) {
-                track.tint = tints.computeIfAbsent(prefix+image,k -> colors.read(files.get(k)));
+            if (image != null && !image.isEmpty() && files.containsKey(prefix+image) && attempted.add(track.file)) {
+                track.tint = colors.read(files.get(prefix+image),new File(dir,track.file+".jpg"));
             }
             track.add(number(data.get("BeatmapSetID")), number(data.get("BeatmapID")));
         }

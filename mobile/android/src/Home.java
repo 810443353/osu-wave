@@ -23,6 +23,9 @@ public final class Home extends Activity {
     Appearance appearance;
     Room room;
     private LinearLayout top;
+    Sleeve sleeve;
+    private TextView roomBanner;
+    private boolean openOnStart;
     private TextView heading, count, empty, overlay, time;
     private SeekBar seek;
     private EditText search;
@@ -46,7 +49,7 @@ public final class Home extends Activity {
         }
     };
     static int dp(Context c,int units) { return Math.round(c.getResources().getDisplayMetrics().density*units); }
-    private static String stamp(int ms) { int sec=ms/1000%60; return ms/60000+(sec<10?":0":":")+sec; }
+    static String stamp(int ms) { int sec=ms/1000%60; return ms/60000+(sec<10?":0":":")+sec; }
     static GradientDrawable bg(Context c,int color,int radius) {
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(color);
@@ -106,7 +109,9 @@ public final class Home extends Activity {
             controls.setGravity(Gravity.TOP);
             content.setGravity(Gravity.TOP);
             controls.setPadding(0,0,dp(this,16),0);
-            root.addView(controls,dp(this,304),FULL);
+            ScrollView left=new ScrollView(this);
+            left.addView(controls,FULL,WRAP);
+            root.addView(left,dp(this,324),FULL);
             root.addView(content,new LinearLayout.LayoutParams(0,FULL,1));
         }
         appearance=new Appearance(this,root);
@@ -121,6 +126,18 @@ public final class Home extends Activity {
         });
         root.setFocusableInTouchMode(true);
         top = line(this,true);
+        roomBanner=button("Listening Room",this::openRoom);
+        roomBanner.setTag("roomBanner");
+        roomBanner.setBackground(bg(this,0xdd372433,14));
+        roomBanner.setVisibility(View.GONE);
+        roomBanner.setMinHeight(dp(this,38));
+        controls.addView(roomBanner,FULL,WRAP);
+        int edge=dp(this,wide?192:getResources().getConfiguration().screenHeightDp<640?54:78);
+        sleeve=new Sleeve(this,app,edge);
+        LinearLayout.LayoutParams sleeveParams=new LinearLayout.LayoutParams(edge*145/100,edge);
+        sleeveParams.gravity=Gravity.CENTER_HORIZONTAL;
+        sleeveParams.setMargins(0,dp(this,8),0,dp(this,8));
+        controls.addView(sleeve,sleeveParams);
         controls.addView(top,FULL,WRAP);
         LinearLayout header = line(this,false);
         ImageView vinyl = new ImageView(this);
@@ -137,8 +154,14 @@ public final class Home extends Activity {
         LinearLayout tools=line(this,false);
         TextView themes=button(t(R.string.themes),appearance::show);
         themes.setTag("themes");
+        TextView guide=button(t(R.string.guide),()->new AlertDialog.Builder(this).setTitle(t(R.string.guide))
+            .setMessage(t(R.string.guide_text)).setPositiveButton(t(R.string.done),null).show());
+        guide.setTag("guide");
+        tools.addView(guide,stretch());
         tools.addView(themes,stretch());
-        tools.addView(button(t(R.string.languages),()->Words.choose(this)),stretch());
+        TextView lang=button(t(R.string.languages),()->Words.choose(this));
+        lang.setTextSize(13);
+        tools.addView(lang,dp(this,124),WRAP);
         controls.addView(tools,FULL,WRAP);
         heading = button("",this::chooseList);
         heading.setGravity(Gravity.CENTER_VERTICAL);
@@ -177,10 +200,7 @@ public final class Home extends Activity {
         content.addView(songs,new LinearLayout.LayoutParams(FULL,0,1));
         LinearLayout footer = line(this,false);
         footer.addView(button(t(R.string.playlists),this::chooseList),stretch());
-        footer.addView(button(t(R.string.room),()->{
-            if (room==null) room=new Room(this,app);
-            room.show();
-        }),stretch());
+        footer.addView(button(t(R.string.room),this::openRoom),stretch());
         overlay = button("",this::settings);
         footer.addView(overlay,stretch());
         controls.addView(footer,FULL,WRAP);
@@ -191,7 +211,16 @@ public final class Home extends Activity {
         super.onNewIntent(intent);
         handleReturn(intent);
     }
+    void openRoom(){
+        if(room==null)room=new Room(this,app);
+        room.show();
+    }
     private void handleReturn(Intent intent){
+        if(intent!=null&&"listening-room".equals(intent.getAction())){
+            if(app.home==this&&app.activeRoom!=null)openRoom();
+            else openOnStart=true;
+            setIntent(new Intent(this,Home.class));
+        }
         if(intent!=null&&Intent.ACTION_VIEW.equals(intent.getAction())&&BrowserLogin.callback(intent.getData())){
             app.login.finish(intent.getData());
             setIntent(new Intent(this,Home.class));
@@ -207,7 +236,10 @@ public final class Home extends Activity {
         app.visible = true;
         app.home = this;
         appearance.resume();
+        if(room==null&&app.activeRoom!=null){room=app.activeRoom;room.attach(this);}
         if(room!=null)room.visibility(true);
+        if(openOnStart&&app.activeRoom!=null)openRoom();
+        openOnStart=false;
         if(app.loginMessage!=null){loginStatus(app.loginMessage);app.loginMessage=null;}
         if (app.player != null) app.player.overlay();
         refresh();
@@ -223,7 +255,11 @@ public final class Home extends Activity {
     @Override protected void onSaveInstanceState(Bundle b) { b.putBoolean("request",requesting); super.onSaveInstanceState(b); }
     @Override protected void onDestroy() {
         appearance.destroy();
-        if (room!=null) room.destroy();
+        sleeve.destroy();
+        if (room!=null) {
+            if(isChangingConfigurations()&&room.connected())room.detach();
+            else room.destroy();
+        }
         if (options!=null) {
             options.setOnDismissListener(null);
             options.dismiss();
@@ -233,6 +269,7 @@ public final class Home extends Activity {
     }
     @Override protected void onStop() {
         appearance.pause();
+        sleeve.clear();
         clock.removeCallbacks(tick);
         if (app.home == this) {
             app.visible = false;
@@ -271,12 +308,15 @@ public final class Home extends Activity {
         clock.removeCallbacks(tick);
         rows.notifyDataSetChanged();
         Player p = app.player;
+        roomBanner.setVisibility(app.activeRoom==null?View.GONE:View.VISIBLE);
+        sleeve.update(p);
         if (p == null || p.track == null) return;
         Capsule style = new Capsule(this);
         if (style.hidden) return;
         top.addView(style.rail(this,p,false),FULL,dp(this,style.height()));
         LinearLayout progress = line(this,false);
         time = text(this,"",12,MUTED);
+        if(p.guest!=null)return;
         seek = new SeekBar(this);
         seek.setProgressTintList(ColorStateList.valueOf(PINK));
         seek.setThumbTintList(ColorStateList.valueOf(PINK));
@@ -294,7 +334,7 @@ public final class Home extends Activity {
         tick.run();
     }
     void refresh() {
-        heading.setText(app.lists.getOrDefault(app.selected,t(R.string.all_music))+"  ▾");
+        heading.setText((app.selected==-1?t(R.string.favorites):app.lists.getOrDefault(app.selected,t(R.string.all_music)))+"  ▾");
         filter();
         now();
     }
@@ -302,12 +342,12 @@ public final class Home extends Activity {
         String q = search.getText().toString().trim().toLowerCase(Locale.ROOT);
         shown.clear();
         int available = 0;
-        for (Track t : app.rows) if (q.isEmpty() || (t.title+" "+t.artist).toLowerCase(Locale.ROOT).contains(q)) {
+        for (Track t : app.rows) if ((app.selected!=-1 || app.liked(t)) && (q.isEmpty() || (t.title+" "+t.artist).toLowerCase(Locale.ROOT).contains(q))) {
             shown.add(t);
             if (app.index.match(t) != null) available++;
         }
         count.setText(app.busy ? t(R.string.reading) : t(R.string.available)+available+t(R.string.of_total)+shown.size()+"     "+app.status);
-        empty.setText(!q.isEmpty() ? t(R.string.no_matches) : app.selected!=0 ? t(R.string.empty_list) :
+        empty.setText(!q.isEmpty() ? t(R.string.no_matches) : app.selected==-1 ? t(R.string.no_hearts) : app.selected!=0 ? t(R.string.empty_list) :
             t(R.string.empty_help));
         rows.notifyDataSetChanged();
     }
@@ -344,6 +384,7 @@ public final class Home extends Activity {
             missing.show();
             return;
         }
+        if(app.activeRoom!=null&&app.activeRoom.guest()){openRoom();return;}
         app.queue = new ArrayList<>();
         for (Track r : shown) {
             Track t = app.index.match(r);
@@ -356,8 +397,10 @@ public final class Home extends Activity {
         if (app.busy) return;
         List<Long> ids = new ArrayList<>(app.lists.keySet());
         List<String> options = new ArrayList<>(app.lists.values());
+        ids.add(0,-1L);
+        options.add(0,t(R.string.favorites));
         options.add(0,t(R.string.all_music));
-        if (app.selected!=0) options.add(t(R.string.delete_current));
+        if (app.selected>0) options.add(t(R.string.delete_current));
         new AlertDialog.Builder(this).setTitle(t(R.string.playlists)).setItems(options.toArray(new String[0]),(d,i) -> {
             if (i>ids.size()) new AlertDialog.Builder(this).setTitle(t(R.string.delete_list)).setMessage(t(R.string.music_stays))
                 .setNegativeButton(t(R.string.cancel),null).setPositiveButton(t(R.string.delete_action),(dialog,k) -> app.deleteList()).show();
@@ -370,7 +413,7 @@ public final class Home extends Activity {
         List<Long> ids = new ArrayList<>(app.lists.keySet());
         List<String> options = new ArrayList<>(app.lists.values());
         options.add(0,t(R.string.add_list));
-        if (app.selected!=0) options.add(t(R.string.remove_current));
+        if (app.selected>0) options.add(t(R.string.remove_current));
         new AlertDialog.Builder(this).setTitle(t(R.string.add_to)).setItems(options.toArray(new String[0]),(d,i) -> {
             if (i>ids.size()) app.remove(app.rows.indexOf(row));
             else if (song==null) toast(t(R.string.import_first));
@@ -398,6 +441,11 @@ public final class Home extends Activity {
                 row.setMinimumHeight(dp(Home.this,64));
                 row.addView(text(Home.this,"",13,MUTED),dp(Home.this,36),WRAP);
                 row.addView(labels(Home.this,"",""),stretch());
+                ImageButton heart=new ImageButton(Home.this);
+                heart.setBackground(null);
+                heart.setFocusable(false);
+                heart.setTag("heart");
+                row.addView(heart,dp(Home.this,44),dp(Home.this,48));
                 TextView more = button("•••",() -> {});
                 more.setFocusable(false);
                 more.setContentDescription(t(R.string.edit_list));
@@ -414,7 +462,14 @@ public final class Home extends Activity {
             first.setText(t.title);
             first.setTextColor(active ? PINK : match==null ? MUTED : WHITE);
             ((TextView)title.getChildAt(1)).setText((match==null ? t(R.string.no_map) : "")+t.artist);
-            row.getChildAt(2).setOnClickListener(v -> edit(t));
+            ImageButton heart=(ImageButton)row.getChildAt(2);
+            boolean liked=app.liked(match);
+            heart.setImageResource(liked?R.drawable.liked:R.drawable.heart);
+            heart.setColorFilter(liked?PINK:MUTED);
+            heart.setContentDescription(t(liked?R.string.unlike:R.string.like));
+            heart.setVisibility(match==null?View.INVISIBLE:View.VISIBLE);
+            heart.setOnClickListener(v->app.toggleHeart(match));
+            row.getChildAt(3).setOnClickListener(v -> edit(t));
             return row;
         }
     }
