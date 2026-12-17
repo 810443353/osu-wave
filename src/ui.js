@@ -4,7 +4,7 @@ document.querySelectorAll('[data-win]').forEach(el=>el.onclick=()=>player.window
 document.querySelectorAll('.exit').forEach(el=>el.onclick=()=>el.parentNode.close())
 
 let all=[],visible=[],current,filter='Все',busy=false,pending=false,timer
-let handleMedia
+let handleMedia,roomSession
 const journal=createListening(localStorage,music,()=>toast(tr('Не удалось сохранить изменения')))
 const chartFilters=bindChartFilters()
 const lineup=createPlayOrder()
@@ -45,7 +45,7 @@ audio.init({
   pitch:next=>tonePrefs.value(next?lineup.nextTrack():current),
   level:surface.level,analyze:surface.analyze,
   next:()=>lineup.nextTrack()?.audio,advance:()=>step(1),
-  segment:()=>$('enableAB').checked
+  segment:()=>$('enableAB').checked||roomSession?.hosting()
 })
 bindSoundMenus()
 let speed=Object.hasOwn(speeds,localStorage.speed)?localStorage.speed:'nm'
@@ -680,6 +680,7 @@ function publish(){
   })
 }
 async function start(){
+  if(roomSession?.following())return roomSession.control('play')
   const track=current
   const {blocked,busy,suspended}=outputs.state()
   if(suspended)return
@@ -694,12 +695,14 @@ async function start(){
   try{await audio.play()}catch(e){if(e.name!=='AbortError')toast(tr('Не удалось воспроизвести трек'))}
 }
 function step(n){
+  if(roomSession?.following())return
   const next=lineup.step(n)
   if(next)select(next,true)
 }
 $('next').onclick=()=>step(1)
 $('prev').onclick=()=>step(-1)
 $('play').onclick=()=>{
+  if(roomSession?.following())return roomSession.control()
   if(current)return audio.paused?start():audio.pause()
   if(innerWidth<600)player.window('full')
   else if(waitingForDrive)load('refresh')
@@ -827,10 +830,11 @@ function shareTrack(){
   }
   player.presence(playing?{
     title:music.title(current),artist:music.artist(current),speed,setId:current.setId,
-    duration:audio.duration,position:audio.currentTime,rate:audio.playbackRate
-  }:null)
+    duration:audio.duration,position:audio.currentTime,rate:audio.playbackRate,room:roomSession?.invitation()
+  }:null,true)
 }
 discordToggle.onchange=()=>{
+  roomSession?.discordChanged()
   localStorage.discordPresence=discordToggle.checked
   discordState='idle'
   drawDiscord()
@@ -840,8 +844,10 @@ discordToggle.onchange=()=>{
 for(const name of ['playing','pause','ended','error','emptied','seeked','ratechange','durationchange'])
   audio.addEventListener(name,shareTrack)
 drawDiscord()
+if(discordToggle.checked)shareTrack()
 player.listen((id,value)=>{
   if(id==='suspend'){
+    roomSession?.stop()
     outputs.suspend()
     saveOrder()
     account.save()
@@ -859,7 +865,9 @@ player.listen((id,value)=>{
     }
     document.body.classList.toggle('mini-idle',!!value)
   }
+  else if(id==='discordState'&&value==='joinUnsupported')roomSession?.unsupported()
   else if(id==='discordState'){discordState=value;drawDiscord()}
+  else if(id==='roomJoin')roomSession?.invite(value)
   else if(id==='lastfm')scrobbler.update(value)
   else if(id==='sync')load('auto')
   else if(id==='capsuleAlign'){

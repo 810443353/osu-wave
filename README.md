@@ -121,6 +121,16 @@ With **Use global shortcuts** on, Windows can still reserve a key. **Local only*
 
 **Privacy and connections** lists network destinations. Public searches, artwork, previews and downloads contact osu! services. The player has no analytics or separate account server. It reads stable files or a temporary copy of the lazer database. Local settings use the original `beatloop` data folder so updates keep your preferences.
 
+## Listen Together in the v2 preview
+
+Two desktop players can sync over the internet. Use Preview 46 or a compatible build on both computers. Select a downloaded map with an osu! set ID, then open **Profile → Listen Together → Create room**. Share the ten-minute invitation code privately. Your friend enters it in **Profile → Listen Together**. Compare the six characters on both screens before accepting. Use the headphones in the top bar to return to the room.
+
+The host controls track order, playback, seeking, speed and pitch. Crossfade pauses for the session. Each listener keeps their own volume, EQ, audio output and personal queue. The guest can pause locally and catch up later. If a matching file and duration are missing, the guest waits silently for the next available song. **Open beatmap** opens the map page on osu!. The app never sends music to another listener or automatically downloads a map.
+
+Joining through Discord is experimental. Enable Discord track sharing on both players, then allow joining from the host’s room while playing. Discord receives the temporary invitation code. Anyone who can see that activity can request access. If the desktop client supports [Join](https://docs.discord.com/developers/topics/rpc#activity-join), the running player asks you to confirm. Otherwise, use the code.
+
+Creating or joining a room contacts [PeerJS Cloud](https://peerjs.com/client/faq) for WebRTC signaling, Google STUN and, when needed, PeerJS TURN. Connection services and the other participant may see your IP before approval. Only connect with people you trust. Once accepted, the session shares current and next map details, a recording checksum and playback controls. Files, local paths, account data and the full queue stay on each device. Some networks require a [TURN relay](https://webrtc.org/getting-started/turn-server), whose availability is not guaranteed. The player allows 25 seconds to reconnect after losing contact.
+
 ## Discord Rich Presence
 
 Open the Discord desktop app for Windows, then turn on **Settings → Appearance → Show current track in Discord** in osu!wave. Start a track. When Discord accepts the activity, the switch shows **Activity sent to Discord**. Discord's activity privacy settings decide who can see it.

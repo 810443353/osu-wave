@@ -2,6 +2,7 @@
 const net=require('node:net')
 const path=require('node:path')
 const {randomUUID}=require('node:crypto')
+const {validCode}=require('./room.js')
 function ipcPath(index,platform=process.platform,env=process.env){
   if(platform==='win32')return '\\\\?\\pipe\\discord-ipc-'+index
   const dir=env.XDG_RUNTIME_DIR||env.TMPDIR||env.TMP||env.TEMP||'/tmp'
@@ -33,6 +34,14 @@ function activityFor(track,now=Date.now()){
     activity.buttons=[{label:'Open beatmap',url:'https://osu.ppy.sh/beatmapsets/'+track.setId}]
   }
   const {duration,position}=track
+  if(validCode(track.room)){
+    // Let Discord render its native Join action. Do not expose a URL or
+    // put the join secret into the visible party identifier.
+    delete activity.buttons
+    activity.party={id:require('node:crypto').createHash('sha256').update(track.room).digest('hex'),size:[1,2]}
+    activity.secrets={join:track.room}
+    activity.instance=true
+  }
   if(Number.isFinite(duration)&&duration>0&&duration<86400&&Number.isFinite(position)&&position>=0&&position<duration){
     const ms=1000/rate
     activity.timestamps={start:Math.round(now-position*ms),end:Math.round(now+(duration-position)*ms)}
@@ -51,8 +60,8 @@ function command(activity,nonce=randomUUID()){
   return frame(1,{cmd:'SET_ACTIVITY',args:{pid:process.pid,activity},nonce})
 }
 
-function createPresence(clientId,notify,{connect=net.createConnection,retryMs=15000,timeoutMs=8000,debounceMs=200}={}){
-  let session,desired,retry,flushTimer,state='idle'
+function createPresence(clientId,notify,{connect=net.createConnection,retryMs=15000,timeoutMs=8000,debounceMs=200,onJoin}={}){
+  let session,desired,retry,flushTimer,state='idle',listening=false
   // Coalesce quick switches and scrubbing without sending playback ticks.
   const sent=[]
   function status(next){
@@ -61,6 +70,7 @@ function createPresence(clientId,notify,{connect=net.createConnection,retryMs=15
     notify(next)
   }
   function stop(){
+    listening=false
     desired=null
     clearTimeout(retry)
     clearTimeout(flushTimer)
@@ -79,14 +89,14 @@ function createPresence(clientId,notify,{connect=net.createConnection,retryMs=15
   }
   function schedule(){
     clearTimeout(flushTimer)
-    if(!session?.ready||!desired||session.pending)return
+    if(!session?.ready||session.pending)return
     const now=Date.now()
     while(sent.length&&sent[0]<=now-20000)sent.shift()
     const delay=sent.length>=5?Math.max(debounceMs,20000-(now-sent[0])):debounceMs
     flushTimer=setTimeout(()=>{
       const s=session
-      if(!s?.ready||s.pending||!desired||desired===s.last)return
-      if(desired.timestamps?.end<=Date.now())return stop()
+      if(!s?.ready||s.pending||desired===s.last)return
+      if(desired?.timestamps?.end<=Date.now())return update(null,listening)
       s.last=desired
       s.pending=randomUUID()
       sent.push(Date.now())
@@ -95,7 +105,7 @@ function createPresence(clientId,notify,{connect=net.createConnection,retryMs=15
     },delay)
   }
   function open(index){
-    if(!desired)return
+    if(!desired&&!listening)return
     let socket
     try{socket=connect({path:ipcPath(index)})}
     catch{
@@ -103,14 +113,14 @@ function createPresence(clientId,notify,{connect=net.createConnection,retryMs=15
       retry=setTimeout(()=>{retry=null;open(0)},retryMs)
       return
     }
-    const s=session={socket,ready:false,pending:null,fail}
+    const s=session={socket,ready:false,pending:null,last:null,fail}
     let buffer=Buffer.alloc(0)
     function fail(reason){
       if(session!==s)return
       session=null
       clearTimeout(s.timeout)
       socket.destroy()
-      if(!desired)return
+      if(!desired&&!listening)return
       if(!s.ready&&reason==='offline'&&index<9)return open(index+1)
       status(reason)
       retry=setTimeout(()=>{retry=null;open(0)},retryMs)
@@ -136,12 +146,24 @@ function createPresence(clientId,notify,{connect=net.createConnection,retryMs=15
         let payload
         try{payload=JSON.parse(body.toString('utf8'))}catch{return fail('error')}
         if(!payload)return fail('error')
+        if(s.ready&&payload.cmd==='DISPATCH'&&payload.evt==='ACTIVITY_JOIN'){
+          const value=payload.data?.secret
+          if(listening&&validCode(value))onJoin(value)
+          continue
+        }
         if(payload.evt==='ERROR'){
+          if(payload.cmd==='SUBSCRIBE'&&payload.nonce===s.subscription)continue
           // Retry without unsupported extras. Do not retry a stale activity after a skip.
           const image=s.last?.assets?.large_image
           if(!s.pending||payload.nonce!==s.pending||payload.cmd!=='SET_ACTIVITY')return fail('error')
           if(s.last===desired){
-            if(desired.buttons&&(!image||!/asset|image/i.test(payload.data?.message||''))){
+            if(desired?.secrets){
+              s.noJoin=true
+              delete desired.secrets
+              delete desired.party
+              delete desired.instance
+              notify('joinUnsupported')
+            }else if(desired?.buttons&&(!image||!/asset|image/i.test(payload.data?.message||''))){
               s.noButtons=true
               delete desired.buttons
             }else if(image){
@@ -158,25 +180,31 @@ function createPresence(clientId,notify,{connect=net.createConnection,retryMs=15
         if(!s.ready&&payload.evt==='READY'){
           s.ready=true
           clearTimeout(s.timeout)
+          if(listening){
+            s.subscription=randomUUID()
+            socket.write(frame(1,{cmd:'SUBSCRIBE',evt:'ACTIVITY_JOIN',args:{},nonce:s.subscription}))
+          }
           schedule()
         }else if(s.pending&&payload.cmd==='SET_ACTIVITY'&&payload.nonce===s.pending){
           clearTimeout(s.timeout)
           s.pending=null
-          if(s.last===desired)status('connected')
+          if(s.last===desired)status(desired?'connected':'idle')
           else schedule()
         }
       }
     })
   }
-  function update(track){
+  function update(track,receive=false){
+    listening=!!onJoin&&receive===true
     const next=activityFor(track)
-    if(!next)return stop()
-    if(next.assets&&next.assets.large_image===session?.rejected)delete next.assets
-    if(session?.noButtons)delete next.buttons
+    if(!next&&!listening)return stop()
+    if(next?.assets&&next.assets.large_image===session?.rejected)delete next.assets
+    if(next&&session?.noButtons)delete next.buttons
+    if(next&&session?.noJoin){delete next.party;delete next.secrets;delete next.instance}
     if(typeof clientId!=='string'||!/^[1-9]\d{16,19}$/.test(clientId))return status('error')
     desired=next
     if(!session&&!retry){
-      status('connecting')
+      status(next?'connecting':'idle')
       open(0)
     }else schedule()
   }

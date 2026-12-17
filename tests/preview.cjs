@@ -1,6 +1,7 @@
 // Optional UI test. Run with Electron from the project root.
 // Uses a temporary profile, muted audio and no Discord. --artist-online and
 // --gallery-online opt into public osu! content with a synthetic library.
+// --room-online connects two isolated test windows via PeerJS.
 const {app,BrowserWindow,session,ipcMain}=require('electron')
 // A test runner may disappear while Electron is still logging. Fail the
 // headless check instead of opening a desktop exception dialog on EPIPE.
@@ -26,6 +27,7 @@ const pitchTest=process.argv.includes('--pitch')
 if(pitchTest&&(local||tour||screenshots))throw Error('Pitch test requires an isolated fixture')
 if(screenshots&&(local||tour||process.argv.some(arg=>arg.endsWith('-online'))))throw Error('Release captures require an offline demo profile')
 const online=process.argv.includes('--artist-online')&&!local&&!tour
+const roomTest=process.argv.includes('--room-online')&&!local&&!tour&&!screenshots
 const galleryOnline=process.argv.includes('--gallery-online')&&!local&&!tour
 const lastTest=process.argv.includes('--lastfm-test')&&!local&&!tour
 const resources=process.platform==='darwin'?'osu!wave.app/Contents/Resources':'resources'
@@ -109,14 +111,14 @@ async function run(){
   ipcMain.handle('find-sources',()=>attached?[]:[candidate])
   let empty=tour,unavailable
   ipcMain.handle('first-run',()=>tour||fresh)
-  ipcMain.handle('library',(_,action,imports)=>{
+  ipcMain.handle('library',(event,action,imports)=>{
     if(fresh)return action==='cache'?undefined:{...scanned,tracks}
     if(action==='add')empty=false
     if(action?.connect===candidate.root)attached=true
     if(action?.disconnect===candidate.root)attached=false
     const info=sourceInfo.map(s=>s.managed&&!imports?{...s,disabled:true}:s)
     if(attached)info.unshift({...candidate,scanned:scannedAt,tracks:13,problem:'missing',details:['ENOENT']})
-    const available=unavailable?tracks.filter(t=>!t.audio.startsWith(unavailable)):tracks
+    const available=roomTest&&event.sender!==wc?tracks.filter(t=>t.setId!==2):unavailable?tracks.filter(t=>!t.audio.startsWith(unavailable)):tracks
     return {tracks:empty?[]:available,offlineRoots:unavailable?[unavailable]:[],
       sourceInfo:empty?[]:info,roots:[],collections:scanned?.collections||[],errors:[]}
   })
@@ -246,6 +248,11 @@ async function run(){
   async function load(){
     await win.loadFile(path.join(source,'index.html'))
     await until("typeof current!=='undefined'&&!busy&&audio.readyState>=1&&rows.children.length>0")
+  }
+  if(roomTest){
+    const digests=require(path.join(source,'room-file.cjs')).create(()=>new Set(tracks.map(t=>t.audio)))
+    ipcMain.handle('room-hash',(_,url)=>digests(url))
+    return require('./room-ui.cjs')({load,source,js,wc,delay,errors,presence})
   }
   if(pitchTest||modes){
     await load()
@@ -442,6 +449,11 @@ async function run(){
     assert.ok(await js("localStorage.waveGuide==='done'&&$('guideStrip').hidden&&JSON.parse(localStorage.playlists)[0].songs.length===1"))
     await load()
     assert.ok(await js("$('guideStrip').hidden&&!document.querySelector('.guideTarget')"))
+    await js("$('profileMenu').click();$('openRoom').click();$('roomInput').value='file:///invalid';$('roomJoin').requestSubmit()")
+    assert.ok(await js("$('room').open&&$('roomStatus').textContent==='Check the room code'&&$('roomBadge').hidden&&!window.peerjs"))
+    await js("$('roomClose').click()")
+    await until("!$('room').open&&$('roomInput').value===''")
+    console.log('PASS · room dialog stays offline until a valid invitation or explicit creation')
     await js(replay)
     assert.equal(await js("$('guideProgress').textContent"),'1 / 2')
     await js("rows.children[1].click()")

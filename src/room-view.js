@@ -1,0 +1,304 @@
+// A listener has a temporary deck so that the host cannot edit the local
+// queue, speed, per-track pitch, repeat mode or saved resume position.
+roomSession=(()=>{
+  const dialog=$('room'),status=$('roomStatus')
+  let session,mode='',host=false,code='',live=false,held=false,guest,guestTone=0
+  let frame,received=0,local,lookup,library,sequence=0,cache,reading=false
+  const hosting=()=>!!session&&host&&live
+  const following=()=>!!session&&!host&&live
+  const invited=()=>session&&host&&mode==='waiting'&&discordToggle.checked&&$('roomDiscord').checked
+  const invitation=()=>invited()?code:undefined
+  const message=s=>{status.textContent=s?tr(s):''}
+  const hide=(id,hidden)=>{$(id).hidden=hidden}
+  const localSong=t=>t?.audio?.startsWith('file:')&&waveRoom.ref(t)
+  function volume(){
+    if(guest){
+      guest.volume=audio.volume
+      guest.muted=audio.muted
+    }
+    $('roomVolume').value=audio.muted?0:Math.round(audio.volume*100)
+    paint($('roomVolume'))
+  }
+  audio.addEventListener('volumechange',volume)
+  $('roomVolume').oninput=()=>changeVolume($('roomVolume').value)
+  function resetDeck(){
+    ++sequence
+    lookup=local=library=frame=undefined
+    if(!guest)return
+    guest.pause()
+    guest.removeAttribute('src')
+    guest.load()
+  }
+  function ensureDeck(){
+    if(!guest){
+      const element=()=>document.createElement('audio')
+      guest=createDecks(element(),element,{waveSound:localStorage.waveSound},sound)
+      guest.init({context:()=>outputs.effects(),changed:()=>{},unavailable:()=>message('Обработка звука недоступна'),
+        pitch:()=>guestTone,level:surface.level,analyze:surface.analyze,next:()=>undefined,segment:()=>true})
+      guest.addEventListener('loadedmetadata',align)
+      guest.addEventListener('error',()=>{if(following()&&guest.error)missing()})
+    }
+    guest.configure({...audio.prefs,fade:0})
+    volume()
+  }
+  function control(action){
+    if(!following()||action&&!['play','pause','stop','playpause'].includes(action))return
+    held=action==='play'?false:action==='pause'||action==='stop'?true:!held
+    $('roomHold').textContent=tr(held?'Догнать':'Пауза')
+    if(held){guest.pause();message('Вы на паузе')}
+    else align()
+  }
+  audio.addEventListener('output-interrupted',()=>{if(following())control('pause')})
+  function missing(){
+    guest.pause()
+    local=undefined
+    message('Нет этой записи. Ждём следующий трек.')
+    hide('roomMap',!frame?.song)
+  }
+  function align(){
+    if(!following()||!frame?.song||!local||!guest.readyState||guest.error)return
+    if(!Number.isFinite(guest.duration)||Math.abs(guest.duration-frame.duration)>.25)return missing()
+    if(held)return
+    const output=outputs.state()
+    if(output.blocked||output.selected!==(guest.sinkId||'')){
+      control('pause')
+      message('Выберите доступный аудиовыход у громкости')
+      return
+    }
+    const position=waveRoom.position(frame,performance.now()-received)
+    guest.preservesPitch=frame.preserve
+    if(guest.playbackRate!==frame.rate)guest.defaultPlaybackRate=guest.playbackRate=frame.rate
+    if(guestTone!==frame.tone){guestTone=frame.tone;guest.refreshPitch()}
+    if(!frame.playing||position>=guest.duration)guest.pause()
+    const tolerance=frame.playing ? .2 : .04
+    if(Math.abs(guest.currentTime-position)>tolerance)guest.currentTime=position
+    if(frame.playing&&position<guest.duration&&guest.paused){
+      const id=sequence
+      guest.play().catch(e=>{if(id===sequence&&following()&&e.name!=='AbortError')control('pause')})
+    }
+    message(frame.playing?'Слушаете вместе':'Ведущий на паузе')
+  }
+  function display(s,cover){
+    const song=s?.song
+    $('roomTitle').textContent=song?.title||tr('Ожидание локальной карты')
+    $('roomArtist').textContent=song?.artist||''
+    const next=$('roomNext')
+    next.textContent=s?.next?tr('Следующий трек')+' · '+[s.next.artist,s.next.title].filter(Boolean).join(' — '):''
+    $('roomProgress').value=song?s.time/s.duration:0
+    $('roomPosition').textContent=song?clock(s.time/s.rate)+' / '+clock(s.duration/s.rate):'—'
+    $('roomSpeed').textContent=song?s.rate+'× · '+tr('Сдвиг тона')+' '+(s.tone>0?'+':'')+s.tone:''
+    const art=$('roomCover')
+    if((cover||'')!==(art.dataset.cover||'')){
+      art.dataset.cover=cover||''
+      art.innerHTML=icon('disc')
+      if(cover?.startsWith('file:')){
+        const img=new Image()
+        img.alt=''
+        img.onerror=()=>{if(img.parentElement===art)art.innerHTML=icon('disc')}
+        img.src=cover
+        art.replaceChildren(img)
+      }
+    }
+  }
+  async function follow(s,latency){
+    if(!following())return
+    if(!s.song){
+      if(frame||local)resetDeck()
+      hide('roomMap',true)
+      display()
+      return message('Ожидание локальной карты')
+    }
+    frame=s
+    received=performance.now()-latency
+    const key=s.hash+'/'+s.song.setId
+    const tracks=lastResult?.tracks
+    if(lookup===key&&library===tracks){
+      display(s,local?.cover)
+      return align()
+    }
+    guest.pause()
+    lookup=key
+    library=tracks
+    const id=++sequence
+    local=undefined
+    display(s)
+    message('Сверяем запись…')
+    hide('roomMap',true)
+    for(const t of waveRoom.candidates(tracks||[],s.song)){
+      if(journal.hidden(t))continue
+      const hash=await player.roomHash(t.audio).catch(()=>null)
+      if(sequence!==id)return
+      if(hash!==s.hash)continue
+      if(!await outputs.ready()){
+        if(sequence===id){lookup=undefined;control('pause')}
+        return
+      }
+      if(sequence!==id)return
+      const sink=outputs.state().selected
+      if(guest.sinkId!==sink){
+        try{await guest.setSinkId(sink)}catch{if(sequence===id){lookup=undefined;control('pause')}return}
+      }
+      if(sequence!==id)return
+      local=t
+      display(frame,t.cover)
+      guest.src=t.audio
+      return
+    }
+    missing()
+  }
+  function snapshot(){
+    const t=current,song=localSong(t)
+    if(!song||!audio.readyState||audio.error||!Number.isFinite(audio.duration)){
+      if(dialog.open)display()
+      return {song:null}
+    }
+    if(cache?.url!==t.audio){
+      if(!reading){
+        reading=true
+        const owner=session
+        player.roomHash(t.audio).catch(()=>null).then(hash=>{
+          reading=false
+          if(hosting()&&owner===session&&current===t){
+            cache={url:t.audio,hash}
+            session.pulse()
+          }
+        })
+      }
+      return {song:null}
+    }
+    if(!cache.hash)return {song:null}
+    const data={song,hash:cache.hash,time:audio.currentTime,duration:audio.duration,
+      playing:!audio.paused&&!audio.ended&&!audio.seeking&&audio.readyState>=2,
+      tone:tonePrefs.value(t),preserve:audio.preservesPitch,rate:audio.playbackRate,
+      next:localSong(audio.loop||segment.active()?t:lineup.nextTrack())||null}
+    if(dialog.open)display(data,t.cover)
+    return data
+  }
+  let timer
+  function notify(){
+    if(!hosting())return
+    clearTimeout(timer)
+    timer=setTimeout(()=>session?.pulse(),55)
+  }
+  for(const name of ['playing','pause','waiting','seeked','ratechange','ended','error','emptied'])audio.addEventListener(name,notify)
+  function discordChanged(){
+    $('roomDiscord').disabled=!discordToggle.checked
+    if(!discordToggle.checked)$('roomDiscord').checked=false
+    $('roomDiscordHint').textContent=tr(discordToggle.checked?
+      'Любой, кто видит активность, сможет запросить вход. Вы подтверждаете его вручную.':
+      'Сначала включите показ трека в Discord в настройках.')
+  }
+  const labels={connecting:'Соединяемся…',waiting:'Вы ведущий. Отправьте код другу.',request:'Слушатель просит войти',
+    pending:'Ждём подтверждения ведущего',reconnecting:'Повторное подключение…',expired:'Срок приглашения истёк',
+    ended:'Комната закрыта',failed:'Нет соединения. Проверьте код и сеть.',left:''}
+  function show(){
+    if(!dialog.open&&innerWidth>=600)dialog.showModal()
+  }
+  function change(next,digits){
+    const wasHost=host
+    if(next==='live'&&!host)outputs.pause()
+    mode=next
+    live=next==='live'
+    const done=['failed','expired','ended','left'].includes(next)
+    if(done){
+      clearTimeout(timer)
+      session=cache=null
+      host=false
+      code=$('roomCode').value=$('roomInput').value=''
+      $('roomDiscord').checked=false
+      resetDeck()
+    }
+    if(!done&&!live&&!host)resetDeck()
+    hide('roomEntry',!done)
+    hide('roomBadge',done)
+    $('roomBadge').classList.toggle('waiting',mode==='request')
+    hide('roomInvite',!host||mode!=='waiting')
+    hide('roomVerify',!['request','pending'].includes(mode))
+    hide('roomDecision',!host)
+    $('roomDigits').textContent=digits||''
+    hide('roomTrack',!live)
+    hide('roomSound',host)
+    hide('roomMap',true)
+    hide('roomActions',done)
+    hide('roomHide',!host)
+    $('roomLeave').textContent=tr(host?'Закрыть комнату':'Выйти из комнаты')
+    $('roomClose').title=tr(!done&&!host?'Выйти из комнаты':'Закрыть')
+    message(live?(host?'Вы ведущий · 2 из 2':'Сверяем запись…'):labels[next])
+    if(mode==='waiting'){
+      $('roomCode').value=code
+      discordChanged()
+    }
+    if(mode==='request'){
+      if(!dialog.open)toast(tr('Слушатель просит войти'))
+      show()
+    }
+    if(live){
+      display()
+      if(!host){
+        ensureDeck()
+        $('roomHold').textContent=tr(held?'Догнать':'Пауза')
+      }
+    }
+    if(wasHost){
+      audio.reconcile()
+      shareTrack()
+      if(done&&!dialog.open&&next!=='left')toast(tr(labels[next]))
+    }
+  }
+  async function peerFactory(id){
+    await import('../node_modules/peerjs/dist/peerjs.min.js')
+    return new window.peerjs.Peer(id,{secure:true,debug:0})
+  }
+  function begin(isHost,value){
+    if(session)return
+    if(!waveRoom.validCode(value))return message('Проверьте код комнаты')
+    if(isHost&&!localSong(current))return message('Выберите скачанную карту с номером osu!')
+    host=isHost
+    held=false
+    code=value
+    $('roomInput').value=''
+    session=createRoomLink({host,code,peerFactory,change,onFrame:follow,snapshot})
+    session.start()
+  }
+  function invite(value){
+    if(session||!discordToggle.checked||!waveRoom.validCode(value))return
+    $('roomInput').value=value
+    message('Приглашение из Discord. Подтвердите вход.')
+    show()
+  }
+  const stop=()=>session?.finish()
+  $('openRoom').onclick=()=>{$('profileActions').hidePopover();show()}
+  $('roomBadge').onclick=show
+  $('roomCreate').onclick=()=>begin(true,'ow1-'+crypto.randomUUID().replaceAll('-',''))
+  $('roomJoin').onsubmit=e=>{e.preventDefault();begin(false,$('roomInput').value.trim().toLowerCase())}
+  $('roomCopy').onclick=async()=>{
+    if(await player.copyRoom(code).catch(()=>false))message('Код скопирован')
+    else $('roomCode').select()
+  }
+  $('roomCode').onclick=e=>e.target.select()
+  $('roomAdmit').onclick=()=>session?.accept()
+  $('roomReject').onclick=()=>session?.reject()
+  $('roomLeave').onclick=stop
+  $('roomHide').onclick=()=>dialog.close()
+  $('roomMap').onclick=()=>{if(following()&&frame?.song)player.map('set',frame.song.setId)}
+  $('roomHold').onclick=()=>control()
+  $('roomDiscord').onchange=shareTrack
+  // A queued close event can arrive after a Discord invitation reopens the dialog.
+  function dismiss(){
+    if(!host)stop()
+    $('roomInput').value=''
+    if(!session)message('')
+  }
+  $('roomClose').onclick=()=>{dismiss();dialog.close()}
+  dialog.oncancel=dismiss
+  dialog.onclose=()=>{if(!dialog.open)dismiss()}
+  window.addEventListener('pagehide',stop)
+  function unsupported(){
+    $('roomDiscord').checked=false
+    $('roomDiscord').disabled=true
+    const hint=tr('Discord не принял приглашение. Отправьте код другу.')
+    $('roomDiscordHint').textContent=hint
+    if(!dialog.open)toast(hint)
+  }
+  return {following,hosting,control,discordChanged,invitation,invite,stop,unsupported}
+})()

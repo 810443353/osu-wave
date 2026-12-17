@@ -33,6 +33,12 @@ if(windows){
 }
 fs.mkdirSync(app,{recursive:true})
 require('./stretch.cjs')(app)
+// Load the browser bundle only on explicit room creation or join. Include
+// the redistribution notices for its bundled dependencies as well.
+for(const name of ['peerjs/dist/peerjs.min.js','peerjs/LICENSE','webrtc-adapter/LICENSE.md',
+  'sdp/LICENSE','peerjs-js-binarypack/LICENSE','eventemitter3/LICENSE','@msgpack/msgpack/LICENSE']){
+  copy(join('node_modules',name),join(app,'node_modules',name))
+}
 copy('dist/wave.png',join(app,'wave.png'))
 if(windows)copy('dist/bar-metrics.exe',join(app,'bar-metrics.exe'))
 // The packed timestamp distinguishes older uploads when a release tag is reused.
@@ -49,6 +55,7 @@ const files=[
   'profile.cjs','music.js','recordings.js','listening.js','playlist-art.js','artists.js','shelf.js','shelf.css','wrapped.js','account.js',
   'artist-links.cjs','artist-view.js','artist-view.css','featured.json','popular.json',
   'gallery.cjs','gallery.js','gallery.css','gallery.json',
+  'room.css','room.js','room-file.cjs','room-link.js','room-view.js',
   'lastfm.cjs','scrobble.js',
   'i18n.js','shortcuts.js','settings.js','tournaments.js','owc.json','packs.cjs',
   'main.cjs','mini-window.cjs','mini-fullscreen.cjs','preload.cjs','updates.cjs','discord.cjs','scan.cjs','rates.cjs','collections.cjs','library.cjs','watch.cjs','taskbar.cjs',

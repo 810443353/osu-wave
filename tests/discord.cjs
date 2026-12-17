@@ -76,6 +76,47 @@ function harness(t,options={}){
   t.after(()=>rpc.stop())
   return {rpc,sockets,states}
 }
+test('one-time Discord Join is opt-in, subscribes while paused and rejects non-room data',async t=>{
+  const joins=[],room='ow1-'+'a'.repeat(32)
+  const {rpc,sockets}=harness(t,{onJoin:id=>joins.push(id)})
+  rpc.update(null,true)
+  const s=sockets[0]
+  s.ready()
+  await delay(15)
+  assert.equal(s.sent[1][1].cmd,'SUBSCRIBE')
+  assert.equal(s.sent[1][1].evt,'ACTIVITY_JOIN')
+  assert.equal(s.sent.length,2)
+  for(const secret of ['http://example.org','file:///audio',room+'/x',room])
+    s.emit('data',frame(1,{cmd:'DISPATCH',evt:'ACTIVITY_JOIN',data:{secret}}))
+  assert.deepEqual(joins,[room])
+  rpc.update({...song,setId:1,room},true)
+  await delay(15)
+  const activity=s.sent.at(-1)[1].args.activity
+  assert.deepEqual(activity.secrets,{join:room})
+  assert.deepEqual(activity.party.size,[1,2])
+  assert.ok(!activity.buttons&&!activity.party.id.includes(room))
+  s.ack()
+  rpc.update(null,true)
+  await delay(15)
+  assert.equal(s.sent.at(-1)[1].args.activity,null)
+  s.ack()
+  rpc.update(null,false)
+  assert.equal(s.writable,false)
+  assert.ok(!activityFor({...song,room:'not a code'}).secrets)
+})
+test('unsupported Discord Join does not break ordinary listening presence',async t=>{
+  const {rpc,sockets}=harness(t,{onJoin:()=>{}})
+  rpc.update({...song,room:'ow1-'+'f'.repeat(32)},true)
+  const s=sockets[0]
+  s.ready()
+  s.emit('data',frame(1,{cmd:'SUBSCRIBE',evt:'ERROR',nonce:s.sent.at(-1)[1].nonce}))
+  await delay(15)
+  s.emit('data',frame(1,{cmd:'SET_ACTIVITY',evt:'ERROR',nonce:s.sent.at(-1)[1].nonce}))
+  await delay(15)
+  assert.equal(s.writable,true)
+  assert.deepEqual(s.sent.at(-1)[1].args.activity.details,song.title)
+  assert.ok(!s.sent.at(-1)[1].args.activity.secrets)
+})
 test('Discord IPC waits for READY, reads split frames and PING, removes activity on pause',async t=>{
   const {rpc,sockets,states}=harness(t)
   assert.equal(sockets.length,0)

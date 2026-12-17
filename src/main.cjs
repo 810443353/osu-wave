@@ -71,10 +71,19 @@ let identity,libraryIndex=new Map()
 let lastfm
 ipcMain.handle('lastfm',(event,action,value)=>trusted(event)&&lastfm?lastfm.handle(action,value):null)
 const trusted=event=>win&&!win.isDestroyed()&&event.sender===win.webContents&&event.senderFrame===win.webContents.mainFrame
+const roomHash=require('./room-file.cjs').create(()=>libraryIndex)
+ipcMain.handle('room-hash',(event,url)=>trusted(event)?roomHash(url):undefined)
+ipcMain.handle('room-copy',(event,code)=>{
+  if(!trusted(event)||!require('./room.js').validCode(code))return false
+  clipboard.writeText(code)
+  return true
+})
 ipcMain.handle('first-run',event=>trusted(event)&&freshProfile)
-const discord=require('./discord.cjs').createPresence('1582377552784261264',state=>send('discordState',state))
-ipcMain.on('discord', (event,track)=>{
-  if(trusted(event))discord.update(track)
+const discord=require('./discord.cjs').createPresence('1582377552784261264',state=>send('discordState',state),{
+  onJoin:code=>{mode('full');send('roomJoin',code)}
+})
+ipcMain.on('discord', (event,track,receive)=>{
+  if(trusted(event))discord.update(track,receive)
 })
 ipcMain.handle('backup-v2',(event,data)=>{
   if(!trusted(event))return false

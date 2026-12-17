@@ -582,6 +582,7 @@
   handleMedia=shortcuts.mediaRouter((combo,fallback,action)=>{
     if(testing())return showKey(combo)
     if(editing)return assign(combo)
+    if(roomSession?.following()&&$('mediaKeys').checked)return roomSession.control(action||(fallback==='play'?'playpause':fallback))
     const bound=reserved(combo)?null:assigned(combo)
     if(bound&&bound!=='play')return invoke(bound)
     if(!current||(!bound&&!$('mediaKeys').checked))return

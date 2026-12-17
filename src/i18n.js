@@ -303,6 +303,48 @@ Last.fm пропустил запись.|Last.fm skipped a listen.|Last.fm が�
 Nightcore · ×1,5 с повышением тона|Nightcore · ×1.5 with higher pitch|Nightcore · ピッチを上げて1.5倍速
 Звук|Mute / unmute|ミュート切替
 Громкость|Volume|音量
+Слушайте вдвоём|Listen with a friend|友達と一緒に聴く
+Ведущий выбирает музыку. У каждого играет своя копия из osu!.|The host picks the music. Each player uses their own osu! files.|ホストが曲を選び、それぞれの端末の osu! ファイルを再生します。
+Создать комнату|Create room|ルームを作成
+Приглашение друга|Invitation from a friend|友達からの招待
+Код комнаты|Room code|ルームコード
+Войти|Join|参加
+Только при создании комнаты или входе используются PeerJS Cloud, Google STUN и при необходимости TURN от PeerJS. Службы подключения и второй участник могут видеть ваш IP. После подтверждения передаются названия, номера карт, контрольная сумма записи и команды воспроизведения. Если разрешить вход через Discord, он получит временный код комнаты.|Only creating or joining a room contacts PeerJS Cloud, Google STUN and, if needed, PeerJS TURN. Connection services and the other participant may see your IP. Once accepted, the session shares track names, map IDs, a recording checksum and playback commands. If you enable joining from Discord, it receives the temporary room code.|ルーム作成時と参加時に限り、PeerJS Cloud、Google STUN、必要に応じて PeerJS TURN を使用します。接続サービスと相手に IP アドレスが見える場合があります。承認後に曲名、マップ ID、音源のチェックサムと再生情報を共有します。Discord からの参加を許可すると、一時コードが Discord に送信されます。
+Соединение через PeerJS и Google STUN. Другу может быть виден ваш IP. Передаются данные текущей и следующей карты и команды плеера. Музыка остаётся на устройстве.|Uses PeerJS and Google STUN. Your peer may see your IP. Only playback commands and details of the current and next maps are shared. Music stays on your device.|PeerJS と Google STUN を使用します。相手に IP アドレスが見える場合があります。再生情報と現在および次のマップの情報のみを共有し、音楽は端末に残ります。
+Плавные переходы у ведущего временно отключаются. Если карты нет, плеер дождётся следующей.|Crossfade pauses during the session. If a map is missing, the player waits for the next one.|参加中はクロスフェードが無効になります。マップがない場合は次の曲を待ちます。
+Код на 10 минут|Code valid for 10 minutes|10 分間有効なコード
+Копировать|Copy|コピー
+Разрешить вход через активность Discord|Allow joining from Discord activity|Discord のアクティビティからの参加を許可
+Сверьте эти символы с другом|Check that your codes match|友達とコードが一致するか確認してください
+Принять|Accept|承認
+Отклонить|Decline|拒否
+Открыть карту|Open beatmap|マップを開く
+Выйти из комнаты|Leave room|退出
+Закрыть комнату|End room|ルームを終了
+К плееру|Back to player|プレイヤーに戻る
+Догнать|Catch up|再同期
+Вы на паузе|Paused on your device|自分の端末で一時停止中
+Нет этой записи. Ждём следующий трек.|This recording is missing. Waiting for the next track.|この音源がないため次の曲を待っています。
+Слушаете вместе|Listening together|一緒に再生中
+Ведущий на паузе|Host paused playback|ホストが一時停止中
+Ожидание локальной карты|Waiting for a local beatmap|ローカルのマップを待っています
+Сверяем запись…|Matching the recording…|音源を確認中…
+Любой, кто видит активность, сможет запросить вход. Вы подтверждаете его вручную.|Anyone who sees your activity can ask to join. You decide who gets in.|アクティビティが見える人は参加を申請できます。参加にはあなたの承認が必要です。
+Сначала включите показ трека в Discord в настройках.|Enable Discord track sharing in Settings first.|先に設定で Discord への曲の表示を有効にしてください。
+Соединяемся…|Connecting…|接続中…
+Вы ведущий. Отправьте код другу.|You’re the host. Send the code to a friend.|あなたがホストです。友達にコードを送ってください。
+Слушатель просит войти|A listener wants to join|参加リクエストが届きました
+Ждём подтверждения ведущего|Waiting for the host to accept|ホストの承認待ち
+Повторное подключение…|Reconnecting…|再接続中…
+Срок приглашения истёк|The invitation expired|招待の期限が切れました
+Комната закрыта|Room closed|ルームが終了しました
+Нет соединения. Проверьте код и сеть.|Could not connect. Check the code and your network.|接続できません。コードとネットワークを確認してください。
+Вы ведущий · 2 из 2|You’re the host · 2 of 2|ホスト · 2/2 人
+Проверьте код комнаты|Check the room code|ルームコードを確認してください
+Выберите скачанную карту с номером osu!|Select a downloaded beatmap with an osu! set ID|osu! のセット ID があるダウンロード済みマップを選んでください
+Приглашение из Discord. Подтвердите вход.|Discord invitation. Confirm to join.|Discord からの招待です。参加を確認してください。
+Код скопирован|Code copied|コードをコピーしました
+Discord не принял приглашение. Отправьте код другу.|Discord did not accept the invite. Send your friend the code.|Discord で招待を設定できませんでした。友達にコードを送ってください。
 Переключить скорость|Change speed|速度を変更
 Год турнира|Tournament year|大会年
 Профиль|Profile|プロフィール

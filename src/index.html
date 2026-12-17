@@ -2,12 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' file:; img-src https://osu.ppy.sh/wiki/images/shared/news/ file: data: https://assets.ppy.sh https://a.ppy.sh; media-src file: https://b.ppy.sh https://assets.ppy.sh/artists/; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' file: wss://0.peerjs.com/peerjs; img-src https://osu.ppy.sh/wiki/images/shared/news/ file: data: https://assets.ppy.sh https://a.ppy.sh; media-src file: https://b.ppy.sh https://assets.ppy.sh/artists/; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
   <title>osu!wave</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="shelf.css">
   <link rel="stylesheet" href="artist-view.css">
   <link rel="stylesheet" href="gallery.css">
+  <link rel="stylesheet" href="room.css">
   <link rel="stylesheet" href="filters.css">
   <link rel="stylesheet" href="profile.css">
   <link rel="stylesheet" href="theater.css">
@@ -50,6 +51,9 @@
   <script defer src="guide.js"></script>
   <script defer src="sources.js"></script>
   <script defer src="ui.js"></script>
+  <script defer src="room.js"></script>
+  <script defer src="room-link.js"></script>
+  <script defer src="room-view.js"></script>
   <script defer src="scrobble.js"></script>
   <script defer src="settings.js"></script>
   <script defer src="transfer.js"></script>
@@ -63,6 +67,7 @@
   <button id="online" data-icon="link" title="Открыть превью по ссылке на osu!">Превью</button>
   <button id="settings" data-icon="folder" title="Управление папками">Папки</button>
   <div class="spacer"></div>
+  <button id="roomBadge" hidden data-icon="headphones" title="Listen Together"></button>
   <button id="profileMenu" title="Профиль" popovertarget="profileActions">
     <span id="smallAvatar" data-icon="user"></span><span id="profileName">Профиль</span><span data-icon="chevron"></span>
   </button>
@@ -90,12 +95,54 @@
 <div id="profileActions" popover>
   <button id="goHome" data-icon="user">Мой профиль</button>
   <button id="goHistory" data-icon="history">История</button>
+  <button id="openRoom" data-icon="headphones">Listen Together</button>
   <button id="openGallery" data-icon="image">Галерея osu!</button>
   <button id="findUser" data-icon="search">Поиск игроков</button>
   <button id="privacyButton" data-icon="shield">Данные и подключения</button>
   <button id="signIn" data-icon="link">Войти через osu!</button>
   <button id="signOut" data-icon="unlink" hidden>Выйти из osu!wave</button>
 </div>
+<dialog id="room" aria-labelledby="roomHeading">
+  <button id="roomClose" class="exit" data-icon="close" title="Закрыть"></button>
+  <h2 id="roomHeading">Listen Together</h2>
+  <p id="roomStatus" role="status"></p>
+  <div id="roomEntry">
+    <div class="roomLead">
+      <div class="roomDiscs" aria-hidden="true"><i></i><i></i></div>
+      <div><strong>Слушайте вдвоём</strong><p>Ведущий выбирает музыку. У каждого играет своя копия из osu!.</p></div>
+    </div>
+    <button id="roomCreate" class="pink">Создать комнату</button>
+    <form id="roomJoin">
+      <label for="roomInput">Приглашение друга</label>
+      <div class="line"><input id="roomInput" maxlength="64" required autocomplete="off" spellcheck="false" placeholder="Код комнаты"><button class="pink" type="submit">Войти</button></div>
+    </form>
+    <p class="roomNote">Соединение через PeerJS и Google STUN. Другу может быть виден ваш IP. Передаются данные текущей и следующей карты и команды плеера. Музыка остаётся на устройстве.</p>
+    <p class="roomNote">Плавные переходы у ведущего временно отключаются. Если карты нет, плеер дождётся следующей.</p>
+  </div>
+  <div id="roomInvite" hidden>
+    <label for="roomCode">Код на 10 минут</label>
+    <div class="line"><input readonly id="roomCode"><button id="roomCopy" data-icon="link">Копировать</button></div>
+    <label id="roomShare"><input type="checkbox" id="roomDiscord"> Разрешить вход через активность Discord</label>
+    <p id="roomDiscordHint" class="roomNote"></p>
+  </div>
+  <div id="roomVerify" hidden>
+    <p>Сверьте эти символы с другом</p><b id="roomDigits"></b>
+    <div class="line" id="roomDecision"><button id="roomAdmit" class="pink">Принять</button><button id="roomReject">Отклонить</button></div>
+  </div>
+  <div id="roomTrack" hidden>
+    <div class="line"><div id="roomCover" data-icon="disc"></div>
+      <div><strong id="roomTitle"></strong><p id="roomArtist"></p></div></div>
+    <progress id="roomProgress" value="0" max="1"></progress>
+    <div class="line roomTimes"><span id="roomPosition"></span><span id="roomSpeed"></span></div>
+    <p id="roomNext"></p>
+    <button id="roomMap" data-icon="link" hidden>Открыть карту</button>
+    <div class="line" id="roomSound">
+      <label for="roomVolume">Громкость</label><input id="roomVolume" type="range" min="0" max="100">
+      <button id="roomHold"></button>
+    </div>
+  </div>
+  <div class="line" id="roomActions" hidden><button id="roomLeave">Выйти из комнаты</button><button class="pink" id="roomHide">К плееру</button></div>
+</dialog>
 <main>
   <aside id="player">
     <div id="art">
@@ -523,6 +570,8 @@
   <p id="lastPrivacy" hidden>После подключения Last.fm можно отдельно разрешить передачу текущего трека и истории. Уходят только данные прослушивания — исполнитель, название, длительность и время начала. Превью и пути к файлам не передаются.</p>
   <h3>Discord Rich Presence</h3>
   <p>Если включить статус, Discord получит название трека, исполнителя, мод и время воспроизведения. Для карт с публичным ID также передаются ссылки на обложку и карту osu!. Локальные файлы, пути и данные профиля osu! не передаются.</p>
+  <h3>Listen Together</h3>
+  <p>Только при создании комнаты или входе используются PeerJS Cloud, Google STUN и при необходимости TURN от PeerJS. Службы подключения и второй участник могут видеть ваш IP. После подтверждения передаются названия, номера карт, контрольная сумма записи и команды воспроизведения. Если разрешить вход через Discord, он получит временный код комнаты.</p>
   <h3>Медиа и карты</h3>
   <p>a.ppy.sh и assets.ppy.sh отдают аватары и обложки, b.ppy.sh — превью, packs.ppy.sh — карты. Серверы видят ваш IP и запрошенные ресурсы. Изображения могут остаться в кэше.</p>
   <button id="policy" data-icon="site">Политика конфиденциальности osu!</button>

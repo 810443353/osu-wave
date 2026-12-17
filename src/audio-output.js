@@ -49,6 +49,7 @@ function createAudioOutput({audio,media,storage,makeContext,canRoute,changed,not
     interruptions++
     cancelTest()
     audio.pause()
+    audio.dispatchEvent?.(new Event('output-interrupted'))
   }
   function cancelWake(){
     wakeRevision++
