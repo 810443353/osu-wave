@@ -171,7 +171,9 @@ Select **By language** under track titles, choose the source languages and a tra
 
 Click the exposed edge of the record, then its center to change the label. Choose a color, an osu! design or a local PNG, JPG or WebP of up to 8 MB. **Apply** saves a square copy on this device. Click the edge again to slide the record back.
 
-Open **Settings → General → osu!wave cursor** for skins, trails and sizing up to 2× (128 pixels). On Windows **Try for 15 s** changes the standard arrow and link pointer. The trail switch controls both the player and the desktop. Power saver pauses trails. Apps with their own cursors may look different. Click **Keep until quit** to keep the change until you exit from the tray or press **Restore**. Your saved Windows scheme is unchanged. If the recovery process itself is killed, reapply the pointer scheme in Mouse Properties.
+Open **Settings → General → osu!wave cursor** for skins, trails and sizing up to 2× (128 pixels). Choose **Use in player only** to keep the change inside osu!wave. For the Windows arrow and link pointer, click **Use in Windows** and then **Keep until quit** within 15 seconds. The cursor stays active when you minimize to the tray. Click **Restore** or quit osu!wave completely to return to your previous pointers.
+
+The trail switch controls both the player and the desktop. Power saver pauses trails. Apps with their own cursors may look different. Your saved Windows scheme is unchanged. If the recovery process itself is killed, reapply the pointer scheme in Mouse Properties.
 
 On Windows, open **Themes → Capsule** or **Settings → Capsule** to change the theme and position. **General → Interface animations** overrides the system motion preference. Power saver temporarily pauses transitions.
 

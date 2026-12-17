@@ -280,10 +280,11 @@
       test.hidden=status==='trial'||status==='active'
       restore.hidden=!test.hidden
       keep.hidden=status!=='trial'
-      byId('cursorState').textContent=tr(status==='trial'?'Без подтверждения указатели вернутся через 15 секунд.':
-        status==='active'?'Курсор включён до выхода из плеера. Смените скин или размер, чтобы начать новую пробу.':
+      save.textContent=tr(status==='active'?'Готово':'Только в плеере')
+      byId('cursorState').textContent=tr(status==='trial'?'Нажмите «Оставить до выхода» в течение 15 секунд, иначе Windows вернёт прежний курсор.':
+        status==='active'?'Курсор включён во всей Windows. Он работает и в трее. Прежний курсор вернётся при полном выходе из osu!wave.':
         status==='error'?'Ошибка курсора. Проверьте схему указателей в настройках мыши Windows.':
-        'В Windows изменятся стрелка и указатель ссылок. След зависит от галочки выше и отключается при энергосбережении.')
+        'Включите курсор и за 15 секунд нажмите «Оставить до выхода». Он будет работать во всей Windows, даже когда плеер свёрнут в трей.')
       if(status==='trial')timer=setTimeout(()=>update(),15100)
     }
     test.onclick=()=>update('test')

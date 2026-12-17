@@ -500,12 +500,13 @@ Discord не принял статус. Если ошибка повторитс
 Не удалось сохранить оформление пластинки|Could not save the record label|レコードのラベルを保存できませんでした
 Вернуть|Restore|元に戻す
 Курсор Windows|Windows cursor|Windows カーソル
-Проба на 15 с|Try for 15 s|15 秒間試す
+Включить в Windows|Use in Windows|Windows で使う
+Только в плеере|Use in player only|プレイヤー内のみ
 Оставить до выхода|Keep until quit|終了まで使用
-Без подтверждения указатели вернутся через 15 секунд.|Your cursors return in 15 seconds unless you confirm.|確定しない場合は 15 秒後に元のカーソルに戻ります。
-Курсор включён до выхода из плеера. Смените скин или размер, чтобы начать новую пробу.|Active until you quit. Changing the skin or size requires another trial.|終了まで有効です。スキンやサイズを変更した場合はもう一度お試しください。
+Нажмите «Оставить до выхода» в течение 15 секунд, иначе Windows вернёт прежний курсор.|Click “Keep until quit” within 15 seconds or Windows will restore your previous cursor.|15 秒以内に「終了まで使用」を押さないと、元のカーソルに戻ります。
+Курсор включён во всей Windows. Он работает и в трее. Прежний курсор вернётся при полном выходе из osu!wave.|Active across Windows, even while osu!wave is in the tray. Your previous cursor returns when you quit osu!wave.|タスクトレイに最小化しても Windows 全体で有効です。osu!wave を終了すると元のカーソルに戻ります。
 Ошибка курсора. Проверьте схему указателей в настройках мыши Windows.|Pointer error. Check the pointer scheme in Windows mouse settings.|マウスの設定で Windows のポインターを確認してください。
-В Windows изменятся стрелка и указатель ссылок. След зависит от галочки выше и отключается при энергосбережении.|Try changes the Windows arrow and link cursor. The switch above controls the trail. Power saver pauses it.|Windows の矢印とリンクカーソルを変更します。軌跡は上の設定に従い、省電力モードでは停止します。
+Включите курсор и за 15 секунд нажмите «Оставить до выхода». Он будет работать во всей Windows, даже когда плеер свёрнут в трей.|Click “Use in Windows”, then “Keep until quit” within 15 seconds. The cursor stays active across Windows even when osu!wave is in the tray.|「Windows で使う」を押し、15 秒以内に「終了まで使用」を選びます。タスクトレイに最小化しても Windows 全体で有効です。
 Найти текст|Find lyrics|歌詞を検索
 Если нет в LRCLIB, искать в Lyrics.ovh|If missing in LRCLIB, search Lyrics.ovh|LRCLIB にない場合は Lyrics.ovh で検索
 Для поиска выбранные сервисы получат название и исполнителя. Свой текст имеет приоритет.|Selected services receive the title and artist. Your lyrics take priority.|選択したサービスに曲名とアーティスト名を送信します。自分の歌詞を優先します。

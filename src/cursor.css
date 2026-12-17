@@ -43,7 +43,12 @@
 #systemCursor{border-top:1px solid var(--line);padding-top:10px;font-size:13px}
 #systemCursor b{margin-right:auto}
 #systemCursor .cursorRow{flex-wrap:wrap;gap:8px}
-#systemCursor button{white-space:nowrap;flex:none}
-#systemCursor button{font-size:12px;padding:0 9px;background:#ff80ab14;color:var(--pink)}
+#systemCursor button{white-space:nowrap;flex:none;font-size:12px;padding:0 9px;background:#ff80ab14;color:var(--pink)}
+#systemCursor #cursorTest{border:1px solid #ff80ab66}
+#systemCursor #cursorKeep{background:var(--pink);color:#281725}
+#systemCursor button:hover{background:#ff80ab28}
+#systemCursor #cursorKeep:hover{background:#ff99c6}
+#cursorEditor:has(#cursorKeep:not([hidden])) #cursorApply{background:transparent;color:var(--muted)}
+#cursorEditor:has(#cursorKeep:not([hidden])) #cursorApply:hover{background:#ffffff0b;color:white}
 #systemCursor #cursorState{font-size:12px;margin:6px 0;color:#cac4ce;line-height:1.5}
 .cursorActions{border-top:1px solid var(--line);padding-top:16px;margin-top:20px}

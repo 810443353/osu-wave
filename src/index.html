@@ -1085,8 +1085,8 @@
   <label class="cursorRow">Размер<input type="range" id="cursorSize" min="16" max="128" step="1"><output id="cursorValue" for="cursorSize"></output></label>
   <label class="cursorRow">След за курсором<input type="checkbox" id="cursorTrail"></label>
   <div id="systemCursor" hidden>
-    <div class="cursorRow"><b>Курсор Windows</b><button id="cursorTest">Проба на 15 с</button>
-      <button id="cursorKeep" hidden>Оставить до выхода</button>
+    <div class="cursorRow"><b>Курсор Windows</b><button id="cursorTest" aria-describedby="cursorState">Включить в Windows</button>
+      <button id="cursorKeep" aria-describedby="cursorState" hidden>Оставить до выхода</button>
       <button id="cursorRestore" hidden>Вернуть</button>
     </div>
     <p id="cursorState" role="status"></p>

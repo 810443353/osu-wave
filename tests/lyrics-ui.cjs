@@ -192,16 +192,30 @@ async function check({js,until,delay,capture,lyricsFixture,wc,win}){
   await js("$('mixReset').click();$('mixSettings').click()")
   assert.ok(await js("audio.volume===.4&&$('hitVolume').value==='35'&&$('preferences').open&&!$('audioPane').hidden&&!$('hitOptions').hidden&&document.activeElement===$('hits')"))
   if(process.platform==='win32'){
-    await js("$('lookTab').click();$('cursorOpen').click()")
-    await until("$('cursorEditor').open&&!$('cursorTest').disabled")
+    await js("$('lookTab').click()")
+    for(const lang of ['en','ja','ru']){
+      await js("$('lang').value='"+lang+"';$('lang').onchange();$('cursorOpen').click()")
+      await until("$('cursorEditor').open&&!$('cursorTest').disabled")
+      assert.ok(await js("$('cursorTest').textContent.includes('Windows')&&$('cursorState').textContent.includes($('cursorKeep').textContent)&&$('cursorApply').textContent===tr('Только в плеере')"))
+      assert.ok(await js("$('cursorEditor').scrollWidth<=$('cursorEditor').clientWidth+1"))
+      await capture('cursor-windows-start-'+lang)
+      if(lang!=='ru'){
+        await js("$('cursorEditor').close()")
+        await delay(50)
+      }
+    }
     await js("$('cursorSize').value=128;$('cursorSize').dispatchEvent(new Event('input'));$('cursorTrail').click();$('cursorTest').click()")
     await until("!$('cursorKeep').hidden&&!$('cursorKeep').disabled")
+    assert.ok(await js("$('cursorState').textContent.includes('15')&&$('cursorState').textContent.includes($('cursorKeep').textContent)"))
     await capture('48-cursor')
     await js("$('cursorKeep').click()")
     await until("$('cursorKeep').hidden&&!$('cursorRestore').hidden&&!$('cursorRestore').disabled")
+    assert.ok(await js("$('cursorState').textContent.includes('Windows')&&$('cursorApply').textContent===tr('Готово')"))
+    await capture('cursor-windows-active')
     assert.ok(await js("JSON.parse(localStorage.waveCursor).trail&&JSON.parse(localStorage.waveCursor).size===128"))
     await js("$('cursorTrail').click();$('cursorRestore').click()")
     await until("!$('cursorTest').hidden&&!$('cursorTest').disabled")
+    assert.ok(await js("$('cursorApply').textContent===tr('Только в плеере')"))
     assert.ok(await js("!$('cursorState').textContent.includes('Ошибка')"))
     await js("$('cursorTest').click()")
     await until("!$('cursorKeep').hidden&&!$('cursorKeep').disabled")
