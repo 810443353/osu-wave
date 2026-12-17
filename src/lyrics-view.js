@@ -1,7 +1,7 @@
 const lyricView=(()=>{
   let source='',data,visibleLines,active=-2,token=0,confirm=false,marking=false
   let matches=[],online,request=0,timer,loaded=false,searched=false
-  let frame=0,parts,word=-1,span
+  let frame=0,parts,word=-1,span,lit=false
   const nearby=new Map()
   const showing=()=>!$('lyricPanel').hidden
   const mode=()=>$('lyricMode').value
@@ -57,7 +57,7 @@ const lyricView=(()=>{
     }
     for(const i of [index,index+1]){
       const row=lines[i]
-      if(!row?.text||nearby.has(i))continue
+      if(!row?.text||row.rest||nearby.has(i))continue
       if(visibleLines.strict&&!(row.words?.length>1))continue
       const span=list.children[i].firstElementChild
       const parts=lyrics.words(row,row.end??lines[i+1]?.at??duration())
@@ -80,18 +80,20 @@ const lyricView=(()=>{
     const index=lyrics.activeLine(visibleLines,time)
     const changed=index!==active
     const line=list.children[index]
-    if(changed){
+    const singing=!!line&&(mode()!=='karaoke'||lyrics.vocalAt(lines[index],time))
+    if(changed||lit!==singing){
       if(span){
         for(const w of span.children){
           w.classList.remove('singing')
-          w.classList.toggle('sung',index===active+1)
+          w.classList.toggle('sung',singing&&index===active+1)
         }
       }
       const old=list.children[active]
       if(old){old.classList.remove('now');old.tabIndex=-1}
       active=index
+      lit=singing
       if(mode()==='karaoke')prepareWords(list,lines,index)
-      if(line){
+      if(singing){
         line.classList.add('now')
         line.tabIndex=0
       }
@@ -102,8 +104,14 @@ const lyricView=(()=>{
       list.style.setProperty('--glide',(Number.isFinite(interval)?Math.max(90,Math.min(430,interval*.65)):430)+'ms')
       list.style.setProperty('--shift',y+'px')
     }
-    if(parts)highlight(time)
-    if(!frame&&mode()==='karaoke'&&!audio.paused&&!document.documentElement.classList.contains('still')){
+    if(parts&&singing)highlight(time)
+    // Audio events are sufficient in a break. Resume frame-precise updates
+    // near the next cue, including a new word in the same line.
+    const cues=visibleLines.cues
+    const next=cues?cues[lyrics.position(cues,time)+1]?.at:lines[index+1]?.at
+    const nextWord=!singing&&parts?parts[lyrics.position(parts,time)+1]?.at:undefined
+    const animate=singing||((nextWord??next)-time<=500*audio.playbackRate)
+    if(animate&&!frame&&mode()==='karaoke'&&!audio.paused&&!document.documentElement.classList.contains('still')){
       frame=requestAnimationFrame(()=>{frame=0;tick()})
     }
   }
@@ -158,6 +166,7 @@ const lyricView=(()=>{
     list.dataset.mode=mode()
     $('lyricViewport').scrollTop=0
     active=-2
+    lit=false
     span=parts=null
     if(visibleLines){
       const frag=document.createDocumentFragment()

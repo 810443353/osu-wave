@@ -987,6 +987,23 @@ test('Japanese karaoke follows only real cues, including seeks, gaps and mixed-s
   assert.deepEqual(timed.lines[1].words.map(w=>[w.at,w.end]),[[20300,22000],[22000,23000]])
   assert.ok(timeline(parse('A\nB'),90000,[],'karaoke','Track -TV ver.-').strict)
 })
+test('Karaoke holds during empty cues and long breaks without advancing the following line',()=>{
+  const {parse,timeline,activeLine,vocalAt}=require('../src/lyrics.js')
+  // Sound Chimera intervals, with synthetic lyrics only.
+  const parsed=parse('[01:12.42]One\n[01:13.71]\n[01:44.12]Two\n[02:56.90]Three\n[02:59.40]Four\n[03:25.70]Five\n[03:28.00][Instrumental]\n[04:00.00]Six')
+  const data=timeline(parsed,308000,[],'karaoke')
+  const active=t=>vocalAt(data.lines[activeLine(data,t)],t)
+  assert.deepEqual([72419,72420,73710,80000,104119,104120].map(active),[false,true,false,false,false,true])
+  assert.deepEqual([179400,190000,205699,205700,208001,240000,190000].map(active),[true,false,false,true,false,true,false])
+  assert.ok(data.lines[4].estimatedEnd)
+  assert.equal(parsed.lines[4].end,undefined)
+  assert.equal(timeline(parsed,308000,[],'lines').lines[4].end,undefined)
+  const explicit=timeline(parse('[00:01]<00:01>Hello<00:12>\n[00:20]Hi'),30000,[],'karaoke')
+  assert.equal(vocalAt(explicit.lines[0],11000),true)
+  assert.equal(vocalAt(explicit.lines[0],12000),false)
+  const wordGap={at:100,words:[{at:250,end:600},{at:1400,end:1600}]}
+  assert.deepEqual([110,250,600,1399,1400,1600].map(t=>vocalAt(wordGap,t)),[false,true,false,false,true,false])
+})
 test('TV version aliases and original titles recover timed results without borrowing the full track',async()=>{
   const {create,select}=require('../src/lyrics-online.cjs')
   const track={title:'Paper Moon -TV ver.-',artist:'Wave'}

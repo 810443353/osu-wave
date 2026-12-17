@@ -26,9 +26,16 @@ static class Launcher {
     }
 
     static bool Ready(){
-        return File.Exists(Exe) && File.Exists(Path.Combine(Release,"resources","app","src","main.cjs"))
-            && File.Exists(Path.Combine(Release,"resources","app","bar-metrics.exe"))
-            && File.Exists(Path.Combine(Release,"icudtl.dat"));
+        string app=Path.Combine(Release,"resources","app");
+        return File.Exists(Exe) && File.Exists(Path.Combine(Release,"icudtl.dat"))
+            && File.Exists(Path.Combine(app,"package.json"))
+            && File.Exists(Path.Combine(app,"src","main.cjs"))
+            && File.Exists(Path.Combine(app,"src","index.html"))
+            && File.Exists(Path.Combine(app,"src","preload.cjs"))
+            && File.Exists(Path.Combine(app,"src","ui.js"))
+            && File.Exists(Path.Combine(app,"node_modules","realm","prebuilds","node","realm.node"))
+            && File.Exists(Path.Combine(app,"bar-metrics.exe"))
+            && File.Exists(Path.Combine(app,"cursor-session.exe"));
     }
 
     static void Unpack(IProgress<int> progress){

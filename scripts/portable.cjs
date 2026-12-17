@@ -8,7 +8,12 @@ const run=(exe,args)=>execFileSync(exe,args,{stdio:'inherit',windowsHide:true})
 const zip='dist/payload.zip'
 fs.mkdirSync('dist/portable',{recursive:true})
 run('tar.exe',['-a','-cf',zip,'-C','dist/osu-wave','.'])
-const id=createHash('sha256').update(fs.readFileSync(zip)).digest('hex').slice(0,20)
+const hash=createHash('sha256')
+const buffer=Buffer.alloc(1024*1024),fd=fs.openSync(zip,'r')
+try{
+  for(let n;(n=fs.readSync(fd,buffer))>0;)hash.update(buffer.subarray(0,n))
+}finally{fs.closeSync(fd)}
+const id=hash.digest('hex').slice(0,20)
 fs.writeFileSync('dist/Build.cs','[assembly:System.Reflection.AssemblyVersion("'+version+'.0")]\n[assembly:System.Reflection.AssemblyInformationalVersion("'+tag+'")]\nstatic class Build{ public const string Id="'+version+'-'+id+'"; }')
 run(join(process.env.SystemRoot,'Microsoft.NET','Framework64','v4.0.30319','csc.exe'),[
   '/nologo','/target:winexe','/platform:x64','/optimize','/codepage:65001',

@@ -7,6 +7,8 @@ if(!(windows||mac||process.platform==='linux')||!(process.arch==='x64'||mac&&pro
 }
 require('./build-bar.cjs')
 const folder='dist/osu-wave'
+if(process.argv.includes('--fresh')&&fs.existsSync(folder))
+  throw Error('A previous build exists. Keep it separately and use an empty dist/osu-wave path for a clean candidate.')
 const bundle=join(folder,'osu!wave.app')
 const app=mac?join(bundle,'Contents/Resources/app'):join(folder,'resources/app')
 const copy=(from,to,filter)=>fs.cpSync(from,to,{recursive:true,filter,verbatimSymlinks:true})
@@ -51,7 +53,7 @@ if(windows)copy('dist/bar-metrics.exe',join(app,'bar-metrics.exe'))
 if(windows)copy('dist/cursor-session.exe',join(app,'cursor-session.exe'))
 // The packed timestamp distinguishes older uploads when a release tag is reused.
 fs.writeFileSync(join(app,'package.json'),JSON.stringify({...require('../package.json'),builtAt:Date.now()}))
-for(const file of ['LICENSE','README.md'])
+for(const file of ['LICENSE','README.md','README.ru.md'])
   copy(file,join(app,file))
 copy('src/assets/owc',join(app,'src/assets/owc'))
 const files=[

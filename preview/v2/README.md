@@ -1,4 +1,4 @@
-# osu!wave v2.0 · Preview 41
+# osu!wave v2.0 RC1
 
 [English](#en) · [Русский](#ru) · [日本語](#ja)
 
@@ -8,16 +8,16 @@
 
 osu!wave is a free, independent community player for music in your local osu! beatmaps. It is unaffiliated with the osu! team or ppy.
 
-- Reorder the queue while listening. The player remembers your place and reopens paused.
-- Switch between versions of a song with different BPMs. Share playlists as .osuwave files without sending audio.
-- Set speed in steps of 0.01× and adjust pitch by up to 12 semitones in either direction. Loop a section with A–B or blend songs with crossfade.
-- Browse Featured Artists, open your listening recap in Wrapped and transfer your library with a backup.
+- Play music from stable and lazer in one queue. Pick a recording, adjust speed or pitch and loop any section with A–B.
+- Listen Together keeps two players in sync over the internet. Each person plays their own local copy. Share playlists without audio.
+- Seek in full screen, follow timed karaoke through instrumental breaks and mix beatmap hitsounds separately from music.
+- Customize the mini player, Windows taskbar capsule and cursor. Connect Last.fm if you want to save your listening history.
 
 ![Playback queue with a demo library](../../docs/release-v2.0-en.png)
 
-### How do I start the Windows preview?
+### How do I start the Windows build?
 
-Exit the previous player from the tray first. Open osu-wave-v2-preview.exe. The preview shares your settings with the previous version. Pick a song to start listening offline without an account.
+Exit the previous version from the tray, save a backup and run the test EXE. Both versions use the same profile. No sign-in is needed to play local songs.
 
 ### Where are my beatmaps?
 
@@ -39,17 +39,25 @@ Open Settings → General → Transfer data. Use Export to save a .wavebackup fi
 
 Open the Discord desktop app. In the player, open Settings → General → Connections and enable Show current track in Discord. Play a local song and check the connection status under the switch. Turn it off to stop sharing.
 
-### Where is Last.fm?
+### How do I connect Last.fm?
 
-Only configured builds show Last.fm under General → Connections. Choose Link, grant access in the browser, then select Confirm sign-in. Now playing and scrobbling have separate switches. We tested the connection with a simulated service.
+In Settings → General → Last.fm, select Link and approve access in your browser. Return to the player and confirm sign-in. Now playing and scrobbling have separate switches.
+
+### How can I listen with a friend?
+
+Open Listen Together in your profile, create a room and send the invitation privately. Compare codes before approving. Audio stays on each device. If a song is missing, the guest waits for the next available recording.
+
+### What happens during an instrumental break?
+
+Karaoke clears the highlight until the next vocal cue. If a phrase has no end time, the player estimates it from nearby lines. For an exact break, use an LRC with an empty timestamped line.
 
 ### Desktop tests
 
 | Platform | What we tested |
 |---|---|
-| [Windows x64 · Preview 40](https://github.com/tohrumeow/osu-wave/actions/runs/49950440591) | Portable EXE, first launch, offline playback, profile upgrade, mini player and taskbar capsule. Check Bluetooth and multiple displays on hardware. |
-| [Ubuntu 22.04 x64 · Preview 40](https://github.com/tohrumeow/osu-wave/actions/runs/49950440591) | App packaging and UI tests in a virtual display. AppImage installation and Wayland still need testing. |
-| [macOS · Preview 40](https://github.com/tohrumeow/osu-wave/actions/runs/49950440591) | App bundle and UI tests on GitHub Actions. Signed installation and separate Intel and Apple silicon checks are pending. |
+| [Windows x64 · Preview 52](https://github.com/tohrumeow/osu-wave/actions/runs/49999935858) | Portable EXE, first launch, offline playback, profile upgrade, mini player and taskbar capsule. Check Bluetooth and multiple displays on hardware. |
+| [Ubuntu 22.04 x64 · Preview 52](https://github.com/tohrumeow/osu-wave/actions/runs/49999935858) | App packaging and UI tests in a virtual display. AppImage installation and Wayland still need testing. |
+| [macOS · Preview 52](https://github.com/tohrumeow/osu-wave/actions/runs/49999935858) | App bundle and UI tests on GitHub Actions. Signed installation and separate Intel and Apple silicon checks are pending. |
 
 <a id="ru"></a>
 
@@ -57,16 +65,16 @@ Only configured builds show Last.fm under General → Connections. Choose Link, 
 
 osu!wave — независимый бесплатный плеер для сообщества osu!. Он собирает музыку из ваших карт в одну локальную библиотеку. Проект не связан с командой osu! или ppy.
 
-- Меняй порядок треков прямо во время прослушивания. При следующем запуске плеер откроется на паузе с прежней позиции.
-- Версии трека с разным BPM собраны в одной строке. Плейлистом можно поделиться через файл .osuwave без аудио.
-- Меняй скорость с шагом 0,01× и тон в пределах октавы вверх или вниз. Повторяй фрагменты с A–B и включай плавные переходы между треками.
-- Открывай страницы Featured Artists, смотри свои итоги в Wrapped и переноси библиотеку через резервную копию.
+- Слушай музыку из stable и lazer в одной очереди. Выбирай версию песни, меняй скорость и тон, повторяй фрагменты с A–B.
+- Listen Together синхронизирует два плеера через интернет. Каждый слушает свою копию трека. Плейлистами можно делиться без аудио.
+- Перематывай в полном экране, следи за караоке с паузами на проигрышах и настраивай громкость хитсаундов отдельно от музыки.
+- Настраивай мини-плеер, капсулу на панели задач Windows и курсор. Подключи Last.fm, если хочешь сохранять историю прослушиваний.
 
 ![Очередь воспроизведения на тестовой библиотеке](../../docs/release-v2.0-ru.png)
 
-### Как запустить тестовую версию Windows?
+### Как запустить сборку для Windows?
 
-Сначала закрой предыдущую версию через значок в трее. Открой osu-wave-v2-preview.exe. Плеер использует тот же профиль настроек. Нажми на трек, чтобы слушать без интернета и входа в аккаунт.
+Заверши старую версию через значок в трее. Сохрани резервную копию и запусти EXE из тестовой сборки. Обе версии используют один профиль. Для воспроизведения локальных треков вход не нужен.
 
 ### Где мои карты?
 
@@ -88,17 +96,25 @@ osu!wave — независимый бесплатный плеер для со�
 
 Запусти настольный Discord. В плеере открой «Настройки → Общие → Подключения» и включи «Показывать трек в Discord». Включи песню из своей библиотеки и проверь статус под переключателем. Чтобы убрать трек из статуса, выключи эту опцию.
 
-### Где найти Last.fm?
+### Как подключить Last.fm?
 
-Пункт Last.fm появляется в разделе «Общие → Подключения» только в сборках с настроенной интеграцией. Нажми «Подключить», разреши доступ в браузере и вернись в плеер, чтобы подтвердить вход. Текущий трек и отправка истории включаются отдельно. Подключение пока проверили на тестовом сервисе.
+Открой «Настройки → Общие → Last.fm», нажми «Подключить» и разреши доступ в браузере. Вернись в приложение и подтверди вход. Текущий трек и сохранение прослушиваний включаются отдельно.
+
+### Как слушать с другом?
+
+В профиле открой Listen Together, создай комнату и передай приглашение лично другу. Сверьте код перед подтверждением. Треки остаются на ваших устройствах. Если у гостя нет песни, он дождётся следующей доступной записи.
+
+### Что происходит с текстом во время проигрыша?
+
+Караоке убирает подсветку до следующей метки вокала. Если время окончания фразы неизвестно, плеер оценивает его по соседним строкам. Для точной паузы можно открыть LRC с пустой строкой с таймкодом.
 
 ### Проверки на ПК
 
 | Платформа | Что проверили |
 |---|---|
-| [Windows x64 · Preview 40](https://github.com/tohrumeow/osu-wave/actions/runs/49950440591) | Проверили запуск portable EXE, музыку без сети, обновление профиля, мини-плеер и капсулу на панели задач. Остались Bluetooth и несколько мониторов на реальном ПК. |
-| [Ubuntu 22.04 x64 · Preview 40](https://github.com/tohrumeow/osu-wave/actions/runs/49950440591) | Собрали приложение и проверили интерфейс на виртуальном экране. Осталось проверить установку AppImage и работу на Wayland. |
-| [macOS · Preview 40](https://github.com/tohrumeow/osu-wave/actions/runs/49950440591) | Проверили сборку приложения и интерфейс в GitHub Actions. Остались установка с подписью и отдельные проверки на Intel и Apple silicon. |
+| [Windows x64 · Preview 52](https://github.com/tohrumeow/osu-wave/actions/runs/49999935858) | Проверили запуск portable EXE, музыку без сети, обновление профиля, мини-плеер и капсулу на панели задач. Остались Bluetooth и несколько мониторов на реальном ПК. |
+| [Ubuntu 22.04 x64 · Preview 52](https://github.com/tohrumeow/osu-wave/actions/runs/49999935858) | Собрали приложение и проверили интерфейс на виртуальном экране. Осталось проверить установку AppImage и работу на Wayland. |
+| [macOS · Preview 52](https://github.com/tohrumeow/osu-wave/actions/runs/49999935858) | Проверили сборку приложения и интерфейс в GitHub Actions. Остались установка с подписью и отдельные проверки на Intel и Apple silicon. |
 
 <a id="ja"></a>
 
@@ -106,16 +122,16 @@ osu!wave — независимый бесплатный плеер для со�
 
 osu!wave は端末内の譜面の音楽をまとめて聴ける、コミュニティ向けの無料プレイヤーです。osu! チームや ppy とは独立した非公式プロジェクトです。
 
-- 再生中にキューの順番を変更できます。次回の起動時は前回の位置で一時停止します。
-- 速度違いの音源を曲の一覧から選べます。.osuwave ファイルで音源を含めずにプレイリストを共有できます。
-- 再生速度は 0.01 倍刻み、キーは上下 12 半音の範囲で調整できます。A–B リピートと曲間のクロスフェードも使えます。
-- Featured Artists のページや Wrapped の再生記録を確認できます。バックアップからライブラリを移行できます。
+- stable と lazer の曲を同じキューで再生できます。音源、速度、キーを選び、A–B リピートで好きな部分を繰り返せます。
+- Listen Together で二人の再生をインターネット経由で同期できます。各自の音源を使い、音声を含めずにプレイリストを共有できます。
+- 全画面でのシーク、間奏でハイライトが消えるカラオケ、ヒットサウンドと音楽の個別音量調整に対応しました。
+- ミニプレイヤー、Windows のタスクバーのカプセル、カーソルをカスタマイズできます。Last.fm との連携で再生履歴を残せます。
 
 ![デモ用ライブラリの再生キュー](../../docs/release-v2.0-ja.png)
 
-### Windows でプレビュー版を起動するには？
+### Windows 版の起動方法は？
 
-先にトレイから旧バージョンを終了し、osu-wave-v2-preview.exe を開きます。設定は旧バージョンと共有します。曲を選ぶと、ログインせずにオフラインで再生できます。
+トレイから旧バージョンを終了し、バックアップを保存してテスト用 EXE を起動します。両方のバージョンで同じ設定を使います。ローカル再生にログインは不要です。
 
 ### 譜面が見つからない場合は？
 
@@ -137,14 +153,22 @@ OS の設定で接続し、音量の横にあるヘッドホンのアイコン�
 
 デスクトップ版 Discord を起動します。プレイヤーの「設定 → 一般 → 連携」で「Discord に再生中の曲を表示」をオンにします。手元の曲を再生し、スイッチの下で接続状況を確認します。共有をやめるにはオフにします。
 
-### Last.fm はどこにありますか？
+### Last.fm に連携するには？
 
-連携設定済みのビルドのみ「一般 → 連携」に Last.fm が表示されます。「連携」を押し、ブラウザーで許可してから「ログインを確認」を押します。再生中の曲の表示と履歴の送信は個別に選べます。接続テストには模擬サービスを使用しました。
+「設定 → 一般 → Last.fm」で連携を選び、ブラウザーで許可します。プレイヤーに戻ってログインを確認してください。再生中の曲の表示と履歴の送信は別々に設定できます。
+
+### 友達と聴くには？
+
+プロフィールの Listen Together でルームを作り、招待を個別に送ります。承認前にコードを照合してください。音源は各端末で再生します。ゲストの端末に曲がなければ次に再生できる曲を待ちます。
+
+### 間奏中の歌詞は？
+
+カラオケは次の歌い出しまで強調表示を止めます。終了時刻がない場合は前後の行から推定します。時刻付きの空行を含む LRC で間奏の開始を正確に指定できます。
 
 ### 動作確認
 
 | 環境 | 確認した内容 |
 |---|---|
-| [Windows x64 · Preview 40](https://github.com/tohrumeow/osu-wave/actions/runs/49950440591) | ポータブル版 EXE の初回起動、オフライン再生、プロフィールの移行、ミニプレイヤー、タスクバーのカプセルを確認しました。Bluetooth と複数画面は実機での確認が必要です。 |
-| [Ubuntu 22.04 x64 · Preview 40](https://github.com/tohrumeow/osu-wave/actions/runs/49950440591) | アプリをビルドし、仮想ディスプレイで画面操作を確認しました。AppImage のインストールと Wayland での動作は未確認です。 |
-| [macOS · Preview 40](https://github.com/tohrumeow/osu-wave/actions/runs/49950440591) | GitHub Actions でビルドと画面操作を確認しました。署名済みアプリのインストールと Intel、Apple シリコンそれぞれでの検証は今後行います。 |
+| [Windows x64 · Preview 52](https://github.com/tohrumeow/osu-wave/actions/runs/49999935858) | ポータブル版 EXE の初回起動、オフライン再生、プロフィールの移行、ミニプレイヤー、タスクバーのカプセルを確認しました。Bluetooth と複数画面は実機での確認が必要です。 |
+| [Ubuntu 22.04 x64 · Preview 52](https://github.com/tohrumeow/osu-wave/actions/runs/49999935858) | アプリをビルドし、仮想ディスプレイで画面操作を確認しました。AppImage のインストールと Wayland での動作は未確認です。 |
+| [macOS · Preview 52](https://github.com/tohrumeow/osu-wave/actions/runs/49999935858) | GitHub Actions でビルドと画面操作を確認しました。署名済みアプリのインストールと Intel、Apple シリコンそれぞれでの検証は今後行います。 |

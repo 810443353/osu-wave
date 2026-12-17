@@ -21,8 +21,11 @@ const modes=process.argv.includes('--modes')
 const artistsOnly=process.argv.includes('--artists')
 const skinTest=process.argv.includes('--skins')
 const tempoTest=process.argv.includes('--tempos')
-const benchmark=process.argv.includes('--bench-cache')
-const local=fresh||recordingsOnly||upgrade||modes||artistsOnly||skinTest||tempoTest||process.argv.includes('--local-library')
+const benchCache=process.argv.includes('--bench-cache')
+const benchScan=process.argv.includes('--bench-scan')
+const benchmark=benchCache||benchScan||process.argv.includes('--bench-demo')
+const local=benchScan||fresh||recordingsOnly||upgrade||modes||artistsOnly||skinTest||tempoTest||process.argv.includes('--local-library')
+if(benchmark&&local&&!benchScan||benchScan&&benchCache)throw Error('Use one benchmark at a time')
 const tour=process.argv.includes('--guide')
 const screenshots=process.argv.includes('--release-screens')
 const pitchTest=process.argv.includes('--pitch')
@@ -50,6 +53,7 @@ function demo(){
     title:'Song '+i,artist:'Test',mapId:i+1,setId:i+1,added:9000-i}))
 }
 async function run(){
+  const started=performance.now()
   const backups=require(path.join(source,'backup.cjs'))
   const legacy=upgrade&&await backups.readBackup(path.join(app.getPath('appData'),'beatloop'))
   const cache=local&&!fresh&&JSON.parse(fs.readFileSync(path.join(app.getPath('appData'),'beatloop','library-v1.json'),'utf8'))
@@ -69,11 +73,12 @@ async function run(){
     else library.close()
     assert.equal(scanned.errors.length,0)
   }
-  if(benchmark){
+  if(benchCache){
     const saved=JSON.parse(fs.readFileSync(path.join(app.getPath('appData'),'beatloop','library-v1.json'),'utf8'))
     scanned={tracks:saved.tracks.flat(),collections:saved.collections?.flat()||[]}
   }
-  const tracks=local||benchmark?scanned.tracks.map(require(path.join(source,'media-index.cjs')).visible):demo()
+  const tracks=local||benchCache?scanned.tracks.map(require(path.join(source,'media-index.cjs')).visible):demo()
+  const prepared=performance.now()
   if(screenshots||lyricsTest||coversOnline)require('./screens.cjs').prepare(tracks,temp)
   if(pitchTest){
     require('./screens.cjs').prepare(tracks,temp)
@@ -83,7 +88,7 @@ async function run(){
   }
   if(pitchTest)require('./hit-ui.cjs').fixture(tracks,temp)
   if(lyricsTest)require('./hit-ui.cjs').fixture([tracks[0]],temp)
-  if(local&&!fresh&&!recordingsOnly&&!upgrade&&!modes&&!artistsOnly&&!skinTest&&!tempoTest){
+  if(local&&!benchmark&&!fresh&&!recordingsOnly&&!upgrade&&!modes&&!artistsOnly&&!skinTest&&!tempoTest){
     const read=require(path.join(source,'hitsounds.cjs')).load
     for(const source of ['stable','lazer']){
       const candidates=scanned.tracks.filter(t=>t.source===source&&(source!=='lazer'||t.sampleIndex||t.samples?.length))
@@ -104,7 +109,7 @@ async function run(){
     tracks[0].charts=[{mode:0,name:'Easy',stars:1,bpm:120,genre:['Rock'],lang:['English']},
       {mode:3,name:'Extra',stars:6,bpm:160,genre:['Metal'],lang:['日本語']}]
   }
-  if(local&&!fresh&&!upgrade&&!modes&&!artistsOnly&&!skinTest&&!tempoTest){
+  if(local&&!benchmark&&!fresh&&!upgrade&&!modes&&!artistsOnly&&!skinTest&&!tempoTest){
     const titles=['absolute','down','The World Stands Frozen','A Capriccio in Blue','Industrial Nation','Humble Mumble','Stark Raving Mad','Odyssi-S']
     for(const t of tracks){
       const n=titles.findIndex(name=>t.title.startsWith(name))
@@ -278,7 +283,8 @@ async function run(){
     await until("typeof current!=='undefined'&&!busy&&audio.readyState>=1&&rows.children.length>0")
   }
   if(benchmark){
-    await require('./performance.cjs')({app,js,win,load,delay})
+    await require('./performance.cjs')({app,js,win,load,delay,started,prepared,
+      source:benchScan?'scan':benchCache?'cache':'demo',count:tracks.length})
     assert.equal(errors.length,0)
     return
   }
@@ -1918,5 +1924,5 @@ async function run(){
   assert.deepEqual(errors,[])
   console.log('PASS · history, mixes, hiding, cursor, muted playback, EQ, crossfade, normalization, speed, A–B loop, outputs, queue, search, restore, languages, small window, Fn and media controls')
 }
-setTimeout(()=>app.exit(2),local?130000:75000)
+setTimeout(()=>app.exit(2),benchmark?900000:local?130000:75000)
 app.whenReady().then(run).then(()=>app.exit(0),err=>{console.error(err);app.exit(1)})

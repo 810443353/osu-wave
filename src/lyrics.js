@@ -140,16 +140,58 @@ const lyrics=(()=>{
     })
     return {synced:true,approximate:true,lines}
   }
-  // Character counts cannot identify sung syllables or instrumental breaks.
-  // In Japanese karaoke and TV edits, follow only cues from the file or taps.
-  function timeline(parsed,duration,marks,mode,title){
-    if(!parsed||mode!=='karaoke'||(!tvBase(title)&&!parsed.lines.some(l=>/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u.test(l.text))))
-      return estimate(parsed,duration,marks)
+  // Japanese karaoke and TV edits need actual cue starts, not character counts.
+  function strictTiming(parsed,duration,marks){
     if(parsed.synced)return {...estimate(parsed,duration,marks),strict:true}
     const cues=marks.filter(([i,at])=>parsed.lines[i]&&at<duration).map(([index,at])=>({index,at}))
     const lines=parsed.lines.slice()
     for(const {index,at} of cues)lines[index]={...lines[index],at}
     return {strict:true,synced:cues.length>0,lines,cues}
+  }
+  const rest=/^(?:[\s♪♫♬🎵🎶…·.~-]*|[\[(【]\s*(?:instrumental(?: break)?|music|interlude|intro|outro|solo|break|проигрыш|инструментал|間奏|前奏|後奏)\s*[\])】])$/iu
+  function timeline(parsed,duration,marks=[],mode,title){
+    if(!parsed||mode!=='karaoke')return estimate(parsed,duration,marks)
+    const strict=tvBase(title)||parsed.lines.some(l=>/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u.test(l.text))
+    const data=strict?strictTiming(parsed,duration,marks):estimate(parsed,duration,marks)
+    if(!data.synced)return data
+    // Keep the scrolling position on the last cue while its highlight is off.
+    // Never invent an earlier start for the next lyric. Infer a missing end
+    // only for a conspicuously long interval between *real* timestamps.
+    const lines=data.lines.slice(),sequence=data.cues||lines
+    for(let i=0;i<sequence.length;i++){
+      const index=data.cues?sequence[i].index:i
+      const row=lines[index],last=row.words?.at(-1)
+      const next=sequence[i+1]?.at??duration
+      if(rest.test(row.text.trim())){
+        lines[index]={...row,rest:true}
+        continue
+      }
+      const end=last?.end??row.end
+      if(end!=null){
+        lines[index]={...row,end}
+        continue
+      }
+      const start=last?.at??row.at
+      if(data.approximate||next-start<6500)continue
+      const nearby=[]
+      for(let j=Math.max(0,i-5);j<=Math.min(i+5,sequence.length-2);j++){
+        if(j===i||rest.test(lines[data.cues?sequence[j].index:j].text.trim()))continue
+        const span=sequence[j+1].at-sequence[j].at
+        if(span>=500&&span<=10000)nearby.push(span)
+      }
+      nearby.sort((a,b)=>a-b)
+      const typical=nearby[Math.floor(nearby.length/2)]??3000
+      if(next-start<typical*2.35)continue
+      const length=last?1500:Math.min(6500,Math.max(2000,typical,row.text.length*85))
+      if(start+length+1200<=next)lines[index]={...row,end:start+length,estimatedEnd:true}
+    }
+    return {...data,lines}
+  }
+  function vocalAt(row,time){
+    if(!row||row.rest||time<row.at||(row.end!=null&&time>=row.end))return false
+    if(!row.words?.length)return true
+    const part=row.words[position(row.words,time)]
+    return !!part&&(part.end==null||time<part.end)
   }
   function activeLine(data,time){
     if(!data.cues)return position(data.lines,time)
@@ -178,6 +220,6 @@ const lyrics=(()=>{
       return {text,at,end:row.at+span*sum/total}
     })
   }
-  return {parse,position,pair,words,estimate,mark,tvBase,timeline,activeLine}
+  return {parse,position,pair,words,estimate,mark,tvBase,timeline,activeLine,vocalAt}
 })()
 if(typeof module!=='undefined')module.exports=lyrics

@@ -12,6 +12,12 @@
 
 If you have hundreds of beatmaps, finding one song among all those folders and difficulties can be hard. osu!wave brings the music from your **osu!stable** and **osu!lazer** beatmaps into one local library. Search by song or artist, make playlists and listen offline without running the game or signing in.
 
+### Why use a separate music player?
+
+In v2.0 you can queue songs from stable and lazer together, close both games and use the mini player or the Windows taskbar capsule. Switch recordings, follow timed lyrics, control hitsound volume and share playlists without sending music files.
+
+[Explore the test build](preview/v2/README.md#en) · [Repeat the Windows CPU and memory test](scripts/measure-player.ps1)
+
 **[v1.03](https://github.com/tohrumeow/osu-wave/releases/tag/v1.03-r2) is a pre-release.** Three VirusTotal engines flagged v1.02. [Read the findings and compare hashes](SECURITY-CHECK.md).
 
 ## Where the music comes from and who owns it
@@ -136,6 +142,8 @@ Open lyrics in the full-screen player. **Find lyrics** runs once. **Search autom
 Paste lyrics or load a UTF-8 TXT or LRC file up to 128 KB. Personal lyrics and timing marks are saved locally for that recording. **Lines** follows the song, **Karaoke** highlights words, **Focus** shows one line, and **Full text** allows manual scrolling. The ≈ symbol indicates estimated timing. With plain text, **Lines** estimates timing from the length of the lines and the song.
 
 For Japanese lyrics and TV edits, **Karaoke** uses only recorded timestamps. With line timestamps it highlights a whole line at once. Individual words need word timestamps. You can scroll untimed lyrics manually. For TV edits, the player asks you to select the Lyrics.ovh result because it may belong to the full song.
+
+Karaoke clears the highlight during instrumental breaks. A timestamp with no text, such as `[01:13.71]`, starts a break. For unusually long gaps with only line starts, the player estimates the end of the phrase from nearby lines. Held notes can end up highlighted for too short a time.
 
 To add timestamps, choose **Time the lines** and click lines as they start. Click again to remove a timestamp.
 

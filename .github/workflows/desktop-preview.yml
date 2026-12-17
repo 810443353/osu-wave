@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-22.04, macos-latest]
+        os: [windows-latest, ubuntu-22.04, macos-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 18
     steps:
@@ -29,7 +29,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - name: Package native app
-        run: npm run pack
+        run: npm run pack -- --fresh
       - name: Check Windows Task Manager branding
         if: runner.os == 'Windows'
         run: |
@@ -78,3 +78,56 @@ jobs:
           npm run test:ui -- --packed --preview47
           if ($LASTEXITCODE) { exit 1 }
           npm run test:ui -- --packed --lastfm-test
+      - name: Measure playback on a synthetic library
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run -a npm run bench
+          else
+            npm run bench
+          fi
+          cat dist/performance-demo.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Fetch AppImage tools (checked by SHA-256 before use)
+        if: runner.os == 'Linux'
+        run: |
+          curl --retry 3 -fsSL https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o dist/appimagetool
+          curl --retry 3 -fsSL https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64 -o dist/runtime-x86_64
+      - name: Verify packaged sources and produce the desktop candidate
+        run: node scripts/candidate.cjs
+      - name: Keep candidate and checksums for the scan
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-${{ matrix.os }}
+          path: dist/candidate/
+          retention-days: 3
+          compression-level: 0
+          if-no-files-found: error
+  scan:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: desktop-*
+          path: review/packages
+          merge-multiple: true
+      - name: Check four package hashes and extract the contents without launching them
+        run: |
+          git archive --format=tar HEAD src scripts licenses package.json package-lock.json | tar -xf - -C review
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends squashfs-tools 7zip
+          python3 scripts/inspect-candidates.py review
+      - name: Scan packages, extracted files and sources with ClamAV
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker pull clamav/clamav:stable
+          image=$(docker image inspect -f '{{.Id}}' clamav/clamav:stable)
+          docker run --rm --network none --entrypoint clamscan "$image" --version | tee result.txt
+          docker run --rm --network none --entrypoint clamscan -v "$PWD/review:/scan:ro" "$image" --recursive --infected --max-filesize=500M --max-scansize=1G --max-files=100000 /scan | tee -a result.txt
+          cat result.txt >> "$GITHUB_STEP_SUMMARY"
+          grep -q '^Infected files: 0$' result.txt

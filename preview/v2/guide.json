@@ -15,13 +15,15 @@
       "App bundle and UI tests on GitHub Actions. Signed installation and separate Intel and Apple silicon checks are pending."
     ],
     "steps": [
-      ["How do I start the Windows preview?", "Exit the previous player from the tray first. Open osu-wave-v2-preview.exe. The preview shares your settings with the previous version. Pick a song to start listening offline without an account."],
+      ["How do I start the Windows build?", "Exit the previous version from the tray, save a backup and run the test EXE. Both versions use the same profile. No sign-in is needed to play local songs."],
       ["Where are my beatmaps?", "Open Folders → Add folder. For osu!stable select Songs. For osu!lazer select the folder containing client.realm and files. Wait for the scan to finish. Your own maps supply the music."],
       ["How do I change the pitch of just one song?", "Select a local song and open the speed menu. Turn on Use a custom pitch for this track before adjusting Pitch shift. Each step is one semitone. Turn it off to use the default again. The line below shows the setting for the next track."],
       ["How do I check my headphones?", "Connect them in your system settings. Open the headphones menu next to the volume slider. If available, select the device and choose Test sound. After sleep or a detected disconnection, check the output and press Play to continue."],
       ["How do I recover my playlists?", "Open Settings → General → Transfer data. Use Export to save a .wavebackup first. If Pre-v2.0 backup is available, check its date and missing tracks. Choose Merge libraries to keep your current settings. Apply reloads the player paused. Previous backup opens the copy saved before your last import."],
       ["How do I show the current track in Discord?", "Open the Discord desktop app. In the player, open Settings → General → Connections and enable Show current track in Discord. Play a local song and check the connection status under the switch. Turn it off to stop sharing."],
-      ["Where is Last.fm?", "Only configured builds show Last.fm under General → Connections. Choose Link, grant access in the browser, then select Confirm sign-in. Now playing and scrobbling have separate switches. We tested the connection with a simulated service."]
+      ["How do I connect Last.fm?", "In Settings → General → Last.fm, select Link and approve access in your browser. Return to the player and confirm sign-in. Now playing and scrobbling have separate switches."],
+      ["How can I listen with a friend?", "Open Listen Together in your profile, create a room and send the invitation privately. Compare codes before approving. Audio stays on each device. If a song is missing, the guest waits for the next available recording."],
+      ["What happens during an instrumental break?", "Karaoke clears the highlight until the next vocal cue. If a phrase has no end time, the player estimates it from nearby lines. For an exact break, use an LRC with an empty timestamped line."]
     ]
   },
   "ru": {
@@ -40,13 +42,15 @@
       "Проверили сборку приложения и интерфейс в GitHub Actions. Остались установка с подписью и отдельные проверки на Intel и Apple silicon."
     ],
     "steps": [
-      ["Как запустить тестовую версию Windows?", "Сначала закрой предыдущую версию через значок в трее. Открой osu-wave-v2-preview.exe. Плеер использует тот же профиль настроек. Нажми на трек, чтобы слушать без интернета и входа в аккаунт."],
+      ["Как запустить сборку для Windows?", "Заверши старую версию через значок в трее. Сохрани резервную копию и запусти EXE из тестовой сборки. Обе версии используют один профиль. Для воспроизведения локальных треков вход не нужен."],
       ["Где мои карты?", "Открой «Папки → Добавить папку». Для osu!stable выбери Songs. Для osu!lazer укажи папку, где лежат client.realm и каталог files. Дождись окончания сканирования. Музыка берётся из твоих карт."],
       ["Как изменить тон только одной песни?", "Выбери локальную песню и открой меню скорости. Сначала включи «Свой тон для этого трека», затем настрой «Сдвиг тона». Один шаг равен полутону. Сними галочку, чтобы вернуть общий тон. Под ползунком видно, какой тон получит следующая песня."],
       ["Как проверить наушники?", "Подключи их в системе. Нажми на значок наушников рядом с громкостью. Если доступен выбор, укажи устройство и нажми «Проверить звук». После сна или обнаружения отключения плеер останется на паузе. Проверь выход и нажми кнопку воспроизведения."],
       ["Как вернуть плейлисты?", "Открой «Настройки → Общие → Перенос данных». Сначала сохрани файл .wavebackup через «Экспорт». Если доступна «Копия до v2.0», проверь дату и число недостающих треков. Выбери «Объединить библиотеки», чтобы сохранить текущие настройки. После нажатия «Применить» плеер откроется на паузе. «Предыдущая копия» открывает данные до последнего импорта."],
       ["Как показать трек в Discord?", "Запусти настольный Discord. В плеере открой «Настройки → Общие → Подключения» и включи «Показывать трек в Discord». Включи песню из своей библиотеки и проверь статус под переключателем. Чтобы убрать трек из статуса, выключи эту опцию."],
-      ["Где найти Last.fm?", "Пункт Last.fm появляется в разделе «Общие → Подключения» только в сборках с настроенной интеграцией. Нажми «Подключить», разреши доступ в браузере и вернись в плеер, чтобы подтвердить вход. Текущий трек и отправка истории включаются отдельно. Подключение пока проверили на тестовом сервисе."]
+      ["Как подключить Last.fm?", "Открой «Настройки → Общие → Last.fm», нажми «Подключить» и разреши доступ в браузере. Вернись в приложение и подтверди вход. Текущий трек и сохранение прослушиваний включаются отдельно."],
+      ["Как слушать с другом?", "В профиле открой Listen Together, создай комнату и передай приглашение лично другу. Сверьте код перед подтверждением. Треки остаются на ваших устройствах. Если у гостя нет песни, он дождётся следующей доступной записи."],
+      ["Что происходит с текстом во время проигрыша?", "Караоке убирает подсветку до следующей метки вокала. Если время окончания фразы неизвестно, плеер оценивает его по соседним строкам. Для точной паузы можно открыть LRC с пустой строкой с таймкодом."]
     ]
   },
   "ja": {
@@ -65,13 +69,15 @@
       "GitHub Actions でビルドと画面操作を確認しました。署名済みアプリのインストールと Intel、Apple シリコンそれぞれでの検証は今後行います。"
     ],
     "steps": [
-      ["Windows でプレビュー版を起動するには？", "先にトレイから旧バージョンを終了し、osu-wave-v2-preview.exe を開きます。設定は旧バージョンと共有します。曲を選ぶと、ログインせずにオフラインで再生できます。"],
+      ["Windows 版の起動方法は？", "トレイから旧バージョンを終了し、バックアップを保存してテスト用 EXE を起動します。両方のバージョンで同じ設定を使います。ローカル再生にログインは不要です。"],
       ["譜面が見つからない場合は？", "「フォルダー → フォルダーを追加」を開きます。osu!stable は Songs、osu!lazer は client.realm と files が入っているフォルダーを選び、スキャンの完了を待ちます。手元の譜面の音源を使用します。"],
       ["1 曲だけキーを変えるには？", "ローカルの曲を選び、速度メニューを開きます。先に「この曲だけキーを変更」をオンにしてから、「キー変更」で半音ずつ調整します。オフにすると共通の設定に戻ります。次の曲の設定はスライダーの下に表示されます。"],
       ["ヘッドホンの音を確認するには？", "OS の設定で接続し、音量の横にあるヘッドホンのアイコンを押します。出力先を選べる場合は、機器を選んで「テスト音を再生」を押します。スリープから復帰したときや接続の切断を検出したときは、出力先を確認してから再生ボタンを押してください。"],
       ["プレイリストを復元するには？", "「設定 → 一般 → データ移行」を開き、先に「書き出す」で .wavebackup を保存します。「v2.0 移行前のバックアップ」があれば、日付と見つからない曲数を確認します。「ライブラリを統合」で現在の設定を維持できます。「適用」を押すと一時停止した状態で再読み込みします。「前回のバックアップ」から直前の読み込み前のデータを確認できます。"],
       ["Discord に再生中の曲を表示するには？", "デスクトップ版 Discord を起動します。プレイヤーの「設定 → 一般 → 連携」で「Discord に再生中の曲を表示」をオンにします。手元の曲を再生し、スイッチの下で接続状況を確認します。共有をやめるにはオフにします。"],
-      ["Last.fm はどこにありますか？", "連携設定済みのビルドのみ「一般 → 連携」に Last.fm が表示されます。「連携」を押し、ブラウザーで許可してから「ログインを確認」を押します。再生中の曲の表示と履歴の送信は個別に選べます。接続テストには模擬サービスを使用しました。"]
+      ["Last.fm に連携するには？", "「設定 → 一般 → Last.fm」で連携を選び、ブラウザーで許可します。プレイヤーに戻ってログインを確認してください。再生中の曲の表示と履歴の送信は別々に設定できます。"],
+      ["友達と聴くには？", "プロフィールの Listen Together でルームを作り、招待を個別に送ります。承認前にコードを照合してください。音源は各端末で再生します。ゲストの端末に曲がなければ次に再生できる曲を待ちます。"],
+      ["間奏中の歌詞は？", "カラオケは次の歌い出しまで強調表示を止めます。終了時刻がない場合は前後の行から推定します。時刻付きの空行を含む LRC で間奏の開始を正確に指定できます。"]
     ]
   }
 }

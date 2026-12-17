@@ -19,7 +19,8 @@ test('v2 preview uses the same localized notes in the app, site and GitHub guide
     assert.deepEqual(entries[0].notes[lang],inPlayer[lang])
     assert.equal(inPlayer[lang].length,4)
     for(const text of inPlayer[lang])assert.ok(html.includes(text)&&readme.includes(text))
-    assert.equal(data[lang].steps.length,7)
+    assert.equal(data[lang].steps.length,9)
+    assert.ok(html.includes('Listen Together')&&html.includes('LRC'))
     for(const [question,answer] of data[lang].steps){
       assert.ok(readme.includes(question)&&readme.includes(answer))
       assert.ok(html.includes(escape(question))&&html.includes(escape(answer)))

@@ -14,7 +14,6 @@
   },
   "name": "beatloop",
   "version": "2.0.0",
-  "preview": 52,
   "main": "src/main.cjs",
   "scripts": {
     "start": "electron .",
@@ -26,6 +25,8 @@
     "sync:owc": "node scripts/owc.cjs",
     "pack": "node scripts/mark.cjs && node scripts/pack.cjs",
     "portable": "npm run pack && node scripts/portable.cjs",
+    "candidate": "npm run pack -- --fresh && node scripts/candidate.cjs",
+    "bench": "npm run test:ui -- --packed --bench-demo",
     "prestart": "node scripts/mark.cjs && node scripts/build-bar.cjs && node scripts/stretch.cjs"
   },
   "license": "MIT",
