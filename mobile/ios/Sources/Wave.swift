@@ -7,6 +7,26 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published var current: Song?
     @Published var playing = false
     @Published var error = ""
+    @Published var artwork: UIImage?
+    private var artID = UUID()
+    var elapsed: Double { audio?.currentTime ?? 0 }
+    var length: Double { audio?.duration ?? 0 }
+    func seek(_ seconds: Double) {
+        audio?.currentTime = min(length, max(0, seconds))
+        publish()
+    }
+
+    func refreshArt() {
+        let token = UUID()
+        artID = token
+        artwork = nil
+        guard let file = current?.file else { return }
+        let url = Self.folder.appendingPathComponent(file + ".jpg")
+        DispatchQueue.global(qos: .utility).async {
+            let image = UIImage(contentsOfFile: url.path)?.preparingForDisplay()
+            DispatchQueue.main.async { if self.artID == token { self.artwork = image } }
+        }
+    }
     private var audio: AVAudioPlayer?
     private var queue: [Song] = []
     private var index = 0
@@ -64,6 +84,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             audio = try AVAudioPlayer(contentsOf: Self.folder.appendingPathComponent(file))
             audio?.delegate = self
             current = queue[index]
+            refreshArt()
             resume()
         } catch { self.error = "Не удалось открыть аудио" }
     }
@@ -103,6 +124,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         else {
             playing = false
             current = nil
+            refreshArt()
             audio = nil
             MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
@@ -123,6 +145,12 @@ struct LibraryView: View {
     @State private var rows: [Song] = []
     @State private var list = -1
     @State private var query = ""
+    @State private var guide = false
+    @State private var expanded = false
+    @State private var themes = false
+    @StateObject private var wallpaper = Wallpaper()
+    @Environment(\.scenePhase) private var phase
+    @State private var favorites = Favorites()
     @State private var picker = false
     @State private var busy = true
     @State private var failed = false
@@ -137,7 +165,10 @@ struct LibraryView: View {
             rows = catalog.lists[value].songs.map(index.resolve)
         } else {
             var seen = Set<String>()
-            rows = catalog.music.filter { seen.insert($0.file ?? "").inserted }
+            rows = catalog.music.filter { song in
+                guard let file = song.file, seen.insert(file).inserted else { return false }
+                return value != -2 || favorites.files.contains(file)
+            }
         }
     }
 
@@ -156,6 +187,7 @@ struct LibraryView: View {
                 let value = updated, count = skipped
                 DispatchQueue.main.async {
                     catalog = value
+                    player.refreshArt()
                     show(value.lists.count > original.lists.count ? value.lists.count-1 : list)
                     busy = false
                     if count > 0 { player.error = "Пропущено файлов · \(count). Проверь формат карты и аудио." }
@@ -166,13 +198,33 @@ struct LibraryView: View {
         }
     }
 
+    @ViewBuilder private func heart(_ song: Song?) -> some View {
+        if let file = song?.file {
+            let liked = favorites.files.contains(file)
+            Button {
+                favorites.toggle(file)
+                if list == -2 {
+                    let filter = query
+                    show(-2)
+                    query = filter
+                }
+            } label: {
+                Image(systemName: liked ? "heart.fill" : "heart")
+                    .foregroundStyle(liked ? pink : Color.secondary)
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
+            }.buttonStyle(.borderless)
+            .accessibilityLabel(liked ? "Убрать из избранного" : "В избранное")
+        }
+    }
+
     private var capsule: some View {
-        HStack(spacing: 16) {
+        HStack(spacing: 10) {
             Button { player.skip(-1) } label: { Image(systemName: "backward.fill") }
             VStack(alignment: .leading) {
                 Text(player.current?.title ?? "").bold()
                 Text(player.current?.artist ?? "").font(.caption).foregroundStyle(.secondary)
             }.lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+            heart(player.current)
             Button { player.playing ? player.pause() : player.resume() } label: {
                 Image(systemName: player.playing ? "pause.fill" : "play.fill")
                     .foregroundStyle(.black).frame(width: 44, height: 44).background(pink, in: Circle())
@@ -181,62 +233,129 @@ struct LibraryView: View {
         }.padding(.horizontal, 18).padding(.vertical, 7).background(Color(white: 0.16), in: Capsule())
     }
 
-    var body: some View {
-        let visible = query.isEmpty ? rows : rows.filter { ($0.artist + " " + $0.title).localizedCaseInsensitiveContains(query) }
-        VStack(spacing: 14) {
-            if player.current != nil { capsule }
+    private var sidebar: some View {
+        VStack(spacing: 8) {
             HStack {
                 Label("osu!wave", systemImage: "opticaldisc").font(.title2.bold())
                 Spacer()
                 Button("＋ Импорт") { picker = true }.buttonStyle(.borderedProminent)
                     .foregroundStyle(.black).disabled(busy || failed)
             }
+            HStack {
+                Button { guide = true } label: {
+                    Label("Гайд", systemImage: "questionmark.circle")
+                }.font(.subheadline)
+                Spacer()
+                Button { themes = true } label: { Label("Обои", systemImage: "photo") }.font(.subheadline)
+            }
+        }
+    }
+    private var library: some View {
+        let visible = query.isEmpty ? rows : rows.filter { ($0.artist + " " + $0.title).localizedCaseInsensitiveContains(query) }
+        return VStack(spacing: 10) {
             Menu {
                 Button("Вся музыка") { show(-1) }
+                Button("Избранное") { show(-2) }
                 ForEach(catalog.lists.indices, id: \.self) { i in
                     Button(catalog.lists[i].name) { show(i) }
                 }
             } label: {
-                Label(list < 0 ? "Вся музыка" : catalog.lists[list].name, systemImage: "chevron.down")
+                Label(list == -2 ? "Избранное" : list < 0 ? "Вся музыка" : catalog.lists[list].name, systemImage: "chevron.down")
                     .font(.headline).frame(maxWidth: .infinity, alignment: .leading)
             }
             TextField("Название или артист", text: $query).textFieldStyle(.roundedBorder)
             if busy { ProgressView() }
             if visible.isEmpty {
                 Spacer()
-                Text(rows.isEmpty ? "Добавь карты .osz из lazer и плейлист .osuwave с ПК" : "Нет совпадений")
+                Text(!rows.isEmpty ? "Нет совпадений" : list == -2 ? "Нажми ♡ рядом с треком или в капсуле" : "Нажми «＋ Импорт» и выбери карту .osz в «Файлах»")
                     .multilineTextAlignment(.center).foregroundStyle(.secondary)
                 Spacer()
             } else {
                 List(visible.indices, id: \.self) { i in
                     let song = visible[i]
-                    Button {
-                        if song.file != nil { player.start(visible, at: i) }
-                        else if !busy && !failed { picker = true }
-                    } label: {
-                        VStack(alignment: .leading) {
-                            Text(song.title).font(.headline).foregroundStyle(.white)
-                            Text((song.file == nil ? "Нет карты · " : "") + song.artist)
-                                .font(.subheadline).foregroundStyle(.secondary)
-                        }
-                    }.listRowBackground(Color.clear)
-                }.listStyle(.plain)
+                    HStack {
+                        Button {
+                            if song.file != nil { player.start(visible, at: i) }
+                            else if !busy && !failed { picker = true }
+                        } label: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(song.title).font(.headline).foregroundStyle(.white)
+                                Text((song.file == nil ? "Нет карты · " : "") + song.artist)
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                            }.lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                        }.buttonStyle(.plain)
+                        heart(song)
+                    }.listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 7, leading: 4, bottom: 7, trailing: 0))
+                }.listStyle(.plain).scrollContentBackground(.hidden)
             }
         }
-        .frame(maxWidth: 700).padding().tint(pink)
+    }
+
+    private func sleeve(_ size: CGFloat) -> some View {
+        Button { expanded = true } label: {
+            Sleeve(image: player.artwork, edge: size)
+        }.buttonStyle(.plain).accessibilityLabel("Открыть плеер")
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let wide = geo.size.width >= 700
+            ZStack {
+                wallpaper.backdrop(geo.size).ignoresSafeArea()
+                if wide {
+                    HStack(alignment: .top, spacing: 26) {
+                        ScrollView {
+                            VStack(spacing: 22) {
+                                sidebar
+                                if player.current != nil {
+                                    sleeve(198)
+                                    capsule
+                                }
+                            }
+                        }.frame(width: 310)
+                        library
+                    }.padding()
+                } else {
+                    VStack(spacing: 12) {
+                        sidebar
+                        if player.current != nil {
+                            if geo.size.height > 580 { sleeve(min(118, geo.size.height * 0.14)) }
+                            capsule.onTapGesture { expanded = true }
+                        }
+                        library
+                    }.padding(.horizontal, 18).padding(.vertical, 8)
+                }
+            }
+        }.tint(pink)
+        .fullScreenCover(isPresented: $themes) { WallpaperEditor(model: wallpaper).tint(pink) }
+        .fullScreenCover(isPresented: $expanded) {
+            NowPlaying(player: player) { heart(player.current) }.tint(pink)
+        }
+        .onChange(of: phase) { value in
+            if value == .active { wallpaper.load(); player.refreshArt() }
+            if value == .background { wallpaper.image = nil; player.artwork = nil }
+        }
         .onAppear {
+            wallpaper.load()
             do {
                 try FileManager.default.createDirectory(at: Player.folder, withIntermediateDirectories: true)
                 if FileManager.default.fileExists(atPath: indexURL.path) {
                     catalog = try JSONDecoder().decode(Catalog.self, from: Data(contentsOf: indexURL))
                 }
                 show(-1)
+                #if DEBUG && targetEnvironment(simulator)
+                if ProcessInfo.processInfo.arguments.contains("--preview-play"), !rows.isEmpty, player.current == nil {
+                    player.start(rows, at: 0)
+                    expanded = ProcessInfo.processInfo.arguments.contains("--preview-expanded")
+                }
+                #endif
             } catch {
                 failed = true
                 player.error = "Ошибка чтения библиотеки. Импорт приостановлен для сохранности данных."
             }
             busy = false
         }
+        .sheet(isPresented: $guide) { Guide().tint(pink) }
         .fileImporter(isPresented: $picker, allowedContentTypes: [.data], allowsMultipleSelection: true) { result in
             do { receive(try result.get()) }
             catch { player.error = "Нет доступа к выбранному файлу" }

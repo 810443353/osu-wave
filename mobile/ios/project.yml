@@ -23,14 +23,14 @@ targets:
       properties:
         CFBundleDisplayName: osu!wave
         CFBundleShortVersionString: "2.0"
-        CFBundleVersion: "32"
+        CFBundleVersion: "39"
         UIBackgroundModes: [audio]
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
   WaveTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [Tests]
+    sources: [Tests/ImportTests.swift]
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.tohrumeow.osuwave.preview.tests
       GENERATE_INFOPLIST_FILE: YES

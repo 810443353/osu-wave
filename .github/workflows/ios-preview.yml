@@ -18,11 +18,27 @@ jobs:
         working-directory: mobile/ios
         run: |
           brew install xcodegen
-          mkdir -p out
+          mkdir -p out/screens
           xcodegen generate
           for family in iPhone iPad; do
             device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for group in json.load(sys.stdin)["devices"].values() for d in group if d["name"].startswith(sys.argv[1])))' "$family")
             echo "Testing import, playlist matching and audio on $family"
-            xcodebuild -quiet -project Wave.xcodeproj -scheme Wave -destination "id=$device" -parallel-testing-enabled NO test
+            xcodebuild -quiet -project Wave.xcodeproj -scheme Wave -derivedDataPath out/derived -destination "id=$device" -parallel-testing-enabled NO test
+            xcrun simctl bootstatus "$device" -b
+            bundle=com.tohrumeow.osuwave.preview
+            xcrun simctl install "$device" out/derived/Build/Products/Debug-iphonesimulator/Wave.app
+            data=$(xcrun simctl get_app_container "$device" "$bundle" data)
+            python3 Tests/fixture.py "$data"
+            for screen in library expanded; do
+              xcrun simctl launch --terminate-running-process "$device" "$bundle" --preview-play "--preview-$screen"
+              sleep 5
+              xcrun simctl io "$device" screenshot "out/screens/$family-$screen.png"
+            done
             xcrun simctl shutdown "$device" || true
           done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-screens
+          path: mobile/ios/out/screens/*.png
+          retention-days: 7

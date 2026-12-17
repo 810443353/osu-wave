@@ -1,6 +1,23 @@
 import Foundation
 import CryptoKit
 import ZIPFoundation
+import UIKit
+import ImageIO
+
+struct Favorites {
+    private let store: UserDefaults
+    private(set) var files: Set<String>
+
+    init(store: UserDefaults = .standard) {
+        self.store = store
+        files = Set(store.stringArray(forKey: "favoriteFiles") ?? [])
+    }
+
+    mutating func toggle(_ file: String) {
+        if !files.insert(file).inserted { files.remove(file) }
+        store.set(Array(files), forKey: "favoriteFiles")
+    }
+}
 
 struct Song: Codable, Equatable {
     var title: String
@@ -107,16 +124,28 @@ struct Catalog: Codable {
             guard crc == entry.checksum, bytes > 0, UInt64(bytes) == entry.uncompressedSize else { throw Problem.invalid }
         }
         var files = [String: String]()
+        var attempted = Set<String>()
+        var artBudget = 64 << 20
         var rows = [Song]()
         for (key, entry) in entries where key.hasSuffix(".osu") {
             var data = Data()
             try read(entry, limit: 8 << 20) { data.append($0) }
             var fields = [String: String]()
-            var active = false
+            var active = false, events = false
+            var background: String?
             String(decoding: data, as: UTF8.self).enumerateLines { line, stop in
                 let s = line.trimmingCharacters(in: .whitespaces)
                 if s == "[HitObjects]" { stop = true }
-                if s.hasPrefix("[") { active = s == "[General]" || s == "[Metadata]" }
+                if s.hasPrefix("[") {
+                    active = s == "[General]" || s == "[Metadata]"
+                    events = s == "[Events]"
+                }
+                if events, background == nil, s.count <= 1024 {
+                    let parts = s.split(separator: "\"", maxSplits: 2)
+                    if parts.count > 1, ["0,0,", "background,0,"].contains(parts[0].lowercased().replacingOccurrences(of: " ", with: "")) {
+                        background = safe(String(parts[1]))
+                    }
+                }
                 guard active, s.count <= 1024, let colon = s.firstIndex(of: ":") else { return }
                 let name = String(s[..<colon])
                 if ["Title","TitleUnicode","Artist","ArtistUnicode","BeatmapID","BeatmapSetID","AudioFilename"].contains(name) {
@@ -142,6 +171,20 @@ struct Catalog: Codable {
                 let dest = folder.appendingPathComponent(file)
                 if !FileManager.default.fileExists(atPath: dest.path) { try FileManager.default.moveItem(at: tmp, to: dest) }
                 files[path] = file
+            }
+            if let name = background, let file = files[path],
+               let image = entries[(key.lastIndex(of: "/").map { String(key[...$0]) } ?? "") + name],
+               image.uncompressedSize <= UInt64(min(artBudget, 12 << 20)), attempted.insert(file).inserted {
+                artBudget -= Int(image.uncompressedSize)
+                // A missing or malformed background must never reject a playable track.
+                let dest = folder.appendingPathComponent(file + ".jpg")
+                if !FileManager.default.fileExists(atPath: dest.path) {
+                    try? autoreleasepool {
+                        var bytes = Data()
+                        try read(image, limit: 12 << 20) { bytes.append($0) }
+                        try Art.thumbnail(bytes, edge: 800)?.write(to: dest, options: .atomic)
+                    }
+                }
             }
             func label(_ name: String) -> String {
                 if let unicode = fields[name+"Unicode"], !unicode.isEmpty { return unicode }
