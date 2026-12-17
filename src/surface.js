@@ -233,13 +233,18 @@ const surface=(()=>{
   })
   async function waveform(){
     const src=audio.src
-    if(saving()||!src||audio.duration>1200)return
+    // Audio playback and normalization have their own paths. A hidden waveform
+    // alone should never read and decode the entire track in the tray.
+    if(hidden()||saving()||!src||audio.duration>1200)return
     const result=await analyze(src)
     if(!result||src!==audio.src||saving())return
     peaks=result.peaks
     draw()
   }
   audio.addEventListener('loadedmetadata',waveform)
+  window.addEventListener('wave-visibility',()=>{
+    if(!hidden()&&!peaks&&audio.readyState>=1)waveform()
+  })
   window.addEventListener('wave-power',()=>{
     if(!saving())return waveform()
     // Keep an explicitly enabled audio normalizer working, including during a crossfade.

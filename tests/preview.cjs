@@ -1332,6 +1332,23 @@ async function run(){
   assert.ok(await js("JSON.parse(localStorage.waveCursor).size===36"))
   console.log('Library',await js('all.length'))
   if(local)assert.equal(await js("all.filter(t=>t.title==='down'&&t.artist==='yax03').length"),1)
+  if(!local){
+    wc.send('action','windowVisible',false)
+    await until("surface.hidden()")
+    await js(`window.waveReads=0;window.originalFetch=window.fetch
+      window.fetch=(url,...args)=>{
+        if(url===audio.src)window.waveReads++
+        return window.originalFetch(url,...args)
+      }
+      select({...all[0],audio:all[0].audio+'-tray-test'},true)`)
+    await until("!audio.paused&&audio.readyState>=2&&audio.currentTime>.25&&audio.src.endsWith('-tray-test')")
+    assert.equal(await js("window.waveReads"),0)
+    wc.send('action','windowVisible',true)
+    await until("!surface.hidden()&&Number.isFinite(surface.level(audio.src))")
+    assert.equal(await js("window.waveReads"),1)
+    await js("window.fetch=window.originalFetch;delete window.originalFetch;delete window.waveReads")
+    console.log('PASS · tray playback defers waveform decoding until the player is visible')
+  }
   await js("rows.firstChild.click()")
   await until("!audio.paused&&audio.readyState>=2")
   if(!local){
