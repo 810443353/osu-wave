@@ -43,7 +43,7 @@ copy('src/assets/owc',join(app,'src/assets/owc'))
 const files=[
   'play-order.js','queue.js','queue.css','backup.cjs','audio-output.js','playback.js','playback.css',
   'chart-tags.cjs','media-index.cjs','filters.js','filters.css','sources.cjs','sources.js',
-  'sound.js','pitch.js','decks.js','skin-index.cjs','skin-cursor.cjs','cursor.js','cursor.css',
+  'sound.js','pitch.js','decks.js','skin-index.cjs','skin-cursor.cjs','cursor.js','cursor.css','tempo-index.cjs',
   'lyrics-file.cjs','lyrics.js','lyrics-view.js','startup.cjs','hitsounds.cjs','hit-player.js','transfer.js','transfer-view.js',
   'cover.cjs','share.cjs','identity.cjs','site-login.cjs','oauth.cjs','story-files.cjs','storyboard.js','visuals.js','profile.css','theater.js','theater.css',
   'profile.cjs','music.js','recordings.js','listening.js','playlist-art.js','artists.js','shelf.js','shelf.css','wrapped.js','account.js',

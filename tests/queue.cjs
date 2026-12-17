@@ -163,6 +163,80 @@ test('Installed skins keep stable IDs, distinguish duplicates and prefer map aud
   fs.unlinkSync(files.get('normal-hitnormal.wav'))
   assert.equal((await read()).url,undefined)
 })
+test('Read lazer BPM on request, persist by hash, skip broken files and invalidate changed charts',async t=>{
+  const createLibrary=require('../src/library.cjs'),{chartMatch}=require('../src/filters.js')
+  const root=folder(t),cache=path.join(root,'cache.json')
+  const id='bc'.repeat(32),missing='a1'.repeat(32)
+  let first=id
+  const make=()=>createLibrary(()=>{},()=>[{type:'lazer',errors:[],tracks:[{
+    audio:path.join(root,'sample.mp3'),source:'lazer',
+    charts:[{file:first,bpm:120,mode:0,stars:3},{file:missing,bpm:180,mode:3,stars:6},{file:'../unsafe'}]
+  }]}],()=>()=>{})
+  fs.mkdirSync(path.join(root,'files','b','bc'),{recursive:true})
+  const name=path.join(root,'files','b','bc',id)
+  fs.writeFileSync(name,'[TimingPoints]\n0,500,4,1,1,80,1,0\n500,-10,4,1,1,60,0,0\n800,300,4,1,1,80,1,0\n[HitObjects]')
+  const library=make()
+  const song=(await library.refresh([root])).tracks[0]
+  assert.ok(!chartMatch(song,{bpmFrom:190}))
+  assert.equal(await library.tempoBatch('next',cache),undefined)
+  const info=await library.tempoBatch('start',cache)
+  assert.deepEqual(info,{changes:[[id,120,200]],done:2,total:2,skipped:1})
+  assert.ok(chartMatch(song,{mode:'0',bpmFrom:190,starsTo:4}))
+  assert.ok(!chartMatch(song,{mode:'3',bpmFrom:190}))
+  assert.ok(!chartMatch(song,{mode:'0',bpmTo:119}))
+  assert.ok(!chartMatch({charts:[{stars:null,bpm:null}]},{starsTo:4,bpmTo:240}))
+  library.close()
+  fs.unlinkSync(name)
+  const restored=make()
+  assert.equal((await restored.restore([root],cache)).tracks[0].charts[0].high,200)
+  assert.equal((await restored.refresh([root])).tracks[0].charts[0].high,200)
+  assert.equal((await restored.tempoBatch('start',cache)).total,1)
+  first='d0'.repeat(32)
+  assert.equal((await restored.refresh([root])).tracks[0].charts[0].high,undefined)
+  assert.equal((await restored.tempoBatch('start',cache)).total,2)
+  restored.close()
+})
+test('Charts without a timing section keep database BPM without repeated reads',async t=>{
+  const index=require('../src/tempo-index.cjs'),root=folder(t)
+  const file='cf'.repeat(32),folderPath=path.join(root,'files','c','cf')
+  fs.mkdirSync(folderPath,{recursive:true})
+  fs.writeFileSync(path.join(folderPath,file),'osu file format v14\n[General]\nMode: 0\n[HitObjects]\n')
+  const tracks=[{charts:[{file,bpm:60}]}]
+  const sources=new Map([[root,{type:'lazer',tracks}]])
+  assert.deepEqual((await index.create(sources)()).changes,[[file]])
+  assert.equal((await index.create(sources)()).total,0)
+  const next=[{charts:[{file,bpm:60}]}]
+  index.reuse(tracks,next)
+  assert.deepEqual(next[0].charts[0],{file,bpm:60,noTiming:true})
+  assert.ok(require('../src/filters.js').chartMatch(next[0],{bpmFrom:60,bpmTo:60}))
+})
+test('Pause between BPM batches, resume only pending maps and discard detached work',async t=>{
+  const root=folder(t),cache=path.join(root,'cache.json')
+  const charts=[]
+  const folderPath=path.join(root,'files','f','ff')
+  fs.mkdirSync(folderPath,{recursive:true})
+  for(let i=0;i<130;i++){
+    const file=i.toString(16).padStart(64,'f')
+    fs.writeFileSync(path.join(folderPath,file),'[TimingPoints]\n0,400,4,1,1,80,1,0\n')
+    charts.push({file})
+  }
+  const library=require('../src/library.cjs')(()=>{},()=>[{type:'lazer',errors:[],tracks:[
+    {audio:path.join(root,'song.mp3'),source:'lazer',charts}
+  ]}],()=>()=>{})
+  await library.refresh([root])
+  const first=await library.tempoBatch('start',cache)
+  assert.equal(first.done,128)
+  assert.equal(first.total,130)
+  assert.deepEqual(await library.tempoBatch('stop',cache),{stopped:true})
+  assert.equal(JSON.parse(fs.readFileSync(cache)).tracks[0][0].charts.filter(c=>c.low===150).length,128)
+  assert.equal((await library.tempoBatch('start',cache)).total,2)
+  assert.ok(charts.every(c=>c.low===150&&c.high===150))
+  for(const c of charts)delete c.low
+  await library.tempoBatch('start',cache)
+  await library.refresh([],true)
+  assert.equal(await library.tempoBatch('next',cache),undefined)
+  library.close()
+})
 test('Cursor import rejects unsupported contents and unreasonable dimensions',async t=>{
   const {readCursor}=require('../src/skin-cursor.cjs')
   const file=path.join(folder(t),'broken.png')

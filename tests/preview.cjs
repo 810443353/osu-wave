@@ -18,7 +18,8 @@ const upgrade=process.argv.includes('--upgrade')
 const modes=process.argv.includes('--modes')
 const artistsOnly=process.argv.includes('--artists')
 const skinTest=process.argv.includes('--skins')
-const local=fresh||recordingsOnly||upgrade||modes||artistsOnly||skinTest||process.argv.includes('--local-library')
+const tempoTest=process.argv.includes('--tempos')
+const local=fresh||recordingsOnly||upgrade||modes||artistsOnly||skinTest||tempoTest||process.argv.includes('--local-library')
 const tour=process.argv.includes('--guide')
 const screenshots=process.argv.includes('--release-screens')
 const pitchTest=process.argv.includes('--pitch')
@@ -54,7 +55,12 @@ async function run(){
     },[]):null
     scanned=await library.refresh(fresh?folders.map(s=>s.root):cache.roots,false)
     if(cache)lazerSkins=library.skins()
-    library.close()
+    if(tempoTest){
+      const file=path.join(temp,'bpm-test.json')
+      app.on('will-quit',()=>{for(const output of [file,file+'.tmp'])if(fs.existsSync(output))fs.unlinkSync(output)})
+      ipcMain.handle('tempo-batch',(_,action)=>library.tempoBatch(action,file))
+    }
+    else library.close()
     assert.equal(scanned.errors.length,0)
   }
   const tracks=local?scanned.tracks.map(require(path.join(source,'media-index.cjs')).visible):demo()
@@ -66,7 +72,7 @@ async function run(){
     fs.writeFileSync(name,wave)
   }
   if(pitchTest)require('./hit-ui.cjs').fixture(tracks,temp)
-  if(local&&!fresh&&!recordingsOnly&&!upgrade&&!modes&&!artistsOnly&&!skinTest){
+  if(local&&!fresh&&!recordingsOnly&&!upgrade&&!modes&&!artistsOnly&&!skinTest&&!tempoTest){
     const read=require(path.join(source,'hitsounds.cjs')).load
     for(const source of ['stable','lazer']){
       const candidates=scanned.tracks.filter(t=>t.source===source&&(source!=='lazer'||t.sampleIndex||t.samples?.length))
@@ -87,7 +93,7 @@ async function run(){
     tracks[0].charts=[{mode:0,name:'Easy',stars:1,bpm:120,genre:['Rock'],lang:['English']},
       {mode:3,name:'Extra',stars:6,bpm:160,genre:['Metal'],lang:['日本語']}]
   }
-  if(local&&!fresh&&!upgrade&&!modes&&!artistsOnly&&!skinTest){
+  if(local&&!fresh&&!upgrade&&!modes&&!artistsOnly&&!skinTest&&!tempoTest){
     const titles=['absolute','down','The World Stands Frozen','A Capriccio in Blue','Industrial Nation','Humble Mumble','Stark Raving Mad','Odyssi-S']
     for(const t of tracks){
       const n=titles.findIndex(name=>t.title.startsWith(name))
@@ -721,6 +727,30 @@ async function run(){
     return
   }
   await load()
+  if(tempoTest){
+    await js("$('lang').value='ru';$('lang').onchange();$('filtersOpen').click()")
+    await until("$('filtersPane').matches(':popover-open')&&!$('tempoTools').hidden&&!$('tempoRead').disabled")
+    const stats=()=>js("(()=>{const charts=lastResult.tracks.filter(t=>t.source==='lazer').flatMap(t=>t.charts||[]);return [charts.length,charts.filter(c=>c.low).length,charts.filter(c=>c.high>c.low).length]})()")
+    const before=await stats()
+    const started=Date.now()
+    await js("$('tempoRead').click();$('tempoRead').click()")
+    await until("$('tempoStatus').textContent.includes('приостановлено')")
+    const paused=await stats()
+    assert.ok(paused[1]>0&&paused[1]<before[0])
+    await js("$('tempoRead').click()")
+    for(let i=0;i<300&&await js("$('tempoRead').textContent==='Пауза'");i++)await delay(220)
+    const after=await stats()
+    console.log('lazer BPM [total, checked, variable]',before,paused,after,Date.now()-started,'ms',await js("$('tempoStatus').textContent"))
+    assert.ok(after[1]>paused[1]&&after[2]>0)
+    const saved=JSON.parse(fs.readFileSync(path.join(temp,'bpm-test.json'),'utf8'))
+    assert.equal(saved.tracks.flat().filter(t=>t.source==='lazer').flatMap(t=>t.charts).filter(c=>c.low).length,after[1])
+    fs.unlinkSync(path.join(temp,'bpm-test.json'))
+    await js("$('bpmFrom').value=155;$('bpmTo').value=180;$('filtersPane').oninput()")
+    assert.ok(await js("visible.length>0&&visible.every(t=>chartMatch(t,{bpmFrom:155,bpmTo:180}))"))
+    await capture('tempo-filters')
+    assert.deepEqual(errors,[])
+    return
+  }
   if(skinTest){
     await js("$('lang').value='ru';$('lang').onchange();$('appearance').click();$('cursorOpen').click()")
     await until("!$('cursorSkins').hidden&&$('cursorEditor').open")

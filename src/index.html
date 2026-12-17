@@ -302,6 +302,10 @@
     <input type="number" step="any" min="0" max="5000" id="bpmFrom" placeholder="От" aria-label="Минимальный BPM">
     <input type="number" step="any" min="0" max="5000" id="bpmTo" placeholder="До" aria-label="Максимальный BPM">
   </div>
+  <div id="tempoTools" hidden>
+    <button id="tempoRead" type="button">Уточнить BPM из файлов lazer</button>
+    <small id="tempoStatus" role="status"></small>
+  </div>
   <div class="rangeFields"><span>Звёзды</span>
     <input type="number" step="any" min="0" max="100" id="starsFrom" placeholder="От" aria-label="Минимум звёзд">
     <input type="number" step="any" min="0" max="100" id="starsTo" placeholder="До" aria-label="Максимум звёзд">

@@ -4,6 +4,7 @@ const {existsSync}=require('node:fs')
 const {pathToFileURL}=require('node:url')
 const watchLibrary=require('./watch.cjs')
 const fs=require('node:fs/promises')
+const tempos=require('./tempo-index.cjs')
 
 function readSources(roots){
   return new Promise((resolve,reject)=>{
@@ -20,6 +21,7 @@ function readSources(roots){
 function createLibrary(notify,read=readSources,watch=watchLibrary){
   const sources=new Map()
   let closed=false
+  let batch,reading=false,saving=Promise.resolve()
   function invalidate(root){
     const source=sources.get(root)
     if(!source)return
@@ -33,6 +35,7 @@ function createLibrary(notify,read=readSources,watch=watchLibrary){
     sources.delete(root)
   }
   function sync(roots){
+    if(roots.length!==sources.size||roots.some(root=>!sources.has(root)))batch=null
     let removed=false
     for(const root of sources.keys())if(!roots.includes(root)){forget(root);removed=true}
     for(const root of roots){
@@ -64,6 +67,7 @@ function createLibrary(notify,read=readSources,watch=watchLibrary){
       if(closed||JSON.stringify(saved.roots)!==JSON.stringify(roots)||
          saved.tracks.length!==roots.length||!saved.tracks.every(Array.isArray))return
       sync(roots)
+      batch=null
       roots.forEach((root,i)=>{
         const source=sources.get(root)
         source.tracks=saved.tracks[i].map(t=>t.source==='ozu!wave'?{...t,source:'osu!wave'}:t)
@@ -88,8 +92,11 @@ function createLibrary(notify,read=readSources,watch=watchLibrary){
       skipped:roots.map(root=>sources.get(root).skipped),
       skins:roots.map(root=>sources.get(root).skins),
       collections:roots.map(root=>sources.get(root).collections)})
-    await fs.writeFile(filename+'.tmp',body)
-    await fs.rename(filename+'.tmp',filename)
+    saving=saving.catch(()=>{}).then(async()=>{
+      await fs.writeFile(filename+'.tmp',body)
+      await fs.rename(filename+'.tmp',filename)
+    })
+    return saving
   }
   async function refresh(roots,automatic,updatedRoot){
     const removed=sync(roots)
@@ -105,6 +112,7 @@ function createLibrary(notify,read=readSources,watch=watchLibrary){
     try{ results=await read(changed) }
     catch(error){ results=changed.map(root=>({errors:[root+' — '+error.message]})) }
     if(closed)return
+    batch=null
     changed.forEach((root,index)=>{
       const source=sources.get(root)
       const {tracks,errors,collections=[],warnings=[]}=results[index]
@@ -124,6 +132,7 @@ function createLibrary(notify,read=readSources,watch=watchLibrary){
         if(t.cover)t.cover=pathToFileURL(t.cover).href
         if(t.map)t.map=pathToFileURL(t.map).href
       }
+      if(source.type==='lazer')tempos.reuse(source.tracks,tracks)
       source.tracks=tracks
       // Multiple difficulties share audio and a rate pack can have several
       // audio files. Count its base recording once within each source.
@@ -145,7 +154,24 @@ function createLibrary(notify,read=readSources,watch=watchLibrary){
     }
     return result
   }
-  return {refresh,restore,save,skins,close:()=>{closed=true;sync([])}}
+  async function tempoBatch(action,filename){
+    if(closed||reading||!['start','next','stop'].includes(action))return
+    if(action==='start')batch=tempos.create(sources)
+    if(!batch)return
+    const current=batch
+    reading=true
+    try{
+      const progress=action==='stop'?{stopped:true}:await current()
+      if(batch!==current||closed)return
+      if(progress.stopped||progress.done===progress.total){
+        batch=null
+        if([...sources.values()].some(s=>s.errors.length))progress.unsaved=true
+        else await save([...sources.keys()],filename).catch(()=>{progress.unsaved=true})
+      }
+      return progress
+    }finally{reading=false}
+  }
+  return {refresh,restore,save,skins,tempoBatch,close:()=>{closed=true;sync([])}}
 }
 
 module.exports=createLibrary

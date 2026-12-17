@@ -6,10 +6,11 @@ function chartMatch(track,filters){
   function matches(c){
     if(filters.mode&&String(c.mode)!==filters.mode)return false
     if(filters.name&&!c.name?.toLowerCase().includes(filters.name))return false
-    if(filters.bpmFrom!=null&&!((c.high??c.bpm)>=filters.bpmFrom))return false
-    if(filters.bpmTo!=null&&!((c.low??c.bpm)<=filters.bpmTo))return false
-    if(filters.starsFrom!=null&&!(c.stars>=filters.starsFrom))return false
-    if(filters.starsTo!=null&&!(c.stars<=filters.starsTo))return false
+    const high=c.high??c.bpm,low=c.low??c.bpm
+    if(filters.bpmFrom!=null&&!(Number.isFinite(high)&&high>=filters.bpmFrom))return false
+    if(filters.bpmTo!=null&&!(Number.isFinite(low)&&low<=filters.bpmTo))return false
+    if(filters.starsFrom!=null&&!(Number.isFinite(c.stars)&&c.stars>=filters.starsFrom))return false
+    if(filters.starsTo!=null&&!(Number.isFinite(c.stars)&&c.stars<=filters.starsTo))return false
     return has(c.genre,filters.genre)&&has(c.lang,filters.lang)
   }
   // Every condition must hold on the same difficulty of the playing file.
@@ -31,7 +32,88 @@ function bindChartFilters(){
       if(el.selectedIndex<0)el.selectedIndex=0
     }
   }
-  function sync(songs){
+  const tempo=$('tempoRead'),status=$('tempoStatus')
+  let raw=[],running=false,stop=false,remaining=0,noTiming=0,message='',detail=''
+  function showTempo(){
+    const saving=surface.saving()
+    tempo.disabled=running?stop:saving||busy
+    tempo.hidden=!running&&!remaining
+    tempo.textContent=tr(running?'Пауза':'Уточнить BPM из файлов lazer')
+    if(running)status.textContent=detail
+    else if(remaining&&saving)status.textContent=tr('Отключите энергосбережение для анализа')
+    else if(message)status.textContent=tr(message)+detail
+    else if(remaining)status.textContent=remaining.toLocaleString(language())
+    else status.textContent=tr('Изменения BPM учтены')+(noTiming?' · '+tr('Без таймингов')+' '+noTiming:'')
+  }
+  function pendingTempos(){
+    let total=0
+    remaining=0
+    noTiming=0
+    for(const t of raw){
+      if(t.source!=='lazer')continue
+      for(const chart of t.charts||[]){
+        if(!chart.file)continue
+        total++
+        if(chart.noTiming)noTiming++
+        else if(!Number.isFinite(chart.low)||!Number.isFinite(chart.high))remaining++
+      }
+    }
+    $('tempoTools').hidden=!total
+    showTempo()
+  }
+  tempo.onclick=async()=>{
+    if(running){stop=true;showTempo();return}
+    if(busy||surface.saving())return
+    running=true
+    stop=false
+    message=''
+    detail='…'
+    showTempo()
+    const charts=new Map()
+    for(const t of raw)if(t.source==='lazer')for(const c of t.charts||[]){
+      if(!c.file)continue
+      if(!charts.has(c.file))charts.set(c.file,[])
+      charts.get(c.file).push(c)
+    }
+    try{
+      let action='start'
+      for(;;){
+        const result=await player.tempoBatch(action)
+        if(!result)throw Error('library changed')
+        for(const [file,low,high] of result.changes||[]){
+          for(const chart of charts.get(file)||[]){
+            if(low===undefined)chart.noTiming=true
+            else{chart.low=low;chart.high=high}
+          }
+        }
+        if(result.stopped||result.done===result.total){
+          detail=''
+          if(result.unsaved)message='Не удалось сохранить кэш BPM'
+          else if(result.stopped)message='Сканирование приостановлено'
+          else if(result.skipped){message='Пропущено карт';detail=' · '+result.skipped}
+          break
+        }
+        detail=result.done.toLocaleString(language())+' / '+result.total.toLocaleString(language())
+        showTempo()
+        action=stop||surface.saving()?'stop':'next'
+      }
+    }catch{message='Повторите после обновления библиотеки';detail=''}
+    finally{
+      running=false
+      pendingTempos()
+      if(allowed()&&active)render(true)
+    }
+  }
+  window.addEventListener('wave-power',()=>{
+    if(running&&surface.saving())stop=true
+    showTempo()
+  })
+  function sync(songs,tracks){
+    if(raw!==tracks){
+      raw=tracks
+      if(!running)message=detail=''
+      pendingTempos()
+    }
     const genres=new Set(),languages=new Set()
     for(const t of songs){
       for(const row of t.recordings&&!t.split?music.copies(t):[t,t.stableCopy]){
@@ -99,6 +181,7 @@ function bindChartFilters(){
   }
   panel.ontoggle=()=>{
     if(!panel.matches(':popover-open'))return
+    showTempo()
     options()
     place()
   }
@@ -110,6 +193,6 @@ function bindChartFilters(){
     if(innerWidth<600)panel.hidePopover()
     else place()
   })
-  return {sync,display,include,apply:songs=>active&&allowed()?songs.filter(t=>chartMatch(t,state)):songs}
+  return {sync,display,include,showTempo,apply:songs=>active&&allowed()?songs.filter(t=>chartMatch(t,state)):songs}
 }
 if(typeof module!=='undefined')module.exports={chartMatch}

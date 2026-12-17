@@ -526,6 +526,7 @@ function updateTray(){
 }
 const findSources=()=>findGameFolders({appData:app.getPath('appData'),home:app.getPath('home')},roots)
 ipcMain.handle('find-sources',event=>trusted(event)?findSources():[])
+ipcMain.handle('tempo-batch',(event,action)=>trusted(event)?library.tempoBatch(action,cache):undefined)
 ipcMain.handle('library',async(event,action,imports=true)=>{
   if(!trusted(event))return
   const sources=()=>imports&&fs.existsSync(downloads)?[...roots,downloads]:roots

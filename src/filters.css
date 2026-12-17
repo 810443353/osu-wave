@@ -18,6 +18,10 @@
 #filtersPane :is(input,select){width:0;min-width:0;flex:1;height:32px;padding:0 9px;color:white;font-size:13px;
   background:#111115;border:1px solid #ffffff16;border-radius:5px}
 #filtersPane input:invalid{border-color:var(--pink)}
+#tempoTools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-4px 0 6px}
+#tempoRead{font-size:12px;padding:4px 0;height:auto;color:var(--pink);text-align:left}
+#tempoStatus{font-size:12px;color:#b9b6bf;text-align:right;font-variant-numeric:tabular-nums}
+#tempoTools:has(button[hidden]) #tempoStatus{text-align:left;padding-block:4px}
 #chartNote{font-size:12px;line-height:1.45;margin:14px 0;color:#b9b6bf}
 .filterFoot{border-top:1px solid var(--line);padding-top:12px}
 .filterFoot small{font-size:12px}

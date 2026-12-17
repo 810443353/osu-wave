@@ -143,6 +143,14 @@ Last.fm пропустил запись.|Last.fm skipped a listen.|Last.fm が�
 Сложность|Difficulty|難易度
 Жанр|Genre|ジャンル
 Не указано|Unknown|未設定
+Уточнить BPM из файлов lazer|Read BPM changes from lazer files|lazer のファイルから BPM 変化を取得
+Изменения BPM учтены|BPM changes included|BPM 変化を反映済み
+Без таймингов|No timing points|タイミング情報なし
+Сканирование приостановлено|Scan paused|スキャンを一時停止しました
+Пропущено карт|Maps skipped|スキップした譜面
+Отключите энергосбережение для анализа|Turn off power saving to scan|スキャンするには省電力モードをオフにしてください
+Не удалось сохранить кэш BPM|Could not save BPM cache|BPM のキャッシュを保存できませんでした
+Повторите после обновления библиотеки|Retry after refreshing the library|ライブラリを更新してから再試行してください
 Готово|Done|完了
 Язык и жанр берутся из тегов карты. Звёзды доступны, если их сохранила игра.|Language and genre come from beatmap tags. Star ratings are shown when available from osu!.|言語とジャンルはマップのタグに基づきます。星は osu! に保存されている場合のみ使用できます。
 Проверьте границы диапазона|Check the range limits|範囲を確認してください

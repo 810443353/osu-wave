@@ -414,7 +414,7 @@ async function load(action){
     all=[...all.filter(t=>t.source==='превью'&&!installed.has(t.setId)),...tracks]
     sortLibrary()
     journal.sync(all)
-    chartFilters.sync(all)
+    chartFilters.sync(all,result.tracks)
     const byPath=music.paths(all)
     shelf.syncCollections(collections,byPath)
     collectionSnapshot=snapshot
@@ -478,6 +478,7 @@ async function load(action){
   }catch(e){sourcesPanel.message(e.message);render(true)}
   finally{
     busy=false
+    chartFilters.showTempo()
     $('resumeRetry').disabled=false
     sourcesPanel.draw()
     $('refresh').classList.remove('busy')
