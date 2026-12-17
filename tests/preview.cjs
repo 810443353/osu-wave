@@ -15,7 +15,8 @@ app.disableHardwareAcceleration()
 const fresh=process.argv.includes('--first-library')
 const recordingsOnly=process.argv.includes('--recordings')
 const upgrade=process.argv.includes('--upgrade')
-const local=fresh||recordingsOnly||upgrade||process.argv.includes('--local-library')
+const modes=process.argv.includes('--modes')
+const local=fresh||recordingsOnly||upgrade||modes||process.argv.includes('--local-library')
 const tour=process.argv.includes('--guide')
 const screenshots=process.argv.includes('--release-screens')
 const pitchTest=process.argv.includes('--pitch')
@@ -61,7 +62,8 @@ async function run(){
     for(let n=0;n<wave.length-44;n++)wave[n+44]=128+Math.round(36*Math.sin(2*Math.PI*440*n/8000))
     fs.writeFileSync(name,wave)
   }
-  if(local&&!fresh&&!recordingsOnly&&!upgrade){
+  if(pitchTest)require('./hit-ui.cjs').fixture(tracks,temp)
+  if(local&&!fresh&&!recordingsOnly&&!upgrade&&!modes){
     const read=require(path.join(source,'hitsounds.cjs')).load
     for(const source of ['stable','lazer']){
       const candidates=scanned.tracks.filter(t=>t.source===source&&(source!=='lazer'||t.sampleIndex||t.samples?.length))
@@ -82,7 +84,7 @@ async function run(){
     tracks[0].charts=[{mode:0,name:'Easy',stars:1,bpm:120,genre:['Rock'],lang:['English']},
       {mode:3,name:'Extra',stars:6,bpm:160,genre:['Metal'],lang:['日本語']}]
   }
-  if(local&&!fresh&&!upgrade){
+  if(local&&!fresh&&!upgrade&&!modes){
     const titles=['absolute','down','The World Stands Frozen','A Capriccio in Blue','Industrial Nation','Humble Mumble','Stark Raving Mad','Odyssi-S']
     for(const t of tracks){
       const n=titles.findIndex(name=>t.title.startsWith(name))
@@ -150,8 +152,8 @@ async function run(){
   })
   ipcMain.handle('hit-objects',async(_,url,index,skin)=>{
     hitsRead++
-    if(!local)return
-    const record=scanned.tracks.find(t=>t.audio===url)
+    if(!local&&!pitchTest)return
+    const record=(local?scanned.tracks:tracks).find(t=>t.audio===url)
     const result=await require(path.join(source,'hitsounds.cjs')).load(record,index,hitSkins.get(skin))
     console.log('Beatmap hits',record?.source,index,result?.events.length,result?.sounds.filter(s=>s.url).length)
     return result
@@ -229,9 +231,10 @@ async function run(){
     await win.loadFile(path.join(source,'index.html'))
     await until("typeof current!=='undefined'&&!busy&&audio.readyState>=1&&rows.children.length>0")
   }
-  if(pitchTest){
+  if(pitchTest||modes){
     await load()
-    await require('./pitch-ui.cjs')({wc,js,until,delay,load})
+    if(pitchTest)await require('./pitch-ui.cjs')({wc,js,until,delay,load})
+    await require('./hit-ui.cjs').check({js,until,delay,source,tracks:local?scanned.tracks:tracks,local})
     assert.deepEqual(errors,[])
     return
   }

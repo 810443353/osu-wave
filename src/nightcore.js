@@ -33,6 +33,7 @@ function nextHit(points,at){
 }
 
 function createNightcore(audio,toggle,effects){
+  const drums=sound.percussion()
   let active=false,source,points=[],context,out,noise,timer,cursor=0,load
   toggle.checked=localStorage.ncDrums!=='off'
 
@@ -59,7 +60,7 @@ function createNightcore(audio,toggle,effects){
       osc.frequency.setValueAtTime(165,when)
       osc.frequency.exponentialRampToValueAtTime(51,when+.06)
       osc.connect(gain)
-      osc.start(when)
+      drums.start(osc,when)
       osc.stop(when+duration)
     }else{
       const src=context.createBufferSource()
@@ -68,17 +69,18 @@ function createNightcore(audio,toggle,effects){
       filter.type=crash?'highpass':'bandpass'
       filter.frequency.value=crash?6400:1700
       src.connect(filter).connect(gain)
-      src.start(when,0,duration)
+      drums.start(src,when,0,duration)
     }
   }
   function schedule(){
+    if(!out||audio.seeking||audio.paused)return stop()
     const now=audio.currentTime*1000
     const until=now+100*audio.playbackRate
     cursor=Math.max(now-12,cursor)
     for(let count=0;count<6;count++){
       const hit=nextHit(points,cursor)
       if(!hit||hit.time>until)break
-      const when=context.currentTime+(audio.pitchLatency||0)+Math.max(0,(hit.time-now)/(1000*audio.playbackRate))
+      const when=sound.hitTime(context,audio,hit.time,now)
       drum(when,hit.kick?'kick':'clap')
       if(hit.crash)drum(when,'crash')
       cursor=hit.time+1
@@ -88,6 +90,7 @@ function createNightcore(audio,toggle,effects){
     clearInterval(timer)
     out?.disconnect()
     out=null
+    drums.stop()
   }
   function volume(){
     if(out)out.gain.value=audio.processed?1:audio.muted?0:audio.volume

@@ -9,10 +9,11 @@ const source=path.join(root,'preview','v2')
 const notes=sections(fs.readFileSync(path.join(source,'notes.md'),'utf8'))
 const repo='https://github.com/tohrumeow/osu-wave'
 const branch=repo+'/tree/codex/osu-wave-v2'
+const preview=40
 const platforms=[
-  ['Windows x64',37,49944649644],
-  ['Ubuntu 22.04 x64',37,49944649644],
-  ['macOS',35,49938930427]
+  ['Windows x64',39,49949458154],
+  ['Ubuntu 22.04 x64',39,49949458154],
+  ['macOS',39,49949458154]
 ]
 const languages=Object.keys(copy)
 const shot=lang=>'release-v2.0-'+lang+'.png'
@@ -28,7 +29,7 @@ function page(lang){
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
-  <title>osu!wave · ${escape(t.title)} · Preview 37</title>
+  <title>osu!wave · ${escape(t.title)} · Preview ${preview}</title>
   <link rel="icon" href="site/wave.svg">
   <link rel="stylesheet" href="site/style.css">
   <style>
@@ -57,7 +58,7 @@ function page(lang){
   <main class="wrap" id="top">
     <article class="release">
       <div>
-        <div class="stamp"><a href="${branch}">Preview 37</a><span>Windows x64</span></div>
+        <div class="stamp"><a href="${branch}">Preview ${preview}</a><span>Windows x64</span></div>
         <h1>${escape(t.title)}</h1>
         <ul>${notes[lang].map(note=>'<li>'+escape(note)+'</li>').join('')}</ul>
         <a class="source" href="#setup">${t.guide}${icon('down','M12 3v18m-7-7 7 7 7-7')}</a>
@@ -81,7 +82,7 @@ function page(lang){
 
 function markdown(){
   const links=languages.map(lang=>'['+copy[lang].name+'](#'+lang+')').join(' · ')
-  const parts=['# osu!wave v2.0 · Preview 37',links]
+  const parts=['# osu!wave v2.0 · Preview '+preview,links]
   for(const lang of languages){
     const t=copy[lang]
     parts.push(`<a id="${lang}"></a>\n\n## ${t.title}`,

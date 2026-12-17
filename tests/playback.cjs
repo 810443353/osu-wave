@@ -228,6 +228,34 @@ test('Test sound follows output and volume, and stops on mute',async()=>{
   assert.equal(stopped,2)
   assert.equal(tones,2)
 })
+test('Hit timing scales source milliseconds while the pitch processor delay stays in real seconds',()=>{
+  for(const playbackRate of [.25,.75,1,1.11,1.38,1.5,2]){
+    const audio={playbackRate,pitchLatency:.06}
+    const ctx={currentTime:42}
+    const at=sound.hitTime(ctx,audio,10000+playbackRate*70,10000)
+    assert.ok(Math.abs(at-42.13)<1e-8)
+    assert.equal(sound.hitTime(ctx,audio,9990,10000),42.06)
+    audio.pitchLatency=0
+    assert.equal(sound.hitTime(ctx,audio,10000,10000),42)
+  }
+})
+test('Stopping map sounds cancels future buffers once, leaving the independent NC layer active',()=>{
+  const hits=sound.percussion(),nc=sound.percussion()
+  const sample=()=>({stops:0,detached:0,start(...args){this.args=args},stop(){this.stops++},disconnect(){this.detached++}})
+  const done=sample(),pending=sample(),kick=sample()
+  hits.start(done,10)
+  hits.start(pending,10.06,0,3.8)
+  nc.start(kick,10.06)
+  done.onended()
+  hits.stop()
+  hits.stop()
+  assert.deepEqual(pending.args,[10.06,0,3.8])
+  assert.deepEqual([done.stops,pending.stops,kick.stops],[0,1,0])
+  assert.deepEqual([done.detached,pending.detached,kick.detached],[1,1,0])
+  nc.stop()
+  assert.equal(kick.stops,1)
+  assert.equal(kick.detached,1)
+})
 test('Custom speed handles decimal commas, bad stored values, rounding and bounds',()=>{
   for(const [input,expected] of [['1,38',1.38],[1.108,1.11],['bad',1],[undefined,1],
     [Infinity,1],[0,1],[.01,.25],[2,2],[9,2]])assert.equal(playbackRate(input),expected)

@@ -1,6 +1,7 @@
 // An independent, optional percussion bus following the transport's source time.
 function createHitPlayer(audio,effects){
   const enabled=$('hits'),volume=$('hitVolume'),chart=$('hitChart')
+  const voices=sound.percussion()
   const fallback=new Map(),choices=new Map()
   const skin=$('hitSkin')
   let skins
@@ -19,6 +20,7 @@ function createHitPlayer(audio,effects){
     clearInterval(timer)
     output?.disconnect()
     output=null
+    voices.stop()
   }
   function level(){
     if(output)output.gain.value=(volume.value/100)*(audio.processed?1:audio.muted?0:audio.volume)
@@ -53,14 +55,14 @@ function createHitPlayer(audio,effects){
       const gain=context.createGain()
       gain.gain.value=amount/100
       gain.connect(output)
-      const when=context.currentTime+(audio.pitchLatency||0)+Math.max(0,(at-pos)/(1000*rate))
+      const when=sound.hitTime(context,audio,at,pos)
       for(const id of keys){
         const sample=data.sounds[id],buffer=sample.buffer||voice(sample)
         if(!buffer)continue
         const src=context.createBufferSource()
         src.buffer=buffer
         src.connect(gain)
-        src.start(when,0,Math.min(buffer.duration,4))
+        voices.start(src,when,0,Math.min(buffer.duration,4))
       }
     }
     if(cursor>=data.events.length)clearInterval(timer)

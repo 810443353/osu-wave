@@ -51,6 +51,31 @@ const sound=(()=>{
     const angle=Math.PI/2*clamp(progress,0,1)
     return [Math.cos(angle),Math.sin(angle)]
   }
+  // Schedule each percussion layer independently. Disconnecting a gain alone
+  // leaves already scheduled sample buffers and oscillators running.
+  function percussion(){
+    const active=new Set()
+    function start(source,...args){
+      source.start(...args)
+      active.add(source)
+      source.onended=()=>{
+        source.disconnect()
+        active.delete(source)
+      }
+    }
+    function stop(){
+      for(const source of active){
+        source.onended=null
+        source.stop()
+        source.disconnect()
+      }
+      active.clear()
+    }
+    return {start,stop}
+  }
+  function hitTime(ctx,audio,at,position){
+    return ctx.currentTime+(audio.pitchLatency||0)+Math.max(0,(at-position)/(1000*audio.playbackRate))
+  }
   function createGraph(ctx){
     const input=ctx.createGain(),master=ctx.createGain()
     const bands=frequencies.map((frequency,i)=>{
@@ -101,6 +126,6 @@ const sound=(()=>{
     }
     return {attach,adjust,master,ctx,spectrum}
   }
-  return {frequencies,presets,settings,correction,overlap,levels,createGraph}
+  return {frequencies,presets,settings,correction,overlap,levels,createGraph,percussion,hitTime}
 })()
 if(typeof module!=='undefined')module.exports=sound

@@ -74,5 +74,19 @@ module.exports=async({wc,js,until,delay,load})=>{
   await js("$('toneReset').click()")
   await until('!audio.pitchLatency')
   await measure(440)
+  for(const [preset,expected] of [['dc',330],['ht',440],['nc',660],['dt',440]]){
+    await js("setSpeed('"+preset+"')")
+    await measure(expected)
+  }
+  for(const rate of [.25,1.38,2]){
+    await js("$('rateNumber').value='"+rate+"';$('rateNumber').onchange()")
+    assert.ok(await js('audio.preservesPitch&&audio.playbackRate==='+rate))
+    await measure(440)
+  }
+  await js("setSpeed('nc')")
+  await shift(-12)
+  await until('audio.pitchLatency>0')
+  await measure(330)
+  await js("audio.pause()")
   console.log('PASS · pitch, track override, speed, seek, pause, reload, suspend during crossfade, manual resume and reset')
 }
