@@ -4,6 +4,33 @@ const fs = require('node:fs')
 const path = require('node:path')
 const {history, updates} = require('../scripts/site-releases.cjs')
 
+test('v2 preview uses the same localized notes in the app, site and GitHub guide without publishing a version',()=>{
+  const {page,markdown}=require('../scripts/preview-site.cjs')
+  const folder=path.join(__dirname,'../preview/v2')
+  const body=fs.readFileSync(path.join(folder,'notes.md'),'utf8')
+  const data=require('../preview/v2/guide.json')
+  const inPlayer=require('../src/updates.cjs').notes(body)
+  const entries=history([{tag_name:'v2.0',published_at:'2026-12-17T00:00:00Z',body}])
+  const readme=markdown()
+  assert.equal(fs.readFileSync(path.join(folder,'README.md'),'utf8').replaceAll('\r\n','\n'),readme)
+  for(const lang of ['en','ru','ja']){
+    const html=page(lang),image='release-v2.0-'+lang+'.png'
+    assert.deepEqual(entries[0].notes[lang],inPlayer[lang])
+    assert.equal(inPlayer[lang].length,4)
+    for(const text of inPlayer[lang])assert.ok(html.includes(text)&&readme.includes(text))
+    assert.equal(data[lang].steps.length,5)
+    assert.equal(data[lang].systems.length,3)
+    for(const label of ['client.realm','Songs','.wavebackup','Last.fm','Discord','Windows x64','Ubuntu','macOS',image]){
+      assert.ok(html.includes(label)&&readme.includes(label),label)
+    }
+    assert.doesNotMatch(html,/releases\/download|releases\/latest|data-version|file:\/\/\//)
+    const png=fs.readFileSync(path.join(__dirname,'../docs',image))
+    assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1160,760])
+    const article=updates({entries,lang,repo:'https://github.com/tohrumeow/osu-wave',root:'../',icon:()=>'',zoom:'Zoom'})
+    assert.ok(article.includes('../'+image))
+  }
+})
+
 test('release order, pagination, language, image and safe text', () => {
   const release = {
     published_at:'2026-12-15T00:00:00Z', tag_name:'v1.04', name:'osu!wave v1.04 — A & B',

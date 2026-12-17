@@ -1,5 +1,13 @@
 # Publishing osu!wave updates
 
+## Reviewing v2.0 before publication
+
+The [desktop preview guide](preview/v2/README.md) includes the three languages, screenshots and links to the builds tested. Edit [notes.md](preview/v2/notes.md) and [guide.json](preview/v2/guide.json), then run `npm run preview:site`. This writes the guide and three local pages in `dist/preview-v2`. Open `en.html`, `ru.html` or `ja.html` directly. The live feed and updater use published releases only.
+
+To refresh artwork after a desktop build, run `npm run test:ui -- --packed --release-screens`. Check the three images in `dist/release-screens` before copying them into `docs`. The capture uses an offline test library. Run `node --test tests/site.cjs` to check the screenshot names and compare the player's summary with the localized page. Keep the final version number, platform claims and download links under review until release.
+
+## Publication
+
 Each stable GitHub release has a version, localized notes and a screenshot on the [Updates page](https://tohrumeow.github.io/osu-wave/updates/).
 
 1. Use a public tag like `v1.03` for the next small update or `v2.0` for a major release. Give the release a short feature title after the version.

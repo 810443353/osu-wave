@@ -104,4 +104,4 @@ function updates({entries,lang,repo,root,icon,zoom}) {
   </main>`
 }
 
-module.exports = {history, words, updates, title, escape}
+module.exports = {history, words, updates, title, escape, sections}

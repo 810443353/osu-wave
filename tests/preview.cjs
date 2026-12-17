@@ -17,6 +17,8 @@ const recordingsOnly=process.argv.includes('--recordings')
 const upgrade=process.argv.includes('--upgrade')
 const local=fresh||recordingsOnly||upgrade||process.argv.includes('--local-library')
 const tour=process.argv.includes('--guide')
+const screenshots=process.argv.includes('--release-screens')
+if(screenshots&&(local||tour||process.argv.some(arg=>arg.endsWith('-online'))))throw Error('Release captures require an offline demo profile')
 const online=process.argv.includes('--artist-online')&&!local&&!tour
 const galleryOnline=process.argv.includes('--gallery-online')&&!local&&!tour
 const lastTest=process.argv.includes('--lastfm-test')&&!local&&!tour
@@ -50,6 +52,7 @@ async function run(){
     assert.equal(scanned.errors.length,0)
   }
   const tracks=local?scanned.tracks.map(require(path.join(source,'media-index.cjs')).visible):demo()
+  if(screenshots)require('./screens.cjs').prepare(tracks,temp)
   if(local&&!fresh&&!recordingsOnly&&!upgrade){
     const read=require(path.join(source,'hitsounds.cjs')).load
     for(const source of ['stable','lazer']){
@@ -65,7 +68,7 @@ async function run(){
       }
     }
   }
-  if(!local){
+  if(!local&&!screenshots){
     tracks[0].titleUnicode='星'
     tracks[0].artistUnicode='夢'
     tracks[0].charts=[{mode:0,name:'Easy',stars:1,bpm:120,genre:['Rock'],lang:['English']},
@@ -217,6 +220,12 @@ async function run(){
   async function load(){
     await win.loadFile(path.join(source,'index.html'))
     await until("typeof current!=='undefined'&&!busy&&audio.readyState>=1&&rows.children.length>0")
+  }
+  if(screenshots){
+    await load()
+    await require('./screens.cjs').capture({wc,js,until,delay})
+    assert.deepEqual(errors,[])
+    return
   }
   if(upgrade){
     // Keep the entire opt-in check in memory. Report counts only, never
@@ -656,6 +665,23 @@ async function run(){
   }
   await load()
   if(recordingsOnly){
+    // Regression for #2. The six files in this set have different sizes,
+    // so comparing byte-identical copies alone cannot group them.
+    if(tracks.filter(t=>t.setId===914371).length===6){
+      await js("$('lang').value='ru';$('lang').onchange();shelf.navigate('Все','Hightechnological')")
+      await until("!busy&&visible.length===1&&visible[0].versions?.length===6")
+      assert.deepEqual(await js("visible[0].versions.map(t=>t.rate.bpm)"),[160,180,190,200,210,220])
+      await js("rows.firstChild.click()")
+      await until("!audio.paused&&audio.readyState>=2&&current.setId===914371")
+      await js("audio.pause();rows.querySelector('.versionSwitch').click()")
+      await until("$('versionDialog').open&&$('versionList').children.length===8")
+      await capture('hightechnological')
+      await js("$('versionList').children[6].click()")
+      await until("!busy&&visible.length===1&&current.rate.bpm===220&&audio.paused")
+      await js("rows.querySelector('.versionSwitch').click();$('versionList').firstChild.click()")
+      await until("!busy&&visible.length===1&&current.rate.bpm===200&&audio.paused")
+      console.log('PASS · issue #2, Hightechnological, one row, six BPM options and return to 200 BPM')
+    }
     await js("$('lang').value='ru';$('lang').onchange();shelf.navigate('Все','nail gun')")
     const exact="visible.filter(t=>t.title==='Nail Gun'||t.recordings?.some(v=>v.title==='Nail Gun'))"
     await until(`!busy&&${exact}.length===2&&${exact}.every(t=>t.recordings?.length>=2)`)
