@@ -40,13 +40,19 @@ Windows 版では端末に保存した OWC 2026 の譜面を使用していま�
 
 ## Android & iOS
 
-| [Android 15](https://github.com/tohrumeow/osu-wave/actions/runs/50049238234) | Listening Room | [iPhone 16 Pro](https://github.com/tohrumeow/osu-wave/actions/runs/50056635409) | osu! sign-in |
+| [Android 15](https://github.com/tohrumeow/osu-wave/actions/runs/50049238234) | Listening Room | [iPhone 16 Pro](https://github.com/tohrumeow/osu-wave/actions/runs/50113147718) | osu! sign-in |
 | :---: | :---: | :---: | :---: |
 | [![Android artwork](android-phone.jpg)](android-phone.jpg) | [![Android guest](android-room.jpg)](android-room.jpg) | [![iPhone library](iPhone-library.png)](iPhone-library.png) | [![iPhone sign-in](iPhone-room.png)](iPhone-room.png) |
 
 ### Android · 1280 × 800
 
 [![Android tablet](android-tablet.jpg)](android-tablet.jpg)
+
+### iPhone · English / Русский
+
+| Русский | Full player |
+|---|---|
+| [<img src="iPhone-russian.png" width="240" alt="Библиотека iPhone на русском">](iPhone-russian.png) | [<img src="iPhone-expanded.png" width="240" alt="iPhone full player">](iPhone-expanded.png) |
 
 ### iPad Pro · 11″ M4
 

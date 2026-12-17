@@ -91,8 +91,8 @@
   },
   {
     "id": "ios",
-    "en": ["iPhone and iPad preview", "The Xcode project includes a local library, system playback controls and listening rooms. The screenshot shows the iPhone simulator. A signed iOS build is still pending."],
-    "ru": ["Превью для iPhone и iPad", "В проекте для Xcode есть локальная библиотека, системные кнопки воспроизведения и комнаты. На скриншоте симулятор iPhone. Подписанной сборки для iOS пока нет."],
-    "ja": ["iPhone と iPad プレビュー", "Xcode プロジェクトにはライブラリ、システムの再生コントロール、ルーム機能があります。画像は iPhone シミュレーターの画面です。署名済み iOS 版は準備中です。"]
+    "en": ["iPhone and iPad preview", "Sign the test IPA on your computer to try the local library, system playback controls and Listening Room on iOS or iPadOS 16+. Tap EN or РУ to change languages. Screenshot from the iPhone simulator."],
+    "ru": ["Превью для iPhone и iPad", "Подпишите тестовый IPA на компьютере для установки на iOS или iPadOS 16 и новее. Доступны библиотека, системный плеер и Listening Room. Кнопка EN / РУ меняет язык. На скриншоте симулятор iPhone."],
+    "ja": ["iPhone と iPad プレビュー", "iOS・iPadOS 16 以降向けのテスト用 IPA はパソコンで署名してからインストールしてください。ライブラリ、システムの再生コントロール、ルームが使えます。英語とロシア語を切り替えられます。画像は iPhone シミュレーターです。"]
   }
 ]

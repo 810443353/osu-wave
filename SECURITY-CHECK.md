@@ -9,6 +9,7 @@
 |---|---|---|
 | Windows x64 | `osu-wave.exe` | `5d5f96bce179940a16795c99bffa63eca1d26b602774ca77122dc5f314e1d6b3` |
 | Android | `osu-wave-android-v2-42.apk` | `8d93815a7255c4604799ff567c575787e23ae908a37671f807ecdd95dce490a8` |
+| iPhone & iPad · iOS 16+ | `osu-wave-ios-v2-42-unsigned.ipa` | `04a8ebcf13aee1dd2b4ca91e7099adf2be8eeb69fca9e5a48a18141b4c02bba5` |
 | Linux x64 | `osu-wave-linux-x64.AppImage` | `132e587e18f4cbeae4bdb206f6ba6ef59a1c42104724fca13a6cda0c4613a27b` |
 | macOS · Apple silicon | `osu-wave-macos-arm64.dmg` | `ab14efdbf3c2cf94ce88f2c094c203b81b43683a7e79753f7dc2c94d706babd9` |
 | macOS · Intel | `osu-wave-macos-x64.dmg` | `0092518b1d506595af108e93855b4db22924d6a49430cd372035aa167792b5b0` |

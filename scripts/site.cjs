@@ -32,7 +32,7 @@ const contents = {
         'Invite a friend with a room code. When you replay the drop, you both hear it in sync. Each of you needs a local copy of the same recording.',
         'Set your own hitsound volume and seven-band EQ. Connect Last.fm to save your listening history.',
         'Bring your osu! skin cursor to the Windows desktop, complete with its trail.',
-        'Choose Windows, Linux or macOS on your computer. Download the Android APK for phones and tablets. The iPhone project requires Xcode.'
+        'Choose Windows, Linux or macOS on your computer. Download the Android APK for phones and tablets. The iPhone and iPad test IPA requires personal signing on your computer.'
       ]
     },
     language:'Language', nav:'Main navigation', features:'Features', faq:'FAQ', releases:'Releases',
@@ -68,7 +68,7 @@ const contents = {
         'Пригласи друга в комнату по коду. Перемотай к дропу, и вы услышите его одновременно. У каждого должна быть своя копия одной и той же записи.',
         'У каждого свои настройки хитсаундов и семиполосного эквалайзера. Подключи Last.fm, чтобы сохранять историю прослушиваний.',
         'Поставь курсор из скина osu! на рабочий стол Windows и включи след.',
-        'Для компьютеров есть сборки под Windows, Linux и macOS. На телефон или планшет с Android скачай APK. Для запуска на iPhone нужен Xcode.'
+        'Для компьютеров есть сборки под Windows, Linux и macOS. На телефон или планшет с Android скачай APK. Тестовый IPA для iPhone и iPad подпиши на компьютере перед установкой.'
       ]
     },
     language:'Язык',nav:'Навигация',features:'Возможности',faq:'Вопросы',releases:'Версии',
@@ -104,7 +104,7 @@ const contents = {
         'ルームコードで友達を招待しましょう。好きなところに巻き戻すと、二人の再生位置がそろいます。お互いの端末に同じ音源が必要です。',
         'ヒットサウンドの音量と7バンドのイコライザーは各自で調整できます。Last.fm と連携すると再生履歴を残せます。',
         'osu! のスキンのカーソルを、軌跡付きで Windows のデスクトップでも使えます。',
-        'デスクトップ版は Windows、Linux、macOS 向けです。Android のスマートフォンとタブレットには APK を用意しました。iPhone 版には Xcode が必要です。'
+        'デスクトップ版は Windows、Linux、macOS 向けです。Android のスマートフォンとタブレットには APK を用意しました。iPhone・iPad 版はパソコンでの個人署名が必要です。'
       ]
     },
     language:'言語',nav:'ナビゲーション',features:'機能',faq:'よくある質問',releases:'リリース',
@@ -248,14 +248,15 @@ ${gallery ? v2.gallery({lang,root,repo,zoom:t.zoom,icon,escape,published:v2Publi
         </div>
         <div class="meta"><a href="${updateLink}" data-version>${version}</a><i></i>Windows x64<i></i>${caption}</div>${version==='v2.0'?`
         <details class="platform-files">
-          <summary>Android · Linux · macOS${icon('down')}</summary>
+          <summary>Android · iOS · Linux · macOS${icon('down')}</summary>
           <div>
             <a href="${files}osu-wave-android-v2-42.apk">Android <b>.apk</b></a>
+            <a href="${files}osu-wave-ios-v2-42-unsigned.ipa">iPhone &amp; iPad · 16+ <b>.ipa</b></a>
             <a href="${files}osu-wave-linux-x64.AppImage">Linux x64 <b>.AppImage</b></a>
             <a href="${files}osu-wave-macos-arm64.dmg">macOS · Apple silicon <b>.dmg</b></a>
             <a href="${files}osu-wave-macos-x64.dmg">macOS · Intel <b>.dmg</b></a>
           </div>
-          <a href="${report(lang)}">SHA-256</a> · <a href="${repo}/tree/v2.0/mobile/ios">iOS · Xcode</a>
+          <a href="${report(lang)}">SHA-256</a> · <a href="${repo}/blob/main/mobile/ios/README.md#${lang==='en'?'english':lang}">${({en:'Sign the IPA before installing',ru:'Как подписать IPA перед установкой',ja:'IPA の署名とインストール'})[lang]}</a>
         </details>`:''}
       </div>
       <div class="player" aria-label="${t.demo}" role="group">

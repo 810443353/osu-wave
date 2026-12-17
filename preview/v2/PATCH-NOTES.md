@@ -96,7 +96,7 @@ Install the .apk on your phone or tablet. Then open Import and pick an .osz file
 
 ## iPhone and iPad preview
 
-The Xcode project includes a local library, system playback controls and listening rooms. The screenshot shows the iPhone simulator. A signed iOS build is still pending.
+Sign the test IPA on your computer to try the local library, system playback controls and Listening Room on iOS or iPadOS 16+. Tap EN or РУ to change languages. Screenshot from the iPhone simulator.
 
 [<img src="../../docs/v2/screens/ios.png" width="260" alt="osu!wave · iPhone and iPad preview">](../../docs/v2/screens/ios.png)
 
