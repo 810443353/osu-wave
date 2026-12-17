@@ -56,6 +56,12 @@ h1 span{color:var(--pink)}
 .meta i{height:3px;width:3px;border-radius:50%;background:#85808b}
 .meta a{color:var(--sub);text-decoration:underline;text-underline-offset:3px;text-decoration-color:#797387}
 .meta a:hover{color:var(--pink)}
+.platform-files{margin-top:17px;font-size:14px;color:var(--sub)}
+.platform-files summary{gap:7px;width:fit-content;color:var(--pink);font-weight:700}
+.platform-files .icon{width:16px;height:16px}
+.platform-files[open] .icon{transform:rotate(180deg)}
+.platform-files div{display:flex;flex-wrap:wrap;gap:12px 24px;margin:16px 0;max-width:440px}
+.platform-files a{text-decoration:underline;text-underline-offset:4px;text-decoration-color:#ff80ab77}
 :lang(ru) h1{font-size:clamp(47px,5.57vw,77px)}
 :lang(ja) h1{font-size:clamp(48px,5.1vw,72px);line-height:1.22}
 :lang(ja) .copy p{max-width:24em}
@@ -245,6 +251,7 @@ body:has(dialog[open]){overflow:hidden}
   :lang(ja) h1{font-size:clamp(36px,9vw,54px)}
   .copy p{margin:19px auto 26px;max-width:23em;text-wrap:balance;line-height:1.55}
   .actions,.meta{justify-content:center}
+  .platform-files summary,.platform-files div{margin-inline:auto;justify-content:center}
   .actions a{height:49px;padding:0 16px}
   .player{margin-top:54px;width:min(94%,440px)}
   .jacket{width:92%;margin-bottom:30px}

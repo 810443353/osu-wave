@@ -173,6 +173,7 @@ for(const [lang,t] of Object.entries(contents)) for(const route of routes){
   const gallery = route==='v2/'
   const updateLink = gallery ? '../updates/' : route ? './' : './updates/'
   const v2Shot = 'release-v2.0-'+lang+'.png'
+  const files = repo+'/releases/download/v2.0/'
   const localeLinks = [...locales,'x-default'].map(l=>`<link rel="alternate" hreflang="${l}" href="${url(l==='x-default'?'en':l)+route}">`).join('\n')
   const name=gallery ? v2.labels[lang].title+' · osu!wave' : route ? words[lang].heading+' · osu!wave' : t.title
   const description=gallery ? v2.labels[lang].intro : route ? words[lang].description : t.description
@@ -245,7 +246,19 @@ ${gallery ? v2.gallery({lang,root,repo,zoom:t.zoom,icon,escape,published:v2Publi
           <a class="download" href="${download}">${icon('windows')}${label}</a>
           <a class="github" href="${repo}"><img width="21" height="21" src="${root}site/github.svg" alt="">${t.source}</a>
         </div>
-        <div class="meta"><a href="${updateLink}" data-version>${version}</a><i></i>Windows x64<i></i>${caption}</div>
+        <div class="meta"><a href="${updateLink}" data-version>${version}</a><i></i>Windows x64<i></i>${caption}</div>${version==='v2.0'?`
+        <details class="platform-files">
+          <summary>Linux · macOS · Android · iOS${icon('down')}</summary>
+          <div>
+            <a href="${files}osu-wave-linux-x64.AppImage">Linux x64 · AppImage</a>
+            <a href="${files}osu-wave-macos-arm64.dmg">macOS · Apple silicon</a>
+            <a href="${files}osu-wave-macos-x64.dmg">macOS · Intel</a>
+            <a href="${files}osu-wave-android-v2-42.apk">Android · Preview 42</a>
+            <a href="${repo}/tree/v2.0/mobile/ios">iOS · Xcode preview</a>
+            <a href="${files}osu-wave-windows-x64.zip">Windows x64 · ZIP</a>
+          </div>
+          <a href="${files}SHA256SUMS.txt">SHA-256</a> · <a href="${report(lang)}">${{en:'Build checks',ru:'Проверки сборок',ja:'検査結果'}[lang]}</a>
+        </details>`:''}
       </div>
       <div class="player" aria-label="${t.demo}" role="group">
         <div class="jacket">

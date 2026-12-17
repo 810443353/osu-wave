@@ -52,7 +52,8 @@ function gallery({lang,root,repo,zoom,icon,escape,versionLabel,published}) {
     </div>
     <p class="demo-note">${t.demo}</p>
     <section class="upgrade"><h2>${t.upgrade}</h2><p>${t.steps}</p>
-      <a class="source" href="${link}">GitHub Releases${icon('external')}</a>
+      <a class="source" href="${link}">GitHub Releases${icon('external')}</a>${published?`
+      <a class="source" href="${repo}/releases/download/v2.0/osu-wave-v2-patch-notes-en.pdf">PDF · English${icon('down')}</a>`:''}
     </section>
   </main>`
 }

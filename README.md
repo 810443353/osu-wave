@@ -4,7 +4,7 @@
 
 # osu!wave — a free player for music from osu! beatmaps
 
-[Platforms and screenshots](preview/v2/screens/README.md#en) · [v2.0 guide](preview/v2/README.md#en) · [Patch notes](preview/v2/PATCH-NOTES.md) · [Windows releases](https://github.com/tohrumeow/osu-wave/releases)
+**[Download osu!wave v2.0](https://github.com/tohrumeow/osu-wave/releases)** · [Illustrated patch notes](preview/v2/PATCH-NOTES.md) · [All platforms](preview/v2/screens/README.md#en) · [Setup guide](preview/v2/README.md#en)
 
 **osu!wave is a free, independent project built for the osu! community** by [tohrumeow](https://osu.ppy.sh/users/12764986). It is unofficial and has no affiliation with the osu! team or ppy.
 
@@ -12,7 +12,7 @@
 
 **[Official osu! website](https://osu.ppy.sh/) · [Download the game](https://osu.ppy.sh/home/download) · [Find beatmaps](https://osu.ppy.sh/beatmapsets)**
 
-[Dean Herbert (peppy)](https://osu.ppy.sh/wiki/en/People/peppy) created osu!. [The osu! developers](https://github.com/ppy/osu) and community contributors continue to develop the game. In the desktop preview, open **Profile → Official osu! website** or use the link in Help.
+[Dean Herbert (peppy)](https://osu.ppy.sh/wiki/en/People/peppy) created osu!. [The osu! developers](https://github.com/ppy/osu) and community contributors continue to develop the game. In the desktop player, open **Profile → Official osu! website** or use the link in Help.
 
 If you have hundreds of beatmaps, finding one song among all those folders and difficulties can be hard. osu!wave brings the music from your **osu!stable** and **osu!lazer** beatmaps into one local library. Search by song or artist, make playlists and listen offline without running the game or signing in.
 
@@ -20,7 +20,9 @@ If you have hundreds of beatmaps, finding one song among all those folders and d
 
 Queue songs from stable and lazer together, close both games and use the mini player or the Windows taskbar capsule. In v2.0, invite a friend to **Listen Together**. When you replay a section, your friend hears it too. You each control your own EQ and hitsounds. Connect **Last.fm** to save your listening history.
 
-The v2.0 desktop builds cover **Windows, Linux and macOS**. [Android and iOS previews](#phones-and-tablets) are in testing. The iPhone and iPad preview requires Xcode.
+Choose your build on the [release page](https://github.com/tohrumeow/osu-wave/releases). Windows x64 has a portable EXE and a ZIP. Linux x64 uses AppImage. On macOS choose the Apple silicon or Intel DMG. [Android Preview 42](mobile/android/README.md) is a test APK. The [iPhone and iPad preview](mobile/ios/README.md) requires Xcode.
+
+The Windows build is unsigned, the macOS images are not notarized and the Android preview uses a test certificate. Compare the SHA-256 digest of your download with the entry in **SHA256SUMS.txt** on the release page. [Build checks](SECURITY-CHECK.md)
 
 ![OWC 2026 queue with absolute and both tiebreakers](docs/release-v2.0-en.png)
 
@@ -42,7 +44,7 @@ On this PC RC7 used 210.6 MiB less committed memory than lazer and 218.3 MiB mor
 
 A [separate RAM test](benchmarks/windows-v2/#ram-during-background-playback) measured a median private working set of **285 MiB with the capsule and 262 MiB without it** in RC7 with 7,617 tracks. This excludes shared memory. The GPU process varied between samples. These measurements do not show a consistent memory improvement over RC6. Tracks started in the tray now skip the extra waveform decode until the player window opens.
 
-[Raw samples, previous build and method](benchmarks/windows-v2/) · [File checks](SECURITY-CHECK.md) · [Explore the test build](preview/v2/README.md#en)
+[Raw samples, previous build and method](benchmarks/windows-v2/) · [File checks](SECURITY-CHECK.md) · [v2.0 setup guide](preview/v2/README.md#en)
 
 [Android 15 emulator measurements](benchmarks/android-v2/) include foreground playback, the floating capsule and background playback.
 
@@ -139,7 +141,7 @@ The capsule sits to the left of the system tray on the primary Windows taskbar. 
 
 - **Playlists** lets you create a list and add songs with **+**. Use the heart on a track to add it to Favorites.
 - **Cover / Storyboard** appears for maps with local visual events and matching files. Click the scene to enlarge it, then press Esc to return. Some gameplay effects and video codecs are unsupported. Click the large cover and choose **Save original** to copy the full-resolution image.
-- **OWC** groups tournament pools by year, round and mod. Local maps play in full. Other songs may have a short preview. In the desktop v2.0 preview, open the map page, download the .osz file and import it in osu!. The player picks up installed maps from the game folders. The folder button still opens previous downloads. On mobile, you can import .osz files directly. The .osuwave format carries playlists without audio.
+- **OWC** groups tournament pools by year, round and mod. Local maps play in full. Other songs may have a short preview. In the desktop player, open the map page, download the .osz file and import it in osu!. The player picks up installed maps from the game folders. The folder button still opens previous downloads. On mobile, you can import .osz files directly. The .osuwave format carries playlists without audio.
 - **HT** slows playback to 0.75×. **DT** plays at 1.5×. **NC** adds a pitch change and optional drums at 1.5×. The tournament mod filter only selects maps.
 
 ![OWC year selection and the storyboard for absolute by nuphory](docs/owc.png)
@@ -235,7 +237,7 @@ Both sharing options start disabled. **Now playing** sends the artist, title and
 
 Captured with sample beatmaps on an Android emulator and an iPhone simulator. [Android tablet](preview/v2/screens/android-tablet.jpg) · [iPad](preview/v2/screens/iPad-russian.png)
 
-## Listen Together in the v2 preview
+## Listen Together in v2.0
 
 In v2.0 both participants sign in to osu! for rooms. Local playback still works without an account. Update both apps. The new client recognizes older code formats, but clients without profile exchange cannot connect. The osu!wave relay is the default. Type four groups of four characters, with or without hyphens, in either case. The `P-` prefix indicates direct PeerJS mode.
 

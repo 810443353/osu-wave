@@ -1,7 +1,20 @@
-<!-- osu!wave v2.0 · Draft for review. Publish only after verifying both assets.
-     Use the GitHub asset label "osu!wave V2.0.exe" for the stable filename osu-wave.exe. -->
 ## Download · Скачать · ダウンロード
-Windows x64 · [osu!wave V2.0.exe](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave.exe) · [ZIP · osu!wave V2.0.exe](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-windows-x64.zip)
+
+| Platform | Download |
+|---|---|
+| Windows x64 | [osu!wave V2.0.exe](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave.exe) · [ZIP · osu!wave V2.0.exe](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-windows-x64.zip) |
+| Linux x64 | [AppImage](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-linux-x64.AppImage) |
+| macOS | [Apple silicon](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-macos-arm64.dmg) · [Intel](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-macos-x64.dmg) |
+| Android Preview 42 | [Test APK](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-android-v2-42.apk) |
+| iPhone & iPad | [Xcode preview only](https://github.com/tohrumeow/osu-wave/tree/v2.0/mobile/ios) |
+
+[Illustrated patch notes · PDF](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-v2-patch-notes-en.pdf) · [SHA-256](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/SHA256SUMS.txt) · [Build checks](https://github.com/tohrumeow/osu-wave/blob/v2.0/SECURITY-CHECK.md)
+
+Windows is unsigned. The macOS builds are not notarized. The Android preview uses a test certificate.
+
+У сборки Windows нет цифровой подписи. Сборки macOS не прошли нотарификацию Apple. Превью Android подписано тестовым ключом.
+
+Windows 版は未署名、macOS 版は未公証です。Android プレビューはテスト用の証明書で署名されています。
 
 If the original v1.03 preview cannot find the update, download the Windows file above.
 

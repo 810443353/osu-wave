@@ -180,6 +180,10 @@ test('localised pages, screenshots and paths agree with the site map', () => {
           }
           if (latest.tag==='v2.0') {
             assert.ok(html.includes('/releases/latest/download/osu-wave.exe'))
+            for(const asset of ['osu-wave-linux-x64.AppImage','osu-wave-macos-arm64.dmg','osu-wave-macos-x64.dmg','osu-wave-android-v2-42.apk','osu-wave-windows-x64.zip','SHA256SUMS.txt']){
+              assert.ok(html.includes('/releases/download/v2.0/'+asset),asset)
+            }
+            assert.ok(html.includes('/tree/v2.0/mobile/ios'))
           } else {
             assert.doesNotMatch(html,/releases\/(?:download|tag)\/v2\.0|updates\/#v2\.0/)
           }
