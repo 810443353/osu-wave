@@ -30,15 +30,14 @@ jobs:
           image="system-images;android-35;google_apis;x86_64"
           sdkmanager "$image" emulator
           echo no | avdmanager create avd -n wave -k "$image" -d pixel_6
-          emulator -avd wave -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect > /tmp/emu.log 2>&1 &
-          trap 'tail -40 /tmp/emu.log; adb logcat -b crash -d; adb emu kill' EXIT
-          timeout 300 adb wait-for-device
-          until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done
+          emulator -avd wave -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader -no-metrics > /tmp/emu.log 2>&1 &
+          trap 'tail -60 /tmp/emu.log; timeout 10 adb logcat -b crash -d || true; timeout 10 adb emu kill || true' EXIT
+          timeout 240 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 2; done'
           adb shell input keyevent 82
           adb shell cmd connectivity airplane-mode enable
           adb install mobile/android/out/smoke.apk
           adb shell appops set com.tohrumeow.osuwave.preview SYSTEM_ALERT_WINDOW allow
-          adb shell am instrument -w com.tohrumeow.osuwave.preview/.Device | tee /tmp/result
+          timeout 120 adb shell am instrument -w com.tohrumeow.osuwave.preview/.Device | tee /tmp/result
           grep -q WAVE_OK /tmp/result
       - uses: actions/upload-artifact@v4
         with:

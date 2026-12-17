@@ -88,7 +88,7 @@ final class Maps {
             String path = entry.getKey();
             if (!path.endsWith(".osu")) continue;
             Map<String,String> data = metadata(text(entry.getValue(), 8*MB));
-            String name = key(data.getOrDefault("AudioFilename",""));
+            String name = key(data.getOrDefault("AudioFilename","").replaceAll("^\"|\"$",""));
             if (!name.matches(".+\\.(mp3|ogg|wav|m4a|flac|opus|aac)")) continue;
             String audio = path.substring(0, path.lastIndexOf('/')+1) + name;
             Source source = files.get(audio);

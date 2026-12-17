@@ -112,18 +112,29 @@ public final class Home extends Activity {
         super.onCreate(saved);
         app = (Library)getApplication();
         requesting = saved != null && saved.getBoolean("request");
-        LinearLayout root = line(this,true);
+        boolean wide = getResources().getConfiguration().screenWidthDp >= 600 &&
+            getResources().getConfiguration().screenWidthDp > getResources().getConfiguration().screenHeightDp;
+        LinearLayout root = line(this,!wide);
+        LinearLayout controls = wide ? line(this,true) : root;
+        LinearLayout content = wide ? line(this,true) : root;
+        if (wide) {
+            controls.setGravity(Gravity.TOP);
+            content.setGravity(Gravity.TOP);
+            controls.setPadding(0,0,dp(this,16),0);
+            root.addView(controls,dp(this,304),FULL);
+            root.addView(content,new LinearLayout.LayoutParams(0,FULL,1));
+        }
         root.setBackgroundColor(0xff101012);
         root.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         root.setOnApplyWindowInsetsListener((v,i) -> {
-            int side = Math.max(dp(this,16),(v.getWidth()-dp(this,700))/2);
+            int side = Math.max(dp(this,16),(v.getWidth()-dp(this,wide ? 1000 : 700))/2);
             v.setPadding(side+i.getSystemWindowInsetLeft(),dp(this,12)+i.getSystemWindowInsetTop(),
                 side+i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());
             return i;
         });
         root.setFocusableInTouchMode(true);
         top = line(this,true);
-        root.addView(top,FULL,WRAP);
+        controls.addView(top,FULL,WRAP);
         LinearLayout header = line(this,false);
         ImageView vinyl = new ImageView(this);
         vinyl.setImageResource(R.drawable.vinyl);
@@ -135,11 +146,11 @@ public final class Home extends Activity {
         add.setTextColor(0xff1a151a);
         add.setBackground(bg(this,PINK,25));
         header.addView(add,dp(this,112),dp(this,48));
-        root.addView(header,FULL,dp(this,68));
+        controls.addView(header,FULL,dp(this,68));
         heading = button("",this::chooseList);
         heading.setGravity(Gravity.CENTER_VERTICAL);
         heading.setTextSize(20);
-        root.addView(heading,FULL,WRAP);
+        content.addView(heading,FULL,WRAP);
         search = new EditText(this);
         search.setHint("Поиск по названию или артисту");
         search.setHintTextColor(MUTED);
@@ -152,25 +163,25 @@ public final class Home extends Activity {
             public void onTextChanged(CharSequence s,int a,int b,int c) { filter(); }
             public void afterTextChanged(Editable s) {}
         });
-        root.addView(search,FULL,dp(this,48));
+        content.addView(search,FULL,dp(this,48));
         count = text(this,"",13,MUTED);
-        root.addView(count,FULL,dp(this,36));
+        content.addView(count,FULL,dp(this,36));
         empty = text(this,"",16,MUTED);
         empty.setSingleLine(false);
         empty.setGravity(Gravity.CENTER);
-        root.addView(empty,new LinearLayout.LayoutParams(FULL,0,1));
+        content.addView(empty,new LinearLayout.LayoutParams(FULL,0,1));
         songs = new ListView(this);
         songs.setDivider(null);
         songs.setAdapter(rows);
         songs.setEmptyView(empty);
         songs.setOnItemClickListener((v,item,pos,id) -> play(pos));
         songs.setOnItemLongClickListener((v,item,pos,id) -> { edit(shown.get(pos)); return true; });
-        root.addView(songs,new LinearLayout.LayoutParams(FULL,0,1));
+        content.addView(songs,new LinearLayout.LayoutParams(FULL,0,1));
         LinearLayout footer = line(this,false);
         footer.addView(button("Плейлисты",this::chooseList),stretch());
         overlay = button("",this::toggleOverlay);
         footer.addView(overlay,stretch());
-        root.addView(footer,FULL,WRAP);
+        controls.addView(footer,FULL,WRAP);
         setContentView(root);
     }
 
