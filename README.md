@@ -2,7 +2,9 @@
 
 **English** · [Русский](README.ru.md)　 |　 **[Windows file checks](SECURITY-CHECK.md)** · [Website](https://tohrumeow.github.io/osu-wave/) · [All releases](https://github.com/tohrumeow/osu-wave/releases) · [By tohrumeow](https://osu.ppy.sh/users/12764986) · [Telegram](https://t.me/osuwave)
 
-# osu!wave — a free osu! music player for Windows
+# osu!wave — a free player for music from osu! beatmaps
+
+[Platforms and screenshots](preview/v2/screens/README.md#en) · [What’s new in v2.0](preview/v2/README.md#en) · [Windows releases](https://github.com/tohrumeow/osu-wave/releases)
 
 **osu!wave is a free, independent project built for the osu! community** by [tohrumeow](https://osu.ppy.sh/users/12764986). It is unofficial and has no affiliation with the osu! team or ppy.
 
@@ -18,6 +20,10 @@ If you have hundreds of beatmaps, finding one song among all those folders and d
 
 In v2.0 you can queue songs from stable and lazer together, close both games and use the mini player or the Windows taskbar capsule. Switch recordings, follow timed lyrics, control hitsound volume and share playlists without sending music files.
 
+![OWC 2026 queue with absolute and both tiebreakers](docs/release-v2.0-en.png)
+
+Windows RC7 playing [nuphory — absolute](https://osu.ppy.sh/beatmapsets/2665952#osu/6042751), the HD3 pick from the OWC 2026 Grand Finals. Both tiebreakers are next in the queue. These tracks come from a local osu!lazer library.
+
 ### Playback resource use
 
 One Windows 11 PC with a Core i7-10700F, playing Laur — Sound Chimera. Each measurement covered the process tree for three consecutive 20-second windows.
@@ -27,8 +33,12 @@ One Windows 11 PC with a Core i7-10700F, playing Laur — Sound Chimera. Each me
 | osu!stable | 0.254% | 433.3 |
 | osu!lazer | 0.632% | 862.2 |
 | osu!wave v2.0 RC6 in the tray with the capsule | 0.256% | 661.6 |
+| osu!wave v2.0 RC6, repeat under the same test conditions | 0.209% | 651.2 |
+| osu!wave v2.0 RC7 in the tray with the capsule | 0.191% | 651.6 |
 
-On this PC, osu!wave used about as much CPU as stable. Its private memory was 200.6 MiB below lazer and 228.3 MiB above stable. The games ran interactively. RC6 used the packaged code in a muted test profile with the capsule visible. Window visibility and other applications differed. Private committed memory may include paged-out memory. Results will vary across machines.
+On this PC RC7 used 210.6 MiB less committed memory than lazer and 218.3 MiB more than stable. The games ran interactively. The player ran in a muted test profile with the capsule visible. Window visibility and other applications differed. Private committed memory may include paged-out memory.
+
+A [separate RAM test](benchmarks/windows-v2/#ram-during-background-playback) measured a median private working set of **285 MiB with the capsule and 262 MiB without it** in RC7 with 7,617 tracks. This excludes shared memory. The GPU process varied between samples. These measurements do not show a consistent memory improvement over RC6. Tracks started in the tray now skip the extra waveform decode until the player window opens.
 
 [Raw samples, previous build and method](benchmarks/windows-v2/) · [File checks](SECURITY-CHECK.md) · [Explore the test build](preview/v2/README.md#en)
 
@@ -53,7 +63,7 @@ If a credit is wrong or you have a concern about your work, [open an issue](http
 
 [Try the beatmap previews](https://tohrumeow.github.io/osu-wave/) · [Updates and screenshots](https://tohrumeow.github.io/osu-wave/updates/) · [Set up Discord Rich Presence](#discord-rich-presence)
 
-![The library with a local beatmap, playback controls and the top toolbar](docs/library.png)
+[Earlier Windows library](docs/library.png) · [Linux and macOS in RC7](preview/v2/screens/README.md#en)
 
 Click **osu!wave** to return to all tracks. The paper plane next to the name opens [@osuwave on Telegram](https://t.me/osuwave) in your browser only when clicked.
 
@@ -62,7 +72,7 @@ Click **osu!wave** to return to all tracks. The paper plane next to the name ope
 1. Download **osu-wave.exe** and double-click it. If you use the release page, look under **Assets**. This unsigned Windows build unpacks on first launch. You only need the EXE.
 2. Wait for the library to load. If your maps are missing, click **Folders** in the top left and select the folder below. Open new **.osz** beatmap files in the game.
 3. Search by song, artist or mapper. Click a row to play, press **Space** to pause and click the waveform to seek.
-4. Click the **sliders icon** next to **Themes** to open Settings. Choose English, Русский or 日本語. Changes are saved automatically.
+4. Open **Settings** next to **Themes** (the sliders icon in older builds). Choose English, Русский or 日本語. Changes are saved automatically.
 
 | Game | Folder to select | Typical location |
 | --- | --- | --- |
@@ -111,6 +121,10 @@ Enter a name and click **Save** to keep a theme or **Apply** to use it immediate
 
 ## Taskbar capsule
 
+On Windows, open **Themes → Capsule** to set the color, size and position on the taskbar.
+
+[<img src="preview/v2/screens/en-capsule.jpg" width="580" alt="Taskbar capsule settings">](preview/v2/screens/en-capsule.jpg)
+
 Click **Capsule** or press **Ctrl + Alt + B**. Click the artwork to return to the library or the moving bars to open the mini player. Click the speaker to show or hide the volume slider. The mouse wheel also adjusts volume.
 
 | Playback | Volume |
@@ -123,10 +137,14 @@ The capsule sits to the left of the system tray on the primary Windows taskbar. 
 
 - **Playlists** lets you create a list and add songs with **+**. Use the heart on a track to add it to Favorites.
 - **Cover / Storyboard** appears for maps with local visual events and matching files. Click the scene to enlarge it, then press Esc to return. Some gameplay effects and video codecs are unsupported. Click the large cover and choose **Save original** to copy the full-resolution image.
-- **OWC** groups tournament pools by year, round and mod. Local maps play in full. Other songs may have a short preview. In the desktop Preview 51, open the map page, download the .osz file and import it in osu!. The player picks up installed maps from the game folders. The folder button still opens previous downloads. On mobile, you can import .osz files directly. The .osuwave format carries playlists without audio.
+- **OWC** groups tournament pools by year, round and mod. Local maps play in full. Other songs may have a short preview. In the desktop v2.0 preview, open the map page, download the .osz file and import it in osu!. The player picks up installed maps from the game folders. The folder button still opens previous downloads. On mobile, you can import .osz files directly. The .osuwave format carries playlists without audio.
 - **HT** slows playback to 0.75×. **DT** plays at 1.5×. **NC** adds a pitch change and optional drums at 1.5×. The tournament mod filter only selects maps.
 
 ![OWC year selection and the storyboard for absolute by nuphory](docs/owc.png)
+
+| Finals · [The World Stands Frozen](https://osu.ppy.sh/beatmapsets/2662195#osu/6030521) | Grand Finals · [A Capriccio in Blue](https://osu.ppy.sh/beatmapsets/2665984#osu/6042963) |
+| :---: | :---: |
+| ![UNDEAD CORPORATION — The World Stands Frozen](preview/v2/screens/en-finals.png) | ![BilliumMoto & Silentroom — A Capriccio in Blue](preview/v2/screens/en-grand-finals.png) |
 
 ## Shortcuts
 
@@ -169,6 +187,10 @@ If the words appear early in Karaoke, use **+** to delay them by 0.1 seconds per
 
 The regular slider and **Music** dial control the same volume. Hitsounds are independent and may be louder after upgrading. Select a local map, enable **Beatmap hitsounds** and choose **Difficulty and skin** in the mixer. Set music to 0% to hear just the hits of that difficulty. The speaker button mutes both.
 
+| Karaoke with sample lyrics | Music and hitsound mixer |
+| :---: | :---: |
+| ![Highlighting part of a timed line](preview/v2/screens/en-karaoke.jpg) | ![Separate music and hitsound dials](preview/v2/screens/en-mixer.jpg) |
+
 ## Titles, cursor and appearance
 
 Select **By language** under track titles, choose the source languages and a translation target. Optional [MyMemory](https://mymemory.translated.net/doc/spec.php) translation sends only the current local song title and language pair when a translation is missing. It starts disabled and pauses during power saving. Personal edits take priority. You can correct the result from the track menu.
@@ -181,17 +203,33 @@ The trail switch controls both the player and the desktop. Power saver pauses tr
 
 On Windows, open **Themes → Capsule** or **Settings → Capsule** to change the theme and position. **General → Interface animations** overrides the system motion preference. Power saver temporarily pauses transitions.
 
-## Last.fm in Preview 49
+| Record label | Windows cursor |
+| :---: | :---: |
+| ![Label artwork and color](preview/v2/screens/en-vinyl.jpg) | ![Choose a player or system cursor](preview/v2/screens/en-cursor.jpg) |
 
-Open **Settings → General → Last.fm → Connect**. The project provides the API registration. Leave **Use personal API keys** off to sign in with your own account in the browser. Enter your password only on Last.fm and switch back to the open player dialog. You can also confirm manually.
+## Last.fm
+
+Open **Settings → General → Last.fm → Link**. The project provides the API registration. Leave **Use personal API keys** off to sign in with your own account in the browser. Enter your password only on Last.fm and switch back to the open player dialog. You can also confirm manually.
 
 Shared sign-in sends authorization and any listening updates you enable through the osu!wave service on Vercel. It signs requests for Last.fm and returns a sealed session to your device. The service processes these requests without maintaining a listening history. Network services see your IP. For direct access, enable **Use personal API keys** and supply your own credentials. When available, OS-protected storage encrypts the session and queue on your device. Otherwise they last until quit. Disconnecting removes local Last.fm data and pending entries.
 
 Both sharing options start disabled. **Now playing** sends the artist, title and duration. **Scrobbling** also sends the start time. Songs over 30 seconds qualify after half their duration or four minutes, whichever comes first. Pauses, skipped time and online previews do not count. [Last.fm rules](https://www.last.fm/ja/api/scrobbling) · [Test status](tests/LASTFM.md).
 
-## Listen Together in the v2 preview
+[<img src="preview/v2/screens/en-lastfm.jpg" width="580" alt="Link Last.fm in your browser">](preview/v2/screens/en-lastfm.jpg)
 
-[Android phone and tablet setup](mobile/android/README.md) uses Android Preview 41 and desktop RC6 for shared track controls. On Android choose **Import → first option → Downloads → .osz**. You can minimize the app and optionally grant overlay permission for the floating capsule. Desktop playback uses the game library. Rooms are currently unavailable on [iPhone and iPad](mobile/ios/README.md).
+## Phones and tablets
+
+[Android Preview 42](mobile/android/README.md) supports phones and tablets. Choose **Import → first option → Downloads** and select the .osz or your ZIP containing .osz files directly. The floating capsule is optional. Desktop playback uses the game library.
+
+[iPhone and iPad](mobile/ios/README.md) have a test project for Xcode with English and Russian controls. Listening Room uses the same relay as Android and desktop. Sign in with osu! in your browser and choose **Create room** or **Join room**. Both devices need the same audio file. Missing recordings link to the beatmap on osu!. iPhone uses system playback controls. A signed iOS build is still pending.
+
+| Android · Listening Room | iPhone · Library |
+| :---: | :---: |
+| [<img src="preview/v2/screens/android-room.jpg" width="228" alt="Android room controls">](preview/v2/screens/android-room.jpg) | [<img src="preview/v2/screens/iPhone-library.png" width="228" alt="iPhone library and record">](preview/v2/screens/iPhone-library.png) |
+
+Captured with sample beatmaps on an Android emulator and an iPhone simulator. [Android tablet](preview/v2/screens/android-tablet.jpg) · [iPad](preview/v2/screens/iPad-russian.png)
+
+## Listen Together in the v2 preview
 
 In v2.0 both participants sign in to osu! for rooms. Local playback still works without an account. Update both apps. The new client recognizes older code formats, but clients without profile exchange cannot connect. The osu!wave relay is the default. Type four groups of four characters, with or without hyphens, in either case. The `P-` prefix indicates direct PeerJS mode.
 
@@ -200,6 +238,8 @@ Two desktop players can sync over the internet. Select a downloaded map with an 
 The host controls track order, playback, seeking, speed and pitch. The host can enable **Allow the listener to change tracks** for the session and revoke it at any time. Previous and Next then change the track for both participants. Crossfade pauses for the session. Each listener keeps their own volume, EQ, audio output and personal queue. The guest can pause locally and catch up later. If a matching file and duration are missing, the guest waits silently for the next available song. **Open beatmap** opens the map page on osu!. The app never sends music to another listener or automatically downloads a map.
 
 The host can use **… → Play next** or **Add to end of queue** in the library. Your friend sees manually queued maps in **Listening Room**. With an empty queue, they simply follow the current track. **Get on osu!** opens the missing map on the official website. Install it in the game and refresh your library. **On disk** means the set was found. The player checks the recording itself when playback starts.
+
+![Listening Room example with a sample host and the upcoming OWC tracks](preview/v2/screens/en-room.jpg)
 
 Joining through Discord is experimental. Enable Discord track sharing on both players, then allow joining from the host’s room while playing. Discord receives the temporary invitation code. Anyone who can see that activity can request access. If the desktop client supports [Join](https://docs.discord.com/developers/topics/rpc#activity-join), the running player asks you to confirm. Otherwise, use the code.
 

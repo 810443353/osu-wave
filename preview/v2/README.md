@@ -1,4 +1,4 @@
-# osu!wave v2.0 RC3
+# osu!wave v2.0 RC7
 
 [English](#en) · [Русский](#ru) · [日本語](#ja)
 
@@ -13,7 +13,7 @@ osu!wave is a free, independent community player for music in your local osu! be
 - Seek in full screen, follow timed karaoke through instrumental breaks and mix beatmap hitsounds separately from music.
 - Customize the record label, mini player, Windows capsule and cursor. Connect Last.fm to save your listening history.
 
-![Playback queue with a demo library](../../docs/release-v2.0-en.png)
+![OWC 2026 · absolute by nuphory, followed by the Finals and Grand Finals tiebreakers](../../docs/release-v2.0-en.png)
 
 ### How do I start the Windows build?
 
@@ -53,11 +53,13 @@ Karaoke clears the highlight until the next vocal cue. If a phrase has no end ti
 
 ### Desktop tests
 
+[Screenshots from Linux, macOS, Android and iOS](screens/README.md#en)
+
 | Platform | What we tested |
 |---|---|
-| [Windows x64 · Preview 52](https://github.com/tohrumeow/osu-wave/actions/runs/49999935858) | Portable EXE, first launch, offline playback, profile upgrade, mini player and taskbar capsule. Check Bluetooth and multiple displays on hardware. |
-| [Ubuntu 22.04 x64 · Preview 52](https://github.com/tohrumeow/osu-wave/actions/runs/49999935858) | App packaging and UI tests in a virtual display. AppImage installation and Wayland still need testing. |
-| [macOS · Preview 52](https://github.com/tohrumeow/osu-wave/actions/runs/49999935858) | App bundle and UI tests on GitHub Actions. Signed installation and separate Intel and Apple silicon checks are pending. |
+| [Windows x64 · v2.0 RC7](https://github.com/tohrumeow/osu-wave/actions/runs/50062845167) | Portable EXE, first launch, offline playback, profile upgrade, mini player and taskbar capsule. Check Bluetooth and multiple displays on hardware. |
+| [Ubuntu 22.04 x64 · v2.0 RC7](https://github.com/tohrumeow/osu-wave/actions/runs/50062845167) | App packaging and UI tests in a virtual display. AppImage installation and Wayland still need testing. |
+| [macOS 15 · Intel + Apple Silicon · v2.0 RC7](https://github.com/tohrumeow/osu-wave/actions/runs/50062845167) | Playback, library, settings and DMG packaging passed on both Mac architectures. Installation of a signed and notarized build still needs testing. |
 
 <a id="ru"></a>
 
@@ -70,7 +72,7 @@ osu!wave — независимый бесплатный плеер для со�
 - Перематывай в полном экране, следи за караоке с паузами на проигрышах и настраивай громкость хитсаундов отдельно от музыки.
 - Настраивай пластинку, мини-плеер, капсулу Windows и курсор. Подключи Last.fm, чтобы сохранять историю прослушиваний.
 
-![Очередь воспроизведения на тестовой библиотеке](../../docs/release-v2.0-ru.png)
+![OWC 2026 · nuphory — absolute и два тайбрейкера в очереди](../../docs/release-v2.0-ru.png)
 
 ### Как запустить сборку для Windows?
 
@@ -110,11 +112,13 @@ osu!wave — независимый бесплатный плеер для со�
 
 ### Проверки на ПК
 
+[Скриншоты Linux, macOS, Android и iOS](screens/README.md#ru)
+
 | Платформа | Что проверили |
 |---|---|
-| [Windows x64 · Preview 52](https://github.com/tohrumeow/osu-wave/actions/runs/49999935858) | Проверили запуск portable EXE, музыку без сети, обновление профиля, мини-плеер и капсулу на панели задач. Остались Bluetooth и несколько мониторов на реальном ПК. |
-| [Ubuntu 22.04 x64 · Preview 52](https://github.com/tohrumeow/osu-wave/actions/runs/49999935858) | Собрали приложение и проверили интерфейс на виртуальном экране. Осталось проверить установку AppImage и работу на Wayland. |
-| [macOS · Preview 52](https://github.com/tohrumeow/osu-wave/actions/runs/49999935858) | Проверили сборку приложения и интерфейс в GitHub Actions. Остались установка с подписью и отдельные проверки на Intel и Apple silicon. |
+| [Windows x64 · v2.0 RC7](https://github.com/tohrumeow/osu-wave/actions/runs/50062845167) | Проверили запуск portable EXE, музыку без сети, обновление профиля, мини-плеер и капсулу на панели задач. Остались Bluetooth и несколько мониторов на реальном ПК. |
+| [Ubuntu 22.04 x64 · v2.0 RC7](https://github.com/tohrumeow/osu-wave/actions/runs/50062845167) | Собрали приложение и проверили интерфейс на виртуальном экране. Осталось проверить установку AppImage и работу на Wayland. |
+| [macOS 15 · Intel + Apple Silicon · v2.0 RC7](https://github.com/tohrumeow/osu-wave/actions/runs/50062845167) | На обеих архитектурах проверили воспроизведение, библиотеку и настройки, собрали DMG. Установку подписанной сборки после нотарификации ещё предстоит проверить. |
 
 <a id="ja"></a>
 
@@ -127,7 +131,7 @@ osu!wave は端末内の譜面の音楽をまとめて聴ける、コミュニ�
 - 全画面でのシーク、間奏でハイライトが消えるカラオケ、ヒットサウンドと音楽の個別音量調整に対応しました。
 - レコードのラベル、ミニプレイヤー、Windows のカプセルやカーソルを変更できます。Last.fm で再生履歴を保存できます。
 
-![デモ用ライブラリの再生キュー](../../docs/release-v2.0-ja.png)
+![OWC 2026 · nuphory の absolute と決勝・グランドファイナルのタイブレイカー](../../docs/release-v2.0-ja.png)
 
 ### Windows 版の起動方法は？
 
@@ -167,8 +171,10 @@ osu! にログインし、プロフィールの Listen Together でルームを�
 
 ### 動作確認
 
+[Linux、macOS、Android、iOS のスクリーンショット](screens/README.md#ja)
+
 | 環境 | 確認した内容 |
 |---|---|
-| [Windows x64 · Preview 52](https://github.com/tohrumeow/osu-wave/actions/runs/49999935858) | ポータブル版 EXE の初回起動、オフライン再生、プロフィールの移行、ミニプレイヤー、タスクバーのカプセルを確認しました。Bluetooth と複数画面は実機での確認が必要です。 |
-| [Ubuntu 22.04 x64 · Preview 52](https://github.com/tohrumeow/osu-wave/actions/runs/49999935858) | アプリをビルドし、仮想ディスプレイで画面操作を確認しました。AppImage のインストールと Wayland での動作は未確認です。 |
-| [macOS · Preview 52](https://github.com/tohrumeow/osu-wave/actions/runs/49999935858) | GitHub Actions でビルドと画面操作を確認しました。署名済みアプリのインストールと Intel、Apple シリコンそれぞれでの検証は今後行います。 |
+| [Windows x64 · v2.0 RC7](https://github.com/tohrumeow/osu-wave/actions/runs/50062845167) | ポータブル版 EXE の初回起動、オフライン再生、プロフィールの移行、ミニプレイヤー、タスクバーのカプセルを確認しました。Bluetooth と複数画面は実機での確認が必要です。 |
+| [Ubuntu 22.04 x64 · v2.0 RC7](https://github.com/tohrumeow/osu-wave/actions/runs/50062845167) | アプリをビルドし、仮想ディスプレイで画面操作を確認しました。AppImage のインストールと Wayland での動作は未確認です。 |
+| [macOS 15 · Intel + Apple Silicon · v2.0 RC7](https://github.com/tohrumeow/osu-wave/actions/runs/50062845167) | 両方の Mac で再生、ライブラリ、設定を確認し、DMG を作成しました。署名・公証済みアプリのインストールは未確認です。 |

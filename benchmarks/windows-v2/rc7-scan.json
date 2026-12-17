@@ -1,0 +1,42 @@
+{
+  "platform": "win32",
+  "arch": "x64",
+  "source": "scan",
+  "records": 8498,
+  "tracks": 7617,
+  "prepareMs": 7861,
+  "uiMs": 801,
+  "totalMs": 8729,
+  "memory": "privateBytes",
+  "startupPeakMiB": 445,
+  "samples": {
+    "paused": {
+      "medianMiB": 410,
+      "maxMiB": 444,
+      "meanCPU": 0.15
+    },
+    "playing": {
+      "medianMiB": 299,
+      "maxMiB": 317,
+      "meanCPU": 0.39
+    },
+    "mini": {
+      "medianMiB": 295,
+      "maxMiB": 300,
+      "meanCPU": 0.26
+    },
+    "tray": {
+      "medianMiB": 296,
+      "maxMiB": 300,
+      "meanCPU": 0.18
+    },
+    "power saving": {
+      "medianMiB": 298,
+      "maxMiB": 301,
+      "meanCPU": 0.39
+    }
+  },
+  "refreshMs": 115,
+  "elapsedMs": 138561,
+  "rounds": 60
+}

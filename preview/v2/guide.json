@@ -3,7 +3,8 @@
     "name": "English",
     "about": "osu!wave is a free, independent community player for music in your local osu! beatmaps. It is unaffiliated with the osu! team or ppy.",
     "title": "What’s new in v2.0",
-    "image": "Playback queue with a demo library",
+    "image": "OWC 2026 · absolute by nuphory, followed by the Finals and Grand Finals tiebreakers",
+    "gallery": "Screenshots from Linux, macOS, Android and iOS",
     "guide": "Getting started",
     "checked": "Desktop tests",
     "platform": "Platform",
@@ -12,7 +13,7 @@
     "systems": [
       "Portable EXE, first launch, offline playback, profile upgrade, mini player and taskbar capsule. Check Bluetooth and multiple displays on hardware.",
       "App packaging and UI tests in a virtual display. AppImage installation and Wayland still need testing.",
-      "App bundle and UI tests on GitHub Actions. Signed installation and separate Intel and Apple silicon checks are pending."
+      "Playback, library, settings and DMG packaging passed on both Mac architectures. Installation of a signed and notarized build still needs testing."
     ],
     "steps": [
       ["How do I start the Windows build?", "Exit the previous version from the tray, save a backup and run the test EXE. Both versions use the same profile. No sign-in is needed to play local songs."],
@@ -30,7 +31,8 @@
     "name": "Русский",
     "about": "osu!wave — независимый бесплатный плеер для сообщества osu!. Он собирает музыку из ваших карт в одну локальную библиотеку. Проект не связан с командой osu! или ppy.",
     "title": "Что нового в v2.0",
-    "image": "Очередь воспроизведения на тестовой библиотеке",
+    "image": "OWC 2026 · nuphory — absolute и два тайбрейкера в очереди",
+    "gallery": "Скриншоты Linux, macOS, Android и iOS",
     "guide": "С чего начать",
     "checked": "Проверки на ПК",
     "platform": "Платформа",
@@ -39,7 +41,7 @@
     "systems": [
       "Проверили запуск portable EXE, музыку без сети, обновление профиля, мини-плеер и капсулу на панели задач. Остались Bluetooth и несколько мониторов на реальном ПК.",
       "Собрали приложение и проверили интерфейс на виртуальном экране. Осталось проверить установку AppImage и работу на Wayland.",
-      "Проверили сборку приложения и интерфейс в GitHub Actions. Остались установка с подписью и отдельные проверки на Intel и Apple silicon."
+      "На обеих архитектурах проверили воспроизведение, библиотеку и настройки, собрали DMG. Установку подписанной сборки после нотарификации ещё предстоит проверить."
     ],
     "steps": [
       ["Как запустить сборку для Windows?", "Заверши старую версию через значок в трее. Сохрани резервную копию и запусти EXE из тестовой сборки. Обе версии используют один профиль. Для воспроизведения локальных треков вход не нужен."],
@@ -57,7 +59,8 @@
     "name": "日本語",
     "about": "osu!wave は端末内の譜面の音楽をまとめて聴ける、コミュニティ向けの無料プレイヤーです。osu! チームや ppy とは独立した非公式プロジェクトです。",
     "title": "v2.0 の新機能",
-    "image": "デモ用ライブラリの再生キュー",
+    "image": "OWC 2026 · nuphory の absolute と決勝・グランドファイナルのタイブレイカー",
+    "gallery": "Linux、macOS、Android、iOS のスクリーンショット",
     "guide": "使い方",
     "checked": "動作確認",
     "platform": "環境",
@@ -66,7 +69,7 @@
     "systems": [
       "ポータブル版 EXE の初回起動、オフライン再生、プロフィールの移行、ミニプレイヤー、タスクバーのカプセルを確認しました。Bluetooth と複数画面は実機での確認が必要です。",
       "アプリをビルドし、仮想ディスプレイで画面操作を確認しました。AppImage のインストールと Wayland での動作は未確認です。",
-      "GitHub Actions でビルドと画面操作を確認しました。署名済みアプリのインストールと Intel、Apple シリコンそれぞれでの検証は今後行います。"
+      "両方の Mac で再生、ライブラリ、設定を確認し、DMG を作成しました。署名・公証済みアプリのインストールは未確認です。"
     ],
     "steps": [
       ["Windows 版の起動方法は？", "トレイから旧バージョンを終了し、バックアップを保存してテスト用 EXE を起動します。両方のバージョンで同じ設定を使います。ローカル再生にログインは不要です。"],

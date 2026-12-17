@@ -9,15 +9,11 @@ const source=path.join(root,'preview','v2')
 const notes=sections(fs.readFileSync(path.join(source,'notes.md'),'utf8'))
 const repo='https://github.com/tohrumeow/osu-wave'
 const branch=repo+'/tree/codex/osu-wave-v2'
-const build='v2.0 RC3'
-const platforms=[
-  ['Windows x64',52,49999935858],
-  ['Ubuntu 22.04 x64',52,49999935858],
-  ['macOS',52,49999935858]
-]
+const build='v2.0 RC7'
+const platforms=['Windows x64','Ubuntu 22.04 x64','macOS 15 · Intel + Apple Silicon']
+const checks=repo+'/actions/runs/50062845167'
 const languages=Object.keys(copy)
 const shot=lang=>'release-v2.0-'+lang+'.png'
-const proof=n=>repo+'/actions/runs/'+n
 const icon=(name,d)=>`<svg class="icon ${name}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`
 
 function page(lang){
@@ -39,6 +35,7 @@ function page(lang){
     .release figure{margin:0;min-width:0}
     .release .about{font-size:15px;line-height:1.55;margin-bottom:20px}
     figcaption{color:var(--muted);font-size:13px;text-align:center;margin-top:12px}
+    .release .stamp{flex-wrap:wrap}
     .faq{padding-block:clamp(36px,5vw,68px)}
     table{width:100%;border-collapse:collapse;text-align:start;font-size:15px}
     th,td{vertical-align:top;text-align:left;border-bottom:1px solid var(--line);padding-block:16px}
@@ -73,7 +70,7 @@ function page(lang){
     </section>
     <section class="faq"><h2>${t.checked}</h2>
       <table><thead><tr><th scope="col">${t.platform}</th><th scope="col">${t.scope}</th></tr></thead>
-      <tbody>${platforms.map(([name,version,run],i)=>`<tr><th scope="row">${name}<a href="${proof(run)}">Preview ${version}</a></th><td>${escape(t.systems[i])}</td></tr>`).join('')}</tbody></table>
+      <tbody>${platforms.map((name,i)=>`<tr><th scope="row">${name}<a href="${checks}">${build}</a></th><td>${escape(t.systems[i])}</td></tr>`).join('')}</tbody></table>
     </section>
   </main>
   <dialog id="lightbox" aria-label="${t.image}"><button aria-label="${t.close}">${icon('close','M6 6l12 12M6 18 18 6')}</button><div></div></dialog>
@@ -92,8 +89,9 @@ function markdown(){
       `![${t.image}](../../docs/${shot(lang)})`,
       ...t.steps.map(([q,a])=>'### '+q+'\n\n'+a),
       '### '+t.checked,
-      ['| '+t.platform+' | '+t.scope+' |','|---|---|',...platforms.map(([name,version,run],i)=>
-        `| [${name} · Preview ${version}](${proof(run)}) | ${t.systems[i]} |`)].join('\n'))
+      '['+t.gallery+'](screens/README.md#'+lang+')',
+      ['| '+t.platform+' | '+t.scope+' |','|---|---|',...platforms.map((name,i)=>
+        `| [${name} · ${build}](${checks}) | ${t.systems[i]} |`)].join('\n'))
   }
   return parts.join('\n\n')+'\n'
 }

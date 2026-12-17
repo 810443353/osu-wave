@@ -3,6 +3,18 @@
 
 **Three engines flagged the public v1.02 file on VirusTotal.** The source comparison and a separate ClamAV scan did not confirm a Trojan. The detections remain unresolved. These checks cannot certify either file as safe.
 
+## Pre-release recheck · 17 December 2026
+
+The [RC7 workflow](https://github.com/tohrumeow/osu-wave/actions/runs/50062845167) produced Windows x64, Linux x64 and macOS candidates for Intel and Apple Silicon. Their SHA-256 files matched the downloaded packages. A separate local ClamAV 1.5.5 scan with database 28214 covered the Windows, Linux and Intel Mac packages, extracted Windows files and test files. There were zero detections in 1,443 files. The [combined check](https://github.com/tohrumeow/osu-wave/actions/runs/50062845167/job/154354437728) matched all 123 application files in each of the four packages against the source tree. ClamAV 1.5.5 with database 28210 reported zero detections in 6,256 files.
+
+The unsigned local `osu-wave-v2-rc7.exe` has SHA-256 `94be3294875e15b9cdc2fe2f91e9ebb698aa1a36a8a422c5ddd88441b4edb473`. The builder compared all 123 packaged sources with the local source files. ClamAV 1.5.5 with database 28214 reported zero detections among 1,620 files, including the EXE, unpacked Windows build, player sources and tests. The GitHub Actions build has a separate hash.
+
+The [iOS check](https://github.com/tohrumeow/osu-wave/actions/runs/50056635409/job/154328079389) scanned 84 files in the iPhone simulator build, sources and tests. ClamAV 1.5.5 with database 28210 reported zero detections. Device signing and a separate scan of the final distribution package are pending.
+
+The local Android Preview 42 file `osu-wave-android-v2-42.apk` has SHA-256 `8d93815a7255c4604799ff567c575787e23ae908a37671f807ecdd95dce490a8`. Android signing verification passed for v2 and v3. The test certificate matches Preview 41. The [emulator run](https://github.com/tohrumeow/osu-wave/actions/runs/50049238234) builds its own instrumentation APK.
+
+ClamAV 1.5.5 with database 28214 reported zero detections in two local runs. The first scanned 1,642 files including RC6, its extracted contents, Android 41, mobile sources and tests. The second scanned 41 files including Android 42, its sources and the map import fixture. The [desktop scan](https://github.com/tohrumeow/osu-wave/actions/runs/50037524247/job/154265140298) covered 6,256 files including Windows, Linux and both Mac builds with zero detections. All four downloaded desktop packages matched their recorded SHA-256 hashes. Repeat the checks on the final signed packages.
+
 ## Windows v2.0 RC6 and Android Preview 41
 
 Local test builds from 17 December 2026. The Windows EXE is unsigned. The APK uses the same local test certificate as Android Previews 37, 38 and 40. Rebuilding the packages can change their hashes.

@@ -37,6 +37,30 @@ test('v2 preview uses the same localized notes in the app, site and GitHub guide
   }
 })
 
+test('GitHub guides link to original screenshots with matching file name case',()=>{
+  const root=path.resolve(__dirname,'..')
+  const gallery=path.join(root,'preview/v2/screens')
+  const used=new Set()
+  for(const name of ['README.md','README.ru.md','preview/v2/README.md','preview/v2/screens/README.md']){
+    const file=path.join(root,name),body=fs.readFileSync(file,'utf8')
+    for(const [,link] of body.matchAll(/(?:!\[[^\]]*\]\(|<img src=")([^")]+\.(?:png|jpg|svg))/gi)){
+      const target=path.resolve(path.dirname(file),link)
+      assert.ok(fs.readdirSync(path.dirname(target)).includes(path.basename(target)),link)
+      assert.ok(fs.statSync(target).size>0,link)
+      used.add(target)
+    }
+    if(name.startsWith('README')){
+      for(const row of require('../src/owc.json').rows.filter(t=>t.year===2026&&
+        (t.stage==='Grand Finals'&&t.mod==='HD'&&t.slot===3||['Finals','Grand Finals'].includes(t.stage)&&t.mod==='TB'))){
+        assert.ok(body.includes('beatmapsets/'+row.setId+'#osu/'+row.mapId),row.title)
+      }
+    }
+  }
+  for(const file of fs.readdirSync(gallery).filter(f=>/\.(jpg|png)$/.test(f))){
+    assert.ok(used.has(path.join(gallery,file)),file)
+  }
+})
+
 test('Windows 1.02 and 1.03 receive the localized 2.0 upgrade instructions only upon publication', async()=>{
   const {compareRelease}=require('../src/updates.cjs')
   const body=fs.readFileSync(path.join(__dirname,'../preview/v2/notes.md'),'utf8')
