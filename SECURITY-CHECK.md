@@ -3,6 +3,12 @@
 
 **Three engines flagged the public v1.02 file on VirusTotal.** The source comparison and a separate ClamAV scan did not confirm a Trojan. The detections remain unresolved. These checks cannot certify either file as safe.
 
+## Windows v2.0 RC3
+
+Local test build from 17 December. **osu-wave-v2-rc3.exe** is unsigned. SHA-256 `32109a9ae9075cf9b82962a975e1dd8828f6c44cc5e29070be8bdac0312f5f25`.
+
+ClamAV 1.5.5 with database 28214 reported zero detections in 1,604 files including the EXE, unpacked build, source, tests and a local Android test kit. Packaging verified 124 source files. No file was uploaded to VirusTotal. A single scan cannot guarantee safety. [The separate GitHub builds](https://github.com/tohrumeow/osu-wave/actions/runs/50020470966) have their own checksums.
+
 ## v2.0 RC2 and Android Preview 37
 
 Local test packages from 17 December. Rebuilding can produce different hashes.

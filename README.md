@@ -30,7 +30,7 @@ One Windows 11 PC with a Core i7-10700F, playing Laur — Sound Chimera. Each me
 
 In this test osu!wave used less private memory than lazer and more than stable. The CPU difference from stable was small. The games ran interactively. RC2 used the packaged code in a muted test profile with the capsule visible. Window visibility and other applications differed. Private committed memory may include paged-out memory. Results will vary across machines.
 
-[Raw samples, previous build and method](benchmarks/windows-v2/) · [RC2 file checks](SECURITY-CHECK.md) · [Explore the test build](preview/v2/README.md#en)
+[Raw samples, previous build and method](benchmarks/windows-v2/) · [RC3 and RC2 file checks](SECURITY-CHECK.md) · [Explore the test build](preview/v2/README.md#en)
 
 **[v1.03](https://github.com/tohrumeow/osu-wave/releases/tag/v1.03-r2) is a pre-release.** Three VirusTotal engines flagged v1.02. [Read the findings and compare hashes](SECURITY-CHECK.md).
 
