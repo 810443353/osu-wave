@@ -24,6 +24,22 @@ public final class Device extends Instrumentation {
 
     @Override public void onCreate(Bundle b) { super.onCreate(b); start(); }
 
+    // Sample only this app process, not the emulator, OS media stack or WebView renderer.
+    // The smoke APK uses the same WAV files for both displays and both overlay states.
+    private void sample(Library app, String name, Bundle result) {
+        SystemClock.sleep(1200);
+        int[] positions=new int[2];
+        runOnMainSync(()->positions[0]=app.player.position());
+        long start=SystemClock.elapsedRealtime(),cpu=android.os.Process.getElapsedCpuTime();
+        SystemClock.sleep(8000);
+        long used=android.os.Process.getElapsedCpuTime()-cpu, elapsed=SystemClock.elapsedRealtime()-start;
+        long pss=Debug.getPss();
+        runOnMainSync(()->positions[1]=app.player.position());
+        int advanced=positions[1]-positions[0];
+        if(advanced<elapsed-1000 || advanced>elapsed+1000)throw new AssertionError(name+" clock "+advanced);
+        result.putString("wave_"+name,"cpuMs="+used+" wallMs="+elapsed+" pssKiB="+pss+" playedMs="+advanced);
+    }
+
     private void choose(Library app,String option) {
         runOnMainSync(() -> app.home.options.getWindow().getDecorView().findViewWithTag(option).performClick());
         waitForIdleSync();
@@ -144,6 +160,7 @@ public final class Device extends Instrumentation {
                 list.performItemClick(list.getChildAt(0),0,0);
             });
             until("play",() -> app.player!=null && app.player.ready && app.player.position()>2600);
+            sample(app,"foreground",result);
             capture("player");
             runOnMainSync(() -> app.home.settings());
             choose(app,"Внутри плеера");
@@ -176,6 +193,7 @@ public final class Device extends Instrumentation {
             until("overlay",() -> app.player!=null && app.player.overlay!=null);
             capture("capsule");
             until("background audio",() -> app.player!=null && app.player.position()>5100);
+            sample(app,"overlay",result);
             runOnMainSync(() -> {
                 android.view.ViewGroup bar = (android.view.ViewGroup)app.player.overlay;
                 bar.getChildAt(3).performClick();
@@ -196,6 +214,7 @@ public final class Device extends Instrumentation {
             until("hide without stopping",() -> app.player!=null && app.player.overlay==null &&
                 !app.getSharedPreferences("wave",0).getBoolean("overlay",false) &&
                 app.player.playing && app.player.position()>atClose[0]+500);
+            sample(app,"background",result);
             runOnMainSync(() -> app.player.stopSelf());
             until("stop",() -> app.player==null);
             result.putString("result","WAVE_OK");
