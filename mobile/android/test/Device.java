@@ -26,6 +26,16 @@ public final class Device extends Instrumentation {
 
     private void checkControls(Library app) {
         runOnMainSync(()->{
+            Home home=app.home;
+            android.view.ViewGroup column=(android.view.ViewGroup)home.sleeve.getParent();
+            int cover=column.indexOfChild(home.sleeve);
+            android.view.View tools=(android.view.View)column.findViewWithTag("guide").getParent();
+            if(home.getResources().getConfiguration().screenWidthDp>=600){
+                if(cover<column.indexOfChild(tools)+3 || home.sleeve.getTop()<column.getChildAt(cover-2).getBottom())
+                    throw new AssertionError("Tablet cover overlaps the navigation");
+            }else if(cover>=column.indexOfChild(tools))throw new AssertionError("Changed phone layout");
+            if(!home.sleeve.isShown()||column.getChildAt(cover+1).getTop()<home.sleeve.getBottom())
+                throw new AssertionError("Player overlaps the cover");
             Capsule style = new Capsule(app);
             for(int i=0;i<3;i++) for(boolean floating : new boolean[]{false,true}) {
                 style.size=i;

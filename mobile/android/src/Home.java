@@ -100,7 +100,8 @@ public final class Home extends Activity {
         super.onCreate(saved);
         app = (Library)getApplication();
         requesting = saved != null && saved.getBoolean("request");
-        boolean wide = getResources().getConfiguration().screenWidthDp >= 600 &&
+        boolean large = getResources().getConfiguration().screenWidthDp >= 600;
+        boolean wide = large &&
             getResources().getConfiguration().screenWidthDp > getResources().getConfiguration().screenHeightDp;
         LinearLayout root = line(this,!wide);
         LinearLayout controls = wide ? line(this,true) : root;
@@ -131,14 +132,16 @@ public final class Home extends Activity {
         roomBanner.setBackground(bg(this,0xdd372433,14));
         roomBanner.setVisibility(View.GONE);
         roomBanner.setMinHeight(dp(this,38));
-        controls.addView(roomBanner,FULL,WRAP);
-        int edge=dp(this,wide?192:getResources().getConfiguration().screenHeightDp<640?54:78);
+        int edge=dp(this,wide?192:large?142:getResources().getConfiguration().screenHeightDp<640?54:78);
         sleeve=new Sleeve(this,app,edge);
         LinearLayout.LayoutParams sleeveParams=new LinearLayout.LayoutParams(edge*145/100,edge);
         sleeveParams.gravity=Gravity.CENTER_HORIZONTAL;
         sleeveParams.setMargins(0,dp(this,8),0,dp(this,8));
-        controls.addView(sleeve,sleeveParams);
-        controls.addView(top,FULL,WRAP);
+        if (!large) {
+            controls.addView(roomBanner,FULL,WRAP);
+            controls.addView(sleeve,sleeveParams);
+            controls.addView(top,FULL,WRAP);
+        }
         LinearLayout header = line(this,false);
         ImageView vinyl = new ImageView(this);
         vinyl.setImageResource(R.drawable.vinyl);
@@ -163,6 +166,18 @@ public final class Home extends Activity {
         lang.setTextSize(13);
         tools.addView(lang,dp(this,124),WRAP);
         controls.addView(tools,FULL,WRAP);
+        LinearLayout footer = line(this,false);
+        footer.addView(button(t(R.string.playlists),this::chooseList),stretch());
+        footer.addView(button(t(R.string.room),this::openRoom),stretch());
+        overlay = button("",this::settings);
+        footer.addView(overlay,stretch());
+        // Keep tablet navigation stationary as the current track appears and disappears.
+        if (large) {
+            controls.addView(footer,FULL,WRAP);
+            controls.addView(roomBanner,FULL,WRAP);
+            controls.addView(sleeve,sleeveParams);
+            controls.addView(top,FULL,WRAP);
+        }
         heading = button("",this::chooseList);
         heading.setGravity(Gravity.CENTER_VERTICAL);
         heading.setTextSize(20);
@@ -198,12 +213,7 @@ public final class Home extends Activity {
             return true;
         });
         content.addView(songs,new LinearLayout.LayoutParams(FULL,0,1));
-        LinearLayout footer = line(this,false);
-        footer.addView(button(t(R.string.playlists),this::chooseList),stretch());
-        footer.addView(button(t(R.string.room),this::openRoom),stretch());
-        overlay = button("",this::settings);
-        footer.addView(overlay,stretch());
-        controls.addView(footer,FULL,WRAP);
+        if (!large) controls.addView(footer,FULL,WRAP);
         setContentView(root);
         handleReturn(getIntent());
     }
