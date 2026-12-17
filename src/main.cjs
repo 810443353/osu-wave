@@ -195,9 +195,15 @@ ipcMain.handle('save-cover',async(event,audio,cover)=>{
     })
   }catch{return 'error'}
 })
-ipcMain.handle('hit-objects',async(event,audio,index)=>{
+let hitSkins=new Map()
+ipcMain.handle('hit-skins',async event=>{
+  if(!trusted(event))return []
+  hitSkins=await require('./hitsounds.cjs').installed(roots)
+  return Array.from(hitSkins.keys()).sort((a,b)=>a.localeCompare(b))
+})
+ipcMain.handle('hit-objects',async(event,audio,index,skin)=>{
   if(!trusted(event)||!libraryIndex.has(audio))return
-  try{return await require('./hitsounds.cjs').load(libraryIndex.get(audio),index)}catch{}
+  try{return await require('./hitsounds.cjs').load(libraryIndex.get(audio),index,hitSkins.get(skin))}catch{}
 })
 ipcMain.handle('story',async(event,audio,load)=>{
   if(!trusted(event)||!libraryIndex.has(audio))return
@@ -556,6 +562,7 @@ ipcMain.handle('library',async(event,action,imports=true)=>{
   // A new listener may install osu! after starting the player for the first
   // time. Only persist an empty list when the user explicitly disconnects.
   const updated=next!==roots
+  if(updated)hitSkins.clear()
   if(updated||roots.length&&!fs.existsSync(config)){
     fs.writeFileSync(config+'.tmp',JSON.stringify(next))
     fs.renameSync(config+'.tmp',config)

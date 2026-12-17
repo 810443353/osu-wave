@@ -2,6 +2,15 @@
 function createHitPlayer(audio,effects){
   const enabled=$('hits'),volume=$('hitVolume'),chart=$('hitChart')
   const fallback=new Map(),choices=new Map()
+  const skin=$('hitSkin')
+  let skins
+  async function loadSkins(){
+    const names=await player.hitSkins().catch(()=>[])
+    skin.options.length=1
+    for(const name of names)skin.add(new Option(name,name))
+    if(names.includes(localStorage.waveHitSkin))skin.value=localStorage.waveHitSkin
+    skin.disabled=!names.length
+  }
   enabled.checked=localStorage.waveHits==='on'
   if(localStorage.waveHitVolume!=null)volume.value=localStorage.waveHitVolume
   $('hitOptions').hidden=!enabled.checked
@@ -58,9 +67,15 @@ function createHitPlayer(audio,effects){
   }
   async function decode(set,bus,signal){
     let bytes=0
+    const decoded=new Map()
     for(const sound of set.sounds){
       if(signal.aborted||bytes>24*1024*1024)return
       if(!sound.url)continue
+      if(decoded.has(sound.url)){
+        sound.buffer=decoded.get(sound.url)
+        continue
+      }
+      decoded.set(sound.url,null)
       try{
         const response=await fetch(sound.url,{signal})
         if(!response.ok||Number(response.headers.get('content-length'))>1048576)continue
@@ -69,6 +84,7 @@ function createHitPlayer(audio,effects){
         const buffer=await bus.decodeAudioData(raw)
         if(buffer.duration<=4&&!signal.aborted){
           sound.buffer=buffer
+          decoded.set(sound.url,buffer)
           bytes+=buffer.length*buffer.numberOfChannels*4
         }
       }catch{ /* corrupt or missing sample: keep using the built-in voice */ }
@@ -116,11 +132,20 @@ function createHitPlayer(audio,effects){
     info.textContent=charts.length?'…':tr('Выберите локальный трек с картой.')
     if(!charts.length)return
     chart.selectedIndex=Math.max(0,charts.findIndex(c=>c.file&&c.file===choices.get(source)))
-    const result=await player.hits(song.audio,chart.selectedIndex).catch(()=>null)
+    skins??=loadSkins()
+    await skins
+    if(id!==revision)return
+    const result=await player.hits(song.audio,chart.selectedIndex,skin.value).catch(()=>null)
     if(id!==revision)return
     data=result
-    info.textContent=tr(data?.events.length?'Удары по таймингам карты. Для отсутствующих звуков используется встроенный набор.':'Нет объектов для этой сложности. Попробуйте обновить библиотеку.')
+    const message=data?.sounds.some(s=>s.skin)?'Удары по таймингам карты. Для недостающих звуков используется скин.':
+      'Удары по таймингам карты. Для отсутствующих звуков используется встроенный набор.'
+    info.textContent=tr(data?.events.length?message:'Нет объектов для этой сложности. Попробуйте обновить библиотеку.')
     sync()
+  }
+  skin.onchange=()=>{
+    localStorage.waveHitSkin=skin.value
+    refresh()
   }
   chart.onchange=()=>{
     choices.set(source,song.charts[chart.selectedIndex]?.file)
@@ -131,6 +156,7 @@ function createHitPlayer(audio,effects){
     level()
   }
   enabled.onchange=()=>{
+    skins=null
     localStorage.waveHits=enabled.checked?'on':'off'
     refresh()
   }

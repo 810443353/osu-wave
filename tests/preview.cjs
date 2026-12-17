@@ -125,12 +125,16 @@ async function run(){
     if(action==='backup'){rollback=payload;return {saved:true}}
     return {data:action==='restore'?rollback:exported}
   })
-  let hitsRead=0
-  ipcMain.handle('hit-objects',async(_,url,index)=>{
+  let hitsRead=0,hitSkins=new Map()
+  ipcMain.handle('hit-skins',async()=>{
+    if(cache)hitSkins=await require(path.join(source,'hitsounds.cjs')).installed(cache.roots)
+    return [...hitSkins.keys()]
+  })
+  ipcMain.handle('hit-objects',async(_,url,index,skin)=>{
     hitsRead++
     if(!local)return
     const record=scanned.tracks.find(t=>t.audio===url)
-    const result=await require(path.join(source,'hitsounds.cjs')).load(record,index)
+    const result=await require(path.join(source,'hitsounds.cjs')).load(record,index,hitSkins.get(skin))
     console.log('Beatmap hits',record?.source,index,result?.events.length,result?.sounds.filter(s=>s.url).length)
     return result
   })
@@ -1103,6 +1107,12 @@ async function run(){
   if(local){
     await js("$('hits').click()")
     await until("$('hitInfo').textContent.startsWith('Удары')&&!$('hitChart').disabled")
+    if(hitSkins.size){
+      assert.equal(await js("$('hitSkin').options.length"),hitSkins.size+1)
+      await js("$('hitSkin').selectedIndex=1;$('hitSkin').onchange()")
+      await until("$('hitInfo').textContent.startsWith('Удары')&&$('hitSkin').value===localStorage.waveHitSkin")
+      console.log('Local hitsound skins',hitSkins.size)
+    }
     await capture('hitsounds')
     if(await js("$('hitChart').options.length>1")){
       await js("$('hitChart').selectedIndex=1;$('hitChart').onchange()")

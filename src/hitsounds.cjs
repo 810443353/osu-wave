@@ -80,7 +80,33 @@ function parse(text){
   events.sort((a,b)=>a[0]-b[0])
   return {sounds,events}
 }
-async function load(track,index){
+// Resolve skins in the main process. The renderer can only select a name
+// returned by the last discovery, never supply a directory or a sample path.
+async function installed(roots){
+  const found=new Map(),seen=new Set()
+  for(const root of roots){
+    const base=path.basename(root).toLowerCase()==='songs'?path.dirname(root):root
+    const dir=path.join(base,'Skins')
+    if(seen.has(dir))continue
+    seen.add(dir)
+    if(!(await fs.lstat(dir).catch(()=>null))?.isDirectory())continue
+    for(const entry of await fs.readdir(dir,{withFileTypes:true}).catch(()=>[])){
+      if(!entry.isDirectory())continue
+      const folder=path.join(dir,entry.name)
+      const files=new Map()
+      for(const f of await fs.readdir(folder,{withFileTypes:true}).catch(()=>[])){
+        if(f.isFile()&&/^(normal|soft|drum)-hit(normal|whistle|finish|clap)\.(wav|ogg|mp3)$/i.test(f.name))
+          files.set(f.name.toLowerCase(),path.join(folder,f.name))
+      }
+      if(files.size&&!found.has(entry.name))found.set(entry.name,files)
+    }
+  }
+  return found
+}
+function sample(files,name){
+  return files&&(files.get(name+'.wav')||files.get(name+'.ogg')||files.get(name+'.mp3'))
+}
+async function load(track,index,skin){
   if(!track?.map||!Number.isInteger(index)||index<0||index>=track.charts?.length)return
   const chart=track.charts?.[index]
   if(!chart)return
@@ -102,19 +128,24 @@ async function load(track,index){
       if(entry.isFile()&&sampleFile.test(entry.name))assets.set(entry.name.toLowerCase(),path.join(dir,entry.name))
   }
   let bytes=0
+  const loaded=new Set()
   for(const sound of result.sounds){
     const {index,bank,kind,filename}=sound
-    let file=assets.get(filename)
-    if(!file&&index){
-      const name=bank+'-hit'+kind+(index>1?index:'')
-      file=assets.get(name+'.wav')||assets.get(name+'.ogg')||assets.get(name+'.mp3')
+    const name=bank+'-hit'+kind
+    const map=assets.get(filename)||(index&&sample(assets,name+(index>1?index:'')))
+    for(const file of [map,sample(skin,name)]){
+      if(!file||pathToFileURL(file).href===track.audio)continue
+      if(!loaded.has(file)){
+        const info=await fs.lstat(file).catch(()=>{})
+        if(!info?.isFile()||info.size>1024*1024||bytes+info.size>12*1024*1024)continue
+        bytes+=info.size
+        loaded.add(file)
+      }
+      sound.url=pathToFileURL(file).href
+      if(file!==map)sound.skin=true
+      break
     }
-    if(!file||pathToFileURL(file).href===track.audio)continue
-    const info=await fs.lstat(file).catch(()=>{})
-    if(!info?.isFile()||info.size>1024*1024||bytes+info.size>12*1024*1024)continue
-    bytes+=info.size
-    sound.url=pathToFileURL(file).href
   }
   return result
 }
-module.exports={load,parse}
+module.exports={load,parse,installed}

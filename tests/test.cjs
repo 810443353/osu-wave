@@ -757,6 +757,35 @@ test('beatmap hitsounds follow timing, inherited velocity, edges, holds, spinner
   assert.equal(mania.sounds.length,1)
   assert.equal(mania.sounds[0].kind,'clap')
 })
+test('skin sounds fill gaps in all four modes while mapped samples keep precedence',async t=>{
+  const {pathToFileURL:url}=require('node:url')
+  const {installed,load}=require('../src/hitsounds.cjs')
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'wave-skin-'))
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
+  const dir=path.join(root,'Songs','one'),skin=path.join(root,'Skins','雪')
+  fs.mkdirSync(dir,{recursive:true})
+  fs.mkdirSync(skin,{recursive:true})
+  for(const name of ['soft-hitnormal.WAV','drum-hitclap.ogg','drum-hitwhistle.mp3','other.wav'])fs.writeFileSync(path.join(skin,name),'')
+  fs.writeFileSync(path.join(dir,'drum-hitclap2.wav'),'')
+  const skins=await installed([root,path.join(root,'Songs')])
+  assert.deepEqual([...skins.keys()],['雪'])
+  const choice=skins.get('雪')
+  assert.equal(choice.size,3)
+  const file=path.join(dir,'test.osu')
+  const song={map:url(file).href,charts:[{file:'test.osu'}]}
+  for(let mode=0;mode<4;mode++){
+    const event=mode===3?'128,11,220:2:3:2:0:':'1,10,2:3:2:0:'
+    fs.writeFileSync(file,'[General]\nMode:'+mode+'\n[HitObjects]\n0,0,50,'+event)
+    const hits=await load(song,0,choice)
+    assert.equal(hits.events[0][0],50)
+    assert.deepEqual(hits.sounds.map(s=>s.skin),[true,true,undefined])
+    assert.ok(hits.sounds[0].url.endsWith('soft-hitnormal.WAV'))
+    assert.ok(hits.sounds[2].url.endsWith('drum-hitclap2.wav'))
+    assert.equal((await load(song,0)).sounds.filter(s=>s.url).length,1)
+  }
+  fs.rmSync(skin,{recursive:true})
+  assert.equal((await load(song,0,choice)).sounds.filter(s=>s.url).length,1)
+})
 test('only the selected indexed difficulty and its safe sample files are playable',async t=>{
   const {pathToFileURL:url}=require('node:url')
   const {load}=require('../src/hitsounds.cjs')

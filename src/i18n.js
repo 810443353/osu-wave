@@ -43,6 +43,9 @@ Last.fm пропустил запись.|Last.fm skipped a listen.|Last.fm が�
 Проверьте разрешение на автозапуск в настройках системы.|Check your system settings to allow launch at login.|システム設定でログイン時の起動を許可してください。
 Не удалось изменить автозапуск.|Could not update launch at login.|自動起動の設定を変更できませんでした。
 Хитсаунды карты|Beatmap hitsounds|マップのヒットサウンド
+Если нет звука карты|Missing map sounds|マップに音がない場合
+Встроенные звуки|Built-in sounds|内蔵サウンド
+Удары по таймингам карты. Для недостающих звуков используется скин.|Follows the beatmap timing. The skin supplies missing sounds.|マップに合わせて再生し、不足する音はスキンから補います。
 Сложность карты|Beatmap difficulty|マップの難易度
 Громкость хитсаундов|Hitsound volume|ヒットサウンド音量
 Удары по таймингам карты. Для отсутствующих звуков используется встроенный набор.|Follows the beatmap timing. Missing samples use the built-in sounds.|マップに合わせて再生します。音源がない場合は内蔵音を使います。
