@@ -1,7 +1,7 @@
 (()=>{
   const engine=createTransfer(music,shortcuts,sound,capsuleView)
   const modal=$('transferView'),status=$('dataStatus'),review=$('dataReview')
-  const controls=['dataExport','dataImport','dataRestore','dataMode','dataApply'].map($)
+  const controls=['dataExport','dataImport','dataRestore','dataLegacy','dataMode','dataApply'].map($)
   let pending
   async function snapshot(){
     account.save()
@@ -29,8 +29,10 @@
       'Текущая библиотека плеера и оформление будут заменены. Глобальные клавиши нужно включить заново. Файлы osu! останутся на месте.':
       'Плейлисты с одинаковым названием объединятся. Для общих счётчиков берём большее значение. Ваши настройки останутся.')
   }
-  function inspect(input){
+  function inspect(input,created){
     const summary=engine.plan(input,localStorage,all,false)
+    $('dataSource').hidden=!created
+    $('dataSource').textContent=created?tr('Копия до v2.0')+' · '+new Date(created).toLocaleDateString(language()):''
     const counts=$('dataCounts')
     counts.replaceChildren()
     for(const [name,value] of [['Плейлисты',input.lists.length],['Плейлисты с тем же именем',summary.conflicts],
@@ -74,7 +76,11 @@
       const result=await player.transfer(kind,kind==='export'?await snapshot():undefined)
       if(result?.error)throw Error('Transfer failed')
       status.textContent=result?.saved?tr('Сохранено'):''
-      if(result?.data){
+      if(kind==='legacy'){
+        if(!result?.settings)throw Error('No snapshot')
+        $('dataMode').value='merge'
+        inspect(engine.pack(result.settings,all),result.created)
+      }else if(result?.data){
         $('dataMode').value=kind==='restore'?'replace':'merge'
         inspect(engine.read(result.data))
       }
@@ -84,11 +90,13 @@
   $('transferOpen').onclick=async()=>{
     review.hidden=true
     status.textContent=''
-    $('dataRestore').hidden=true
+    $('dataRestore').hidden=$('dataLegacy').hidden=true
     modal.showModal()
-    $('dataRestore').hidden=await player.transfer('has').catch(()=>false)!==true
+    const [restore,legacy]=await Promise.all(['has','hasLegacy'].map(key=>player.transfer(key).catch(()=>false)))
+    $('dataRestore').hidden=restore!==true
+    $('dataLegacy').hidden=legacy!==true
   }
   modal.onclose=()=>{pending=null}
   $('dataMode').onchange=note
-  for(const kind of ['Export','Import','Restore','Apply'])$('data'+kind).onclick=()=>action(kind.toLowerCase())
+  for(const kind of ['Export','Import','Restore','Legacy','Apply'])$('data'+kind).onclick=()=>action(kind.toLowerCase())
 })()

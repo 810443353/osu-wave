@@ -5,7 +5,7 @@ const path=require('node:path')
 const os=require('node:os')
 const create=require('../src/play-order.js')
 const {compareRelease,buildLabel}=require('../src/updates.cjs')
-const {saveBackup}=require('../src/backup.cjs')
+const {saveBackup,readBackup}=require('../src/backup.cjs')
 const music=require('../src/music.js')
 const scan=require('../src/scan.cjs')
 const keys=require('../src/shortcuts.js')
@@ -268,6 +268,20 @@ test('pre-upgrade backup is write-once and excludes credentials and unrelated st
   const parsed=JSON.parse(fs.readFileSync(path.join(dir,'before-v2.json')))
   assert.deepEqual(parsed.settings,{favorites:'["1"]',listening:'{}',playlists:'[]'})
   assert.deepEqual(parsed.roots,['Songs'])
+})
+test('pre-v2 recovery reads only local preferences and rejects malformed or newer copies',async t=>{
+  const dir=folder(t),file=path.join(dir,'before-v2.json')
+  await assert.rejects(readBackup(dir))
+  const settings={playlists:'[]',design:'winter',keys:'{}'}
+  saveBackup(dir,settings,['Private'])
+  const raw=JSON.parse(fs.readFileSync(file))
+  raw.settings.token='secret'
+  fs.writeFileSync(file,JSON.stringify(raw))
+  assert.deepEqual(await readBackup(dir),{created:raw.created,settings})
+  for(const copy of [null,{}, {...raw,settings:{token:'test'}},{...raw,format:2},{...raw,created:''}]){
+    fs.writeFileSync(file,JSON.stringify(copy))
+    await assert.rejects(readBackup(dir))
+  }
 })
 test('local preview ignores v1.02 and offers final v2.0 when published',async()=>{
   const installed={version:'2.0.0',preview:1}

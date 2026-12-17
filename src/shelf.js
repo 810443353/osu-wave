@@ -24,19 +24,13 @@ const shelf=(()=>{
     Object.assign(p,data)
     return true
   }
-  function usedKeys(p){
-    const used=new Set(p.songs.map(music.key))
-    let resolve
-    for(const row of p.songs)if(row.shared){
-      resolve??=music.index(all)
-      const match=resolve(row)
-      if(match)used.add(music.key(match))
-    }
-    return used
+  function usedKeys(p,resolve){
+    return new Set(p.songs.map(row=>music.playlistKey(resolve(row)||row)))
   }
-  const has=(p,t)=>music.contains(usedKeys(p),t)
   function add(p,t){
-    if(!has(p,t)&&!change(p,{songs:[...p.songs,music.ref(t)]}))return false
+    const resolve=music.index(all)
+    if(usedKeys(p,resolve).has(music.playlistKey(resolve(t)||t)))return true
+    if(!change(p,{songs:[...p.songs,music.ref(t)]}))return false
     if(!guide.saved(t))toast(tr('Добавлено в плейлист')+' · '+p.name)
     if(filter==='playlists')render(true)
     return true
@@ -63,9 +57,10 @@ const shelf=(()=>{
     adding=t
     $('songLabel').textContent=music.title(t)
     $('myLists').replaceChildren()
+    const resolve=music.index(all),key=music.playlistKey(resolve(t)||t)
     for(const p of playlists){
       const b=tag('button',p.name)
-      const added=has(p,t)
+      const added=usedKeys(p,resolve).has(key)
       b.disabled=added
       b.insertAdjacentHTML('beforeend',icon(added?'check':'plus'))
       b.onclick=()=>{$('chooseList').close();add(p,t)}
@@ -81,13 +76,18 @@ const shelf=(()=>{
     $('query').value=''
     render()
   }
+  let pickerIndex,pickerLibrary
   function matches(){
     const root=$('matches'),q=$('findSong').value.trim().toLowerCase()
     root.replaceChildren()
+    if(pickerLibrary!==all){
+      pickerLibrary=all
+      pickerIndex=music.index(all)
+    }
+    const resolve=pickerIndex,used=usedKeys(selected,resolve)
     const songs=all.filter(t=>!journal.hidden(t)&&(!q||music.matches(t,q)))
     let offset=0
     function more(){
-      const used=usedKeys(selected)
       for(const t of songs.slice(offset,offset+60)){
         const b=tag('button','','ranking')
         const thumb=tag('span','','thumb'),meta=tag('div','','meta')
@@ -100,7 +100,8 @@ const shelf=(()=>{
           thumb.append(img)
         }
         meta.append(tag('div',music.title(t)),tag('small',music.artist(t)))
-        b.disabled=music.contains(used,t)
+        const key=music.playlistKey(resolve(t)||t)
+        b.disabled=used.has(key)
         b.append(thumb,meta)
         b.insertAdjacentHTML('beforeend',icon(b.disabled?'check':'plus'))
         b.onclick=()=>{
@@ -112,7 +113,8 @@ const shelf=(()=>{
             }
             return
           }
-          if(!has(selected,t)&&!add(selected,t))return
+          if(!add(selected,t))return
+          used.add(key)
           b.disabled=true
           b.lastChild.outerHTML=icon('check')
         }
@@ -128,9 +130,7 @@ const shelf=(()=>{
     if(!root.childElementCount)root.append(tag('p',tr('Треков не найдено')))
   }
   function remove(t){
-    const ids=new Set(music.keys(t))
-    if(t.ref)ids.add(music.key(t.ref))
-    if(!change(selected,{songs:selected.songs.filter(row=>!ids.has(music.key(row)))}))return
+    if(!t.ref||!change(selected,{songs:selected.songs.filter(row=>row!==t.ref)}))return
     render(true)
   }
   function button(t){
@@ -498,6 +498,7 @@ const shelf=(()=>{
     $('addSongs').onclick=()=>pickSongs()
     $('findSong').oninput=matches
     $('pickSongs').onclose=()=>{
+      pickerIndex=pickerLibrary=null
       replacing=undefined
       $('matches').onscroll=null
       $('matches').replaceChildren()

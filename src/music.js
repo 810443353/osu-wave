@@ -42,6 +42,12 @@ const music=(()=>{
   const key=t=>t?.setId?'set:'+t.setId:t?.featureId?'artist:'+t.featureId:t?.shared&&!t.audio?'shared:'+label(t):t?.audio
   const keys=t=>t?.recordings&&!t.split?[...new Set(copies(t).map(key))]:[key(t)]
   const contains=(set,t)=>keys(t).some(id=>set.has(id))
+  // Resolve a playlist row against the current library first. A local
+  // recording may have many difficulties, while a set may have many files.
+  function playlistKey(t){
+    if(t.audio&&t.source!=='превью')return t.audio
+    return t.setId?'set:'+t.setId+':'+(t.mapId||label(t)):key(t)
+  }
   function ref(t){
     const {setId,mapId,title,artist,mapper}=t
     if(t.featureId)return {artist,title,featureId:t.featureId,artistId:t.artistId,audio:t.audio,cover:t.cover}
@@ -339,6 +345,6 @@ const music=(()=>{
     if(played)state.counted=true
     return {seconds,played}
   }
-  return {ref,key,keys,contains,featuredTrack,dedupe,defaultVersion,position,mergeRecordings,index,forSource,sameTrack,paths,day,record,sample,title,subtitle,nameKey,detected,artist,setNames,matches,copies,distinct}
+  return {ref,key,keys,playlistKey,contains,featuredTrack,dedupe,defaultVersion,position,mergeRecordings,index,forSource,sameTrack,paths,day,record,sample,title,subtitle,nameKey,detected,artist,setNames,matches,copies,distinct}
 })()
 if(typeof module!=='undefined')module.exports=music

@@ -96,6 +96,7 @@ Last.fm пропустил запись.|Last.fm skipped a listen.|Last.fm が�
 Перенос данных|Transfer data|データ移行
 Экспорт|Export|書き出す
 Предыдущая копия|Previous backup|前回のバックアップ
+Копия до v2.0|Pre-v2.0 backup|v2.0 移行前のバックアップ
 Плейлисты, избранное, история, очередь, обложки и настройки в одном файле. Музыка, логины и пути к папкам не переносятся.|Save playlists, likes, history, queue, artwork and preferences in one file. Music, logins and folder paths stay on this computer.|プレイリスト、お気に入り、履歴、キュー、画像、設定を保存します。音楽、ログイン情報やフォルダーのパスは含まれません。
 Объединить библиотеки|Merge libraries|ライブラリを統合
 Заменить данные и настройки|Replace data and settings|データと設定を置き換える

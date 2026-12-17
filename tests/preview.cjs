@@ -14,7 +14,8 @@ app.setPath('userData',temp)
 app.disableHardwareAcceleration()
 const fresh=process.argv.includes('--first-library')
 const recordingsOnly=process.argv.includes('--recordings')
-const local=fresh||recordingsOnly||process.argv.includes('--local-library')
+const upgrade=process.argv.includes('--upgrade')
+const local=fresh||recordingsOnly||upgrade||process.argv.includes('--local-library')
 const tour=process.argv.includes('--guide')
 const online=process.argv.includes('--artist-online')&&!local&&!tour
 const galleryOnline=process.argv.includes('--gallery-online')&&!local&&!tour
@@ -35,6 +36,8 @@ function demo(){
     title:'Song '+i,artist:'Test',mapId:i+1,setId:i+1,added:9000-i}))
 }
 async function run(){
+  const backups=require(path.join(source,'backup.cjs'))
+  const legacy=upgrade&&await backups.readBackup(path.join(app.getPath('appData'),'beatloop'))
   const cache=local&&!fresh&&JSON.parse(fs.readFileSync(path.join(app.getPath('appData'),'beatloop','library-v1.json'),'utf8'))
   let scanned
   if(local){
@@ -47,7 +50,7 @@ async function run(){
     assert.equal(scanned.errors.length,0)
   }
   const tracks=local?scanned.tracks.map(require(path.join(source,'media-index.cjs')).visible):demo()
-  if(local&&!fresh&&!recordingsOnly){
+  if(local&&!fresh&&!recordingsOnly&&!upgrade){
     const read=require(path.join(source,'hitsounds.cjs')).load
     for(const source of ['stable','lazer']){
       const candidates=scanned.tracks.filter(t=>t.source===source&&(source!=='lazer'||t.sampleIndex||t.samples?.length))
@@ -68,7 +71,7 @@ async function run(){
     tracks[0].charts=[{mode:0,name:'Easy',stars:1,bpm:120,genre:['Rock'],lang:['English']},
       {mode:3,name:'Extra',stars:6,bpm:160,genre:['Metal'],lang:['日本語']}]
   }
-  if(local&&!fresh){
+  if(local&&!fresh&&!upgrade){
     const titles=['absolute','down','The World Stands Frozen','A Capriccio in Blue','Industrial Nation','Humble Mumble','Stark Raving Mad','Odyssi-S']
     for(const t of tracks){
       const n=titles.findIndex(name=>t.title.startsWith(name))
@@ -105,7 +108,9 @@ async function run(){
     return Object.keys(bindings).filter(id=>bindings[id]==='F22')
   })
   ipcMain.handle('backup-v2',(_event,data)=>{
-    require(path.join(source,'backup.cjs')).saveBackup(temp,data,['Songs'])
+    if(upgrade){
+      if(Object.keys(data).length)assert.ok(require('node:util').isDeepStrictEqual(legacy.settings,data))
+    }else backups.saveBackup(temp,data,['Songs'])
     return true
   })
   const textData={version:'original',delay:0,files:{original:'[00:00.00]Intro\n[00:05.00]Verse\n[00:10.00]Chorus\n[00:15.00]Bridge\n[00:20.00]Outro'}}
@@ -121,6 +126,8 @@ async function run(){
   let exported,rollback
   ipcMain.handle('transfer',(_,action,payload)=>{
     if(action==='has')return !!rollback
+    if(action==='hasLegacy')return !!legacy||fs.existsSync(path.join(temp,'before-v2.json'))
+    if(action==='legacy')return legacy||backups.readBackup(temp)
     if(action==='export'){exported=payload;return {saved:true}}
     if(action==='backup'){rollback=payload;return {saved:true}}
     return {data:action==='restore'?rollback:exported}
@@ -179,12 +186,13 @@ async function run(){
   const skins=cache?await cursors.installedCursors(cache.roots):[]
   ipcMain.handle('list-cursors',()=>skins.map(item=>item.name))
   ipcMain.handle('pick-cursor',(_,index)=>cursors.readCursor(skins[index]?.path||path.resolve('docs/favicon.png')))
-  session.defaultSession.webRequest.onBeforeRequest({urls:['https://*/*','http://*/*']},(req,done)=>{
+  const profile=upgrade?session.fromPartition('upgrade'):session.defaultSession
+  profile.webRequest.onBeforeRequest({urls:['https://*/*','http://*/*']},(req,done)=>{
     if(galleryOnline&&req.resourceType==='image'&&req.url.startsWith('https://assets.ppy.sh/contests/297/'))return done({})
     done({cancel:!(online&&req.method==='GET'&&req.url.startsWith('https://assets.ppy.sh/artists/727/'))})
   })
   const win=new BrowserWindow({width:1160,height:760,frame:false,show:false,
-    webPreferences:{sandbox:true,backgroundThrottling:false,preload:path.join(source,'preload.cjs')}})
+    webPreferences:{session:profile,sandbox:true,backgroundThrottling:false,preload:path.join(source,'preload.cjs')}})
   const wc=win.webContents
   wc.setAudioMuted(true)
   const errors=[]
@@ -209,6 +217,34 @@ async function run(){
   async function load(){
     await win.loadFile(path.join(source,'index.html'))
     await until("typeof current!=='undefined'&&!busy&&audio.readyState>=1&&rows.children.length>0")
+  }
+  if(upgrade){
+    // Keep the entire opt-in check in memory. Report counts only, never
+    // store the actual user's settings in the temp directory or screenshots.
+    await load()
+    await js("restoringData=true;localStorage.clear();Object.assign(localStorage,"+JSON.stringify(legacy.settings)+");void 0")
+    await load()
+    await until("localStorage.waveBackupV2==='1'&&audio.paused")
+    for(const key of ['playlists','listening','designs','design','lang','volume','keys','favorites']){
+      if(legacy.settings[key]!==undefined)assert.ok(await js('localStorage.'+key)===legacy.settings[key],'Changed on upgrade: '+key)
+    }
+    const counts="(()=>{const lists=JSON.parse(localStorage.playlists||'[]');return [lists.length,lists.reduce((n,p)=>n+p.songs.length,0),JSON.parse(localStorage.favorites||'[]').length,Object.keys(JSON.parse(localStorage.listening||'{}').tracks||{}).length]})()"
+    const before=await js(counts)
+    await js("$('transferOpen').click()")
+    await until("!$('dataLegacy').hidden")
+    await js("$('dataLegacy').click()")
+    await until("!$('dataReview').hidden&&!$('dataSource').hidden")
+    assert.ok(await js("$('dataMode').value==='merge'"))
+    const missing=await js("$('dataCounts').lastChild.lastChild.textContent")
+    const applied=new Promise(resolve=>wc.once('did-finish-load',resolve))
+    await js("$('dataApply').click()")
+    await applied
+    await until("!busy&&current&&audio.paused")
+    assert.deepEqual(await js(counts),before)
+    assert.ok(rollback&&!/file:|discordPresence|waveOutput|osuProfile|userData/.test(rollback))
+    assert.equal(errors.length,0)
+    console.log('PASS · offline pre-v2 update and merge. Lists, entries, likes, statistics:',before,'missing:',missing)
+    return
   }
   if(lastTest){
     await load()
@@ -598,6 +634,22 @@ async function run(){
     await js("load('auto')")
     assert.ok(await js("visible.filter(t=>t.artist==='nuphory').length===1&&fav.has('set:98456')&&!fav.has('artist:302')"))
     console.log('PASS · artist album selection, save playlist and like official preview, no autoplay')
+    const versions=[{setId:9150,mapId:9151,artist:'Test',title:'Twin original'},
+      {setId:9150,mapId:9152,artist:'Test',title:'Twin remix'}]
+    for(const v of versions)tracks.push({...v,source:'lazer',audio:tracks[1].audio.split('#')[0]+'#'+v.mapId,charts:[{mapId:v.mapId}]})
+    playlist=share.encode({name:'Twin',songs:versions})
+    await js("load('auto')")
+    await js("shelf.navigate('playlists');$('importPlaylist').click()")
+    await until("$('playlistReview').open")
+    await js("$('reviewConfirm').click()")
+    assert.deepEqual(await js('visible.map(t=>t.mapId)'),[9151,9152])
+    await js("rows.firstChild.querySelector('.playlistAction').click()")
+    assert.deepEqual(await js('visible.map(t=>t.mapId)'),[9152])
+    await js("$('addSongs').click();$('findSong').value='Twin';$('findSong').oninput()")
+    assert.equal(await js("$('matches').querySelectorAll('button:disabled').length"),1)
+    await js("$('matches').querySelector('button:enabled').click();$('pickSongs').close()")
+    assert.deepEqual(await js('visible.map(t=>t.mapId)'),[9152,9151])
+    console.log('PASS · remove and re-add one recording without affecting a different one in the same set')
     assert.deepEqual(errors,[])
     console.log('PASS · first run, skip, replay, help shortcuts, add folder, playlists, disconnect, resume and skip')
     return
@@ -1053,6 +1105,12 @@ async function run(){
   const backup=JSON.parse(fs.readFileSync(path.join(temp,'before-v2.json'),'utf8'))
   assert.equal(backup.settings.favorites,'[123]')
   assert.equal(JSON.parse(backup.settings.keys).dt,'MediaNextTrack')
+  await js("$('transferOpen').click()")
+  await until("!$('dataLegacy').hidden")
+  await js("$('dataLegacy').click()")
+  await until("!$('dataReview').hidden&&!$('dataSource').hidden")
+  assert.ok(await js("$('dataMode').value==='merge'&&$('dataRestore').hidden"))
+  await js("$('transferView').close()")
   assert.ok(await js("!$('reservedWarning').hidden&&JSON.parse(localStorage.keys).dt==='MediaNextTrack'"))
   assert.equal(registered.dt,undefined)
   assert.equal(registered.prev,'PageDown')

@@ -94,6 +94,11 @@ async function run(){
   assert.deepEqual(await js("player.transfer('backup','"+payload+"')"),{saved:true})
   assert.ok(await js("player.transfer('has')"))
   assert.deepEqual(await js("player.transfer('restore')"),{data:payload})
+  assert.ok(await js("player.transfer('hasLegacy')"))
+  const legacy=await js("player.transfer('legacy')")
+  assert.equal(legacy.settings.lang,'en')
+  assert.deepEqual(JSON.parse(legacy.settings.miniDisplay),{delay:1.1})
+  assert.equal(legacy.roots,undefined)
   selected=saved
   assert.deepEqual(await js("player.playlistFile('import')"),{name:'Test',songs:[{title:'Song',artist:'Test',setId:1234}]})
   selected=marker

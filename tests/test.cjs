@@ -845,6 +845,23 @@ test('portable backup omits local paths and account, restores the queue by id an
   assert.throws(()=>transfer.read('{"format":"osu-wave-data","version":1}'))
   assert.throws(()=>transfer.read('not JSON'))
 })
+test('pre-v2 playlist recovery keeps different audio in the same set and coalesces difficulties on one file',()=>{
+  const transfer=require('../src/transfer.js')(music,require('../src/shortcuts.js'),require('../src/sound.js'),require('../src/capsule.js'))
+  const a={setId:41,mapId:11,title:'A',artist:'Test',source:'lazer',audio:'file:///a',charts:[{mapId:11},{mapId:12}]}
+  const b={...a,mapId:13,title:'B',audio:'file:///b',charts:[{mapId:13}]}
+  const disk=[a,b]
+  const saved=(...songs)=>({playlists:JSON.stringify([{name:'Mix',songs:songs.map(music.ref)}])})
+  const old=transfer.pack(saved({...a,mapId:12},b,{...b,mapId:14}),disk)
+  const merged=transfer.plan(old,saved(a),disk,false)
+  assert.equal(merged.total,3)
+  assert.equal(merged.missing,1)
+  const songs=JSON.parse(merged.values.playlists)[0].songs
+  assert.deepEqual(songs.map(t=>music.index(disk)(t).source),['lazer','lazer','превью'])
+  assert.deepEqual(songs.map(t=>t.mapId),[11,13,14])
+  const again=transfer.plan(old,merged.values,disk,false)
+  assert.equal(again.values.playlists,merged.values.playlists)
+  assert.equal(transfer.plan(old,{},[],false).missing,3)
+})
 test('restore rolls back only its own keys on storage errors',()=>{
   const transfer=require('../src/transfer.js')()
   const data=new Map([['playlists','old'],['account','untouched']])

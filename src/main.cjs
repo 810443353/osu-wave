@@ -115,6 +115,8 @@ ipcMain.handle('transfer',async(event,action,payload)=>{
   const max=24*1024*1024
   try{
     if(action==='has')return fs.existsSync(last)
+    if(action==='hasLegacy')return fs.existsSync(join(app.getPath('userData'),'before-v2.json'))
+    if(action==='legacy')return await require('./backup.cjs').readBackup(app.getPath('userData'))
     if(action==='import'||action==='restore'){
       const file=action==='restore'?last:(await dialog.showOpenDialog(win,{title:tr('Импорт'),filters,properties:['openFile']})).filePaths[0]
       if(!file)return

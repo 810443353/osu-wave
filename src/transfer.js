@@ -111,6 +111,7 @@ function createTransfer(music,shortcuts,sound,capsule){
       return t?{...music.ref(t),audio:t.audio}:r
     }
     const mapKey=r=>music.key(match(r)||r)
+    const playlistKey=r=>music.playlistKey(match(r)||r)
     const join=(before,after,by=mapKey)=>unique(replace?after:[...before,...after],by)
     const prior=new Set(current.lists.map(p=>p.name.toLowerCase()))
     const names=new Map((replace?[]:current.lists).map(p=>[p.name.toLowerCase(),p]))
@@ -118,8 +119,16 @@ function createTransfer(music,shortcuts,sound,capsule){
     for(const p of data.lists){
       const key=p.name.toLowerCase(),old=names.get(key)
       if(prior.has(key))conflicts++
-      if(old)names.set(key,{...old,cover:old.cover||p.cover,songs:unique([...old.songs,...p.songs],mapKey)})
-      else names.set(key,p)
+      if(old){
+        const used=new Set(old.songs.map(playlistKey))
+        const extra=p.songs.filter(row=>{
+          const id=playlistKey(row)
+          if(used.has(id))return false
+          used.add(id)
+          return true
+        })
+        names.set(key,{...old,cover:old.cover||p.cover,songs:old.songs.concat(extra)})
+      }else names.set(key,p)
     }
     const favorites=join(current.favorites,data.favorites)
     const previewLikes=Object.fromEntries(favorites.filter(r=>!match(r)).map(r=>[music.key(r),r]))
@@ -165,7 +174,7 @@ function createTransfer(music,shortcuts,sound,capsule){
       result.globalTyping='false'
       result.waveCursor=data.settings.waveCursor||null
     }
-    const songs=unique([...data.lists.flatMap(p=>p.songs),...data.favorites,...data.queue],music.key)
+    const songs=unique([...data.lists.flatMap(p=>p.songs),...data.favorites,...data.queue],playlistKey)
     const missing=songs.filter(r=>!match(r)).length
     return {values:Object.fromEntries(Object.entries(result).map(([k,v])=>[k,typeof v==='string'?v:JSON.stringify(v)])),
       conflicts,missing,total:songs.length}
