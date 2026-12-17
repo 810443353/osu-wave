@@ -54,7 +54,9 @@ struct WallpaperEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft: UIImage?
     @State private var bytes: Data?
-    @State private var picker = false, loading = false, failed = false
+    @State private var picker = false
+    @State private var loading = false
+    @State private var failed = false
     @State private var crop = Crop()
     @State private var start: Crop?
     private func read(_ url: URL) {

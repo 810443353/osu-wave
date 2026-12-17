@@ -36,6 +36,9 @@
 #lyricPanel{position:absolute;inset:11vh 4vw 10vh 51%;justify-content:center;overflow:hidden;padding:0;border:none;text-shadow:0 2px 6px #0005}
 #lyricControls{position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:4px;z-index:1}
 #lyricControls button{color:white;background:#1412198c}
+#lyricPanel :is(#lyricControls,#lyricNudge,#lyricQuickMark){transition:opacity .32s ease}
+#theaterRoot.idle #lyricPanel:not(:has(#lyricEditor:not([hidden]),#lyricStamp:not([hidden]),#lyricMode:open,:focus-visible))
+  :is(#lyricControls,#lyricNudge,#lyricQuickMark){opacity:0;pointer-events:none}
 #lyricControls>div{margin-right:auto;min-width:0}
 #lyricControls h3{margin:0;font-size:18px}
 #lyricInfo{color:#e1dbe5;font-size:12px}

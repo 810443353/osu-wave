@@ -203,7 +203,7 @@ const theater=(()=>{
       $('theaterScreen').setAttribute('aria-label',title)
       wake()
     })
-    for(const ev of ['pointermove','pointerdown','focusin'])root.addEventListener(ev,wake)
+    for(const ev of ['pointermove','pointerdown','focusin','wheel','change'])root.addEventListener(ev,wake)
     root.onkeydown=e=>{
       wake()
       if(e.target.closest('#lyricPanel'))return
