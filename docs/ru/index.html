@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>osu!wave — бесплатный музыкальный плеер для osu! на Windows</title>
-<meta name="description" content="Слушайте музыку из карт osu!stable и osu!lazer без запуска игры. Бесплатный плеер для Windows с коллекциями, сторибордами и статусом в Discord.">
+<title>osu!wave — бесплатный плеер для музыки из карт osu!</title>
+<meta name="description" content="Слушайте музыку из карт osu!stable и osu!lazer без запуска игры. В osu!wave v2.0 появились комнаты Listen Together, Last.fm и семиполосный эквалайзер.">
 <link rel="canonical" href="https://tohrumeow.github.io/osu-wave/ru/">
 <link rel="alternate" hreflang="en" href="https://tohrumeow.github.io/osu-wave/">
 <link rel="alternate" hreflang="ru" href="https://tohrumeow.github.io/osu-wave/ru/">
@@ -15,19 +15,19 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="osu!wave">
 <meta property="og:url" content="https://tohrumeow.github.io/osu-wave/ru/">
-<meta property="og:title" content="osu!wave — бесплатный музыкальный плеер для osu! на Windows">
-<meta property="og:description" content="Слушайте музыку из карт osu!stable и osu!lazer без запуска игры. Бесплатный плеер для Windows с коллекциями, сторибордами и статусом в Discord.">
-<meta property="og:image" content="https://tohrumeow.github.io/osu-wave/library.png">
-<meta property="og:image:alt" content="osu!wave · Библиотека">
+<meta property="og:title" content="osu!wave — бесплатный плеер для музыки из карт osu!">
+<meta property="og:description" content="Слушайте музыку из карт osu!stable и osu!lazer без запуска игры. В osu!wave v2.0 появились комнаты Listen Together, Last.fm и семиполосный эквалайзер.">
+<meta property="og:image" content="https://tohrumeow.github.io/osu-wave/release-v2.0-ru.png">
+<meta property="og:image:alt" content="В очереди osu!wave трек absolute от nuphory и оба тайбрейкера OWC 2026">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" sizes="96x96" href="../favicon.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="../site/wave.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
 <link rel="preload" href="../site/manrope.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../site/style.css?v=4ec686492e7c">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"osu!wave","operatingSystem":"Windows x64","applicationCategory":"MultimediaApplication","description":"Слушайте музыку из карт osu!stable и osu!lazer без запуска игры. Бесплатный плеер для Windows с коллекциями, сторибордами и статусом в Discord.","url":"https://tohrumeow.github.io/osu-wave/ru/","inLanguage":"ru","image":"https://tohrumeow.github.io/osu-wave/library.png","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"tohrumeow","url":"https://osu.ppy.sh/users/12764986"}}</script>
+<link rel="stylesheet" href="../site/style.css?v=ed4aa8e8be18">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"osu!wave","operatingSystem":"Windows x64","applicationCategory":"MultimediaApplication","description":"Слушайте музыку из карт osu!stable и osu!lazer без запуска игры. В osu!wave v2.0 появились комнаты Listen Together, Last.fm и семиполосный эквалайзер.","url":"https://tohrumeow.github.io/osu-wave/ru/","inLanguage":"ru","image":"https://tohrumeow.github.io/osu-wave/release-v2.0-ru.png","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"tohrumeow","url":"https://osu.ppy.sh/users/12764986"}}</script>
 <script defer src="../site/shared.js?v=86db027aaf3d"></script>
-<script defer src="../site/preview.js?v=80c0d5eb986c"></script>
+<script defer src="../site/preview.js?v=8c5c283f223e"></script>
 </head>
 <body>
 <header>
@@ -50,6 +50,7 @@
     <canvas id="dots" aria-hidden="true"></canvas>
     <div class="wrap intro">
       <div class="copy">
+        <a class="v2-link" href="#v2">Превью v2.0<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></a>
         <h1>Музыка из osu!<br>на повторе<span>.</span></h1>
         <p>Слушай треки из скачанных карт osu!stable и osu!lazer без запуска игры.</p>
         <div class="actions">
@@ -85,6 +86,15 @@
         <audio id="audio" preload="none"></audio>
       </div>
     </div>
+  </section>
+  <section class="wrap release" id="v2">
+    <div>
+      <div class="stamp"><a href="#v2">Превью v2.0</a></div>
+      <h2>Listen Together</h2>
+      <ul><li>Пригласи друга в комнату по коду. Перемотай к дропу, и вы услышите его одновременно. У каждого должна быть своя копия одной и той же записи.</li><li>У каждого свои настройки хитсаундов и семиполосного эквалайзера. Подключи Last.fm, чтобы сохранять историю прослушиваний.</li><li>Поставь курсор из скина osu! на рабочий стол Windows и включи след.</li><li>Для компьютеров есть сборки под Windows, Linux и macOS. Версия для Android проходит тестирование. Для превью на iPhone нужен Xcode.</li></ul>
+      <a class="source" href="./v2/">Все изменения и скриншоты<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></a>
+    </div>
+    <a class="release-image" href="../v2/screens/ru-room.jpg" aria-label="Увеличить скриншот · Listen Together"><img class="shot" loading="lazy" src="../v2/screens/ru-room.jpg" width="1160" height="760" alt="Listen Together · nuphory / absolute"></a>
   </section>
   <section id="features" class="wrap explore">
     <div class="section-top"><h2>Как устроен osu!wave</h2><a href="https://github.com/tohrumeow/osu-wave/blob/main/README.ru.md">Инструкция<svg class="icon external" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6H18V17"/></svg></a></div>
@@ -125,10 +135,10 @@
     <h2>Частые вопросы</h2>
     <div class="questions">
       <details><summary>Как начать слушать?<svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M12 4V20"/></svg></summary><p>Скачай osu-wave.exe для Windows x64 и открой его. При первом запуске плеер распакуется и найдёт установленные карты. У этой сборки пока нет цифровой подписи.</p></details>
-      <details><summary>Что делать, если карты не появились?<svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M12 4V20"/></svg></summary><p>Нажми на папку слева вверху. Для osu!stable выбери папку Songs, для osu!lazer — папку с client.realm и files. Можно также импортировать отдельный архив .osz.</p></details>
+      <details><summary>Что делать, если карты не появились?<svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M12 4V20"/></svg></summary><p>Нажми на папку слева вверху. Для osu!stable выбери папку Songs, для osu!lazer — папку с client.realm и files. Открой новые файлы .osz в osu! и обнови библиотеку плеера.</p></details>
       <details><summary>Можно слушать без интернета?<svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M12 4V20"/></svg></summary><p>Да. Скачанные треки играют целиком без входа в аккаунт. На сайте по нажатию на Play звучат короткие фрагменты с серверов osu!. В установочном файле музыки нет.</p></details>
       <details><summary>Есть ли DT, HT и Nightcore?<svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M12 4V20"/></svg></summary><p>DT ускоряет трек до 1,5×, HT замедляет до 0,75×. NC увеличивает скорость до 1,5× и поднимает тон. Ударные в NC и горячие клавиши можно настроить отдельно.</p></details>
-      <details><summary>Как показать трек в Discord?<svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M12 4V20"/></svg></summary><p>Открой настольный Discord. В osu!wave включи «Настройки → Оформление → Показывать трек в Discord». В активности появятся название, исполнитель, мод и доступная обложка с osu!. На паузе статус исчезает.</p></details>
+      <details><summary>Как показать трек в Discord?<svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M12 4V20"/></svg></summary><p>Открой настольный Discord. В osu!wave включи «Настройки → Общие → Подключения → Показывать трек в Discord». В v1 переключатель находится в разделе «Оформление». В активности появятся название, исполнитель, мод и доступная обложка с osu!. На паузе статус исчезает.</p></details>
     </div>
   </section>
 </main>

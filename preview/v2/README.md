@@ -10,7 +10,7 @@ osu!wave is a free, independent community player for music in your local osu! be
 
 - Windows v2.0 on GitHub. Download osu-wave.exe or open the ZIP for osu!wave V2.0.exe. Quit the old player from the tray before replacing it.
 - Listen Together keeps two players in sync over the internet. Each person plays their own local copy. Share playlists without audio.
-- Seek in full screen, follow timed karaoke through instrumental breaks and mix beatmap hitsounds separately from music.
+- Seek in full screen, follow karaoke lyrics, adjust the seven-band EQ and mix beatmap hitsounds separately from music.
 - Customize the record label, mini player, Windows capsule and cursor. Connect Last.fm to save your listening history.
 
 ![OWC 2026 · absolute by nuphory, followed by the Finals and Grand Finals tiebreakers](../../docs/release-v2.0-en.png)
@@ -69,7 +69,7 @@ osu!wave — независимый бесплатный плеер для со�
 
 - Windows v2.0 на GitHub. Скачай osu-wave.exe или распакуй osu!wave V2.0.exe из ZIP. Перед заменой закрой старый плеер через трей.
 - Listen Together синхронизирует два плеера через интернет. Каждый слушает свою копию трека. Плейлистами можно делиться без аудио.
-- Перематывай в полном экране, следи за караоке с паузами на проигрышах и настраивай громкость хитсаундов отдельно от музыки.
+- Перематывай в полном экране, подпевай в караоке, настраивай семиполосный эквалайзер и меняй громкость хитсаундов отдельно от музыки.
 - Настраивай пластинку, мини-плеер, капсулу Windows и курсор. Подключи Last.fm, чтобы сохранять историю прослушиваний.
 
 ![OWC 2026 · nuphory — absolute и два тайбрейкера в очереди](../../docs/release-v2.0-ru.png)
@@ -128,7 +128,7 @@ osu!wave は端末内の譜面の音楽をまとめて聴ける、コミュニ�
 
 - Windows 版 v2.0 は GitHub から osu-wave.exe をダウンロードするか、ZIP 内の osu!wave V2.0.exe を使ってください。置き換える前にトレイから古いプレイヤーを終了してください。
 - Listen Together で二人の再生をインターネット経由で同期できます。各自の音源を使い、音声を含めずにプレイリストを共有できます。
-- 全画面でのシーク、間奏でハイライトが消えるカラオケ、ヒットサウンドと音楽の個別音量調整に対応しました。
+- 全画面でのシーク、カラオケ、7バンドのイコライザーに対応しました。ヒットサウンドと音楽の音量を別々に調整できます。
 - レコードのラベル、ミニプレイヤー、Windows のカプセルやカーソルを変更できます。Last.fm で再生履歴を保存できます。
 
 ![OWC 2026 · nuphory の absolute と決勝・グランドファイナルのタイブレイカー](../../docs/release-v2.0-ja.png)

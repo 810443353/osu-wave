@@ -41,7 +41,7 @@ test('GitHub guides link to original screenshots with matching file name case',(
   const root=path.resolve(__dirname,'..')
   const gallery=path.join(root,'preview/v2/screens')
   const used=new Set()
-  for(const name of ['README.md','README.ru.md','preview/v2/README.md','preview/v2/screens/README.md']){
+  for(const name of ['README.md','README.ru.md','preview/v2/README.md','preview/v2/PATCH-NOTES.md','preview/v2/screens/README.md']){
     const file=path.join(root,name),body=fs.readFileSync(file,'utf8')
     for(const [,link] of body.matchAll(/(?:!\[[^\]]*\]\(|<img src=")([^")]+\.(?:png|jpg|svg))/gi)){
       const target=path.resolve(path.dirname(file),link)
@@ -120,18 +120,49 @@ test('published v1.03 preview is labelled and private drafts remain excluded', (
   assert.equal(history([item,{...second,draft:true}])[0].releaseTag,'v1.03')
 })
 
+test('the GitHub patch notes and the three website galleries use the same features and screenshots',()=>{
+  const {markdown,screenshot}=require('../scripts/site-v2.cjs')
+  const changes=require('../preview/v2/changes.json')
+  const release=fs.readFileSync(path.join(__dirname,'../preview/v2/notes.md'),'utf8')
+  const pictures=[...release.matchAll(/<img [^>]+src="([^"]+)"/g)].map(m=>m[1])
+  assert.deepEqual(pictures,changes.map(row=>'https://raw.githubusercontent.com/tohrumeow/osu-wave/v2.0/docs/'+screenshot(row.id,'en')))
+  assert.equal(fs.readFileSync(path.join(__dirname,'../preview/v2/PATCH-NOTES.md'),'utf8').replaceAll('\r\n','\n'),markdown())
+  for(const lang of ['en','ru','ja']){
+    const root=path.join(__dirname,'../docs',lang==='en'?'':lang)
+    const html=fs.readFileSync(path.join(root,'v2/index.html'),'utf8')
+    assert.equal(html.match(/class="release-image/g)?.length,changes.length)
+    const images=new Set()
+    for(const row of changes){
+      const file=screenshot(row.id,lang)
+      assert.ok(html.includes('id="'+row.id+'"') && html.includes(escape(row[lang][1])))
+      assert.ok(html.includes('/'+file+'"'))
+      assert.ok(!images.has(file))
+      images.add(file)
+    }
+    const history=fs.readFileSync(path.join(root,'updates/index.html'),'utf8')
+    assert.ok(history.includes('href="../v2/"'))
+    if(history.includes('<article id="v2.0"')){
+      assert.ok(history.includes('href="../v2/"') && html.includes('/releases/tag/v2.0'))
+    }else{
+      assert.doesNotMatch(html,/releases\/(?:download|tag)\/v2\.0/)
+    }
+  }
+})
+
 test('localised pages, screenshots and paths agree with the site map', () => {
   const root=path.resolve(__dirname,'../docs')
   const sitemap=fs.readFileSync(path.join(root,'sitemap.xml'),'utf8')
   const latest=JSON.parse(fs.readFileSync(path.join(root,'site/latest.json'),'utf8'))
   for (const prefix of ['', 'ru/', 'ja/']) {
     const url='https://tohrumeow.github.io/osu-wave/'+prefix
-    for (const section of ['', 'updates/']) {
+    for (const section of ['', 'updates/', 'v2/']) {
       const current=url+section
       const html=fs.readFileSync(path.join(root,prefix,section,'index.html'),'utf8')
       assert.ok(sitemap.includes('<loc>'+current+'</loc>'))
       assert.ok(html.includes('rel="canonical" href="'+current+'"'))
-      if (section) {
+      if (section==='v2/') {
+        assert.ok(html.includes('href="../updates/"'))
+      } else if (section) {
         assert.ok(html.includes('<article id="'+latest.tag+'"'))
         for(const tag of ['v1.0','v1.01','v1.02']) {
           const article=html.split('<article id="'+tag+'"')[1]?.split('</article>')[0]
@@ -140,6 +171,19 @@ test('localised pages, screenshots and paths agree with the site map', () => {
       } else {
         assert.ok(html.includes('data-version>'+latest.tag+'</a>'))
         assert.ok(html.includes('href="./updates/"'))
+        if (latest.tag.startsWith('v1.') || latest.tag==='v2.0') {
+          const lang=prefix.slice(0,2)||'en'
+          const highlight=html.split('id="v2">')[1]?.split('</section>')[0]
+          assert.ok(html.includes('href="#v2"') && highlight?.includes('Listen Together'))
+          for (const text of ['Last.fm','Linux','macOS','Android','iPhone',lang+'-room.jpg','href="./v2/"']) {
+            assert.ok(highlight.includes(text),lang+' · '+text)
+          }
+          if (latest.tag==='v2.0') {
+            assert.ok(html.includes('/releases/latest/download/osu-wave.exe'))
+          } else {
+            assert.doesNotMatch(html,/releases\/(?:download|tag)\/v2\.0|updates\/#v2\.0/)
+          }
+        }
       }
       for (const [,value] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
         const target = new URL(value,current)

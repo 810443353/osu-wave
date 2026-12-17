@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>osu!wave – Windows 向け無料 osu! 音楽プレイヤー</title>
-<meta name="description" content="ゲームを起動せずに osu!stable と osu!lazer のビートマップを再生。コレクション、ストーリーボード、Discord のアクティビティ表示に対応。">
+<title>osu!wave – osu! のビートマップを聴ける無料音楽プレイヤー</title>
+<meta name="description" content="osu!stable と osu!lazer のビートマップをオフラインで再生。osu!wave v2.0 の Listen Together、Last.fm、7バンドのイコライザーを紹介します。">
 <link rel="canonical" href="https://tohrumeow.github.io/osu-wave/ja/">
 <link rel="alternate" hreflang="en" href="https://tohrumeow.github.io/osu-wave/">
 <link rel="alternate" hreflang="ru" href="https://tohrumeow.github.io/osu-wave/ru/">
@@ -15,19 +15,19 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="osu!wave">
 <meta property="og:url" content="https://tohrumeow.github.io/osu-wave/ja/">
-<meta property="og:title" content="osu!wave – Windows 向け無料 osu! 音楽プレイヤー">
-<meta property="og:description" content="ゲームを起動せずに osu!stable と osu!lazer のビートマップを再生。コレクション、ストーリーボード、Discord のアクティビティ表示に対応。">
-<meta property="og:image" content="https://tohrumeow.github.io/osu-wave/library.png">
-<meta property="og:image:alt" content="osu!wave · ライブラリ">
+<meta property="og:title" content="osu!wave – osu! のビートマップを聴ける無料音楽プレイヤー">
+<meta property="og:description" content="osu!stable と osu!lazer のビートマップをオフラインで再生。osu!wave v2.0 の Listen Together、Last.fm、7バンドのイコライザーを紹介します。">
+<meta property="og:image" content="https://tohrumeow.github.io/osu-wave/release-v2.0-ja.png">
+<meta property="og:image:alt" content="osu!wave の再生キューに並ぶ nuphory の absolute と OWC 2026 のタイブレーカー2曲">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" sizes="96x96" href="../favicon.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="../site/wave.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
 <link rel="preload" href="../site/manrope.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../site/style.css?v=4ec686492e7c">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"osu!wave","operatingSystem":"Windows x64","applicationCategory":"MultimediaApplication","description":"ゲームを起動せずに osu!stable と osu!lazer のビートマップを再生。コレクション、ストーリーボード、Discord のアクティビティ表示に対応。","url":"https://tohrumeow.github.io/osu-wave/ja/","inLanguage":"ja","image":"https://tohrumeow.github.io/osu-wave/library.png","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"tohrumeow","url":"https://osu.ppy.sh/users/12764986"}}</script>
+<link rel="stylesheet" href="../site/style.css?v=ed4aa8e8be18">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"osu!wave","operatingSystem":"Windows x64","applicationCategory":"MultimediaApplication","description":"osu!stable と osu!lazer のビートマップをオフラインで再生。osu!wave v2.0 の Listen Together、Last.fm、7バンドのイコライザーを紹介します。","url":"https://tohrumeow.github.io/osu-wave/ja/","inLanguage":"ja","image":"https://tohrumeow.github.io/osu-wave/release-v2.0-ja.png","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"tohrumeow","url":"https://osu.ppy.sh/users/12764986"}}</script>
 <script defer src="../site/shared.js?v=86db027aaf3d"></script>
-<script defer src="../site/preview.js?v=80c0d5eb986c"></script>
+<script defer src="../site/preview.js?v=8c5c283f223e"></script>
 </head>
 <body>
 <header>
@@ -50,6 +50,7 @@
     <canvas id="dots" aria-hidden="true"></canvas>
     <div class="wrap intro">
       <div class="copy">
+        <a class="v2-link" href="#v2">v2.0 プレビュー<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></a>
         <h1>osu! の音楽を<br>何度でも<span>。</span></h1>
         <p>ゲームを開かずに、osu!stable と osu!lazer に保存したビートマップの曲を楽しめます。</p>
         <div class="actions">
@@ -85,6 +86,15 @@
         <audio id="audio" preload="none"></audio>
       </div>
     </div>
+  </section>
+  <section class="wrap release" id="v2">
+    <div>
+      <div class="stamp"><a href="#v2">v2.0 プレビュー</a></div>
+      <h2>Listen Together</h2>
+      <ul><li>ルームコードで友達を招待しましょう。好きなところに巻き戻すと、二人の再生位置がそろいます。お互いの端末に同じ音源が必要です。</li><li>ヒットサウンドの音量と7バンドのイコライザーは各自で調整できます。Last.fm と連携すると再生履歴を残せます。</li><li>osu! のスキンのカーソルを、軌跡付きで Windows のデスクトップでも使えます。</li><li>デスクトップ版は Windows、Linux、macOS 向けです。Android 版はテスト中です。iPhone 版のプレビューには Xcode が必要です。</li></ul>
+      <a class="source" href="./v2/">変更点とスクリーンショットを見る<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></a>
+    </div>
+    <a class="release-image" href="../v2/screens/ja-room.jpg" aria-label="画像を拡大 · Listen Together"><img class="shot" loading="lazy" src="../v2/screens/ja-room.jpg" width="1160" height="760" alt="Listen Together · nuphory / absolute"></a>
   </section>
   <section id="features" class="wrap explore">
     <div class="section-top"><h2>osu!wave の機能</h2><a href="https://github.com/tohrumeow/osu-wave#readme">使い方（英語）<svg class="icon external" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6H18V17"/></svg></a></div>
@@ -125,10 +135,10 @@
     <h2>よくある質問</h2>
     <div class="questions">
       <details><summary>どうやって使い始めますか？<svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M12 4V20"/></svg></summary><p>Windows x64 用の osu-wave.exe をダウンロードして開きます。初回起動時に展開し、インストール済みのマップを検出します。現在のビルドは未署名です。</p></details>
-      <details><summary>マップが表示されない場合は？<svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M12 4V20"/></svg></summary><p>左上のフォルダーアイコンから、osu!stable なら Songs、osu!lazer なら client.realm と files があるフォルダーを指定してください。.osz ファイルも読み込めます。</p></details>
+      <details><summary>マップが表示されない場合は？<svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M12 4V20"/></svg></summary><p>左上のフォルダーアイコンから、osu!stable なら Songs、osu!lazer なら client.realm と files があるフォルダーを指定してください。新しい .osz ファイルは osu! で開き、ライブラリを更新してください。</p></details>
       <details><summary>オフラインでも聴けますか？<svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M12 4V20"/></svg></summary><p>はい。ローカルの楽曲はログインなしでフル再生できます。このサイトでは再生ボタンを押すと osu! の試聴音源が流れます。アプリに楽曲は含まれません。</p></details>
       <details><summary>DT、HT、Nightcore に対応していますか？<svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M12 4V20"/></svg></summary><p>DT は 1.5 倍速、HT は 0.75 倍速です。NC は 1.5 倍速で音程も上がります。ドラムやショートカットは設定で変更できます。</p></details>
-      <details><summary>再生中の曲を Discord に表示するには？<svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M12 4V20"/></svg></summary><p>Discord デスクトップ版を開き、osu!wave の「設定 → 外観 → Discord に再生中の曲を表示」を有効にします。曲名、アーティスト、MOD、公開カバーが表示され、一時停止で消えます。</p></details>
+      <details><summary>再生中の曲を Discord に表示するには？<svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M12 4V20"/></svg></summary><p>Discord デスクトップ版を開き、osu!wave の「設定 → 一般 → 連携 → Discord に再生中の曲を表示」を有効にします。v1 では「外観」にあります。曲名、アーティスト、MOD、公開カバーが表示され、一時停止で消えます。</p></details>
     </div>
   </section>
 </main>

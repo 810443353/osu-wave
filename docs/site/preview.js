@@ -287,7 +287,7 @@ seek.oninput = () => {
 select(randomTrack())
 
 const items = Array.from(document.querySelectorAll('.view-list button'))
-const shots = Array.from(document.querySelectorAll('.shot'))
+const shots = Array.from(document.querySelectorAll('.screen .shot'))
 items.forEach((item,index) => {
   item.onclick = () => {
     items.forEach((other,i) => {

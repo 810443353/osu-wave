@@ -1,25 +1,26 @@
 const fs = require('node:fs')
 const path = require('node:path')
+const v2 = require('./site-v2.cjs')
 
 const words = {
   en: {
     heading:'Updates', latest:'Latest', link:'Release on GitHub', history:'All releases on GitHub',
     description:'New features, screenshots and release notes for the osu!wave music player.',
-    titles:{'v1.03':'osu!wave · Windows preview','v1.02':'Discord Rich Presence','v1.01':'Your osu! collections','v1.0':'The first release'},
+    titles:{'v2.0':'Listen Together, Last.fm and the new mixer','v1.03':'osu!wave · Windows preview','v1.02':'Discord Rich Presence','v1.01':'Your osu! collections','v1.0':'The first release'},
     first:['Play music from osu!stable and osu!lazer without opening the game or signing in.',
       'Build playlists, switch to a mini player or the taskbar capsule, and watch supported storyboards.']
   },
   ru: {
     heading:'Обновления', latest:'Новая версия', link:'Релиз на GitHub', history:'Все релизы на GitHub',
     description:'Что изменилось в каждой версии плеера osu!wave. Скриншоты и ссылки на релизы.',
-    titles:{'v1.03':'osu!wave · Предрелиз для Windows','v1.02':'Музыка в Discord','v1.01':'Коллекции из osu!','v1.0':'Первый релиз'},
+    titles:{'v2.0':'Listen Together, Last.fm и новый микшер','v1.03':'osu!wave · Предрелиз для Windows','v1.02':'Музыка в Discord','v1.01':'Коллекции из osu!','v1.0':'Первый релиз'},
     first:['Слушай музыку из osu!stable и osu!lazer без запуска игры и входа в аккаунт.',
       'Создавай плейлисты, включай мини-плеер или капсулу на панели задач. У карт со сторибордом можно смотреть анимацию.']
   },
   ja: {
     heading:'アップデート', latest:'最新版', link:'GitHub で見る', history:'すべてのリリース',
     description:'osu!wave の新機能、スクリーンショットとバージョンごとの変更点。',
-    titles:{'v1.03':'osu!wave · Windows プレビュー','v1.02':'Discord に再生中の曲を表示','v1.01':'osu! のコレクション','v1.0':'初回リリース'},
+    titles:{'v2.0':'Listen Together、Last.fm、新しいミキサー','v1.03':'osu!wave · Windows プレビュー','v1.02':'Discord に再生中の曲を表示','v1.01':'osu! のコレクション','v1.0':'初回リリース'},
     first:['ゲームを起動したりログインしたりせずに、osu!stable と osu!lazer の音楽を再生できます。',
       'プレイリストの作成、ミニプレイヤー、タスクバーのカプセル、対応マップのストーリーボードを楽しめます。']
   }
@@ -79,11 +80,12 @@ function screenshot(entry,lang,root) {
   return entry.attachment || (entry.tag==='v1.0' ? root+'library.png' : '')
 }
 
-function updates({entries,lang,repo,root,icon,zoom}) {
+function updates({entries,lang,repo,root,icon,zoom,previewLabel}) {
   const t=words[lang]
   return `<main id="top" class="updates wrap">
     <div class="section-top"><h1>${t.heading}<span>.</span></h1>
-      <a href="${repo}/releases">${t.history}${icon('external')}</a></div>
+      <a href="${repo}/releases">${t.history}${icon('external')}</a></div>${previewLabel?`
+    <a class="v2-link" href="../v2/">${previewLabel} · ${v2.labels[lang].link}${icon('down')}</a>`:''}
     ${entries.map((entry,i)=>{
       const {notes,tag,date}=entry
       const rows=tag==='v1.0' ? t.first : [notes[lang],notes.en,notes.other,notes.ru,notes.ja].find(list=>list.length) || []
@@ -95,7 +97,8 @@ function updates({entries,lang,repo,root,icon,zoom}) {
       <div>
         <div class="stamp"><a href="#${tag}">${tag}</a><time datetime="${date}">${formatted}</time>${entry.preview||i===0?'<strong>'+badge+'</strong>':''}</div>
         <h2>${heading}</h2>
-        ${rows.length?'<ul>'+rows.map(line=>'<li>'+escape(line)+'</li>').join('')+'</ul>':''}
+        ${rows.length?'<ul>'+rows.map(line=>'<li>'+escape(line)+'</li>').join('')+'</ul>':''}${tag==='v2.0'?`
+        <a class="source" href="../v2/">${v2.labels[lang].link}${icon('down')}</a>`:''}
         <a class="source" href="${repo}/releases/tag/${entry.releaseTag}">${t.link}${icon('external')}</a>
       </div>
       ${image?`<a class="release-image" href="${image}" aria-label="${zoom} · ${tag}"><img class="shot" ${i?'loading="lazy" ':''}src="${image}" alt="osu!wave ${tag} · ${heading}"></a>`:''}

@@ -23,4 +23,5 @@ gateway/.vercel/
 *.apk
 *.apk.idsig
 !/docs/*.png
+!/docs/v2/screens/*.png
 !/preview/v2/screens/*.png

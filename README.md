@@ -4,7 +4,7 @@
 
 # osu!wave — a free player for music from osu! beatmaps
 
-[Platforms and screenshots](preview/v2/screens/README.md#en) · [What’s new in v2.0](preview/v2/README.md#en) · [Windows releases](https://github.com/tohrumeow/osu-wave/releases)
+[Platforms and screenshots](preview/v2/screens/README.md#en) · [v2.0 guide](preview/v2/README.md#en) · [Patch notes](preview/v2/PATCH-NOTES.md) · [Windows releases](https://github.com/tohrumeow/osu-wave/releases)
 
 **osu!wave is a free, independent project built for the osu! community** by [tohrumeow](https://osu.ppy.sh/users/12764986). It is unofficial and has no affiliation with the osu! team or ppy.
 
@@ -18,7 +18,9 @@ If you have hundreds of beatmaps, finding one song among all those folders and d
 
 ### Why use a separate music player?
 
-In v2.0 you can queue songs from stable and lazer together, close both games and use the mini player or the Windows taskbar capsule. Switch recordings, follow timed lyrics, control hitsound volume and share playlists without sending music files.
+Queue songs from stable and lazer together, close both games and use the mini player or the Windows taskbar capsule. In v2.0, invite a friend to **Listen Together**. When you replay a section, your friend hears it too. You each control your own EQ and hitsounds. Connect **Last.fm** to save your listening history.
+
+The v2.0 desktop builds cover **Windows, Linux and macOS**. [Android and iOS previews](#phones-and-tablets) are in testing. The iPhone and iPad preview requires Xcode.
 
 ![OWC 2026 queue with absolute and both tiebreakers](docs/release-v2.0-en.png)
 
@@ -69,7 +71,7 @@ Click **osu!wave** to return to all tracks. The paper plane next to the name ope
 
 ## First launch
 
-1. Download **osu-wave.exe** and double-click it. If you use the release page, look under **Assets**. This unsigned Windows build unpacks on first launch. You only need the EXE.
+1. Under **Assets** on the release page, download **osu-wave.exe**. The v2.0 ZIP also contains the same player named **osu!wave V2.0.exe**. Choose one copy. Quit the old player from the tray before replacing it, then double-click the new EXE. The unsigned build unpacks on first launch.
 2. Wait for the library to load. If your maps are missing, click **Folders** in the top left and select the folder below. Open new **.osz** beatmap files in the game.
 3. Search by song, artist or mapper. Click a row to play, press **Space** to pause and click the waveform to seek.
 4. Open **Settings** next to **Themes** (the sliders icon in older builds). Choose English, Русский or 日本語. Changes are saved automatically.
@@ -187,6 +189,10 @@ If the words appear early in Karaoke, use **+** to delay them by 0.1 seconds per
 
 The regular slider and **Music** dial control the same volume. Hitsounds are independent and may be louder after upgrading. Select a local map, enable **Beatmap hitsounds** and choose **Difficulty and skin** in the mixer. Set music to 0% to hear just the hits of that difficulty. The speaker button mutes both.
 
+Open **Settings → Audio → Equalizer** to adjust seven bands from 60 Hz to 12 kHz. Try **Bass boost** for a stronger low end. In Listen Together, changing your EQ leaves your friend’s mix alone.
+
+[<img src="preview/v2/screens/en-equalizer.png" width="640" alt="The seven-band equalizer with Bass boost selected">](preview/v2/screens/en-equalizer.png)
+
 | Karaoke with sample lyrics | Music and hitsound mixer |
 | :---: | :---: |
 | ![Highlighting part of a timed line](preview/v2/screens/en-karaoke.jpg) | ![Separate music and hitsound dials](preview/v2/screens/en-mixer.jpg) |
@@ -247,7 +253,7 @@ With `ow2-`, the app encrypts messages before sending them to the relay over Web
 
 ## Discord Rich Presence
 
-Open the Discord desktop app for Windows, then turn on **Settings → Appearance → Show current track in Discord** in osu!wave. Start a track. When Discord accepts the activity, the switch shows **Activity sent to Discord**. Discord's activity privacy settings decide who can see it.
+Open the Discord desktop app for Windows, then turn on **Settings → General → Connections → Show current track in Discord** in osu!wave. Start a track. When Discord accepts the activity, the switch shows **Activity sent to Discord**. Discord's activity privacy settings decide who can see it.
 
 Sharing is off by default. While playing, osu!wave sends the song title, artist, active speed mod and playback times to the local Discord client. The progress bar follows seeks and speed changes. Pausing, quitting or switching sharing off clears the activity. If Discord opens later, the player reconnects automatically.
 

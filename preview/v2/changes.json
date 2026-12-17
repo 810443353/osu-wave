@@ -1,0 +1,98 @@
+[
+  {
+    "id": "room",
+    "en": ["Listen Together", "Sign in to osu! and open Profile → Listen Together. Share the ten-minute invite privately and compare the six characters before accepting. The host can pause, rewind or change speed for both of you. Each player uses a local copy of the same recording."],
+    "ru": ["Listen Together", "Войдите в osu! и откройте «Профиль → Listen Together». Отправьте другу код в личку. Он действует 10 минут. Сверьте шесть символов перед подключением. Ведущий может поставить трек на паузу, перемотать или изменить скорость для обоих. Каждому нужна своя копия записи."],
+    "ja": ["Listen Together", "osu! にログインし、プロフィールから Listen Together を開きます。10分間有効な招待コードを友達に送り、承認前に6文字を照合してください。ホストが一時停止やシーク、速度変更をすると二人の再生が同期します。各端末に同じ音源が必要です。"]
+  },
+  {
+    "id": "share",
+    "en": ["Share a playlist", "Send a friend an .osuwave file. It keeps the track order, titles and available beatmap IDs. Audio and file paths stay on your device. In a room, your friend can see the songs you queue and open missing maps on osu!."],
+    "ru": ["Обмен плейлистами", "Отправьте другу файл .osuwave. В нём сохраняются порядок треков, названия и доступные ID карт. Музыка и пути к файлам остаются на устройстве. В комнате друг видит добавленные в очередь треки и может открыть недостающие карты на osu!."],
+    "ja": ["プレイリストの共有", "曲順、曲名、取得できたマップ ID を .osuwave ファイルで共有できます。音源やファイルのパスは端末に残ります。ルームではホストが追加した曲を確認し、足りないマップを osu! で開けます。"]
+  },
+  {
+    "id": "mixer",
+    "en": ["Music and hitsounds", "Pick a difficulty and skin in the mixer. Turn down the hitsounds for a clean vocal, or set Music to zero to hear the mapper’s rhythm on its own. Your friend keeps their own mix."],
+    "ru": ["Музыка и хитсаунды", "Выберите сложность и скин в микшере. Приглушите хитсаунды, чтобы лучше слышать вокал, или уберите музыку до нуля, чтобы услышать ритм карты отдельно. У друга останутся свои настройки."],
+    "ja": ["音楽とヒットサウンド", "ミキサーで難易度とスキンを選びます。歌声を聴きたいときはヒットサウンドを下げ、譜面のリズムだけを聴きたいときは音楽をゼロに。相手の音量設定には影響しません。"]
+  },
+  {
+    "id": "equalizer",
+    "en": ["Seven-band equalizer", "Open Settings → Audio → Equalizer. Start with Bass boost or Vocal, then fine-tune the seven bands from 60 Hz to 12 kHz. In Listen Together, the EQ only changes what you hear."],
+    "ru": ["Семиполосный эквалайзер", "Откройте «Настройки → Аудио → Эквалайзер». Попробуйте «Больше баса» или «Вокал», затем настройте семь полос от 60 Гц до 12 кГц. В Listen Together эквалайзер меняет звук только у вас."],
+    "ja": ["7バンドのイコライザー", "「設定 → オーディオ → イコライザー」で低音やボーカルのプリセットを選び、60 Hz から 12 kHz までの7バンドを調整できます。ルームでも自分の音だけが変わります。"]
+  },
+  {
+    "id": "pitch",
+    "en": ["Pitch per song", "Open the speed menu and enable a custom pitch for this track. Move the slider in semitones. When the next song starts, the player switches to its own setting. Use the A-B loop to replay a tricky section."],
+    "ru": ["Тон для одного трека", "В меню скорости включите «Свой тон для этого трека» и выберите сдвиг в полутонах. У следующей песни будет своя настройка. Для повтора сложного фрагмента задайте границы A–B."],
+    "ja": ["曲ごとのキー調整", "速度メニューから曲ごとのキー設定を有効にし、半音ずつ調整できます。次の曲ではその曲の設定に切り替わります。難しい部分は A–B リピートで繰り返せます。"]
+  },
+  {
+    "id": "karaoke",
+    "en": ["Karaoke and full-screen seeking", "Load an LRC file or mark the start of each line yourself. Karaoke follows the words and clears the highlight during instrumental breaks. Drag the full-screen progress bar to rehearse a verse."],
+    "ru": ["Караоке и перемотка", "Загрузите файл LRC или отметьте начало строк вручную. В караоке слова подсвечиваются в такт, а на проигрышах подсветка исчезает. Чтобы повторить куплет, перетащите ползунок в полноэкранном режиме."],
+    "ja": ["カラオケと全画面シーク", "LRC を読み込むか、自分で各行の開始位置を記録できます。歌詞が曲に合わせて色づき、間奏ではハイライトが消えます。全画面の再生バーをドラッグして好きな部分に戻れます。"]
+  },
+  {
+    "id": "lastfm",
+    "en": ["Last.fm", "Choose Settings → General → Last.fm → Link and approve access in your browser. Turn on Now playing to show the current song, or enable scrobbling to save your listening history. You can use either option or both."],
+    "ru": ["Last.fm", "Выберите «Настройки → Общие → Last.fm → Подключить» и подтвердите вход в браузере. Показ текущего трека и скробблинг включаются по отдельности. Можно показывать, что играет сейчас, сохранять историю или включить обе функции."],
+    "ja": ["Last.fm", "設定の「一般」から Last.fm を選び、ブラウザーで連携を許可します。再生中の曲の表示と、再生履歴を記録するスクロブルは個別にオンにできます。"]
+  },
+  {
+    "id": "cursor",
+    "en": ["Your osu! cursor on Windows", "Pick an installed skin and adjust the size and trail. Keep the cursor inside the player or choose Use in Windows and confirm within 15 seconds. Quit osu!wave to restore your usual pointers."],
+    "ru": ["Курсор из osu! в Windows", "Выберите установленный скин, размер курсора и след. Оставьте его в плеере или нажмите «Включить в Windows» и подтвердите выбор за 15 секунд. При выходе из osu!wave обычные указатели вернутся."],
+    "ja": ["Windows で osu! のカーソルを使う", "インストール済みのスキンを選び、サイズと軌跡を調整します。プレイヤー内だけで使うか、Windows に適用して15秒以内に確定します。osu!wave を終了すると元に戻ります。"]
+  },
+  {
+    "id": "vinyl",
+    "en": ["A new record label", "Click the exposed edge of the record, then click its center to change the label. Try a different design while the same song keeps playing."],
+    "ru": ["Оформление пластинки", "Нажмите на выступающий край пластинки, затем на её центр. Выберите оформление этикетки прямо во время воспроизведения."],
+    "ja": ["レコードのラベル", "ジャケットから見えるレコードの端をクリックし、次に中央をクリックします。曲を聴きながらラベルのデザインを変更できます。"]
+  },
+  {
+    "id": "capsule",
+    "en": ["Mini player and taskbar capsule", "Customize the mini player’s cover and caption layout. On Windows, open Settings → Capsule to preview a theme and control playback from the taskbar with the main window closed to the tray."],
+    "ru": ["Мини-плеер и капсула", "Настройте обложку и положение подписи в мини-плеере. В Windows откройте «Настройки → Капсула», примерьте тему и управляйте музыкой с панели задач, пока плеер свёрнут в трей."],
+    "ja": ["ミニプレイヤーとカプセル", "ミニプレイヤーのジャケットや曲名の位置を変更できます。Windows では設定のカプセル画面でテーマを確認し、メイン画面をトレイに格納したままタスクバーから操作できます。"]
+  },
+  {
+    "id": "transfer",
+    "en": ["Backups and recovery", "Open Settings → General → Transfer data. Export a .wavebackup before making changes. If a pre-v2.0 backup is available, check the missing tracks and merge libraries to keep your current settings."],
+    "ru": ["Резервные копии", "Откройте «Настройки → Общие → Перенос данных». Сохраните файл .wavebackup. Если доступна копия до v2.0, проверьте список недостающих треков и объедините библиотеки, чтобы оставить текущие настройки."],
+    "ja": ["バックアップと復元", "設定の「一般」からデータ移行を開き、先に .wavebackup を保存します。v2.0 以前のバックアップがあれば、見つからない曲を確認してライブラリを統合し、現在の設定を残せます。"]
+  },
+  {
+    "id": "queue",
+    "en": ["One queue for stable and lazer", "Use Play next or Add to end of queue to mix tracks from both libraries. The OWC 2026 example starts with nuphory’s absolute, followed by the Finals and Grand Finals tiebreakers."],
+    "ru": ["Общая очередь stable и lazer", "Добавляйте музыку из обеих библиотек следующей или в конец очереди. В примере OWC 2026 сначала играет absolute от nuphory, затем идут тайбрейкеры финала и гранд-финала."],
+    "ja": ["stable と lazer を一つのキューに", "両方のライブラリから曲を選んで、次の曲やキューの最後に追加できます。OWC 2026 の例では nuphory の absolute の後に、決勝とグランドファイナルのタイブレーカーが続きます。"]
+  },
+  {
+    "id": "linux",
+    "en": ["Linux", "The Linux x64 build uses AppImage. The desktop library, player and settings were tested on Ubuntu 22.04 using a virtual display. Wayland still needs testing."],
+    "ru": ["Linux", "Для Linux x64 подготовлен AppImage. Библиотеку, плеер и настройки проверили на Ubuntu 22.04 с виртуальным экраном. Проверка Wayland ещё впереди."],
+    "ja": ["Linux", "Linux x64 向けには AppImage を用意しました。Ubuntu 22.04 の仮想ディスプレイでライブラリ、プレイヤー、設定を確認しました。Wayland は未検証です。"]
+  },
+  {
+    "id": "macos",
+    "en": ["macOS", "There are separate DMG builds for Apple silicon and Intel Macs. Playback, the library and settings were tested on both architectures. Signed and notarized installation still needs verification."],
+    "ru": ["macOS", "Подготовлены отдельные DMG для Apple silicon и Intel. На обеих архитектурах проверили воспроизведение, библиотеку и настройки. Установку подписанной и заверенной Apple сборки ещё предстоит проверить."],
+    "ja": ["macOS", "Apple シリコン用と Intel 用の DMG があります。両方で再生、ライブラリ、設定を確認しました。署名と公証を済ませたビルドのインストールは未検証です。"]
+  },
+  {
+    "id": "android",
+    "en": ["Android preview", "On a phone or tablet, open Import and pick an .osz file or a ZIP of beatmaps from Downloads. Use the floating capsule to control playback, or join a listening room with a friend."],
+    "ru": ["Превью для Android", "На телефоне или планшете откройте импорт и выберите в загрузках файл .osz или ZIP с картами. Управляйте музыкой из плавающей капсулы или подключайтесь к комнате друга."],
+    "ja": ["Android プレビュー", "スマートフォンやタブレットでインポートを開き、ダウンロードから .osz または譜面の ZIP を選択します。フローティングカプセルでの操作や友達のルームへの参加もできます。"]
+  },
+  {
+    "id": "ios",
+    "en": ["iPhone and iPad preview", "The Xcode project includes a local library, system playback controls and listening rooms. The screenshot shows the iPhone simulator. A signed iOS build is still pending."],
+    "ru": ["Превью для iPhone и iPad", "В проекте для Xcode есть локальная библиотека, системные кнопки воспроизведения и комнаты. На скриншоте симулятор iPhone. Подписанной сборки для iOS пока нет."],
+    "ja": ["iPhone と iPad プレビュー", "Xcode プロジェクトにはライブラリ、システムの再生コントロール、ルーム機能があります。画像は iPhone シミュレーターの画面です。署名済み iOS 版は準備中です。"]
+  }
+]

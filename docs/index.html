@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>osu!wave – Free osu! music player for Windows</title>
-<meta name="description" content="Listen to your osu!stable and osu!lazer beatmaps without opening the game. A free Windows music player with collections, storyboards and Discord Rich Presence.">
+<title>osu!wave – Free music player for osu! beatmaps</title>
+<meta name="description" content="Play music from your osu!stable and osu!lazer beatmaps offline. Explore Listen Together, Last.fm and the seven-band equalizer in osu!wave v2.0.">
 <link rel="canonical" href="https://tohrumeow.github.io/osu-wave/">
 <link rel="alternate" hreflang="en" href="https://tohrumeow.github.io/osu-wave/">
 <link rel="alternate" hreflang="ru" href="https://tohrumeow.github.io/osu-wave/ru/">
@@ -15,19 +15,19 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="osu!wave">
 <meta property="og:url" content="https://tohrumeow.github.io/osu-wave/">
-<meta property="og:title" content="osu!wave – Free osu! music player for Windows">
-<meta property="og:description" content="Listen to your osu!stable and osu!lazer beatmaps without opening the game. A free Windows music player with collections, storyboards and Discord Rich Presence.">
-<meta property="og:image" content="https://tohrumeow.github.io/osu-wave/library.png">
-<meta property="og:image:alt" content="osu!wave · Library">
+<meta property="og:title" content="osu!wave – Free music player for osu! beatmaps">
+<meta property="og:description" content="Play music from your osu!stable and osu!lazer beatmaps offline. Explore Listen Together, Last.fm and the seven-band equalizer in osu!wave v2.0.">
+<meta property="og:image" content="https://tohrumeow.github.io/osu-wave/release-v2.0-en.png">
+<meta property="og:image:alt" content="The osu!wave queue with absolute by nuphory and both OWC 2026 tiebreakers">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" sizes="96x96" href="./favicon.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="./site/wave.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <link rel="preload" href="./site/manrope.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./site/style.css?v=4ec686492e7c">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"osu!wave","operatingSystem":"Windows x64","applicationCategory":"MultimediaApplication","description":"Listen to your osu!stable and osu!lazer beatmaps without opening the game. A free Windows music player with collections, storyboards and Discord Rich Presence.","url":"https://tohrumeow.github.io/osu-wave/","inLanguage":"en","image":"https://tohrumeow.github.io/osu-wave/library.png","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"tohrumeow","url":"https://osu.ppy.sh/users/12764986"}}</script>
+<link rel="stylesheet" href="./site/style.css?v=ed4aa8e8be18">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"osu!wave","operatingSystem":"Windows x64","applicationCategory":"MultimediaApplication","description":"Play music from your osu!stable and osu!lazer beatmaps offline. Explore Listen Together, Last.fm and the seven-band equalizer in osu!wave v2.0.","url":"https://tohrumeow.github.io/osu-wave/","inLanguage":"en","image":"https://tohrumeow.github.io/osu-wave/release-v2.0-en.png","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"tohrumeow","url":"https://osu.ppy.sh/users/12764986"}}</script>
 <script defer src="./site/shared.js?v=86db027aaf3d"></script>
-<script defer src="./site/preview.js?v=80c0d5eb986c"></script>
+<script defer src="./site/preview.js?v=8c5c283f223e"></script>
 </head>
 <body>
 <header>
@@ -50,6 +50,7 @@
     <canvas id="dots" aria-hidden="true"></canvas>
     <div class="wrap intro">
       <div class="copy">
+        <a class="v2-link" href="#v2">v2.0 preview<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></a>
         <h1>Your osu! music,<br>on repeat<span>.</span></h1>
         <p>Play the beatmaps you already have in osu!stable and osu!lazer without opening the game.</p>
         <div class="actions">
@@ -85,6 +86,15 @@
         <audio id="audio" preload="none"></audio>
       </div>
     </div>
+  </section>
+  <section class="wrap release" id="v2">
+    <div>
+      <div class="stamp"><a href="#v2">v2.0 preview</a></div>
+      <h2>Listen Together</h2>
+      <ul><li>Invite a friend with a room code. When you replay the drop, you both hear it in sync. Each of you needs a local copy of the same recording.</li><li>Set your own hitsound volume and seven-band EQ. Connect Last.fm to save your listening history.</li><li>Bring your osu! skin cursor to the Windows desktop, complete with its trail.</li><li>Desktop builds cover Windows, Linux and macOS. Android is in testing. The iPhone preview requires Xcode.</li></ul>
+      <a class="source" href="./v2/">See all changes and screenshots<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></a>
+    </div>
+    <a class="release-image" href="./v2/screens/en-room.jpg" aria-label="Enlarge screenshot · Listen Together"><img class="shot" loading="lazy" src="./v2/screens/en-room.jpg" width="1160" height="760" alt="Listen Together · nuphory / absolute"></a>
   </section>
   <section id="features" class="wrap explore">
     <div class="section-top"><h2>Inside osu!wave</h2><a href="https://github.com/tohrumeow/osu-wave#readme">Read the guide<svg class="icon external" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6H18V17"/></svg></a></div>
@@ -125,10 +135,10 @@
     <h2>Common questions</h2>
     <div class="questions">
       <details><summary>How do I get started?<svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M12 4V20"/></svg></summary><p>Download osu-wave.exe for Windows x64 and open it. The portable app unpacks on first launch and looks for your installed beatmaps. The current build is unsigned.</p></details>
-      <details><summary>What if my beatmaps are missing?<svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M12 4V20"/></svg></summary><p>Click the folder icon in the top left. For osu!stable, select the Songs folder. For osu!lazer, select the folder containing client.realm and files. You can also import an .osz archive.</p></details>
+      <details><summary>What if my beatmaps are missing?<svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M12 4V20"/></svg></summary><p>Click the folder icon in the top left. For osu!stable, select the Songs folder. For osu!lazer, select the folder containing client.realm and files. Open new .osz files in osu! and refresh your library.</p></details>
       <details><summary>Can I listen offline?<svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M12 4V20"/></svg></summary><p>Yes. Local songs play in full without signing in. The website plays short previews from osu! when you press play. The download contains the player only.</p></details>
       <details><summary>Can I use DT, HT or Nightcore?<svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M12 4V20"/></svg></summary><p>Yes. Pick DT for 1.5× playback, HT for 0.75×, or NC for 1.5× with a higher pitch and optional drums. You can also assign shortcuts in Settings.</p></details>
-      <details><summary>How do I show a song on Discord?<svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M12 4V20"/></svg></summary><p>Open the Discord desktop app. In osu!wave, go to Settings → Appearance and enable “Show current track in Discord”. Your song, artist, speed mod and public cover appear while you listen. Pausing clears the activity.</p></details>
+      <details><summary>How do I show a song on Discord?<svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M12 4V20"/></svg></summary><p>Open the Discord desktop app. In osu!wave, go to Settings → General → Connections (Appearance in v1) and enable “Show current track in Discord”. Your song, artist, speed mod and public cover appear while you listen. Pausing clears the activity.</p></details>
     </div>
   </section>
 </main>
