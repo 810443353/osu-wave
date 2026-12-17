@@ -1,4 +1,4 @@
-name: Android preview
+name: Android tests
 on:
   push:
     branches: [codex/osu-wave-v2]
@@ -36,6 +36,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
           node mobile/android/build.cjs
           node mobile/android/build.cjs --smoke
+          if [ '${{ matrix.layout }}' = phone ]; then node mobile/android/build.cjs --smoke --from-42; fi
       - name: Offline playback and capsule on Android 15
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
@@ -72,7 +73,11 @@ jobs:
           adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME
           sleep 20
           adb shell cmd connectivity airplane-mode enable
-          adb install mobile/android/out/smoke.apk
+          if [ '${{ matrix.layout }}' = phone ]; then
+            adb install mobile/android/out/from-42.apk
+          else
+            adb install mobile/android/out/smoke.apk
+          fi
           adb shell appops set com.tohrumeow.osuwave.preview SYSTEM_ALERT_WINDOW allow
           adb shell appops set --uid com.tohrumeow.osuwave.preview SYSTEM_ALERT_WINDOW allow
           timeout 190 adb shell am instrument -w com.tohrumeow.osuwave.preview/.Device | tee /tmp/result
@@ -80,6 +85,17 @@ jobs:
           adb pull /sdcard/Android/data/com.tohrumeow.osuwave.preview/files/. screens/
           grep -q WAVE_OK /tmp/result
           grep 'wave_.*cpuMs=' /tmp/result >> "$GITHUB_STEP_SUMMARY"
+          if [ '${{ matrix.layout }}' = phone ]; then
+            # Keep app data through both the release install and read-only instrumentation.
+            pkg=com.tohrumeow.osuwave.preview
+            adb shell dumpsys package "$pkg" | grep 'versionCode=42 '
+            adb install -r mobile/android/out/osu-wave-preview.apk
+            adb shell dumpsys package "$pkg" | grep -E 'versionName=2\.0$'
+            adb shell am start -W -n "$pkg/.Home"
+            adb install -r mobile/android/out/smoke.apk
+            timeout 60 adb shell am instrument -w -e verifyUpgrade yes "$pkg/.Device" | tee /tmp/upgrade
+            grep -q UPGRADE_OK /tmp/upgrade
+          fi
       - name: Save emulator screenshots
         if: always()
         uses: actions/upload-artifact@v4

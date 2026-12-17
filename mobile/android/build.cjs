@@ -10,6 +10,7 @@ const tool=name=>path.join(tools,name+(process.platform==='win32'?'.exe':''))
 const jar=name=>path.join(tools,'lib',name+'.jar')
 const files=fs.readdirSync('src').filter(x=>x.endsWith('.java')).map(x=>'src/'+x)
 const smoke=process.argv.includes('--smoke')
+const from42=smoke && process.argv.includes('--from-42')
 fs.mkdirSync('out',{recursive:true})
 const tmp=fs.mkdtempSync('out/build-')
 const key=path.resolve('out/preview.keystore')
@@ -31,8 +32,11 @@ try {
   let manifest='AndroidManifest.xml'
   if(smoke){
     files.push('test/Device.java')
-    const xml=fs.readFileSync(manifest,'utf8').replace('</manifest>',
+    let xml=fs.readFileSync(manifest,'utf8').replace('</manifest>',
       '<instrumentation android:name=".Device" android:targetPackage="com.tohrumeow.osuwave.preview"/></manifest>')
+    // The upgrade fixture uses the previous version metadata and the same storage schema.
+    if(from42)xml=xml.replace(/android:versionCode="\d+"/,'android:versionCode="42"')
+      .replace(/android:versionName="[^"]+"/,'android:versionName="2.0-preview42"')
     manifest=tmp+'/AndroidManifest.xml'
     fs.writeFileSync(manifest,xml)
   }
@@ -45,7 +49,7 @@ try {
   run('jar','uf',tmp+'/app.apk','-C',tmp,'classes.dex')
   run(tool('zipalign'),'-f','4',tmp+'/app.apk',tmp+'/aligned.apk')
   if(!fs.existsSync(key))run('keytool','-genkeypair','-keystore',key,'-storepass','android','-keypass','android','-alias','preview','-keyalg','RSA','-validity','3650','-dname','CN=Local Preview')
-  const apk=smoke?'out/smoke.apk':'out/osu-wave-preview.apk'
+  const apk=from42?'out/from-42.apk':smoke?'out/smoke.apk':'out/osu-wave-preview.apk'
   run('java','-jar',jar('apksigner'),'sign','--ks',key,'--ks-pass','pass:android','--out',apk,tmp+'/aligned.apk')
   run('java','-jar',jar('apksigner'),'verify','--verbose',apk)
   run(tool('aapt2'),'dump','badging',apk)

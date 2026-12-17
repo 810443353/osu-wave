@@ -22,7 +22,27 @@ public final class Device extends Instrumentation {
         } finally { image.recycle(); }
     }
 
-    @Override public void onCreate(Bundle b) { super.onCreate(b); start(); }
+    private boolean verifyUpgrade;
+    @Override public void onCreate(Bundle b) {
+        super.onCreate(b);
+        verifyUpgrade=b!=null && "yes".equals(b.getString("verifyUpgrade"));
+        start();
+    }
+
+    private void checkUpgrade(Context context) throws Exception {
+        Home home=(Home)startActivitySync(new Intent(context,Home.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        Library app=(Library)home.getApplication();
+        until("reload after upgrade",()->!app.busy && app.visible);
+        if(!"Night Drive".equals(app.lists.get(app.selected)) || app.rows.size()!=titles.length ||
+           app.tracks.size()!=titles.length-1)throw new AssertionError("Lost playlist or library");
+        Maps.Track first=app.index.match(app.rows.get(0));
+        if(!app.liked(first)||app.liked(app.index.match(app.rows.get(1))))throw new AssertionError("Lost favorites");
+        if(!"ru".equals(app.getSharedPreferences("wave",0).getString("language","")))throw new AssertionError("Lost language");
+        for(Maps.Track track:app.tracks.values()){
+            if(new File(app.getDir("music",0),track.file).length()==0)throw new AssertionError("Lost audio");
+        }
+        if(new File(app.getDir("music",0),first.file+".jpg").length()==0)throw new AssertionError("Lost artwork");
+    }
 
     private void checkControls(Library app) {
         runOnMainSync(()->{
@@ -204,6 +224,12 @@ public final class Device extends Instrumentation {
         Bundle result = new Bundle();
         try {
             Context context=getTargetContext();
+            if(verifyUpgrade){
+                checkUpgrade(context);
+                result.putString("result","UPGRADE_OK");
+                finish(Activity.RESULT_OK,result);
+                return;
+            }
             SharedPreferences prefs=context.getSharedPreferences("wave",0);
             prefs.edit().putString("language","en").apply();
             Words.init(context);
