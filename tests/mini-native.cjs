@@ -34,6 +34,7 @@ async function run(){
   await helper.webContents.executeJavaScript(`Object.assign(localStorage,{autoUpdates:'false',
     appearance:'{"taskbar":false}',global:'false',lang:'en',miniDisplay:'{"delay":1.1}' });void 0`)
   const shell=Object.create(electron)
+  const power=new (require('node:events').EventEmitter)()
   const game=path.join(temp,'Игра osu!'),songs=path.join(game,'Songs')
   fs.mkdirSync(songs,{recursive:true})
   const marker=path.join(songs,'keep.txt')
@@ -42,6 +43,7 @@ async function run(){
   const saved=path.join(temp,'Test.osuwave')
   Object.defineProperties(shell,{
     BrowserWindow:{value:HiddenWindow},
+    powerMonitor:{value:power},
     clipboard:{value:{writeText:s=>{copied=s}}},
     dialog:{value:{showOpenDialog:async()=>({canceled:false,filePaths:[selected]}),
       showSaveDialog:async(_,opts)=>({canceled:false,filePath:opts.defaultPath.endsWith('.png')?path.join(temp,'Wrapped.png'):
@@ -156,6 +158,18 @@ async function run(){
   await until("innerWidth===420&&!$('preferences').open")
   assert.equal(ignored,true)
   assert.equal(win.getOpacity(),1)
+  const beforeSleep=new Set(bindings.keys())
+  power.emit('suspend')
+  await until("outputs.state().suspended&&$('testOutput').disabled")
+  bindings.clear()
+  power.emit('resume')
+  await until("!outputs.state().suspended&&!outputs.state().busy&&!$('miniPass').disabled")
+  assert.equal(ignored,false)
+  assert.deepEqual(new Set(bindings.keys()),beforeSleep)
+  assert.equal(win.getBounds().width,420)
+  bindings.get('Ctrl+Alt+L')()
+  await until('innerWidth==='+original.width)
+  assert.equal(await js("player.miniPass('Ctrl+Alt+L')"),true)
   const restore=menu.items.find(row=>row.label==='Restore controls')
   assert.ok(restore)
   restore.click()

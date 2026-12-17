@@ -690,7 +690,8 @@ else app.whenReady().then(()=>{
     watchFullscreen()
   }
   for(const name of ['display-added','display-removed','display-metrics-changed'])screen.on(name,refit)
-  powerMonitor.on('resume',()=>{restoreClicks();refit()})
+  powerMonitor.on('suspend',()=>send('suspend'))
+  powerMonitor.on('resume',()=>{restoreClicks();refit();send('resume')})
   win.on('hide',()=>{
     if(fullscreenMonitor?.hidden())return
     fullscreenMonitor?.stop()

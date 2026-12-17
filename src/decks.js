@@ -1,6 +1,6 @@
 // The library, storyboard and media session follow one clock. The second local
 // element becomes that clock at handoff, without reloading or seeking its song.
-function createDecks(primary,makeElement,storage){
+function createDecks(primary,makeElement,storage,sound){
   const api=new EventTarget()
   const prefs=sound.settings(storage.waveSound)
   const local=[primary,makeElement()],preview=makeElement()
@@ -242,7 +242,8 @@ function createDecks(primary,makeElement,storage){
     loop:{get:()=>active.loop,set:v=>{active.loop=v;if(v)cancel()}},
     volume:{get:()=>volume,set:v=>{volume=v;applyVolume();emit('volumechange')}},
     muted:{get:()=>muted,set:v=>{muted=v;applyVolume();emit('volumechange')}},
-    sinkId:{get:()=>sink},
+    // A disconnected device can reset just one element while the app sleeps.
+    sinkId:{get:()=>all.every(el=>channels.has(el)||(el.sinkId||'')===sink)?sink:null},
     mixing:{get:()=>!!fade},
     prepared:{get:()=>prepared?.src},
     pitchLatency:{get:()=>channels.get(active)?.pitch?.latency()||0},

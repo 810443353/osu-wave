@@ -679,11 +679,15 @@ function publish(){
 }
 async function start(){
   const track=current
-  const {blocked,busy}=outputs.state()
+  const {blocked,busy,suspended}=outputs.state()
+  if(suspended)return
   if(blocked||busy){
     const ready=await outputs.ready()
     if(track!==current)return
-    if(!ready)return toast(tr('Выберите доступный аудиовыход у громкости'))
+    if(!ready){
+      if(outputs.state().blocked&&!outputs.state().suspended)toast(tr('Выберите доступный аудиовыход у громкости'))
+      return
+    }
   }
   try{await audio.play()}catch(e){if(e.name!=='AbortError')toast(tr('Не удалось воспроизвести трек'))}
 }
@@ -835,7 +839,17 @@ for(const name of ['playing','pause','ended','error','emptied','seeked','ratecha
   audio.addEventListener(name,shareTrack)
 drawDiscord()
 player.listen((id,value)=>{
-  if(id==='mediaKey')handleMedia?.(value,'global')
+  if(id==='suspend'){
+    outputs.suspend()
+    saveOrder()
+    account.save()
+  }
+  else if(id==='resume'){
+    outputs.wake()
+    publish()
+    window.dispatchEvent(new Event('wave-resume'))
+  }
+  else if(id==='mediaKey')handleMedia?.(value,'global')
   else if(id==='miniIdle'){
     if(value==='pass'){
       showMiniVolume(false)

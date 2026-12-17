@@ -15,33 +15,65 @@ function outputList(devices){
 
 function createAudioOutput({audio,media,storage,makeContext,canRoute,changed,notice}){
   let context,devices={choices:[],system:''},selected=storage.outputDevice||''
-  let busy=false,blocked=!!selected,warning='',pending=Promise.resolve(),tone
+  let switching=false,blocked=!!selected,warning='',pending=Promise.resolve(),tone
+  let suspended=false,queued=0,interruptions=0
   const supported=!!media?.enumerateDevices&&typeof audio.setSinkId==='function'&&canRoute
-  const state=()=>({...devices,selected,supported,busy,blocked,warning})
+  const state=()=>({...devices,selected,supported,busy:queued>0,blocked:blocked||suspended,suspended,warning})
   const draw=()=>changed(state())
   function serialize(operation){
-    pending=pending.then(operation,operation)
+    queued++
+    pending=pending.then(operation,operation).finally(()=>{
+      queued--
+      if(!queued)draw()
+    })
     return pending
+  }
+  async function ready(){
+    if(suspended)return false
+    // A second device event can arrive before the first enumeration finishes.
+    // A queued Play must not survive a disconnect, even if a later scan succeeds.
+    const token=interruptions
+    let task
+    do{
+      task=pending
+      await task
+    }while(task!==pending)
+    return token===interruptions&&!blocked&&!suspended
   }
   function cancelTest(){
     tone?.disconnect()
     tone=null
   }
+  function interrupt(){
+    interruptions++
+    cancelTest()
+    audio.pause()
+  }
+  function suspend(){
+    suspended=true
+    interrupt()
+    draw()
+  }
+  function wake(){
+    if(!suspended)interrupt()
+    suspended=false
+    return refresh()
+  }
   function unavailable(reason){
     const alert=!blocked||warning!==reason
     blocked=true
     warning=reason
-    cancelTest()
-    audio.pause()
+    interrupt()
     if(alert)notice(reason)
     draw()
   }
   async function switchTo(id,manual){
+    if(suspended)return false
     if(id&&(!supported||!devices.choices.some(item=>item.id===id))){
       if(id===selected)unavailable('Выбранное устройство недоступно')
       return false
     }
-    busy=true
+    switching=true
     cancelTest()
     draw()
     try{
@@ -49,7 +81,7 @@ function createAudioOutput({audio,media,storage,makeContext,canRoute,changed,not
       // device until both outputs can switch, even when a device disappears.
       if(id&&!context)context=makeContext()
       if(context&&(context.sinkId||'')!==id)await context.setSinkId(id)
-      if((audio.sinkId||'')!==id)await audio.setSinkId(id)
+      if(audio.setSinkId&&audio.sinkId!==id)await audio.setSinkId(id)
       if(manual){
         try{storage.outputDevice=id}catch{notice('Не удалось сохранить аудиовыход')}
       }
@@ -60,7 +92,7 @@ function createAudioOutput({audio,media,storage,makeContext,canRoute,changed,not
     }catch{
       try{
         if(context&&(context.sinkId||'')!==selected)await context.setSinkId(selected)
-        if((audio.sinkId||'')!==selected)await audio.setSinkId(selected)
+        if(audio.setSinkId&&audio.sinkId!==selected)await audio.setSinkId(selected)
       }catch{blocked=true}
       if(blocked||!manual)unavailable('Не удалось переключить аудиовыход')
       else{
@@ -69,41 +101,42 @@ function createAudioOutput({audio,media,storage,makeContext,canRoute,changed,not
       }
       return false
     }finally{
-      busy=false
-      draw()
+      switching=false
     }
   }
   async function scan(){
+    if(suspended||!media?.enumerateDevices)return
     const previous=devices
     try{
-      devices=outputList(await media.enumerateDevices())
+      const list=await media.enumerateDevices()
+      if(suspended)return
+      devices=outputList(list)
     }catch{
+      if(suspended)return
       if(selected)unavailable('Выбранное устройство недоступно')
-      else{warning='Выберите выход в настройках звука системы';draw()}
+      else warning='Выберите выход в настройках звука системы'
       return
     }
     if(selected){
       if(!devices.choices.some(d=>d.id===selected))return unavailable('Выбранное устройство недоступно')
-      if(blocked||audio.sinkId!==selected)return switchTo(selected,false)
+      if(blocked||audio.sinkId!==selected||context?.sinkId!==selected)return switchTo(selected,false)
     }else if(previous.defaultId&&previous.defaultId!==devices.defaultId&&
       !devices.choices.some(item=>item.id===previous.defaultId)){
-      cancelTest()
-      if(!audio.paused){
-        audio.pause()
-        notice('Выход отключён. Музыка на паузе')
-      }
+      const playing=!audio.paused
+      interrupt()
+      if(playing)notice('Выход отключён. Музыка на паузе')
     }
+    if(!selected&&(blocked||context?.sinkId||audio.setSinkId&&audio.sinkId!==''))return switchTo('',false)
     warning=''
-    draw()
   }
   const refresh=()=>serialize(scan)
   function effects(){
-    if(blocked||busy)return
+    if(blocked||switching||suspended)return
     context??=makeContext()
     if((context.sinkId||'')===selected)return context
   }
   async function test(){
-    if(blocked||busy||audio.muted||!audio.volume)return
+    if(blocked||queued||suspended||audio.muted||!audio.volume)return
     try{
       const ctx=effects()
       if(!ctx)return
@@ -111,7 +144,7 @@ function createAudioOutput({audio,media,storage,makeContext,canRoute,changed,not
       const gain=ctx.createGain()
       tone=gain
       await ctx.resume()
-      if(tone!==gain||blocked||busy||!audio.volume||audio.muted)return
+      if(tone!==gain||blocked||queued||suspended||!audio.volume||audio.muted)return
       gain.connect(ctx.destination)
       const osc=ctx.createOscillator(),now=ctx.currentTime
       osc.connect(gain)
@@ -132,8 +165,7 @@ function createAudioOutput({audio,media,storage,makeContext,canRoute,changed,not
     refresh()
   }else if(selected)unavailable('Выбранное устройство недоступно')
   audio.addEventListener('volumechange',()=>{cancelTest();draw()})
-  return {state,effects,refresh,test,cancelTest,select:id=>serialize(()=>switchTo(id,true)),
-    ready:()=>pending.then(()=>!blocked)}
+  return {state,effects,refresh,test,cancelTest,ready,suspend,wake,select:id=>serialize(()=>switchTo(id,true))}
 }
 
 if(typeof module!=='undefined')module.exports={createAudioOutput,outputList}

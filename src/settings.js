@@ -609,6 +609,10 @@
     apply()
   }
   shortcuts.connectSession(navigator.mediaSession,handleMedia,$('mediaKeys').checked)
+  window.addEventListener('wave-resume',()=>{
+    shortcuts.connectSession(navigator.mediaSession,handleMedia,$('mediaKeys').checked)
+    apply()
+  })
   function handle(event,combo){
     if(testing()){
       if(['Escape','Tab','Enter','Space'].includes(combo))return

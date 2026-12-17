@@ -119,6 +119,78 @@ test('Removal of the active default pauses, removing an unrelated device does no
   assert.equal(audio.paused,true)
   assert.equal(output.state().blocked,false)
 })
+test('Sleep pauses immediately, rescans absent Bluetooth on wake and waits for manual play',async()=>{
+  const {audio,bus,output,storage,media}=rig('bt')
+  await output.ready()
+  audio.paused=false
+  audio.currentTime=83
+  output.suspend()
+  assert.equal(audio.paused,true)
+  assert.equal(await output.ready(),false)
+  assert.equal(output.effects(),undefined)
+  media.devices=[device('default','usb'),device('usb')]
+  await output.wake()
+  assert.equal(await output.ready(),false)
+  assert.equal(storage.outputDevice,'bt')
+  assert.equal(output.state().suspended,false)
+  bus.sinkId=''
+  media.change([device('bt'),device('usb')])
+  assert.equal(await output.ready(),true)
+  assert.equal(bus.sinkId,'bt')
+  assert.equal(audio.currentTime,83)
+  assert.equal(audio.paused,true)
+})
+test('Wake repairs the effects route when the music device stayed connected',async()=>{
+  const {audio,bus,output}=rig('usb')
+  await output.ready()
+  audio.paused=false
+  bus.sinkId=''
+  await output.wake()
+  assert.equal(audio.paused,true)
+  assert.equal(await output.ready(),true)
+  assert.equal(output.effects().sinkId,'usb')
+  assert.equal(audio.sinkId,'usb')
+})
+test('Play waiting for a scan cannot outlive sleep or a rapid unplug and reconnect',async()=>{
+  const {media,output}=rig('bt')
+  await output.ready()
+  output.refresh()
+  const beforeSleep=output.ready()
+  output.suspend()
+  await output.wake()
+  assert.equal(await beforeSleep,false)
+  assert.equal(await output.ready(),true)
+  const scans=[media.devices,[device('usb')],media.devices]
+  media.enumerateDevices=async()=>scans.shift()
+  output.refresh()
+  assert.equal(output.state().busy,true)
+  const beforeDisconnect=output.ready()
+  output.refresh()
+  output.refresh()
+  assert.equal(await beforeDisconnect,false)
+  assert.equal(await output.ready(),true)
+  assert.equal(scans.length,0)
+})
+test('A system default disappearing while a play request waits cancels just that request',async()=>{
+  const {media,output}=rig()
+  await output.ready()
+  media.change([device('default','bt'),device('bt')])
+  assert.equal(await output.ready(),false)
+  assert.equal(await output.ready(),true)
+  assert.equal(output.state().system,'Device bt')
+})
+test('One reset media element is rerouted even when the last requested sink is unchanged',async()=>{
+  const primary=fakePlayer(),other=fakePlayer(),preview=fakePlayer()
+  const elements=[other,preview]
+  const decks=require('../src/decks.js')(primary,()=>elements.shift(),{},sound)
+  await decks.setSinkId('usb')
+  assert.equal(decks.sinkId,'usb')
+  other.sinkId=''
+  assert.equal(decks.sinkId,null)
+  await decks.setSinkId('usb')
+  assert.equal(other.sinkId,'usb')
+  assert.equal(decks.sinkId,'usb')
+})
 test('A failed switch rolls effects back and retains the last working output',async()=>{
   const {audio,bus,output,storage}=rig('usb')
   await output.ready()
@@ -149,6 +221,12 @@ test('Test sound follows output and volume, and stops on mute',async()=>{
   await output.test()
   assert.equal(stopped,1)
   assert.equal(tones,1)
+  audio.muted=false
+  await output.test()
+  output.suspend()
+  await output.test()
+  assert.equal(stopped,2)
+  assert.equal(tones,2)
 })
 test('Custom speed handles decimal commas, bad stored values, rounding and bounds',()=>{
   for(const [input,expected] of [['1,38',1.38],[1.108,1.11],['bad',1],[undefined,1],

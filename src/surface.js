@@ -1,4 +1,4 @@
-const audio=createDecks(document.querySelector('audio'),()=>document.createElement('audio'),localStorage)
+const audio=createDecks(document.querySelector('audio'),()=>document.createElement('audio'),localStorage,sound)
 const surface=(()=>{
   const el=id=>document.getElementById(id)
   const root=document.documentElement
