@@ -171,11 +171,16 @@ public final class Home extends Activity {
         empty.setGravity(Gravity.CENTER);
         content.addView(empty,new LinearLayout.LayoutParams(FULL,0,1));
         songs = new ListView(this);
+        songs.setId(android.R.id.list);
         songs.setDivider(null);
         songs.setAdapter(rows);
         songs.setEmptyView(empty);
         songs.setOnItemClickListener((v,item,pos,id) -> play(pos));
-        songs.setOnItemLongClickListener((v,item,pos,id) -> { edit(shown.get(pos)); return true; });
+        songs.setOnItemLongClickListener((v,item,pos,id) -> {
+            if (pos < 0 || pos >= shown.size()) return false;
+            edit(shown.get(pos));
+            return true;
+        });
         content.addView(songs,new LinearLayout.LayoutParams(FULL,0,1));
         LinearLayout footer = line(this,false);
         footer.addView(button("Плейлисты",this::chooseList),stretch());
@@ -202,10 +207,12 @@ public final class Home extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle b) { b.putBoolean("request",requesting); super.onSaveInstanceState(b); }
     @Override protected void onStop() {
-        app.visible = false;
-        app.home = null;
         clock.removeCallbacks(tick);
-        if (app.player != null) app.player.overlay();
+        if (app.home == this) {
+            app.visible = false;
+            app.home = null;
+            if (app.player != null) app.player.overlay();
+        }
         super.onStop();
     }
     private void overlayLabel() {
@@ -289,7 +296,8 @@ public final class Home extends Activity {
         else if (data.getData()!=null) uris.add(data.getData());
         app.importFiles(uris,request==2);
     }
-    void play(int pos) {
+    private void play(int pos) {
+        if (app.home != this || pos < 0 || pos >= shown.size()) return;
         Track row = shown.get(pos);
         if (app.index.match(row)==null) {
             AlertDialog.Builder missing = new AlertDialog.Builder(this).setTitle(row.title)

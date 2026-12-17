@@ -55,19 +55,32 @@ public final class Device extends Instrumentation {
                 return app.selected;
             }));
             until("relink",() -> !app.busy && app.index.match(app.rows.get(0))!=null && app.index.match(app.rows.get(1))==null);
-            runOnMainSync(() -> activity.play(0));
+            // The system can recreate Home during boot. Exercise a real row on
+            // the live screen, including after an explicit configuration restart.
+            until("visible playlist",() -> app.home != null && app.home.hasWindowFocus());
+            Home[] before = new Home[1];
+            runOnMainSync(() -> { before[0] = app.home; app.home.recreate(); });
+            until("restored playlist",() -> {
+                if (app.home == null || app.home == before[0] || !app.home.hasWindowFocus()) return false;
+                android.widget.ListView list = app.home.findViewById(android.R.id.list);
+                return list.getCount() == 2 && list.getChildCount() > 0;
+            });
+            runOnMainSync(() -> {
+                android.widget.ListView list = app.home.findViewById(android.R.id.list);
+                list.performItemClick(list.getChildAt(0),0,0);
+            });
             until("play",() -> app.player!=null && app.player.ready && app.player.position()>150);
             runOnMainSync(() -> {
                 app.player.pause();
                 app.player.seek(4000);
             });
-            until("seek",() -> !app.player.playing && app.player.position()>3500);
+            until("seek",() -> app.player!=null && !app.player.playing && app.player.position()>3500);
             runOnMainSync(() -> {
                 app.player.toggle();
                 app.getSharedPreferences("wave",0).edit().putBoolean("overlay",true).apply();
-                activity.moveTaskToBack(true);
+                app.home.moveTaskToBack(true);
             });
-            until("background and overlay",() -> !app.visible && app.player.overlay!=null && app.player.position()>5100);
+            until("background and overlay",() -> !app.visible && app.player!=null && app.player.overlay!=null && app.player.position()>5100);
             runOnMainSync(() -> app.player.stopSelf());
             until("stop",() -> app.player==null);
             result.putString("result","WAVE_OK");
