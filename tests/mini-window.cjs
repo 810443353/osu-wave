@@ -7,6 +7,16 @@ const monitor={id:2,workArea:{x:-1280,y:-100,width:1280,height:960}}
 const both=[primary,monitor]
 const fullscreen=require('../src/mini-fullscreen.cjs')
 
+test('Windows mini verifies the actual native flag before falling back to normal',()=>{
+  const {pin}=require('../src/mini-window.cjs')
+  for(const accepted of ['floating','normal',null]){
+    const calls=[]
+    const win={setAlwaysOnTop(value,level){assert.equal(value,true);calls.push(level)},
+      isAlwaysOnTop:()=>accepted===calls.at(-1)}
+    pin(win)
+    assert.deepEqual(calls,accepted==='floating'?['floating']:['floating','normal'])
+  }
+})
 test('Windows mini recovers a lost pin without taking focus or polling a healthy window',async t=>{
   let pinned=false,wanted=true,visible=true,attempts=0,reads=0,allow=false
   const events={}
@@ -16,7 +26,7 @@ test('Windows mini recovers a lost pin without taking focus or polling a healthy
     isAlwaysOnTop:()=>{reads++;return pinned},
     setAlwaysOnTop:(value,level)=>{
       assert.equal(value,true)
-      assert.equal(level,'floating')
+      assert.ok(level==='floating'||level==='normal')
       attempts++
       pinned=allow
       events['always-on-top-changed']({},pinned)

@@ -228,6 +228,12 @@ p{color:var(--muted);line-height:1.55}
 #nameDialog form :is(input,select),#titleMode{height:36px;font-size:13px}
 #nameDialog label{font-size:13px;color:var(--muted);margin-top:5px}
 #nameDialog .line{justify-content:end;gap:18px}
+#titleDictionary{margin-top:5px;font-size:13px}
+#titleDictionary summary{color:var(--pink);padding-block:6px;cursor:var(--aim)}
+#titleDictionary label{display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center}
+#titleDictionary p{color:var(--muted);margin:3px 0 9px;line-height:1.5}
+#titleDictionary input{min-width:0;width:100%}
+#translationTarget{max-width:65%;font-size:13px}
 #mapNames{overflow-wrap:anywhere;color:var(--pink)}
 #spellingLanguages{display:flex;flex-wrap:wrap;gap:3px}
 #spellingLanguages button{height:27px;font-size:12px;padding:0 8px}

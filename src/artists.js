@@ -48,12 +48,61 @@ const artists=(()=>{
         [2,'Shinbatsu o Tadori Kyoukotsu ni Itaru',482382,2348607],
         [3,'Danzai No Honoo To Koibito-Tachi No Rondo',1012635]
       ]
+    },{
+      artist:'Camellia',album:'PLANET//SHAPER',year:2015,source:'https://cametek.jp/planetshaper/',
+      tracks:[[11,"Exit This Earth's Atomosphere",517474,2605981],[14,'R U Still xxxx?',384402,2078745]]
+    },{
+      artist:'Camellia',album:'Blackmagik Blazing',year:2019,source:'https://cametek.jp/black/',
+      tracks:[[8,'KillerBeast',1019290],[12,'We Could Get More Machinegun Psystyle! (And More Genre Switches)',1238488]]
+    },{
+      artist:'Camellia',album:'Tera I/O',year:2020,source:'https://wiki.cametek.jp/discography/albums/teraio',
+      tracks:[[8,'M1LLI0N PP',1318077],[9,'Flamewall',1533028,1381606],[10,'BAD ACCESS (FROM A MOE MAID)',2561456]]
+    },{
+      artist:'DragonForce',album:'Ultra Beatdown',year:2008,source:'https://dragonforce.com/release/ultra-beatdown/',
+      tracks:[[2,'The Fire Still Burns',1179256],[3,'Reasons to Live',1228734],[4,'Heartbreak Armageddon',1514452],
+        [7,'Inside the Winter Storm',613814]]
+    },{
+      artist:'DragonForce',album:'Maximum Overload',year:2014,source:'https://dragonforce.com/release/maximum-overload/',
+      tracks:[[1,'The Game',514176,2026217],[4,'Three Hammers',956144],[5,'Symphony of the Night',459901],
+        [7,'Defenders',323059],[8,'Extraction Zone',903585],[10,'Ring of Fire',717015]]
+    },{
+      artist:'DragonForce',album:'Reaching into Infinity',year:2017,
+      source:'https://dragonforce.com/2017/02/08/dragonforce-reveal-details-of-new-album-2/',
+      tracks:[[2,'Ashes of the Dawn',786141],[4,'Astral Empire',615127,1877097],[7,'Midnight Madness',1136535],[8,'WAR!',621422]]
+    },{
+      artist:'DragonForce',album:'Extreme Power Metal',year:2019,source:'https://dragonforce.com/release/extreme-power-metal/',
+      tracks:[[1,'Highway to Oblivion',1056699],[6,'Razorblade Meltdown',1627504],
+        [8,'In A Skyforged Dream',1548246],[10,'My Heart Will Go On',2438988]]
+    },{
+      artist:'THE ORAL CIGARETTES',album:'UNOFFICIAL',year:2017,source:'https://theoralcigarettes.com/feature/5150',
+      tracks:[[2,'CATCH ME',789885],[4,'5150',705655,818778,1587493]]
+    },{
+      artist:'THE ORAL CIGARETTES',album:'Kisses and Kills',year:2018,source:'https://theoralcigarettes.com/feature/4th_album',
+      tracks:[[1,'Mou Ii kai?',807850,1269899],[2,'BLACK MEMORY',889313],[9,"ONE'S AGAIN",854184],[10,'ReI',754451,785858,889058]]
+    },{
+      artist:'Linkin Park',album:'Meteora',year:2003,source:'https://store.linkinpark.com/products/meteora-cd',
+      tracks:[[9,'Breaking The Habit',860374,1113116],[13,'Numb',1044940]]
+    },{
+      artist:'Linkin Park',album:'Living Things',year:2012,source:'https://store.linkinpark.com/products/living-things-cd',
+      tracks:[[1,'Lost In The Echo',2362729],[7,'VICTIMIZED',2290363]]
+    },{
+      artist:'Linkin Park',album:'The Hunting Party',year:2014,source:'https://store.linkinpark.com/collections/all/products/the-hunting-party-cd',
+      tracks:[[3,'Guilty All The Same (feat. Rakim)',342472,1351724],[12,'A Line In The Sand',1772110]]
+    },{
+      artist:'Linkin Park',album:'From Zero',year:2024,source:'https://store.linkinpark.com/products/from-zero-deluxe-2-cd',
+      tracks:[[2,'The Emptiness Machine',2246905],[4,'Heavy Is the Crown',2255629]]
+    },{
+      artist:'Ado',album:'狂言',year:2022,source:'https://sp.universal-music.co.jp/ado/kyogen/',
+      tracks:[[11,'USSEEWA',1322727]]
+    },{
+      artist:'Ado',album:'Adoのベストアドバム · Disc 1',year:2025,source:'https://sp.universal-music.co.jp/ado/adonobestadobum/',
+      tracks:[[1,'USSEEWA',1322727],[11,'New Genesis',1851189],[13,'RuLe',2282715]]
     }
   ]
   const norm=s=>String(s||'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase()
   const credits=s=>String(s||'').split(/\s+(?:feat(?:uring)?|ft)\.?\s+/i).map(s=>s.trim())
   const names=new Map()
-  for(const record of releases)for(const alias of [record.artist,...record.aliases])names.set(norm(alias),record.artist)
+  for(const record of releases)for(const alias of [record.artist,...(record.aliases||[])])names.set(norm(alias),record.artist)
   const directory=new Map()
   function install(entries){
     const aliases=new Map()

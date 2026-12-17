@@ -51,6 +51,9 @@ test('media session skips once on duplicate notifications and supports stop, pla
   time+=200
   route('MediaNextTrack','global')
   assert.equal(events.length,7)
+  route.reset()
+  actions.nexttrack()
+  assert.equal(events.length,8)
   keys.connectSession(session,route,false)
   assert.ok(Object.values(actions).every(fn=>fn===null))
 })

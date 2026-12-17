@@ -3,6 +3,7 @@ function bindNameSettings(){
   const languages=['日本語','Русский','한국어','中文','English','Deutsch','Español','Français','Italiano',
     'Polski','Português','Українська','ไทย','Bahasa Indonesia','Suomi','Svenska','Türkçe','Tiếng Việt']
   const dialog=$('nameDialog'),lang=$('trackLanguage'),input=$('customTitle')
+  const target=$('translationTarget'),fields={ru:$('translationRu'),en:$('translationEn'),ja:$('translationJa')}
   let edits=new Map(),settings={}
   try{
     settings=JSON.parse(localStorage.waveNames)||{}
@@ -12,6 +13,7 @@ function bindNameSettings(){
     localStorage.originalTitles==='true'?'original':'map'
   artist.checked=localStorage.originalArtists==='true'
   second.checked=settings.alternate===true
+  target.value=Object.hasOwn(fields,settings.target)?settings.target:''
   const rules=new Set(Array.isArray(settings.languages)?settings.languages:languages.slice(0,2))
   for(const name of languages){
     const b=tag('button',name)
@@ -26,10 +28,10 @@ function bindNameSettings(){
   }
   function apply(first=false){
     $('languageRules').hidden=field.value!=='languages'
-    music.setNames(field.value,artist.checked,{languages:rules,alternate:second.checked,edits})
+    music.setNames(field.value,artist.checked,{languages:rules,alternate:second.checked,edits,target:target.value})
     if(first)return
     try{
-      localStorage.waveNames=JSON.stringify({mode:field.value,languages:[...rules],alternate:second.checked,edits:[...edits]})
+      localStorage.waveNames=JSON.stringify({mode:field.value,languages:[...rules],alternate:second.checked,edits:[...edits],target:target.value})
       localStorage.originalArtists=artist.checked
     }catch{toast(tr('Не удалось сохранить изменения'))}
     sourcesPanel.draw()
@@ -40,7 +42,7 @@ function bindNameSettings(){
     publish()
     shareTrack()
   }
-  for(const element of [field,artist,second])element.onchange=()=>apply()
+  for(const element of [field,artist,second,target])element.onchange=()=>apply()
   apply(true)
   return track=>{
     if(!track)return
@@ -51,11 +53,19 @@ function bindNameSettings(){
     lang.replaceChildren(new Option(tr('Автоматически')+' · '+(detected||tr('Не указано')),''),...languages.map(s=>new Option(s,s)))
     lang.value=edit?.language||''
     input.value=edit?.title||''
-    $('clearName').onclick=()=>{lang.value='';input.value='';input.focus()}
+    for(const [key,el] of Object.entries(fields))el.value=edit?.translations?.[key]||''
+    $('titleDictionary').open=field.value==='languages'&&!!target.value
+    $('clearName').onclick=()=>{
+      lang.value=input.value=''
+      for(const el of Object.values(fields))el.value=''
+      input.focus()
+    }
     dialog.querySelector('form').onsubmit=e=>{
       e.preventDefault()
       const title=input.value.trim()
-      if(title||lang.value)edits.set(key,{title,language:lang.value})
+      const translations={}
+      for(const [code,el] of Object.entries(fields))if(el.value.trim())translations[code]=el.value.trim()
+      if(title||lang.value||Object.keys(translations).length)edits.set(key,{title,language:lang.value,translations})
       else edits.delete(key)
       dialog.close()
       apply()

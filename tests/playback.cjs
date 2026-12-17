@@ -51,14 +51,14 @@ function fakePlayer(){
   })
 }
 const device=(deviceId,groupId=deviceId)=>({kind:'audiooutput',deviceId,label:'Device '+deviceId,groupId})
-function rig(saved='',canRoute=true){
+function rig(saved='',canRoute=true,wakeDelays=[]){
   const audio=fakePlayer(),bus=fakePlayer(),storage={outputDevice:saved},notices=[]
   const media=Object.assign(new EventTarget(),{
     devices:[device('default','usb'),device('bt'),device('usb')],
     async enumerateDevices(){return this.devices},
     change(devices){this.devices=devices;this.dispatchEvent(new Event('devicechange'))}
   })
-  const output=createAudioOutput({audio,media,storage,makeContext:()=>bus,canRoute,
+  const output=createAudioOutput({audio,media,storage,makeContext:()=>bus,canRoute,wakeDelays,
     changed:()=>{},notice:key=>notices.push(key)})
   return {output,audio,bus,media,storage,notices}
 }
@@ -139,6 +139,39 @@ test('Sleep pauses immediately, rescans absent Bluetooth on wake and waits for m
   assert.equal(bus.sinkId,'bt')
   assert.equal(audio.currentTime,83)
   assert.equal(audio.paused,true)
+})
+test('A delayed Bluetooth endpoint is restored after wake without a notification or autoplay',async()=>{
+  const {audio,bus,media,output}=rig('bt',true,[5,10])
+  await output.ready()
+  audio.paused=false
+  output.suspend()
+  media.devices=[device('usb')]
+  await output.wake()
+  assert.ok(output.state().blocked)
+  bus.sinkId=''
+  media.devices.push(device('bt'))
+  await new Promise(resolve=>setTimeout(resolve,40))
+  assert.ok(await output.ready())
+  assert.equal(bus.sinkId,'bt')
+  assert.ok(audio.paused)
+})
+test('Explicit selection cancels late wake probes, pause cancels a queued play on USB',async()=>{
+  const {media,audio,output}=rig('bt',true,[10])
+  await output.ready()
+  output.suspend()
+  media.devices=[device('usb')]
+  await output.wake()
+  let scans=0
+  media.enumerateDevices=async()=>{scans++;return media.devices}
+  await output.select('usb')
+  output.refresh()
+  const play=output.ready()
+  output.pause()
+  assert.equal(await play,false)
+  await new Promise(resolve=>setTimeout(resolve,35))
+  assert.equal(scans,1)
+  assert.equal(audio.sinkId,'usb')
+  assert.ok(audio.paused)
 })
 test('Wake repairs the effects route when the music device stayed connected',async()=>{
   const {audio,bus,output}=rig('usb')

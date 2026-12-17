@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Automation;
 using System.Threading;
 using System.Text;
+using System.Collections.Generic;
 
 class BarMetrics {
     [StructLayout(LayoutKind.Sequential)]
@@ -56,7 +57,7 @@ class BarMetrics {
         IntPtr bar=FindWindow("Shell_TrayWnd",null);
         Rect r,tray;
         if(!GetWindowRect(bar,out r))return "missing";
-        int left=r.Left;
+        var occupied=new List<Rect>();
         int right=GetWindowRect(FindWindowEx(bar,IntPtr.Zero,"TrayNotifyWnd",null),out tray)
             ? tray.Left : r.Right;
         if(debug)Console.Error.WriteLine("Taskbar {0},{1},{2},{3} Tray {4}",r.Left,r.Top,r.Right,r.Bottom,right);
@@ -71,14 +72,28 @@ class BarMetrics {
             if(b.IsEmpty || b.Width<2 || b.Height<2 || b.Bottom<=r.Top || b.Top>=r.Bottom)continue;
             string cls=e.Current.ClassName;
             if(debug)Console.Error.WriteLine("{0} {1}",cls,b);
-            if(cls.StartsWith("SystemTray.") || b.Left>=right)right=Math.Min(right,(int)b.Left);
-            else left=Math.Max(left,(int)Math.Ceiling(b.Right));
+            if(b.Right<=r.Left || b.Left>=r.Right)continue;
+            if(cls.StartsWith("SystemTray."))right=Math.Min(right,(int)Math.Floor(b.Left));
+            else occupied.Add(new Rect { Left=(int)Math.Floor(b.Left), Right=(int)Math.Ceiling(b.Right) });
         }
-        if(right==r.Right||left==r.Left)return "missing";
+        // A centred Windows taskbar can leave room on either side of Start.
+        // Report only free ranges, never the text or identity of an app.
+        if(right>=r.Right || right<=r.Left)return "missing";
+        occupied.Sort((a,b)=>a.Left.CompareTo(b.Left));
+        int left=r.Left;
+        var gaps=new StringBuilder();
+        foreach(var app in occupied){
+            if(app.Left>=right)break;
+            if(app.Left>left)gaps.AppendFormat(" {0} {1}",left,app.Left);
+            left=Math.Max(left,app.Right);
+        }
+        if(left==r.Left)return "missing";
+        if(left<right)gaps.AppendFormat(" {0} {1}",left,right);
+        if(gaps.Length==0)return "missing";
         var spot=new Point { X=right-50, Y=(r.Top+r.Bottom)/2 };
         // Explorer can jump ahead of topmost windows after a click in the tray.
         bool covered=GetAncestor(WindowFromPoint(spot),2)==bar;
-        return string.Join(" ",left,r.Top,right,r.Bottom,covered?1:0);
+        return string.Join(" ",r.Left,r.Top,right,r.Bottom,covered?1:0)+gaps.ToString();
     }
     // The mini player only needs the foreground rectangle, not any process
     // names or window titles. Do not start the taskbar UI Automation worker.
@@ -166,7 +181,8 @@ class BarMetrics {
             string next="missing";
             if(GetWindowRect(bar,out r) && Visible(bar,r)){
                 string[] fields=geometry.Split(' ');
-                if(fields.Length==5 && int.Parse(fields[1])==r.Top && int.Parse(fields[3])==r.Bottom){
+                if(fields.Length>=7 && int.Parse(fields[0])==r.Left && int.Parse(fields[1])==r.Top &&
+                   int.Parse(fields[2])<=r.Right && int.Parse(fields[3])==r.Bottom){
                     int x=capsuleX, right=int.Parse(fields[2]);
                     var spot=new Point {X=x>int.Parse(fields[0])&&x<right?x:right-50,Y=(r.Top+r.Bottom)/2};
                     fields[4]=GetAncestor(WindowFromPoint(spot),2)==bar?"1":"0";

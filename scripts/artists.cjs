@@ -22,12 +22,19 @@ async function index(){
   write('featured.json','[\n'+entries.map(row=>'  '+JSON.stringify(row)).join(',\n')+'\n]')
   console.log('Featured Artists:',entries.length)
 }
-async function rankings(){
-  const data={date:new Date().toISOString().slice(0,10),artists:{}}
+async function rankings(albumsOnly=false){
+  const date=new Date().toISOString().slice(0,10)
+  const data=albumsOnly?require('../src/popular.json'):{date,artists:{}}
+  if(albumsOnly)data.dates??={}
   for(const artist of artists.featured){
     const info=artists.identify({artist})
+    if(albumsOnly&&data.artists[artist]&&!process.argv.slice(3).includes(artist))continue
     const ids=new Set(rows.filter(r=>artists.matches(info,r)).map(r=>r.setId))
-    for(const album of info.albums)for(const track of album.tracks)ids.add(track[2])
+    const titles=new Map()
+    for(const album of info.albums)for(const [,title,...sets] of album.tracks){
+      ids.add(sets[0])
+      for(const id of sets)titles.set(id,title)
+    }
     const songs=[]
     for(const id of ids){
       await new Promise(resolve=>setTimeout(resolve,1300))
@@ -35,7 +42,8 @@ async function rankings(){
       const block=[...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].find(m=>m[1].includes('"preview_url"'))
       if(!block)throw Error('No metadata for '+id)
       const t=JSON.parse(block[1])
-      if(t.id!==id||!Number.isSafeInteger(t.play_count)||!t.title||!artists.matches(info,t)){
+      if(t.id!==id||!Number.isSafeInteger(t.play_count)||!t.title||!artists.matches(info,t)||
+        titles.has(id)&&artists.norm(t.title)!==artists.norm(titles.get(id))){
         console.log('No verified credit or count for',id)
         continue
       }
@@ -49,11 +57,13 @@ async function rankings(){
       return true
     }).slice(0,10)
     if(!data.artists[artist].length)throw Error('No counts for '+artist)
+    if(albumsOnly)data.dates[artist]=date
     console.log(artist,songs.length,'sets checked')
   }
   write('popular.json',JSON.stringify(data,null,2))
 }
 async function main(){
+  if(process.argv.includes('--albums'))return rankings(true)
   await index()
   await rankings()
 }

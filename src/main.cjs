@@ -303,7 +303,8 @@ function watchFullscreen(){
 }
 function applyPin(){
   if(view!=='mini'||win.isDestroyed()||wayland)return
-  win.setAlwaysOnTop(miniPinned,'floating')
+  if(hasTaskbar&&miniPinned)miniWindow.pin(win)
+  else win.setAlwaysOnTop(miniPinned,'floating')
   if(miniPinned)pinRecovery?.schedule()
   else pinRecovery?.cancel()
 }

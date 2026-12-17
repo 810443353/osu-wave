@@ -35,6 +35,9 @@ function readAlbums(html,artistId,artist){
   for(const [,heading,kind,number,body] of html.matchAll(elements)){
     if(heading){
       title=heading.trim().replace(/&(?:amp|quot|#039|lt|gt);/g,s=>({'&amp;':'&','&quot;':'"','&#039;':"'",'&lt;':'<','&gt;':'>'})[s])
+      // The public catalogue spells the slashes in Camellia's release
+      // as underscores. Keep a single album tile and both track lists.
+      if(artistId===31&&title==='PLANET__SHAPER')title='PLANET//SHAPER'
       continue
     }
     let rows

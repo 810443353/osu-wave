@@ -2,7 +2,7 @@ const fs=require('node:fs/promises')
 const crypto=require('node:crypto')
 const path=require('node:path')
 const {parse}=require('./lyrics.js')
-const variants=['original','latin','english']
+const variants=['original','latin','english','russian']
 const limit=128*1024
 
 async function load(file,max){
@@ -26,9 +26,13 @@ function create(dir,pick){
     const file=path.join(folder,digest+'.json')
     const data={...settings(),files:{}}
     try{
-      const cached=JSON.parse(await load(file,limit*8))
+      // JSON can encode one control character as six ASCII bytes.
+      const cached=JSON.parse(await load(file,limit*variants.length*6+1024))
       Object.assign(data,settings(cached))
-      for(const key of variants)if(typeof cached.files?.[key]==='string')data.files[key]=cached.files[key]
+      for(const key of variants){
+        const text=cached.files?.[key]
+        if(typeof text==='string'&&Buffer.byteLength(text)<=limit)data.files[key]=text
+      }
     }catch(err){if(err.code!=='ENOENT')throw err}
     if(action==='get')return data
     if(!variants.includes(options?.version))throw Error('Invalid option')

@@ -1,6 +1,7 @@
 const {contextBridge,ipcRenderer:ipc}=require('electron')
 ipc.on('pill-layout',(_,rect)=>{
   document.documentElement.style.setProperty('--pill-travel',String(rect.travel))
+  document.documentElement.style.setProperty('--pill-position',Number.isFinite(rect.position)?String(rect.position):'')
   for(const key of ['left','top','width','height']){
     document.documentElement.style.setProperty('--pill-'+key,rect[key]+'px')
   }

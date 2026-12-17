@@ -140,6 +140,12 @@ async function run(){
   for(let i=0;i<60&&!win.isAlwaysOnTop();i++)await wait(50)
   assert.ok(win.isAlwaysOnTop(),canPin?'Windows accepted the control pin but not the mini player':
     'Windows rejected the topmost request on both the independent control and the mini player')
+  win.setAlwaysOnTop(false)
+  win.emit('blur')
+  for(let i=0;i<60&&!win.isAlwaysOnTop();i++)await wait(50)
+  assert.ok(win.isAlwaysOnTop(),'Restore a lost pin after switching away')
+  assert.equal(win.physicallyVisible(),false)
+  assert.equal(win.isFocused(),false)
   const {x,y}=electron.screen.getDisplayMatching(win.getBounds()).workArea
   win.setPosition(x+40,y+50)
   await wait(350)

@@ -1,12 +1,33 @@
 const music=(()=>{
   // Display preferences are independent of identity, lookup and scrobbling.
-  let titles='map',artists=false,languages=new Set(),edits=new Map(),alternate=false
+  let titles='map',artists=false,languages=new Set(),edits=new Map(),alternate=false,target=''
+  // Exact title translations only. Never replace fragments, names or remix tags.
+  const dictionary=new Map()
+  for(const [ja,en,ru] of [
+    ['星の海','Sea of Stars','Море звёзд'],['君の知らない物語','A Story You Never Knew','История, о которой ты не знаешь'],
+    ['さようなら','Goodbye','До свидания'],['夢地図','Map of Dreams','Карта снов'],
+    ['ゴーストルール','Ghost Rule','Призрачное правило'],['アストロノート','Astronaut','Космонавт'],
+    ['狐の嫁入り',"The Fox’s Wedding",'Лисья свадьба'],['シルエット','Silhouette','Силуэт'],
+    ['冬に咲く華','A Flower Blooming in Winter','Цветок, распустившийся зимой'],
+    ['神っぽいな','God-ish','Прямо как бог'],['リモコン','Remote Control','Пульт управления'],
+    ['ヴァンパイア','Vampire','Вампир'],['嘘の火花','Sparks of Lies','Искры лжи'],
+    ['夢のつぼみ','Buds of Dreams','Бутоны мечты'],['雨音ノイズ','Rain Noise','Шум дождя'],
+    ['春待ちクローバー','Clover Waiting for Spring','Клевер в ожидании весны'],
+    ['もういいかい？','Are You Ready Yet?','Уже можно?'],['流れ星','Shooting Star','Падающая звезда'],
+    ['新時代','New Era','Новая эра'],['夜に駆ける','Racing into the Night','Бег навстречу ночи'],
+    ['星','Star','Звезда'],['花火','Fireworks','Фейерверк'],['花','Flower','Цветок']
+  ]){
+    const row={ja,en,ru}
+    for(const text of Object.values(row))dictionary.set(text.normalize('NFKC').toLowerCase(),row)
+  }
+  const translations=t=>dictionary.get((t.titleUnicode||t.title||'').normalize('NFKC').trim().toLowerCase())
   function setNames(mode,originalArtists,options={}){
     titles=mode===true?'original':mode
     artists=originalArtists
     languages=new Set(options.languages||[])
     edits=options.edits||new Map()
     alternate=!!options.alternate
+    target=['ru','en','ja'].includes(options.target)?options.target:''
   }
   // An override belongs to a recording, not all songs that share a mapset.
   const nameKey=t=>JSON.stringify([key(t),t?.artist,t?.title])
@@ -27,8 +48,16 @@ const music=(()=>{
     if(!t)return ''
     const custom=edit(t)
     if(custom?.title)return custom.title
-    const original=titles==='original'||titles==='languages'&&!languages.has(custom?.language||detected(t))
-    return (original&&t.titleUnicode)||t.title||t.titleUnicode||''
+    const original=t.titleUnicode||t.title||''
+    if(titles==='original')return original
+    if(titles==='languages'){
+      if(!languages.has(custom?.language||detected(t)))return original
+      if(target){
+        const saved=custom?.translations?.[target]
+        return typeof saved==='string'&&saved||translations(t)?.[target]||original
+      }
+    }
+    return t.title||original
   }
   function subtitle(t){
     const raw=t?.titleUnicode||t?.title
@@ -37,6 +66,8 @@ const music=(()=>{
   const artist=t=>(artists&&t?.artistUnicode)||t?.artist||t?.artistUnicode||''
   const matches=(t,q)=>[t.title,edit(t)?.title,t.artist,t.titleUnicode,t.artistUnicode,t.mapper,t.stableCopy?.mapper,
     t.stableCopy?.titleUnicode,t.stableCopy?.artistUnicode].join(' ').toLowerCase().includes(q)||
+    !!(edit(t)?.translations&&Object.values(edit(t).translations).some(s=>typeof s==='string'&&s.toLowerCase().includes(q)))||
+    !!(titles==='languages'&&target&&title(t).toLowerCase().includes(q))||
     !!(t.recordings&&!t.split&&copies(t).some(row=>[row.title,row.titleUnicode,row.artistUnicode,row.mapper].join(' ').toLowerCase().includes(q)))
   const label=t=>[t.artist,t.title].map(s=>String(s||'').trim().toLowerCase()).join('|')
   const key=t=>t?.setId?'set:'+t.setId:t?.featureId?'artist:'+t.featureId:t?.shared&&!t.audio?'shared:'+label(t):t?.audio

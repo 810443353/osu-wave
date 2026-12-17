@@ -1,5 +1,6 @@
 // Only allow links reconstructed from the shipped contest index, never a renderer URL.
-// Works are [banner, original, credit, profile ID]. 0 = printed credit, -1 = filename only.
+// Works are [banner, original, credit, profile ID, optional confirmed alias].
+// 0 = printed credit, -1 = filename only.
 const catalog=require('./gallery.json')
 function link(action,group,index){
   if(!Number.isInteger(group)||!catalog[group])return

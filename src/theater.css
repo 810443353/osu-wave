@@ -41,6 +41,8 @@
 #lyricLines div{font-weight:730;font-size:clamp(20px,2.25vw,48px);letter-spacing:-.03em;line-height:1.26;padding:9px 0;overflow-wrap:anywhere;white-space:pre-line}
 #lyricLines.synced div{opacity:.42;transform:translateY(var(--shift,0));transition:opacity .28s,transform .32s ease}
 #lyricLines.synced div.now{opacity:1;color:#fff4f8}
+#lyricLines.synced [data-cue]{cursor:var(--aim)}
+#lyricLines.synced [data-cue]:is(:hover,:focus-visible){opacity:1;color:var(--pink)}
 #lyricLines small{display:block;color:#ffb3cf;font-size:.7em;font-weight:600;margin-top:3px}
 #lyricEditor{max-height:calc(100% - 60px);margin-top:42px;overflow:auto;background:#111014cc;border:1px solid var(--line);border-radius:11px;padding:20px;backdrop-filter:blur(16px)}
 #lyricEditor p{font-size:14px;line-height:1.55;margin:0 0 16px;color:#ded9e2}

@@ -93,7 +93,12 @@ function layout(win,screen,positionFile,wayland){
   return {apply,reset,moved,flush,leave(){flush();target=null}}
 }
 // Windows can temporarily decline the topmost flag during a display switch.
-// Verify once after a transition. Retry only while the requested pin is lost.
+// Verify the actual flag. Some Windows shells emit a successful change for
+// 'floating' while immediately clearing the topmost style under the taskbar.
+function pin(win){
+  win.setAlwaysOnTop(true,'floating')
+  if(!win.isAlwaysOnTop())win.setAlwaysOnTop(true,'normal')
+}
 function pinRecovery(win,wanted,initialDelay=180){
   let timer,delay=initialDelay
   const active=()=>!win.isDestroyed()&&wanted()&&win.isVisible()&&!win.isMinimized()
@@ -109,7 +114,7 @@ function pinRecovery(win,wanted,initialDelay=180){
     timer=null
     if(!active()||win.isAlwaysOnTop())return cancel()
     delay=Math.min(4000,delay*2)
-    win.setAlwaysOnTop(true,'floating')
+    pin(win)
     if(!active()||win.isAlwaysOnTop())cancel()
     else schedule()
   }
@@ -118,4 +123,4 @@ function pinRecovery(win,wanted,initialDelay=180){
   for(const name of ['hide','minimize','closed'])win.on(name,cancel)
   return {schedule,cancel}
 }
-module.exports={size,anchor,valid,place,resize,restoreLibrary,layout,pinRecovery}
+module.exports={size,anchor,valid,place,resize,restoreLibrary,layout,pinRecovery,pin}

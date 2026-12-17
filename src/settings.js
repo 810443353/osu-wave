@@ -587,9 +587,9 @@
     if(!current||(!bound&&!$('mediaKeys').checked))return
     if(bound==='play'&&fallback!=='play')return invoke('play')
     if(action==='play'){if(audio.paused)start();return}
-    if(action==='pause')return audio.pause()
+    if(action==='pause')return outputs.pause()
     if(fallback==='stop'){
-      audio.pause()
+      outputs.pause()
       if(audio.readyState)audio.currentTime=0
       return
     }
@@ -610,6 +610,7 @@
   }
   shortcuts.connectSession(navigator.mediaSession,handleMedia,$('mediaKeys').checked)
   window.addEventListener('wave-resume',()=>{
+    handleMedia.reset()
     shortcuts.connectSession(navigator.mediaSession,handleMedia,$('mediaKeys').checked)
     apply()
   })

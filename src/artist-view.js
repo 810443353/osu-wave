@@ -240,7 +240,7 @@ function createArtistView({playlists,open}){
     const [catalogue,snapshot]=await Promise.all([tournaments.prepare().catch(()=>[]),ranking,directory])
     p.catalogue=catalogue||[]
     p.ranking=snapshot?.artists?.[p.name]
-    p.date=snapshot?.date
+    p.date=snapshot?.dates?.[p.name]||snapshot?.date
   }
   const albumSelect=$('officialAlbums')
   albumSelect.onchange=()=>{
@@ -314,6 +314,7 @@ function createArtistView({playlists,open}){
     heading.append(tag('h2',tr('Альбомы')))
     if(artists.featuredId(p.name)&&!p.albums){
       const more=tag('button',tr(p.loading?'Загрузка…':'Загрузить с osu!'))
+      more.title=tr('Получить список альбомов и превью с osu!')
       more.disabled=!!p.loading
       more.onclick=()=>pick(p,{key:'albums',fetch:true})
       heading.append(more)

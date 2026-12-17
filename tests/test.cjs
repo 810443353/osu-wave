@@ -127,7 +127,11 @@ test('contest catalog keeps credits, distinct aliases, source URLs and no duplic
       seen.add(original||thumb)
     })
   })
-  assert.ok(seen.size>=824)
+  assert.ok(seen.size>=836)
+  const halloween=catalog.find(c=>c.year===2016&&c.title==='Halloween')
+  assert.equal(halloween.works.length,10)
+  assert.ok(halloween.works.some(w=>w[2]==='d o _ o b'&&w[3]===5402247&&w[4]==='keizami'))
+  assert.ok(catalog.filter(c=>[2022,2023].includes(c.year)).every(c=>c.works.every(w=>w[3]>0)))
   const winter=catalog.find(c=>c.news==='2025-12-17-winter-2025-fanart-results')
   assert.ok(winter.works.some(w=>w[2]==='Dreamxiety'&&w[3]===13103233&&w[1].endsWith('KAITO%20thighs.png')))
   assert.ok(winter.works.some(w=>w[2]==='3292829622'&&w[3]===18080775))
@@ -888,6 +892,19 @@ test('LRC follows source time, supports offset, repeated timestamps, plain text 
   assert.deepEqual(parse('one\n\ntwo'),{synced:false,lines:[{text:'one'},{text:'two'}]})
   assert.throws(()=>parse('a\n'.repeat(4100)))
 })
+test('translations follow rounded LRC times and preserve pauses without matching the wrong line',()=>{
+  const {pair,parse}=require('../src/lyrics.js')
+  const original=parse('[00:01.00]A\n[00:02.00]\n[00:03.00]B')
+  const translated=parse('[00:01.12]Первый\n[00:02.40]Лишний\n[00:03.00]Второй')
+  assert.deepEqual(pair(translated,original).lines.map(l=>l.secondary),['A',undefined,'B'])
+  const paired=pair(parse('Один\nДва'),original)
+  assert.ok(paired.synced)
+  assert.deepEqual(paired.lines.map(l=>[l.at,l.text]),[[1000,'Один'],[2000,''],[3000,'Два']])
+  assert.ok(!pair(parse('Один'),original).synced)
+  const crowded=pair(parse('[00:01.08]a\n[00:01.10]b'),original)
+  assert.deepEqual(crowded.lines.map(l=>l.secondary),['A',undefined])
+  assert.equal(pair(parse('[00:01.1]x'),parse('[00:01]a\n[00:01.2]b')).lines[0].secondary,undefined)
+})
 test('local lyrics remain per recording, private, removable and bounded',async t=>{
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'wave-lyrics-'))
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
@@ -909,8 +926,12 @@ test('local lyrics remain per recording, private, removable and bounded',async t
   fs.writeFileSync(input,'new')
   assert.equal((await run('import',{version:'english'})).files.english,'new')
   assert.equal((await run('remove',{version:'english'})).version,'original')
+  fs.writeFileSync(input,'Текст')
+  assert.equal((await run('import',{version:'russian',both:true})).files.russian,'Текст')
+  assert.equal((await run('get')).files.original,source)
+  assert.equal((await run('remove',{version:'russian'})).version,'original')
   assert.deepEqual((await run('remove')).files,{})
-  assert.equal(fs.readFileSync(input,'utf8'),'new')
+  assert.equal(fs.readFileSync(input,'utf8'),'Текст')
   assert.ok(!fs.existsSync(fn))
 })
 test('Wrapped keeps undated history in all-time totals and only counts actual listening for dated charts',()=>{
@@ -938,10 +959,10 @@ const artists=require('../src/artists.js')
 test('Pinning an artist keeps the whole shelf, prioritizes favorites and removes aliases',()=>{
   const names=pins=>artists.shelf(pins.map(artist=>({artist}))).map(row=>row.artist)
   assert.deepEqual(names([]),artists.featured)
-  assert.deepEqual(names(['Camellia']),['Camellia','xi','DJ SHARPNEL','Imperial Circus Dead Decadence'])
+  assert.deepEqual(names(['Camellia']),['Camellia','xi','DJ SHARPNEL','Imperial Circus Dead Decadence','DragonForce','THE ORAL CIGARETTES','Linkin Park','Ado'])
   assert.deepEqual(names(['Camellia','かめりあ','xi','XI']),names(['Camellia']))
   assert.deepEqual(names(['New Artist']),['New Artist',...artists.featured])
-  assert.deepEqual(artists.shelf([{artist:'Camellia'}]).map(t=>t.pinned),[true,false,false,false])
+  assert.deepEqual(artists.shelf([{artist:'Camellia'}]).map(t=>t.pinned),[true,false,false,false,false,false,false,false])
 })
 test('spelling rules preserve ambiguous scripts, use tagged languages and keep edits out of shared metadata',()=>{
   const song={artist:'Test',artistUnicode:'夢',title:'Hoshi no Umi',titleUnicode:'星の海',setId:1}
@@ -968,6 +989,15 @@ test('spelling rules preserve ambiguous scripts, use tagged languages and keep e
     assert.equal(music.title({...song,title:'Another',titleUnicode:'別'}),'別')
     for(const q of ['sea of stars','hoshi','星の海'])assert.ok(music.matches(song,q))
   }finally{music.setNames(false,false)}
+})
+test('Camellia has one spelling of PLANET//SHAPER in the local and online catalogues',()=>{
+  const {readAlbums}=require('../src/artist-links.cjs')
+  const read=id=>readAlbums('<span class="artist-album__title">PLANET__SHAPER</span>'+
+    '<script id="album-json-1" type="application/json">'+JSON.stringify([{
+      id:4,title:'R U Still xxxx?',artist_id:id,album_id:1,preview:'https://assets.ppy.sh/artists/'+id+'/Songs/song.mp3'
+    }])+'</script>',id,id===31?'Camellia':'Other')[0].title
+  assert.equal(read(31),'PLANET//SHAPER')
+  assert.equal(read(32),'PLANET__SHAPER')
 })
 test('only public artist audio for the selected artist can enter the queue, playlists and likes',async()=>{
   const {readAlbums,songs}=require('../src/artist-links.cjs')
@@ -1015,6 +1045,36 @@ test('the offline Featured Artists directory matches official aliases and counts
   assert.equal(list.find(a=>a.id===169).count,2)
   assert.equal(list.find(a=>a.id===727).count,0)
   assert.equal(artists.featuredId('AC/DC'),undefined)
+})
+test('local title translations honour language filters, custom edits, original metadata and backup privacy',()=>{
+  const t={setId:41,artist:'Test',title:'Hoshi no Umi',titleUnicode:'星の海'}
+  const other={...t,title:'Another',titleUnicode:'あいう'}
+  const edits=new Map()
+  const use=(target,languages=['日本語'])=>music.setNames('languages',false,{target,languages,edits,alternate:true})
+  try{
+    use('en')
+    assert.equal(music.title(t),'Sea of Stars')
+    assert.equal(music.subtitle(t),'星の海')
+    assert.equal(music.title(other),'あいう')
+    assert.ok(music.matches(t,'sea of stars'))
+    assert.ok(music.matches(t,'hoshi'))
+    use('ru')
+    assert.equal(music.title(t),'Море звёзд')
+    use('ru',['English'])
+    assert.equal(music.title(t),'星の海')
+    use('en')
+    edits.set(music.nameKey(t),{translations:{en:'My sea',ru:'Моё море',ja:'file:///private'}})
+    assert.equal(music.title(t),'My sea')
+    assert.ok(music.matches(t,'моё море'))
+    assert.equal(music.ref(t).title,'Hoshi no Umi')
+    const transfer=require('../src/transfer.js')(music,require('../src/shortcuts.js'),require('../src/sound.js'),require('../src/capsule.js'))
+    const packed=transfer.pack({waveNames:JSON.stringify({mode:'languages',target:'en',edits:[...edits]})},[])
+    assert.equal(packed.settings.waveNames.target,'en')
+    assert.deepEqual(packed.settings.waveNames.edits[0][1].translations,{ru:'Моё море',en:'My sea'})
+    assert.ok(!JSON.stringify(packed).includes('file:///'))
+    edits.get(music.nameKey(t)).title='Fixed'
+    assert.equal(music.title(t),'Fixed')
+  }finally{music.setNames(false,false)}
 })
 test('xi album order and popularity use matching beatmaps, local audio and hidden tracks',()=>{
   const info=artists.identify(artists.search('XI',[]))
@@ -1082,6 +1142,27 @@ test('albums use a curated map in release order, replace previews after installa
   assert.equal(loaded.albums[0].songs[1].audio,'installed')
   assert.equal(loaded.owc[0].audio,'installed')
   assert.equal(loaded.songs.length,2)
+})
+test('expanded albums preserve release order, full versions and shared tracks on different albums',()=>{
+  const records=artists.featured.flatMap(artist=>artists.identify({artist}).albums)
+  assert.equal(records.length,20)
+  for(const record of records){
+    assert.ok(record.source.startsWith('https://'))
+    let last=0
+    for(const [number,title,...sets] of record.tracks){
+      assert.ok(number>last&&title&&sets.length&&sets.every(id=>Number.isSafeInteger(id)&&id>0))
+      last=number
+    }
+  }
+  const load=(artist,all=[])=>artists.page(artists.identify({artist}),all,[],new Map(),music,()=>false)
+  const cut={artist:'Linkin Park',title:'Breaking The Habit (Cut Ver.)',setId:2250721,audio:'cut',source:'lazer'}
+  const full={...cut,title:'Breaking The Habit',setId:1113116,audio:'full'}
+  assert.equal(load('Linkin Park',[cut]).albums[0].songs[0].source,'превью')
+  assert.equal(load('Linkin Park',[cut,full]).albums[0].songs[0].audio,'full')
+  const ado=load('Ado')
+  assert.equal(ado.songs.length,3)
+  assert.deepEqual(ado.albums.map(a=>a.songs[0].albumNumber),[11,1])
+  assert.equal(load('かめりあ').albums.find(r=>r.album==='Tera I/O').songs[1].title,'Flamewall')
 })
 test('artist overview omits duplicate previews without losing different recordings or OWC difficulties',()=>{
   const artist='Camellia',info=artists.identify({artist})
@@ -1406,6 +1487,34 @@ test('no floating fallback is created for a hidden, moved or missing taskbar',()
   assert.equal(placement(display,{x:1200,y:1078,width:500,height:48}),null)
   assert.equal(placement(display,{x:1200,y:950,width:500,height:40}),null)
   assert.equal(placement(display,{x:1200,y:1032,width:500,height:48}).y,1040)
+})
+test('capsule snaps to a free gap without covering centred Start, task buttons or the tray',()=>{
+  const {positionCapsule}=require('../src/taskbar.cjs')
+  const display={bounds:{x:0,y:0,width:1920,height:1080},workArea:{x:0,y:0,width:1920,height:1032}}
+  const screen={getPrimaryDisplay:()=>display,screenToDipRect:(_,rect)=>rect}
+  let visible=false,bounds,layout
+  const win={setBounds:b=>{bounds=b},getBounds:()=>bounds,isVisible:()=>visible,
+    showInactive:()=>{visible=true},hide:()=>{visible=false},webContents:{send:(_,r)=>{layout=r}},
+    isAlwaysOnTop:()=>true}
+  const run=(ranges,options)=>positionCapsule(win,screen,'0 1032 1694 1080 0 '+ranges,options)
+  const gaps='60 650 1100 1694'
+  run(gaps,{align:'left'})
+  assert.equal(bounds.x,68)
+  run(gaps,{align:'right'})
+  assert.equal(bounds.x,1524)
+  run(gaps,{align:'center'})
+  assert.equal(bounds.x,480)
+  assert.equal(Math.round(layout.position),31)
+  run(gaps,{align:'free',position:61})
+  assert.equal(bounds.x,1108)
+  run('60 650 1600 1694',{align:'right'})
+  assert.equal(bounds.x,480)
+  run('60 191 1600 1694',{align:'right'})
+  assert.equal(bounds.width,115)
+  for(const ranges of ['60 138 1600 1694','30 380 270 900','50 2000','bad 123','30 270 340']){
+    run(ranges,{align:'right'})
+    assert.equal(visible,false)
+  }
 })
 test('capsule hides immediately on missing bounds and reappears without stealing focus',()=>{
   const {positionCapsule}=require('../src/taskbar.cjs')

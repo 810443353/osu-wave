@@ -5,7 +5,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const controls=$('artNavigation'),seasons=['Все сезоны','Весна','Лето','Осень','Зима']
   let catalog,entries=[],position=0,previous,expand
   const fold=value=>String(value).normalize('NFKC').toLowerCase().replace(/[\s_-]+/g,'')
-  const filename=work=>decodeURIComponent((work[1]||work[0]).split('/').pop())
+  const filename=work=>decodeURIComponent((work[1]||work[0]).split('/').pop().split('?')[0])
   function button(label,action){
     const b=tag('button',tr(label))
     b.onclick=action
@@ -41,15 +41,15 @@ document.addEventListener('DOMContentLoaded',()=>{
       const whole=!term||fold(contest.title+contest.year).includes(term)
       const group=tag('section'),grid=tag('div','','artGrid')
       contest.works.forEach((work,n)=>{
-        const [banner,,name,user]=work
-        if(!whole&&!fold(name).includes(term)&&!fold(filename(work)).includes(term))return
+        const [banner,,name,user,alias]=work
+        if(!whole&&!fold(name).includes(term)&&!fold(alias||'').includes(term)&&!fold(filename(work)).includes(term))return
         const index=entries.length
         const b=button('',()=>{previous=b;show(index,true)})
         const box=tag('div','','artCrop')
         picture(box,banner,name)
         const caption=tag('span',name)
         if(user===-1)caption.append(tag('small',tr('По имени файла')))
-        b.title=name+' · '+filename(work)
+        b.title=[name,alias,filename(work)].filter(Boolean).join(' · ')
         b.append(box,caption)
         grid.append(b)
         entries.push({g,n,work,contest})
@@ -79,7 +79,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     const backwards=index<position
     position=(index+entries.length)%entries.length
     const {contest,g,n,work}=entries[position]
-    const [preview,original,name,id]=work
+    const [preview,original,name,id,alias]=work
     stage.hidden=false
     dialog.classList.add('inArt')
     frame.replaceChildren()
@@ -88,6 +88,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     by.textContent=name
     const line=tag('div')
     line.append(tag('span',tr('Художник')),by)
+    if(alias)line.append(tag('small','@'+alias))
     if(id===-1)line.append(tag('small',tr('По имени файла')))
     const file=filename(work)
     if(id>0&&file.replace(/\.\w+$/,'')!==name&&file.length<44)line.append(tag('small',file))

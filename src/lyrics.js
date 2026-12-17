@@ -38,11 +38,29 @@ const lyrics=(()=>{
   }
   function pair(primary,secondary){
     if(!secondary)return primary
-    // Pair independently timed translations only at matching cues. Never shift a verse by one line.
-    const cues=new Map(secondary.lines.map(l=>[l.at,l.text]))
-    const sameLength=primary.lines.length===secondary.lines.length
-    return {...primary,lines:primary.lines.map((l,i)=>({...l,
-      secondary:primary.synced&&secondary.synced?cues.get(l.at):sameLength?secondary.lines[i].text:''}))}
+    if(!primary.synced||!secondary.synced){
+      // A plain translation can follow the timed original when every line
+      // has a partner. Do not shift later verses across an instrumental gap.
+      const a=primary.lines.filter(l=>l.text),b=secondary.lines.filter(l=>l.text)
+      if(a.length!==b.length)return primary
+      let n=0
+      if(!primary.synced&&secondary.synced)return {synced:true,lines:secondary.lines.map(l=>
+        l.text?{at:l.at,text:a[n++].text,secondary:l.text}:{...l})}
+      return {...primary,lines:primary.lines.map(l=>l.text?{...l,secondary:b[n++].text}:{...l})}
+    }
+    // Independent LRC files can round the same timestamp differently.
+    // Pair only mutually nearest cues, declining ties and larger offsets.
+    function nearest(lines,at){
+      const i=position(lines,at)
+      const before=at-lines[i]?.at,after=lines[i+1]?.at-at
+      if(before===after)return -1
+      if(before<=180&&!(after<before))return i
+      return after<=180?i+1:-1
+    }
+    return {...primary,lines:primary.lines.map((l,i)=>{
+      const other=secondary.lines[nearest(secondary.lines,l.at)]
+      return other&&l.text&&other.text&&nearest(primary.lines,other.at)===i?{...l,secondary:other.text}:l
+    })}
   }
   return {parse,position,pair}
 })()

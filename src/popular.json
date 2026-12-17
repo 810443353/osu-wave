@@ -65,64 +65,64 @@
     ],
     "Camellia": [
       {
+        "artist": "Camellia",
+        "title": "Flamewall",
+        "setId": 1533028,
+        "plays": 10881401
+      },
+      {
         "artist": "Camellia feat. Nanahira",
         "title": "Bassdrop Freaks (2018 \"Redrop\" ver.)",
         "setId": 806859,
-        "plays": 5385087
+        "plays": 5385285
+      },
+      {
+        "artist": "Camellia",
+        "title": "KillerBeast",
+        "setId": 1019290,
+        "plays": 4405338
       },
       {
         "artist": "Camellia feat. Nanahira",
         "title": "Tsukitourou",
         "setId": 383147,
-        "plays": 4371073
+        "plays": 4371307
       },
       {
         "artist": "Camellia",
         "title": "NUCLEAR-STAR",
         "setId": 675779,
-        "plays": 3100878
+        "plays": 3101229
       },
       {
         "artist": "Camellia",
         "title": "Fastest Crash",
         "setId": 331025,
-        "plays": 2681400
+        "plays": 2681553
       },
       {
         "artist": "Camellia",
         "title": "Proluvies",
         "setId": 283815,
-        "plays": 1611965
+        "plays": 1611983
       },
       {
         "artist": "Camellia",
         "title": "Light it up",
         "setId": 514601,
-        "plays": 1357507
+        "plays": 1357543
+      },
+      {
+        "artist": "Camellia",
+        "title": "Exit This Earth's Atomosphere",
+        "setId": 517474,
+        "plays": 1332453
       },
       {
         "artist": "Camellia",
         "title": "Towards The Horizon",
         "setId": 636393,
-        "plays": 948717
-      },
-      {
-        "artist": "Camellia",
-        "title": "d:for the DELTA",
-        "setId": 396370,
-        "plays": 837923
-      },
-      {
-        "artist": "Camellia",
-        "title": "kodama",
-        "setId": 488016,
-        "plays": 760005
-      },
-      {
-        "artist": "Camellia",
-        "title": "#1f1e33",
-        "setId": 1192060,
-        "plays": 604849
+        "plays": 948762
       }
     ],
     "DJ SHARPNEL": [
@@ -206,6 +206,195 @@
         "setId": 2475379,
         "plays": 91047
       }
+    ],
+    "DragonForce": [
+      {
+        "artist": "DragonForce",
+        "title": "Defenders",
+        "setId": 323059,
+        "plays": 6387514
+      },
+      {
+        "artist": "DragonForce",
+        "title": "Ashes of the Dawn",
+        "setId": 786141,
+        "plays": 4037346
+      },
+      {
+        "artist": "DragonForce",
+        "title": "Symphony of the Night",
+        "setId": 459901,
+        "plays": 3374919
+      },
+      {
+        "artist": "DragonForce",
+        "title": "Ring of Fire",
+        "setId": 717015,
+        "plays": 2293605
+      },
+      {
+        "artist": "DragonForce",
+        "title": "Highway to Oblivion",
+        "setId": 1056699,
+        "plays": 1815642
+      },
+      {
+        "artist": "DragonForce",
+        "title": "Inside the Winter Storm",
+        "setId": 613814,
+        "plays": 399339
+      },
+      {
+        "artist": "DragonForce",
+        "title": "The Game",
+        "setId": 514176,
+        "plays": 377064
+      },
+      {
+        "artist": "DragonForce",
+        "title": "My Heart Will Go On",
+        "setId": 2438988,
+        "plays": 259210
+      },
+      {
+        "artist": "DragonForce",
+        "title": "Astral Empire",
+        "setId": 615127,
+        "plays": 247581
+      },
+      {
+        "artist": "DragonForce",
+        "title": "Midnight Madness",
+        "setId": 1136535,
+        "plays": 212103
+      }
+    ],
+    "THE ORAL CIGARETTES": [
+      {
+        "artist": "THE ORAL CIGARETTES",
+        "title": "Kyouran Hey Kids!!",
+        "setId": 372510,
+        "plays": 26465505
+      },
+      {
+        "artist": "THE ORAL CIGARETTES",
+        "title": "Mou Ii kai?",
+        "setId": 807850,
+        "plays": 19825812
+      },
+      {
+        "artist": "THE ORAL CIGARETTES",
+        "title": "BLACK MEMORY",
+        "setId": 889313,
+        "plays": 5994099
+      },
+      {
+        "artist": "THE ORAL CIGARETTES",
+        "title": "ReI",
+        "setId": 754451,
+        "plays": 5198004
+      },
+      {
+        "artist": "THE ORAL CIGARETTES",
+        "title": "5150",
+        "setId": 705655,
+        "plays": 3817179
+      },
+      {
+        "artist": "THE ORAL CIGARETTES",
+        "title": "CATCH ME",
+        "setId": 789885,
+        "plays": 3211821
+      },
+      {
+        "artist": "THE ORAL CIGARETTES",
+        "title": "ONE'S AGAIN",
+        "setId": 854184,
+        "plays": 305802
+      }
+    ],
+    "Linkin Park": [
+      {
+        "artist": "Linkin Park",
+        "title": "Guilty All The Same (feat. Rakim)",
+        "setId": 342472,
+        "plays": 6795934
+      },
+      {
+        "artist": "Linkin Park",
+        "title": "Numb",
+        "setId": 1044940,
+        "plays": 60247
+      },
+      {
+        "artist": "Linkin Park",
+        "title": "A Line In The Sand",
+        "setId": 1772110,
+        "plays": 44723
+      },
+      {
+        "artist": "Linkin Park",
+        "title": "Breaking The Habit",
+        "setId": 860374,
+        "plays": 34769
+      },
+      {
+        "artist": "Linkin Park",
+        "title": "Heavy Is the Crown",
+        "setId": 2255629,
+        "plays": 5446
+      },
+      {
+        "artist": "Linkin Park",
+        "title": "The Emptiness Machine",
+        "setId": 2246905,
+        "plays": 4889
+      },
+      {
+        "artist": "Linkin Park",
+        "title": "VICTIMIZED",
+        "setId": 2290363,
+        "plays": 2465
+      },
+      {
+        "artist": "Linkin Park",
+        "title": "Lost In The Echo",
+        "setId": 2362729,
+        "plays": 266
+      }
+    ],
+    "Ado": [
+      {
+        "artist": "Ado",
+        "title": "USSEEWA",
+        "setId": 1322727,
+        "plays": 12380119
+      },
+      {
+        "artist": "Ado",
+        "title": "RuLe",
+        "setId": 2282715,
+        "plays": 1379256
+      },
+      {
+        "artist": "Ado",
+        "title": "I'm Invincible",
+        "setId": 1871902,
+        "plays": 19504
+      },
+      {
+        "artist": "Ado",
+        "title": "New Genesis",
+        "setId": 1851189,
+        "plays": 14392
+      }
     ]
+  },
+  "dates": {
+    "Camellia": "2026-12-17",
+    "DragonForce": "2026-12-17",
+    "THE ORAL CIGARETTES": "2026-12-17",
+    "Linkin Park": "2026-12-17",
+    "Ado": "2026-12-17"
   }
 }

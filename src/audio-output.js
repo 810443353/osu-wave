@@ -13,10 +13,11 @@ function outputList(devices){
   return {choices,system:physical?.label||system?.label||'',defaultId:physical?.id||system?.groupId||system?.label}
 }
 
-function createAudioOutput({audio,media,storage,makeContext,canRoute,changed,notice}){
+function createAudioOutput({audio,media,storage,makeContext,canRoute,changed,notice,wakeDelays=[700,2000,5000]}){
   let context,devices={choices:[],system:''},selected=storage.outputDevice||''
   let switching=false,blocked=!!selected,warning='',pending=Promise.resolve(),tone
   let suspended=false,queued=0,interruptions=0
+  let wakeTimer,wakeRevision=0
   const supported=!!media?.enumerateDevices&&typeof audio.setSinkId==='function'&&canRoute
   const state=()=>({...devices,selected,supported,busy:queued>0,blocked:blocked||suspended,suspended,warning})
   const draw=()=>changed(state())
@@ -49,15 +50,30 @@ function createAudioOutput({audio,media,storage,makeContext,canRoute,changed,not
     cancelTest()
     audio.pause()
   }
+  function cancelWake(){
+    wakeRevision++
+    clearTimeout(wakeTimer)
+  }
   function suspend(){
+    cancelWake()
     suspended=true
     interrupt()
     draw()
   }
-  function wake(){
+  async function wake(){
+    cancelWake()
+    const revision=wakeRevision
     if(!suspended)interrupt()
     suspended=false
-    return refresh()
+    // Bluetooth endpoints can appear seconds after resume, with no second
+    // devicechange notification. Retry the saved ID only, never start music.
+    async function probe(i){
+      await refresh()
+      if(revision!==wakeRevision||!blocked||!selected||suspended||i>=wakeDelays.length)return
+      wakeTimer=setTimeout(()=>probe(i+1),wakeDelays[i])
+      wakeTimer.unref?.()
+    }
+    return probe(0)
   }
   function unavailable(reason){
     const alert=!blocked||warning!==reason
@@ -165,7 +181,8 @@ function createAudioOutput({audio,media,storage,makeContext,canRoute,changed,not
     refresh()
   }else if(selected)unavailable('Выбранное устройство недоступно')
   audio.addEventListener('volumechange',()=>{cancelTest();draw()})
-  return {state,effects,refresh,test,cancelTest,ready,suspend,wake,select:id=>serialize(()=>switchTo(id,true))}
+  return {state,effects,refresh,test,cancelTest,ready,suspend,wake,pause:interrupt,
+    select(id){cancelWake();return serialize(()=>switchTo(id,true))}}
 }
 
 if(typeof module!=='undefined')module.exports={createAudioOutput,outputList}

@@ -34,13 +34,15 @@ const shortcuts=(()=>{
   // Keep fast, intentional consecutive presses from the same input channel.
   function mediaRouter(dispatch,now=()=>performance.now()){
     const last=new Map()
-    return (combo,source,action)=>{
+    const route=(combo,source,action)=>{
       if(!mediaKey(combo))return
       const time=now(),previous=last.get(combo)
       if(previous&&previous.source!==source&&time-previous.time<160)return
       last.set(combo,{source,time})
       dispatch(combo,media[combo],action)
     }
+    route.reset=()=>last.clear()
+    return route
   }
   function connectSession(session,route,enabled){
     if(!session?.setActionHandler)return

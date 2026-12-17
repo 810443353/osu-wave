@@ -1,6 +1,6 @@
 // Optional UI test. Run with Electron from the project root.
-// Uses a temporary profile, muted audio and no Discord. Only --artist-online
-// opts into a public osu! artist lookup and preview, with a synthetic library.
+// Uses a temporary profile, muted audio and no Discord. --artist-online and
+// --gallery-online opt into public osu! content with a synthetic library.
 const {app,BrowserWindow,session,ipcMain}=require('electron')
 // A test runner may disappear while Electron is still logging. Fail the
 // headless check instead of opening a desktop exception dialog on EPIPE.
@@ -135,7 +135,8 @@ async function run(){
     }else backups.saveBackup(temp,data,['Songs'])
     return true
   })
-  const textData={version:'original',delay:0,files:{original:'[00:00.00]Intro\n[00:05.00]Verse\n[00:10.00]Chorus\n[00:15.00]Bridge\n[00:20.00]Outro'}}
+  const textData={version:'original',delay:0,files:{original:'[00:00.00]Intro\n[00:05.00]Verse\n[00:10.00]Chorus\n[00:15.00]Bridge\n[00:20.00]Outro',
+    russian:'Вступление\nКуплет\nПрипев\nПереход\nФинал'}}
   ipcMain.handle('lyrics',(_,url,action,prefs)=>{
     if(action==='prefs')Object.assign(textData,prefs)
     return textData
@@ -189,7 +190,7 @@ async function run(){
     if(action==='popular')return require(path.join(source,'popular.json'))
     if(action==='directory')return require(path.join(source,'featured.json'))
     if(action==='songs'){
-      if(online&&name==='xi')return require(path.join(source,'artist-links.cjs')).songs(name)
+      if(online&&['xi','Camellia'].includes(name))return require(path.join(source,'artist-links.cjs')).songs(name)
       if(name==='nuphory')return [1,2].map(n=>({title:'Album '+n,songs:[{artist:name,artistId:587,
         title:'Song '+n,featureId:300+n,audio:'https://assets.ppy.sh/artists/587/Songs/'+n+'.mp3'}]}))
       return []
@@ -211,8 +212,9 @@ async function run(){
     cursors.readInstalled(skins[index]).catch(()=>({error:true})))
   const profile=upgrade?session.fromPartition('upgrade'):session.defaultSession
   profile.webRequest.onBeforeRequest({urls:['https://*/*','http://*/*']},(req,done)=>{
-    if(galleryOnline&&req.resourceType==='image'&&req.url.startsWith('https://assets.ppy.sh/contests/297/'))return done({})
-    done({cancel:!(online&&req.method==='GET'&&req.url.startsWith('https://assets.ppy.sh/artists/727/'))})
+    if(galleryOnline&&req.resourceType==='image'&&['contests/297/','contests/5/entries/','media/yuzu/','media/mocha/']
+      .some(prefix=>req.url.startsWith('https://assets.ppy.sh/'+prefix)))return done({})
+    done({cancel:!(online&&req.method==='GET'&&[727,31].some(id=>req.url.startsWith('https://assets.ppy.sh/artists/'+id+'/')))})
   })
   const win=new BrowserWindow({width:1160,height:760,frame:false,show:false,
     webPreferences:{session:profile,sandbox:true,backgroundThrottling:false,preload:path.join(source,'preload.cjs')}})
@@ -234,7 +236,8 @@ async function run(){
     throw Error('Timed out waiting for '+code+' · '+await js("$('toast').textContent"))
   }
   async function capture(name){
-    if(!local&&!online&&!galleryOnline&&!lastTest&&(!tour||process.env.CI))return
+    const preview45=process.argv.includes('--preview45')&&name.startsWith('45-')&&!process.env.CI
+    if(!preview45&&!local&&!online&&!galleryOnline&&!lastTest&&(!tour||process.env.CI))return
     fs.mkdirSync(path.resolve('Архив'),{recursive:true})
     await wc.capturePage()
     await delay(800)
@@ -311,15 +314,33 @@ async function run(){
     await until("$('artFrame').firstChild?.complete&&$('artFrame').firstChild.naturalWidth>0")
     await capture('gallery-art')
     console.log('PASS · full image, author, controls',await js("[$('artFrame').firstChild.naturalWidth,$('artByline').innerText]"))
+    for(const query of ['d o _ o b','Yuzu New Look','osu!taiko Mascot Design']){
+      await js("$('artNavigation').firstElementChild.click();$('artSearch').value="+JSON.stringify(query)+";$('artSearch').oninput()")
+      assert.equal(await js("document.querySelectorAll('.artGrid button').length"),1,query)
+      await until("document.querySelector('.artGrid img')?.naturalWidth>0")
+      await js("document.querySelector('.artGrid button').click()")
+      await until("$('artFrame').firstChild?.naturalWidth>0")
+      console.log('PASS · gallery credit',await js("[$('artFrame').firstChild.naturalWidth,$('artByline').innerText]"))
+    }
     assert.deepEqual(errors,[])
     return
   }
   if(online){
     await load()
+    await js("shelf.navigate('Все','Camellia');$('artistResult').click()")
+    await until("!!document.querySelector('#artistChoices [data-section=online]')")
+    await js(albums+";$('landing').querySelector('.performerHeading button').click()")
+    await until("document.querySelectorAll('.albumTile[data-online]').length>4")
+    const sleeves=await js("Array.from(document.querySelectorAll('.albumTile'),b=>[b.title.split(' · ')[0],!!b.dataset.online])")
+    assert.deepEqual(sleeves.filter(([name])=>/^PLANET(__|\/\/)SHAPER$/.test(name)),[['PLANET//SHAPER',true]])
+    console.log('PASS · Camellia album tiles including singles',sleeves.length)
+    await capture('45-camellia-online')
     await js("shelf.navigate('Все','xi')")
     await js("$('artistResult').click()")
     await until("!!document.querySelector('#artistChoices [data-section=online]')")
-    await js(albums+";$('landing').querySelector('.performerHeading button').click()")
+    await js(albums)
+    assert.ok(await js("$('landing').querySelector('.performerHeading button').title===tr('Получить список альбомов и превью с osu!')"))
+    await js("$('landing').querySelector('.performerHeading button').click()")
     await until("!!document.querySelector('[data-online=official0]')")
     const total=await js("document.querySelectorAll('.albumTile').length")
     assert.equal(await js("Array.from(document.querySelectorAll('.albumTile')).filter(b=>b.title.startsWith('World Fragments ·')).length"),1)
@@ -656,18 +677,19 @@ async function run(){
     await js("$('artistBack').click()")
     assert.ok(await js("document.activeElement.dataset.album==='album1'&&$('list').hidden&&audio.paused"))
     await js("shelf.navigate('playlists')")
-    assert.deepEqual(await js(shelfNames),['xi','Camellia','DJ SHARPNEL','Imperial Circus Dead Decadence'])
+    const moreArtists=['DragonForce','THE ORAL CIGARETTES','Linkin Park','Ado']
+    assert.deepEqual(await js(shelfNames),['xi','Camellia','DJ SHARPNEL','Imperial Circus Dead Decadence',...moreArtists])
     assert.equal(await js("document.querySelectorAll('.performerTile [data-shape=star]').length"),1)
     await js("document.querySelector('.performerTile').click()")
     await until("$('starArtist').getAttribute('aria-pressed')==='true'&&filter==='artist'")
     await js("$('starArtist').click();$('artistBack').click()")
-    assert.ok(await js("filter==='playlists'&&localStorage.waveArtists==='[]'&&document.querySelectorAll('.performerTile').length===4&&audio.paused"))
+    assert.ok(await js("filter==='playlists'&&localStorage.waveArtists==='[]'&&document.querySelectorAll('.performerTile').length===8&&audio.paused"))
     await js("document.querySelector('.performerTile[title=Camellia]').click()")
     await until("!!document.querySelector('#artistChoices [data-section=owc]')")
     await js("$('starArtist').click();document.querySelector('#artistChoices [data-section=owc]').click()")
     assert.ok(await js("!$('artistNote').hidden&&$('artistNote').textContent.includes('osu! World Cup')"))
     await js("$('artistBack').click()")
-    assert.deepEqual(await js(shelfNames),['Camellia','xi','DJ SHARPNEL','Imperial Circus Dead Decadence'])
+    assert.deepEqual(await js(shelfNames),['Camellia','xi','DJ SHARPNEL','Imperial Circus Dead Decadence',...moreArtists])
     await js("document.querySelector('.performerTile').click();$('starArtist').click();$('artistBack').click()")
     assert.equal(await js('localStorage.waveArtists'),'[]')
     console.log('PASS · favorite artists, xi ranked maps, album switch, artist links, pin, reopen and unpin')
@@ -820,6 +842,13 @@ async function run(){
     await until("!!document.querySelector('#artistChoices [data-section=owc]')")
     assert.ok(await js("$('artistChoices').firstChild.getAttribute('aria-pressed')==='true'&&visible.length>0&&audio.paused"))
     await js(albums)
+    assert.equal(await js("document.querySelectorAll('.albumTile').length"),4)
+    await capture('45-camellia')
+    await js("document.querySelector('[data-album=album3]').click()")
+    assert.equal(await js("$('libraryTitle').textContent"),'Tera I/O')
+    assert.ok(await js("visible.some(t=>t.albumNumber===9&&t.title==='Flamewall'&&t.source!=='превью')"))
+    await capture('45-flamewall')
+    await js("$('artistBack').click()")
     await capture('artist-albums')
     await js("document.querySelector('[data-album=album0]').click()")
     assert.equal(await js("$('libraryTitle').textContent"),'crystallized')
@@ -1177,6 +1206,12 @@ async function run(){
     assert.ok(await js("$('title').textContent==='星'&&$('originalLine').hidden"))
     await js("$('folders').close();editSongName(current);$('trackLanguage').value='日本語';$('nameDialog').querySelector('form').requestSubmit()")
     assert.ok(await js("$('title').textContent==='Song 0'&&$('originalLine').textContent==='星'&&!$('originalLine').hidden"))
+    await js("$('translationTarget').value='ru';$('translationTarget').onchange()")
+    assert.ok(await js("$('title').textContent==='Звезда'&&music.matches(current,'звезда')&&music.matches(current,'星')"))
+    await js("editSongName(current);$('translationRu').value='Моя звезда';void 0")
+    await capture('45-dictionary')
+    await js("$('nameDialog').querySelector('form').requestSubmit()")
+    assert.ok(await js("$('title').textContent==='Моя звезда'&&current.title==='Song 0'"))
     await js("editSongName(current);$('customTitle').value='My star';$('nameDialog').querySelector('form').requestSubmit()")
     assert.ok(await js("$('title').textContent==='My star'&&music.matches(current,'my star')&&music.matches(current,'星')&&current.title==='Song 0'"))
     await js("editSongName(current);$('clearName').click();$('nameDialog').querySelector('form').requestSubmit();$('settings').click()")
@@ -1317,6 +1352,11 @@ async function run(){
   await until('!audio.paused&&audio.readyState>=2')
   await js("audio.currentTime=12;handleMedia('MediaStop','session','stop')")
   await until('audio.paused&&audio.currentTime<.1')
+  for(const command of ['pause','stop']){
+    await js("outputs.refresh();window.requestedPlay=start();handleMedia('"+(command==='stop'?'MediaStop':'MediaPlayPause')+"','session','"+command+"');void 0")
+    await js("window.requestedPlay")
+    assert.ok(await js("audio.paused&&audio.currentTime<.1"))
+  }
   await js("$('preferences').showModal();$('keyTab').click();$('mediaHelp').open=true")
   await delay(120)
   assert.deepEqual(registered,{})
@@ -1403,6 +1443,12 @@ async function run(){
   await until("$('lyricLines').children.length===5&&$('lyricDelay').value==='5'")
   await js("$('lyricDone').click()")
   await until("document.querySelector('#lyricLines .now')?.textContent==='Verse'")
+  await js("$('lyricEdit').click();$('lyricVersion').value='russian';$('lyricBoth').checked=true;$('lyricVersion').onchange()")
+  await until("!!$('lyricLines').querySelector('small')")
+  await js("$('lyricDone').click();$('lyricLines').children[2].querySelector('small').click()")
+  await until("!audio.seeking&&audio.currentTime>=15&&audio.currentTime<17&&document.querySelector('#lyricLines .now')?.textContent==='ПрипевChorus'")
+  assert.ok(await js("!audio.paused"))
+  await capture('45-lyrics')
   await js("$('lyricClose').click()")
   assert.ok(await js("$('lyricPanel').hidden&&!audio.paused&&$('theaterRoot').dataset.mode==='meter'"))
   await js("$('theaterPlay').click()")
@@ -1586,6 +1632,11 @@ async function run(){
   await capture('history-menu')
   await js("$('openGallery').click()")
   await until("$('artGallery').open&&$('artRows').childElementCount>=50")
+  await js("$('artYear').value='2016';$('artSearch').value='Keizami';$('artSearch').oninput()")
+  assert.equal(await js("document.querySelectorAll('.artGrid button').length"),1)
+  await js("document.querySelector('.artGrid button').click()")
+  assert.ok(await js("$('artByline').innerText.includes('d o _ o b')&&$('artByline').innerText.includes('@keizami')"))
+  await js("$('artNavigation').firstChild.click()")
   await js("$('artYear').value='2025';$('artSeason').value='4';$('artSearch').value='kaito thighs';$('artSearch').oninput()")
   assert.equal(await js("document.querySelectorAll('.artGrid button').length"),1)
   await js("document.querySelector('.artGrid button').click()")

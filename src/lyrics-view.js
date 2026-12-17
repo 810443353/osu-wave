@@ -14,10 +14,11 @@ const lyricView=(()=>{
     const list=$('lyricLines')
     const index=lyrics.position(visibleLines.lines,audio.currentTime*1000-data.delay)
     if(index===active&&!force)return
-    list.children[active]?.classList.remove('now')
+    const old=list.children[active]
+    if(old){old.classList.remove('now');old.tabIndex=-1}
     active=index
     const line=list.children[index]
-    line?.classList.add('now')
+    if(line){line.classList.add('now');line.tabIndex=0}
     const y=line?list.clientHeight/2-line.offsetTop-line.offsetHeight/2:list.clientHeight/2
     list.style.setProperty('--shift',Math.round(y)+'px')
   }
@@ -25,11 +26,11 @@ const lyricView=(()=>{
     const variant=data.version,raw=data.files[variant]
     const paired=variant!=='original'&&!!data.files.original&&!!raw
     $('lyricHint').textContent=tr(Object.keys(data.files).length?
-      'Выберите версию и добавьте свой файл. Для двух строк нужны совпадающие таймкоды.':
+      'Для показа с оригиналом нужны близкие таймкоды LRC или столько же строк в TXT.':
       'Откройте локальный файл LRC с таймкодами или обычный TXT.')
     $('lyricVersion').value=variant
     for(const option of $('lyricVersion').options){
-      const label={original:'Оригинал',english:'Английский перевод',latin:'Ромадзи'}[option.value]
+      const label={original:'Оригинал',english:'Английский перевод',latin:'Ромадзи',russian:'Русский перевод'}[option.value]
       option.textContent=tr(label)+(data.files[option.value]?'  ✓':'')
     }
     $('lyricPair').hidden=!paired
@@ -42,6 +43,8 @@ const lyricView=(()=>{
     const primary=raw&&lyrics.parse(raw)
     visibleLines=primary&&paired&&data.both?lyrics.pair(primary,lyrics.parse(data.files.original)):primary
     $('lyricTiming').hidden=!visibleLines?.synced
+    if(visibleLines?.synced&&audio.duration>0&&visibleLines.lines.at(-1)?.at+data.delay>audio.duration*1000+3000)
+      $('lyricHint').textContent=tr('Таймкоды выходят за пределы песни. Проверьте версию трека и сдвиг.')
     list.classList.toggle('synced',!!visibleLines?.synced)
     list.scrollTop=0
     active=-2
@@ -50,6 +53,12 @@ const lyricView=(()=>{
       for(const row of visibleLines.lines){
         const line=tag('div',row.text||'♪')
         if(row.secondary)line.append(tag('small',row.secondary))
+        if(visibleLines.synced){
+          line.dataset.cue=row.at
+          line.tabIndex=-1
+          line.setAttribute('role','button')
+          line.title=tr('Перейти к строке')
+        }
         frag.append(line)
       }
       list.append(frag)
@@ -96,6 +105,16 @@ const lyricView=(()=>{
     else if(showing()&&source!==t.audio)load()
   }
   function init(){
+    function jump(e){
+      const line=e.target.closest('[data-cue]')
+      if(!line||source!==current?.audio||!data||!visibleLines?.synced||!Number.isFinite(audio.duration))return
+      const seconds=Math.max(0,(Number(line.dataset.cue)+data.delay)/1000)
+      if(seconds<audio.duration)audio.currentTime=seconds
+    }
+    $('lyricLines').onclick=jump
+    $('lyricLines').onkeydown=e=>{
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();jump(e)}
+    }
     $('lyricToggle').onclick=()=>{
       if(showing())return close()
       $('lyricPanel').hidden=false

@@ -38,7 +38,12 @@ function createTransfer(music,shortcuts,sound,capsule){
       let key
       try{key=JSON.parse(raw)}catch{return []}
       if(!Array.isArray(key)||!/^set:\d+$|^artist:\d+$/.test(key[0]))return []
-      return [[JSON.stringify([key[0],safe(key[1]),safe(key[2])]),{title:safe(value.title),language:safe(value.language,40)}]]
+      const translations={}
+      for(const code of ['ru','en','ja']){
+        const text=safe(value.translations?.[code],240)
+        if(text)translations[code]=text
+      }
+      return [[JSON.stringify([key[0],safe(key[1]),safe(key[2])]),{title:safe(value.title),language:safe(value.language,40),translations}]]
     })
     return {
       ...fields(p,'design lang order speed customRate keepPitch ncDrums waveHits waveHitVolume originalTitles originalArtists'),
@@ -46,7 +51,7 @@ function createTransfer(music,shortcuts,sound,capsule){
       miniDisplay:fields(p.miniDisplay,'auto delay text position opacity width alpha'),
       capsuleDisplay:capsule.read(p.capsuleDisplay),keys,
       waveCursor:cur?{...fields(cur,'size x y corner trail'),name:safe(cur.name,80),image:image(cur.image),tail:image(cur.tail)}:undefined,
-      waveNames:{...fields(names,'mode alternate'),languages:rows(names.languages||[],100).map(s=>safe(s,40)),edits},
+      waveNames:{...fields(names,'mode alternate target'),languages:rows(names.languages||[],100).map(s=>safe(s,40)),edits},
       waveSound:sound.settings(JSON.stringify(p.waveSound)),
       wavePitch:pitch.clean(p.wavePitch,true),
       designs:rows(p.designs||[],500).map(theme).filter(t=>typeof t.id==='string'&&t.name&&typeof t.motif==='string')

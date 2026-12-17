@@ -11,7 +11,7 @@ function appearance(value){
 capsule.style(appearance)
 capsuleView.drag($('barReturn'),()=>({
   travel:Number(document.documentElement.style.getPropertyValue('--pill-travel')),
-  position:display.position
+  position:Number(document.documentElement.style.getPropertyValue('--pill-position')||display.position)
 }),position=>capsule.action('position',position))
 
 function drawVolume(){

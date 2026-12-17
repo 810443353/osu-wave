@@ -335,6 +335,13 @@
     <select id="trackLanguage"></select>
     <label for="customTitle">Своё название</label>
     <input id="customTitle" type="text" autocomplete="off" maxlength="240" placeholder="Из карты">
+    <details id="titleDictionary">
+      <summary>Мои переводы названия</summary>
+      <p>Используются в режиме «По языкам». Своё название имеет приоритет.</p>
+      <label>Русский<input id="translationRu" lang="ru" maxlength="240" autocomplete="off"></label>
+      <label>English<input id="translationEn" lang="en" maxlength="240" autocomplete="off"></label>
+      <label>日本語<input id="translationJa" lang="ja" maxlength="240" autocomplete="off"></label>
+    </details>
     <p>Меняется только отображение в плеере. Файлы osu! останутся прежними.</p>
     <div class="line"><button type="button" id="clearName">Сбросить</button><button type="submit" class="pink">Сохранить</button></div>
   </form>
@@ -386,7 +393,7 @@
       <div id="lyricEditor" hidden>
         <p id="lyricHint"></p>
         <select id="lyricVersion" aria-label="Текст песни">
-          <option value="original">Оригинал</option><option value="latin">Ромадзи</option><option value="english">Английский перевод</option>
+          <option value="original">Оригинал</option><option value="latin">Ромадзи</option><option value="english">Английский перевод</option><option value="russian">Русский перевод</option>
         </select>
         <label id="lyricPair"><input id="lyricBoth" type="checkbox"> Вместе с оригиналом</label>
         <label id="lyricTiming">Сдвиг текста, с <input type="number" id="lyricDelay" min="-30" max="30" step="0.1" value="0"></label>
@@ -816,7 +823,11 @@
     <option value="languages">По языкам</option>
   </select></label>
   <div id="languageRules" hidden>
-    <p>Для выбранных языков берём латиницу из карты. Для остальных оставляем оригинал.</p>
+    <label>Показывать<select id="translationTarget">
+      <option value="">Латиница из карты</option>
+      <option value="ru">Русский</option><option value="en">English</option><option value="ja">日本語</option>
+    </select></label>
+    <p>Выберите исходные языки. Если перевода в локальном словаре нет, останется оригинал.</p>
     <div id="spellingLanguages"></div>
   </div>
   <label>Имена исполнителей в оригинале<input type="checkbox" id="originalArtists"></label>

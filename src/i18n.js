@@ -427,12 +427,15 @@ Discord не принял статус. Если ошибка повторитс
 Сдвиг текста, с|Lyric delay, s|歌詞の遅延（秒）
 Ромадзи|Romaji|ローマ字
 Английский перевод|English translation|英訳
+Русский перевод|Russian translation|ロシア語訳
+Перейти к строке|Jump to this line|この行に移動
+Таймкоды выходят за пределы песни. Проверьте версию трека и сдвиг.|Some timestamps are past the end. Check the track version and delay.|曲の長さを超える時刻があります。曲のバージョンと遅延を確認してください。
 Вместе с оригиналом|Show with original|原文を併記
 Загрузить файл|Load file|ファイルを開く
 Убрать текст|Remove lyrics|歌詞を削除
 Убрать эту версию текста из плеера?|Remove this version from the player?|この歌詞をプレイヤーから削除しますか？
 Только для локальных треков|Local tracks only|ローカル曲のみ
-Выберите версию и добавьте свой файл. Для двух строк нужны совпадающие таймкоды.|Choose a version and add your file. Use matching timestamps for two lines.|種類を選んでファイルを追加します。2 行表示には時刻を合わせてください。
+Для показа с оригиналом нужны близкие таймкоды LRC или столько же строк в TXT.|To show both versions, use similar LRC timestamps or the same number of lines in TXT.|原文と一緒に表示するには、時刻が近い LRC または行数が同じ TXT を使ってください。
 Топ исполнителей|Top artists|トップアーティスト
 Не удалось сохранить PNG|Could not save PNG|PNG を保存できませんでした
 Прослушивания|Plays|再生回数
@@ -586,7 +589,11 @@ osu!wave — бесплатный независимый плеер для со�
 Оригинал|Original|原語
 По языкам|By language|言語ごと
 Оригинал под названием|Show original below the title|曲名の下に原語を表示
-Для выбранных языков берём латиницу из карты. Для остальных оставляем оригинал.|Use the beatmap’s Latin spelling for selected languages. Keep the original for others.|選択した言語では譜面のローマ字表記を使い、それ以外は原語のまま表示します。
+Показывать|Display as|表示形式
+Латиница из карты|Beatmap Latin spelling|譜面のローマ字表記
+Выберите исходные языки. Если перевода в локальном словаре нет, останется оригинал.|Choose source languages. Missing translations fall back to the original title.|元の言語を選びます。ローカル辞書に訳がない曲は原題で表示します。
+Мои переводы названия|My title translations|自分の曲名翻訳
+Используются в режиме «По языкам». Своё название имеет приоритет.|Used in By language mode. A custom title takes priority.|「言語ごと」で使います。カスタム曲名が優先されます。
 Название и язык|Title and language|曲名と言語
 Язык названия|Title language|曲名の言語
 Своё название|Custom title|カスタム曲名
