@@ -155,7 +155,7 @@ final class Capsule {
             LinearLayout page=line(home,true);
             page.setGravity(Gravity.TOP);
             int side=Math.max(dp(home,18),(home.getResources().getDisplayMetrics().widthPixels-dp(home,540))/2);
-            page.setPadding(side,dp(home,8),side,0);
+            page.setPadding(side,dp(home,20),side,dp(home,8));
             LinearLayout heading=line(home,false);
             TextView label=text(home,"Капсула",24,WHITE);
             label.setTypeface(Typeface.DEFAULT_BOLD);
@@ -275,7 +275,15 @@ final class Capsule {
             align=section("");
             choices(new String[]{"Слева","По центру","Справа"},0,style.position%50==0 ? style.position/50 : -1,
                 n -> { style.position=n*50; build(); });
-            slider(style.position,0,100,n -> style.position=n);
+            LinearLayout presets=(LinearLayout)body.getChildAt(body.getChildCount()-1);
+            slider(style.position,0,100,n -> {
+                style.position=n;
+                for (int i=0;i<3;i++) {
+                    TextView b=(TextView)presets.getChildAt(i);
+                    b.setTextColor(n==i*50 ? 0xff211821 : WHITE);
+                    b.setBackground(n==i*50 ? bg(home,PINK,14) : null);
+                }
+            });
             alpha=section("");
             slider(style.opacity,40,100,n -> style.opacity=n);
             inset=section("");

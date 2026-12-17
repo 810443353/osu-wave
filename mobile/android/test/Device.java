@@ -136,9 +136,16 @@ public final class Device extends Instrumentation {
                 bar.getChildAt(2).performClick();
             });
             until("pause via overlay",() -> !app.player.playing);
-            runOnMainSync(() -> ((android.view.ViewGroup)app.player.overlay).getChildAt(4).performClick());
+            runOnMainSync(() -> ((android.view.ViewGroup)app.player.overlay).getChildAt(2).performClick());
+            until("resume via overlay",() -> app.player.playing && app.player.position()>200);
+            int[] atClose = new int[1];
+            runOnMainSync(() -> {
+                atClose[0] = app.player.position();
+                ((android.view.ViewGroup)app.player.overlay).getChildAt(4).performClick();
+            });
             until("hide without stopping",() -> app.player!=null && app.player.overlay==null &&
-                !app.getSharedPreferences("wave",0).getBoolean("overlay",true));
+                !app.getSharedPreferences("wave",0).getBoolean("overlay",false) &&
+                app.player.playing && app.player.position()>atClose[0]+500);
             runOnMainSync(() -> app.player.stopSelf());
             until("stop",() -> app.player==null);
             result.putString("result","WAVE_OK");
