@@ -232,10 +232,10 @@ struct LibraryView: View {
     private var capsule: some View {
         HStack(spacing: 0) {
             Button { expanded = true } label: {
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(spacing: 1) {
                     Text(player.current?.title ?? "").font(.system(size: 13, weight: .semibold))
                     Text(player.current?.artist ?? "").font(.system(size: 11)).foregroundStyle(.secondary)
-                }.lineLimit(1).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
+                }.lineLimit(1).frame(width: 44, height: 44).padding(.leading, 12).contentShape(Rectangle())
             }.accessibilityHint("Открыть плеер")
             Button { player.skip(-1) } label: {
                 Image(systemName: "backward.end.fill").frame(width: 35, height: 44).contentShape(Rectangle())
@@ -249,9 +249,9 @@ struct LibraryView: View {
                 Image(systemName: "forward.end.fill").frame(width: 35, height: 44).contentShape(Rectangle())
             }
             heart(player.current, compact: true).font(.system(size: 16))
+                .frame(width: 44).padding(.trailing, 12)
         }.buttonStyle(.plain).font(.system(size: 13, weight: .semibold))
-            .padding(.leading, 17).padding(.trailing, 7)
-            .frame(maxWidth: 252, minHeight: 48)
+            .frame(minHeight: 48)
             .background(Color(red: 0.14, green: 0.13, blue: 0.17).opacity(0.96), in: Capsule())
             .overlay(Capsule().stroke(.white.opacity(0.12), lineWidth: 0.7).allowsHitTesting(false))
             .shadow(color: .black.opacity(0.2), radius: 8, y: 3)
