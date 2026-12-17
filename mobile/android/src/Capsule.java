@@ -37,7 +37,10 @@ final class Capsule {
             .putBoolean("pillHidden",hidden).apply();
     }
     private static int clamp(int x,int min,int max) { return Math.min(max,Math.max(min,x)); }
-    int width() { return new int[]{212,242,276}[size]; }
+    int width(boolean floating) {
+        // The extra action in the overlay needs room on both sides of the transport.
+        return floating ? 232+26*size : 194+22*size;
+    }
     int height() { return new int[]{40,46,50}[size]; }
     int height(Player p) { return height()+(p!=null&&p.inRoom()?18:0); }
     private int background(Context c,Player p) {
@@ -83,16 +86,21 @@ final class Capsule {
         bar.setBackground(surface);
         bar.setAlpha(opacity/100f);
         boolean haveSong=p!=null&&p.track!=null,room=haveSong&&p.inRoom();
-        row.setPadding(dp(c,15),0,dp(c,7),0);
         bar.addView(row,-1,dp(c,height()));
+        // Equal side columns anchor the pause button even when the title is short,
+        // the recording is missing or the overlay adds a close button.
         LinearLayout title=line(c,true);
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(dp(c,12),0,0,0);
         title.setTag("grip");
         TextView name=text(c,haveSong?p.track.title:"Snow",size+12,ink);
+        name.setGravity(Gravity.CENTER);
         name.setTypeface(Typeface.DEFAULT_BOLD);
         name.setIncludeFontPadding(false);
         title.addView(name);
         if(size>0&&!room){
             TextView artist=text(c,haveSong?p.track.artist:"Wave",size+10,ink==WHITE?0xffbcb9c7:0xff534a59);
+            artist.setGravity(Gravity.CENTER);
             artist.setIncludeFontPadding(false);
             title.addView(artist);
         }
@@ -107,10 +115,14 @@ final class Capsule {
         icon(row,"toggle",playing?R.drawable.pause:R.drawable.play,t(playing?R.string.pause:R.string.play),
             ()->p.toggle(),ink,true,preview);
         icon(row,"next",R.drawable.next,t(R.string.next_song),()->p.move(1),ink,false,preview);
+        LinearLayout actions=line(c,false);
+        actions.setGravity(Gravity.CENTER);
+        actions.setPadding(0,0,dp(c,floating?4:12),0);
+        row.addView(actions,new LinearLayout.LayoutParams(0,-1,1));
         boolean liked=haveSong&&p.liked();
-        if(!haveSong||p.track.file!=null)icon(row,"heart",liked?R.drawable.liked:R.drawable.heart,
+        if(!haveSong||p.track.file!=null)icon(actions,"heart",liked?R.drawable.liked:R.drawable.heart,
             t(liked?R.string.unlike:R.string.like),()->p.favorite(),liked?accent:ink,false,preview);
-        if(floating)icon(row,"hide",R.drawable.close,t(R.string.hide_capsule),()->{
+        if(floating)icon(actions,"hide",R.drawable.close,t(R.string.hide_capsule),()->{
             prefs.edit().remove("overlay").apply();
             p.overlay();
         },ink,false,preview);
@@ -130,9 +142,9 @@ final class Capsule {
     View rail(Context c,Player p,boolean preview) {
         LinearLayout rail = line(c,false);
         View pill = bar(c,p,false,preview);
-        rail.addView(pill,dp(c,width()),dp(c,height(p)));
+        rail.addView(pill,dp(c,width(false)),dp(c,height(p)));
         rail.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
-            int w=Math.min(r-l,dp(c,width()));
+            int w=Math.min(r-l,dp(c,width(false)));
             if (w<=0) return;
             LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams)pill.getLayoutParams();
             int left=Math.round((r-l-w)*position/100f);

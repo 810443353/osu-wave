@@ -242,7 +242,7 @@ public final class Player extends Service {
         Capsule style = new Capsule(this);
         View pill = style.bar(this,this,true,false);
         int screen = getResources().getDisplayMetrics().widthPixels;
-        int width = Math.min(Home.dp(this,style.width()+24),screen-Home.dp(this,24));
+        int width = Math.min(Home.dp(this,style.width(true)),screen-Home.dp(this,24));
         WindowManager.LayoutParams params = new WindowManager.LayoutParams(width,Home.dp(this,style.height(this)),
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT);

@@ -24,6 +24,28 @@ public final class Device extends Instrumentation {
 
     @Override public void onCreate(Bundle b) { super.onCreate(b); start(); }
 
+    private void checkControls(Library app) {
+        runOnMainSync(()->{
+            Capsule style = new Capsule(app);
+            for(int i=0;i<3;i++) for(boolean floating : new boolean[]{false,true}) {
+                style.size=i;
+                android.view.View bar=style.bar(app.home,app.player,floating,true);
+                int width=Home.dp(app,style.width(floating)),height=Home.dp(app,style.height(app.player));
+                bar.measure(android.view.View.MeasureSpec.makeMeasureSpec(width,android.view.View.MeasureSpec.EXACTLY),
+                    android.view.View.MeasureSpec.makeMeasureSpec(height,android.view.View.MeasureSpec.EXACTLY));
+                bar.layout(0,0,width,height);
+                android.view.View pause=bar.findViewWithTag("toggle"), prev=bar.findViewWithTag("previous"),
+                    next=bar.findViewWithTag("next"), title=bar.findViewWithTag("grip");
+                if(Math.abs(pause.getLeft()+pause.getRight()-width)>1 || prev.getRight()!=pause.getLeft()
+                    || next.getLeft()!=pause.getRight() || title.getRight()!=prev.getLeft())
+                    throw new AssertionError("Off-center controls: "+i+" floating="+floating);
+                android.view.View end=bar.findViewWithTag(floating?"hide":"heart");
+                if(end==null || end.getRight()>((android.view.View)end.getParent()).getWidth())
+                    throw new AssertionError("Clipped controls: "+i+" floating="+floating);
+            }
+        });
+    }
+
     // Sample only this app process, not the emulator, OS media stack or WebView renderer.
     // The smoke APK uses the same WAV files for both displays and both overlay states.
     private void sample(Library app, String name, Bundle result) {
@@ -139,6 +161,7 @@ public final class Device extends Instrumentation {
         until("live guest",()->app.player.playing&&room[0].playing());
         sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
         until("back keeps room",()->app.visible&&app.home.hasWindowFocus()&&app.activeRoom==room[0]);
+        checkControls(app);
         capture("guest");
         runOnMainSync(()->app.home.startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
@@ -233,6 +256,8 @@ public final class Device extends Instrumentation {
             });
             until("play",() -> app.player!=null && app.player.ready && app.player.position()>2600);
             sample(app,"foreground",result);
+            checkControls(app);
+            result.putString("wave_controls","centered in 3 sizes, inline and floating, solo and room");
             capture("player");
             runOnMainSync(()->app.home.sleeve.performClick());
             until("expanded player",()->app.home.sleeve.dialog!=null&&app.home.sleeve.dialog.isShowing());
