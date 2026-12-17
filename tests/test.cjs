@@ -829,6 +829,37 @@ test('login is opt-in, preserves the launcher path and view, and reports blocked
   assert.equal(mac.atLogin(),'mini')
   assert.equal(create({...stub,isPackaged:false},null,'win32').read().supported,false)
 })
+test('Windows tracks its named Run entry even when Electron reports openAtLogin=false',t=>{
+  const {create,flag}=require('../src/startup.cjs')
+  const home=fs.mkdtempSync(path.join(os.tmpdir(),'wave-login-win-'))
+  t.after(()=>fs.rmSync(home,{recursive:true,force:true}))
+  const file=path.join(home,'osu!wave V2.0.exe')
+  fs.writeFileSync(file,'placeholder')
+  const entry={scope:'user',name:'osu!wave',path:file.toUpperCase(),args:[],enabled:true}
+  const other=[{...entry,scope:'machine'},{...entry,name:'another app'},{...entry,path:file+'.old'}]
+  let own={...entry},writes=0
+  const app={isPackaged:true,getPath:()=>home,
+    getLoginItemSettings:()=>({openAtLogin:false,executableWillLaunchAtLogin:true,
+      launchItems:own?[...other,own]:other}),
+    setLoginItemSettings:options=>{
+      assert.deepEqual(options,{path:file,args:[flag],name:'osu!wave',openAtLogin:!own})
+      writes++
+      own=options.openAtLogin?{...entry}:null
+    }}
+  const login=create(app,file,'win32','child.exe',[])
+  assert.deepEqual(login.read(),{supported:true,view:'full',enabled:true,pending:false})
+  assert.equal(login.write(true,'mini').view,'mini')
+  assert.equal(writes,0)
+  own.enabled=false
+  assert.equal(login.read().pending,true)
+  assert.deepEqual(login.write(false,'mini'),{supported:true,view:'mini',enabled:false,pending:false})
+  assert.deepEqual(login.write(true,'bar'),{supported:true,view:'bar',enabled:true,pending:false})
+  assert.equal(create(app,file,'win32','child.exe',[flag]).atLogin(),'bar')
+  assert.equal(writes,2)
+  own=null
+  app.setLoginItemSettings=()=>{}
+  assert.equal(login.write(true,'full').error,true)
+})
 test('Linux login entry stays in the test config, escapes paths and protects unrelated files',t=>{
   const {create,flag,entry}=require('../src/startup.cjs')
   const home=fs.mkdtempSync(path.join(os.tmpdir(),'wave-desktop-'))

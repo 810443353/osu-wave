@@ -1,6 +1,7 @@
 // Registered only on explicit opt-in in Settings. Login never starts playback.
 const fs=require('node:fs'),path=require('node:path')
 const flag='--wave-login'
+const windowsName='osu!wave'
 const owner='X-osu-wave-autostart=true'
 const mode=(value,platform)=>value==='mini'||(value==='bar'&&platform==='win32')?value:'full'
 function entry(exe){
@@ -38,6 +39,15 @@ function create(app,launcher,platform=process.platform,exe=process.execPath,args
         return {supported:true,view,enabled:!!raw&&raw.includes(entry(exe).trim())&&!/^Hidden=true\s*$/mi.test(raw)}
       }
       const result=app.getLoginItemSettings(options)
+      // Electron checks openAtLogin under the AppUserModelID, even when
+      // setLoginItemSettings wrote a custom Run value. Keep the existing
+      // name so earlier portable builds can be detected and switched off.
+      if(windows&&Array.isArray(result.launchItems)){
+        const target=path.win32.normalize(options.path).toLowerCase()
+        const item=result.launchItems.find(i=>i.scope==='user'&&i.name.toLowerCase()===windowsName&&
+          path.win32.normalize(i.path).toLowerCase()===target)
+        return {supported:true,view,enabled:!!item,pending:item?.enabled===false}
+      }
       const pending=result.status==='requires-approval'||(windows&&result.openAtLogin&&result.executableWillLaunchAtLogin===false)
       return {supported:true,view,enabled:!!(result.openAtLogin||pending),pending:!!pending}
     }catch{return {supported:true,view,enabled:false,error:true}}
@@ -56,7 +66,7 @@ function create(app,launcher,platform=process.platform,exe=process.execPath,args
             fs.writeFileSync(file,entry(exe),{flag:existing===null?'wx':'w',mode:0o600})
           }else if(existing!==null)fs.unlinkSync(file)
         }else{
-          app.setLoginItemSettings({...options,openAtLogin:enabled,...windows?{name:'osu!wave'}:{}})
+          app.setLoginItemSettings({...options,openAtLogin:enabled,...windows?{name:windowsName}:{}})
         }
       }
       const result=read()
