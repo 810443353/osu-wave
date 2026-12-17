@@ -1033,6 +1033,15 @@ async function run(){
     return
   }
   if(recordingsOnly){
+    if(tracks.filter(t=>t.setId===2282323).length===19){
+      await js("shelf.navigate('Все','Nightcore Jump Practice')")
+      await until("!busy&&visible.filter(t=>t.setId===2282323).length===19")
+      await js("favorite(visible.filter(t=>t.setId===2282323)[3]);shelf.navigate('fav','')")
+      await until("visible.length===1&&visible[0].setId===2282323")
+      await js("favorite(visible[0]);shelf.navigate('Все','')")
+      await until("!fav.size&&visible.length>19")
+      console.log('PASS · exactly one favorite out of 19 recordings in Nightcore Jump Practice')
+    }
     // Regression for #2. The six files in this set have different sizes,
     // so comparing byte-identical copies alone cannot group them.
     if(tracks.filter(t=>t.setId===914371).length===6){

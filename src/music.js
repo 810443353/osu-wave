@@ -88,7 +88,7 @@ const music=(()=>{
     }
     return [...ids]
   }
-  const contains=(set,t)=>!!t&&(set.has(favoriteKey(t))||set.has(key(t))||keys(t).some(id=>set.has(id)))
+  const contains=(set,t)=>!!t&&set.size>0&&(set.has(favoriteKey(t))||set.has(key(t))||keys(t).some(id=>set.has(id)))
   function migrateHearts(fav,tracks,previews,last){
     let changed=false
     const groups=new Map()
