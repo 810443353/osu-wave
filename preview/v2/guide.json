@@ -1,6 +1,7 @@
 {
   "en": {
     "name": "English",
+    "about": "osu!wave is a free, independent community player for music in your local osu! beatmaps. It is unaffiliated with the osu! team or ppy.",
     "title": "What’s new in v2.0",
     "image": "Playback queue with a demo library",
     "guide": "Getting started",
@@ -25,6 +26,7 @@
   },
   "ru": {
     "name": "Русский",
+    "about": "osu!wave — независимый бесплатный плеер для сообщества osu!. Он собирает музыку из ваших карт в одну локальную библиотеку. Проект не связан с командой osu! или ppy.",
     "title": "Что нового в v2.0",
     "image": "Очередь воспроизведения на тестовой библиотеке",
     "guide": "С чего начать",
@@ -49,6 +51,7 @@
   },
   "ja": {
     "name": "日本語",
+    "about": "osu!wave は端末内の譜面の音楽をまとめて聴ける、コミュニティ向けの無料プレイヤーです。osu! チームや ppy とは独立した非公式プロジェクトです。",
     "title": "v2.0 の新機能",
     "image": "デモ用ライブラリの再生キュー",
     "guide": "使い方",

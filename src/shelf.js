@@ -354,12 +354,14 @@ const shelf=(()=>{
   const updateArtistPlays=()=>artistView.summary()
   function layout(preserve){
     const page=group(),lib=page==='Все',owc=tournaments.active()
-    const landing=!lib&&!owc&&!selected,game=page==='collections',browsing=game&&landing
+    const albums=page==='artist'&&selected?.tab==='albums'&&!selected.record
+    const landing=albums||!lib&&!owc&&!selected,game=page==='collections',browsing=game&&landing
     for(const b of document.querySelectorAll('nav button'))b.classList.toggle('active',b.dataset.page===(page==='artist'?'Все':page))
     $('artistResult').hidden=true
     $('artistPane').hidden=page!=='artist'
     $('artistNote').hidden=true
     $('officialAlbums').hidden=true
+    $('albumEdition').hidden=true
     $('profileMenu').classList.toggle('active',page==='profile')
     for(const b of document.querySelectorAll('#sources button'))b.classList.toggle('active',b.dataset.filter===filter)
     $('landing').hidden=!landing
@@ -399,6 +401,7 @@ const shelf=(()=>{
       const root=$('landing')
       const y=preserve?root.scrollTop:0
       root.replaceChildren()
+      if(albums)artistView.songs(selected,localOnly)
       if(page==='owc')tournaments.gallery(root)
       if(page==='playlists')gallery(root)
       if(game)collectionGallery(root)

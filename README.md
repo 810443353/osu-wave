@@ -4,9 +4,24 @@
 
 # osu!wave — a free osu! music player for Windows
 
+**osu!wave is a free, independent project built for the osu! community** by [tohrumeow](https://osu.ppy.sh/users/12764986). It is unofficial and has no affiliation with the osu! team or ppy.
+
+If you have hundreds of beatmaps, finding one song among all those folders and difficulties can be hard. osu!wave brings the music from your **osu!stable** and **osu!lazer** beatmaps into one local library. Search by song or artist, make playlists and listen offline without running the game or signing in.
+
 **[v1.03](https://github.com/tohrumeow/osu-wave/releases/tag/v1.03-r2) is a pre-release.** Three VirusTotal engines flagged v1.02. [Read the findings and compare hashes](SECURITY-CHECK.md).
 
-Play songs from your **osu!stable** and **osu!lazer** beatmaps without opening the game. Listen offline, browse your in-game collections, or watch a storyboard in the mini player. Your playlists and listening history stay on your PC. No account is required.
+## Where the music comes from and who owns it
+
+- **Full tracks** play from beatmap files on your device. The download includes no music collection. You can listen without uploading your files to a server.
+- **Covers and previews** may load from osu! servers. A preview is a short excerpt. Full playback requires a beatmap with audio. In the OWC section you can choose to download an available beatmap from an osu! tournament pack.
+- **Shared playlists in v2.0** use a small `.osuwave` file. It contains the playlist name, track order, artists, titles and available beatmap IDs. It contains no audio or local paths. The recipient’s player looks for matches in their own library.
+- **Music, beatmaps, artwork, videos and storyboards** belong to their creators and other rights holders. The [MIT license](LICENSE) covers the osu!wave code. It gives you no permission to publish, sell or redistribute other people’s work. Use material you have the right or permission to use and follow the [osu! terms of service](https://osu.ppy.sh/legal/en/Terms).
+
+**When the player connects.** Your library and playlists stay on your device. Online catalogs, profiles and media use osu! services. The player also checks GitHub for updates by default. You can turn off automatic checks. Sharing your status with Discord or listening history with Last.fm is opt-in where available.
+
+If a credit is wrong or you have a concern about your work, [open an issue](https://github.com/tohrumeow/osu-wave/issues) with the title and a link to the source. Issues are public, so please keep private documents and audio files out of the report.
+
+## Windows build
 
 [Try the beatmap previews](https://tohrumeow.github.io/osu-wave/) · [Updates and screenshots](https://tohrumeow.github.io/osu-wave/updates/) · [Set up Discord Rich Presence](#discord-rich-presence)
 

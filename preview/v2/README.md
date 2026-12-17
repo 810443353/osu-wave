@@ -1,10 +1,12 @@
-# osu!wave v2.0 · Preview 40
+# osu!wave v2.0 · Preview 41
 
 [English](#en) · [Русский](#ru) · [日本語](#ja)
 
 <a id="en"></a>
 
 ## What’s new in v2.0
+
+osu!wave is a free, independent community player for music in your local osu! beatmaps. It is unaffiliated with the osu! team or ppy.
 
 - Reorder the queue while listening. The player remembers your place and reopens paused.
 - Switch between versions of a song with different BPMs. Share playlists as .osuwave files without sending audio.
@@ -45,13 +47,15 @@ Only configured builds show Last.fm under General → Connections. Choose Link, 
 
 | Platform | What we tested |
 |---|---|
-| [Windows x64 · Preview 39](https://github.com/tohrumeow/osu-wave/actions/runs/49949458154) | Portable EXE, first launch, offline playback, profile upgrade, mini player and taskbar capsule. Check Bluetooth and multiple displays on hardware. |
-| [Ubuntu 22.04 x64 · Preview 39](https://github.com/tohrumeow/osu-wave/actions/runs/49949458154) | App packaging and UI tests in a virtual display. AppImage installation and Wayland still need testing. |
-| [macOS · Preview 39](https://github.com/tohrumeow/osu-wave/actions/runs/49949458154) | App bundle and UI tests on GitHub Actions. Signed installation and separate Intel and Apple silicon checks are pending. |
+| [Windows x64 · Preview 40](https://github.com/tohrumeow/osu-wave/actions/runs/49950440591) | Portable EXE, first launch, offline playback, profile upgrade, mini player and taskbar capsule. Check Bluetooth and multiple displays on hardware. |
+| [Ubuntu 22.04 x64 · Preview 40](https://github.com/tohrumeow/osu-wave/actions/runs/49950440591) | App packaging and UI tests in a virtual display. AppImage installation and Wayland still need testing. |
+| [macOS · Preview 40](https://github.com/tohrumeow/osu-wave/actions/runs/49950440591) | App bundle and UI tests on GitHub Actions. Signed installation and separate Intel and Apple silicon checks are pending. |
 
 <a id="ru"></a>
 
 ## Что нового в v2.0
+
+osu!wave — независимый бесплатный плеер для сообщества osu!. Он собирает музыку из ваших карт в одну локальную библиотеку. Проект не связан с командой osu! или ppy.
 
 - Меняй порядок треков прямо во время прослушивания. При следующем запуске плеер откроется на паузе с прежней позиции.
 - Версии трека с разным BPM собраны в одной строке. Плейлистом можно поделиться через файл .osuwave без аудио.
@@ -92,13 +96,15 @@ Only configured builds show Last.fm under General → Connections. Choose Link, 
 
 | Платформа | Что проверили |
 |---|---|
-| [Windows x64 · Preview 39](https://github.com/tohrumeow/osu-wave/actions/runs/49949458154) | Проверили запуск portable EXE, музыку без сети, обновление профиля, мини-плеер и капсулу на панели задач. Остались Bluetooth и несколько мониторов на реальном ПК. |
-| [Ubuntu 22.04 x64 · Preview 39](https://github.com/tohrumeow/osu-wave/actions/runs/49949458154) | Собрали приложение и проверили интерфейс на виртуальном экране. Осталось проверить установку AppImage и работу на Wayland. |
-| [macOS · Preview 39](https://github.com/tohrumeow/osu-wave/actions/runs/49949458154) | Проверили сборку приложения и интерфейс в GitHub Actions. Остались установка с подписью и отдельные проверки на Intel и Apple silicon. |
+| [Windows x64 · Preview 40](https://github.com/tohrumeow/osu-wave/actions/runs/49950440591) | Проверили запуск portable EXE, музыку без сети, обновление профиля, мини-плеер и капсулу на панели задач. Остались Bluetooth и несколько мониторов на реальном ПК. |
+| [Ubuntu 22.04 x64 · Preview 40](https://github.com/tohrumeow/osu-wave/actions/runs/49950440591) | Собрали приложение и проверили интерфейс на виртуальном экране. Осталось проверить установку AppImage и работу на Wayland. |
+| [macOS · Preview 40](https://github.com/tohrumeow/osu-wave/actions/runs/49950440591) | Проверили сборку приложения и интерфейс в GitHub Actions. Остались установка с подписью и отдельные проверки на Intel и Apple silicon. |
 
 <a id="ja"></a>
 
 ## v2.0 の新機能
+
+osu!wave は端末内の譜面の音楽をまとめて聴ける、コミュニティ向けの無料プレイヤーです。osu! チームや ppy とは独立した非公式プロジェクトです。
 
 - 再生中にキューの順番を変更できます。次回の起動時は前回の位置で一時停止します。
 - 速度違いの音源を曲の一覧から選べます。.osuwave ファイルで音源を含めずにプレイリストを共有できます。
@@ -139,6 +145,6 @@ OS の設定で接続し、音量の横にあるヘッドホンのアイコン�
 
 | 環境 | 確認した内容 |
 |---|---|
-| [Windows x64 · Preview 39](https://github.com/tohrumeow/osu-wave/actions/runs/49949458154) | ポータブル版 EXE の初回起動、オフライン再生、プロフィールの移行、ミニプレイヤー、タスクバーのカプセルを確認しました。Bluetooth と複数画面は実機での確認が必要です。 |
-| [Ubuntu 22.04 x64 · Preview 39](https://github.com/tohrumeow/osu-wave/actions/runs/49949458154) | アプリをビルドし、仮想ディスプレイで画面操作を確認しました。AppImage のインストールと Wayland での動作は未確認です。 |
-| [macOS · Preview 39](https://github.com/tohrumeow/osu-wave/actions/runs/49949458154) | GitHub Actions でビルドと画面操作を確認しました。署名済みアプリのインストールと Intel、Apple シリコンそれぞれでの検証は今後行います。 |
+| [Windows x64 · Preview 40](https://github.com/tohrumeow/osu-wave/actions/runs/49950440591) | ポータブル版 EXE の初回起動、オフライン再生、プロフィールの移行、ミニプレイヤー、タスクバーのカプセルを確認しました。Bluetooth と複数画面は実機での確認が必要です。 |
+| [Ubuntu 22.04 x64 · Preview 40](https://github.com/tohrumeow/osu-wave/actions/runs/49950440591) | アプリをビルドし、仮想ディスプレイで画面操作を確認しました。AppImage のインストールと Wayland での動作は未確認です。 |
+| [macOS · Preview 40](https://github.com/tohrumeow/osu-wave/actions/runs/49950440591) | GitHub Actions でビルドと画面操作を確認しました。署名済みアプリのインストールと Intel、Apple シリコンそれぞれでの検証は今後行います。 |

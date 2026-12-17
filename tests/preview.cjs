@@ -16,7 +16,8 @@ const fresh=process.argv.includes('--first-library')
 const recordingsOnly=process.argv.includes('--recordings')
 const upgrade=process.argv.includes('--upgrade')
 const modes=process.argv.includes('--modes')
-const local=fresh||recordingsOnly||upgrade||modes||process.argv.includes('--local-library')
+const artistsOnly=process.argv.includes('--artists')
+const local=fresh||recordingsOnly||upgrade||modes||artistsOnly||process.argv.includes('--local-library')
 const tour=process.argv.includes('--guide')
 const screenshots=process.argv.includes('--release-screens')
 const pitchTest=process.argv.includes('--pitch')
@@ -63,7 +64,7 @@ async function run(){
     fs.writeFileSync(name,wave)
   }
   if(pitchTest)require('./hit-ui.cjs').fixture(tracks,temp)
-  if(local&&!fresh&&!recordingsOnly&&!upgrade&&!modes){
+  if(local&&!fresh&&!recordingsOnly&&!upgrade&&!modes&&!artistsOnly){
     const read=require(path.join(source,'hitsounds.cjs')).load
     for(const source of ['stable','lazer']){
       const candidates=scanned.tracks.filter(t=>t.source===source&&(source!=='lazer'||t.sampleIndex||t.samples?.length))
@@ -84,7 +85,7 @@ async function run(){
     tracks[0].charts=[{mode:0,name:'Easy',stars:1,bpm:120,genre:['Rock'],lang:['English']},
       {mode:3,name:'Extra',stars:6,bpm:160,genre:['Metal'],lang:['日本語']}]
   }
-  if(local&&!fresh&&!upgrade&&!modes){
+  if(local&&!fresh&&!upgrade&&!modes&&!artistsOnly){
     const titles=['absolute','down','The World Stands Frozen','A Capriccio in Blue','Industrial Nation','Humble Mumble','Stark Raving Mad','Odyssi-S']
     for(const t of tracks){
       const n=titles.findIndex(name=>t.title.startsWith(name))
@@ -213,6 +214,9 @@ async function run(){
     if(entry.level==='error'){errors.push(entry.message);console.error(entry.message)}
   })
   const js=code=>wc.executeJavaScript(code,true)
+  const albums="$('artistChoices').querySelector('[data-section=albums]').click()"
+  const openAlbum=i=>albums+";document.querySelector('[data-album=album"+i+"]').click()"
+  const shelfNames="Array.from(document.querySelectorAll('.performerTile'),t=>t.title)"
   async function until(code){
     for(let i=0;i<(online||galleryOnline?360:80);i++){
       if(await js(code))return
@@ -306,11 +310,20 @@ async function run(){
     await js("shelf.navigate('Все','xi')")
     await js("$('artistResult').click()")
     await until("!!document.querySelector('#artistChoices [data-section=online]')")
-    await js("document.querySelector('#artistChoices [data-section=online]').click()")
-    await until("!$('officialAlbums').hidden&&visible.length>1")
-    await js("$('officialAlbums').value='0';$('officialAlbums').onchange();rows.firstElementChild.click()")
+    await js(albums+";$('landing').querySelector('.performerHeading button').click()")
+    await until("!!document.querySelector('[data-online=official0]')")
+    const total=await js("document.querySelectorAll('.albumTile').length")
+    assert.equal(await js("Array.from(document.querySelectorAll('.albumTile')).filter(b=>b.title.startsWith('World Fragments ·')).length"),1)
+    await capture('official-albums')
+    await js("document.querySelector('[data-online=official0]').click()")
+    if(await js("!$('albumEdition').hidden")){
+      await js("$('albumEdition').value='maps';$('albumEdition').onchange()")
+      assert.ok(await js("visible.length&&visible.every(t=>t.albumNumber>0)"))
+      await js("$('albumEdition').value='online';$('albumEdition').onchange()")
+    }
+    await js("rows.firstElementChild.click()")
     await until("current.featureId>0&&audio.currentTime>.25&&!audio.paused")
-    console.log('PASS · muted official artist preview',await js("[current.artist,current.title,audio.duration,$('officialAlbums').options.length]"))
+    console.log('PASS · albums',total,'muted official artist preview',await js("[current.artist,current.title,audio.duration]"))
     await capture('official-songs')
     await js("audio.pause();$('saveMix').click();$('nameList').querySelector('form').requestSubmit()")
     assert.ok(await js("shelf.personal()&&visible.length>1&&visible[0].featureId===current.featureId"))
@@ -346,6 +359,11 @@ async function run(){
     await until("!busy&&!!list.querySelector('button.pink')")
     assert.ok(await js("$('guideStrip').hidden&&localStorage.waveGuide==='skipped'&&!localStorage.playlists"))
     await js("$('appearance').click();$('helpOpen').click()")
+    for(const [lang,marker] of [['ru','независимый'],['ja','非公式'],['en','independent']]){
+      await js("setLanguage('"+lang+"')")
+      assert.ok(await js("$('projectIntro').innerText.includes('"+marker+"')&&$('projectRights').textContent.includes('MIT')&&$('projectRights').textContent.includes('.osuwave')"))
+    }
+    await js("setLanguage($('lang').value)")
     await capture('guide-help')
     await js("$('helpDiscord').click()")
     assert.ok(await js("!$('playerHelp').open&&document.activeElement===$('discord')"))
@@ -591,7 +609,8 @@ async function run(){
     await js("shelf.navigate('Все','icdd')")
     await js("$('artistResult').click()")
     await until("!!document.querySelector('#artistChoices [data-section=owc]')")
-    await js("$('artistChoices').querySelector('[data-section=album0]').click()")
+    assert.deepEqual(await js("Array.from($('artistChoices').children).slice(0,2).map(b=>b.dataset.section)"),['all','albums'])
+    await js(openAlbum(0))
     assert.deepEqual(await js("visible.map(t=>t.albumNumber)"),[1,2,3])
     await js("$('localOnly').click()")
     assert.equal(await js("visible.length"),0)
@@ -599,7 +618,7 @@ async function run(){
     assert.ok(await js("filter==='Все'&&$('query').value==='icdd'&&audio.paused"))
     await js("$('artistResult').click()")
     await until("!!document.querySelector('#artistChoices [data-section=owc]')")
-    await js("$('artistChoices').querySelector('[data-section=album0]').click();$('saveMix').click();$('nameList').querySelector('form').requestSubmit()")
+    await js(openAlbum(0)+";$('saveMix').click();$('nameList').querySelector('form').requestSubmit()")
     assert.ok(await js("shelf.personal()&&visible.length===3&&$('artistPane').hidden&&!$('shareList').hidden&&audio.paused"))
     const installed=await js("music.ref(visible[1])")
     tracks.push({...installed,source:'lazer',mapId:9106,audio:tracks[1].audio.split('#')[0]+'#album',added:32000})
@@ -607,7 +626,7 @@ async function run(){
     assert.deepEqual(await js("visible.map(t=>t.source)"),['превью','lazer','превью'])
     await js("rows.children[1].querySelector('.songMenu').click();$('openArtist').click()")
     await until("filter==='artist'&&!!document.querySelector('#artistChoices [data-section=owc]')")
-    await js("$('artistChoices').querySelector('[data-section=album0]').click();$('localOnly').click()")
+    await js(openAlbum(0)+";$('localOnly').click()")
     assert.deepEqual(await js("visible.map(t=>t.albumNumber)"),[2])
     await js("$('back').click()")
     assert.ok(await js("shelf.personal()&&visible.length===3&&audio.paused"))
@@ -621,14 +640,27 @@ async function run(){
     await js("$('artistLinks').click()")
     await until("$('resourceRows').textContent.includes('SoundCloud')")
     assert.equal(await js("$('resourceRows').querySelector('button').title"),'https://osu.ppy.sh/beatmaps/artists/727')
-    await js("$('resourceDialog').querySelector('.exit').click();$('artistChoices').querySelector('[data-section=album1]').click()")
-    assert.ok(await js("!$('resourceDialog').open&&visible.length===3&&$('artistNote').hidden"))
+    await js("$('resourceDialog').querySelector('.exit').click();"+albums)
+    assert.ok(await js("!$('landing').hidden&&$('list').hidden&&document.querySelectorAll('.albumTile').length===2&&!visible.length"))
+    await js("document.querySelector('[data-album=album1]').click()")
+    assert.ok(await js("!$('resourceDialog').open&&visible.length===3&&$('artistNote').textContent.includes('2015')"))
+    await js("$('artistBack').click()")
+    assert.ok(await js("document.activeElement.dataset.album==='album1'&&$('list').hidden&&audio.paused"))
     await js("shelf.navigate('playlists')")
-    assert.deepEqual(await js("Array.from(document.querySelectorAll('.performerTile'),t=>t.title)"),['xi'])
+    assert.deepEqual(await js(shelfNames),['xi','Camellia','DJ SHARPNEL','Imperial Circus Dead Decadence'])
+    assert.equal(await js("document.querySelectorAll('.performerTile [data-shape=star]').length"),1)
     await js("document.querySelector('.performerTile').click()")
     await until("$('starArtist').getAttribute('aria-pressed')==='true'&&filter==='artist'")
     await js("$('starArtist').click();$('artistBack').click()")
     assert.ok(await js("filter==='playlists'&&localStorage.waveArtists==='[]'&&document.querySelectorAll('.performerTile').length===4&&audio.paused"))
+    await js("document.querySelector('.performerTile[title=Camellia]').click()")
+    await until("!!document.querySelector('#artistChoices [data-section=owc]')")
+    await js("$('starArtist').click();document.querySelector('#artistChoices [data-section=owc]').click()")
+    assert.ok(await js("!$('artistNote').hidden&&$('artistNote').textContent.includes('osu! World Cup')"))
+    await js("$('artistBack').click()")
+    assert.deepEqual(await js(shelfNames),['Camellia','xi','DJ SHARPNEL','Imperial Circus Dead Decadence'])
+    await js("document.querySelector('.performerTile').click();$('starArtist').click();$('artistBack').click()")
+    assert.equal(await js('localStorage.waveArtists'),'[]')
     console.log('PASS · favorite artists, xi ranked maps, album switch, artist links, pin, reopen and unpin')
     await js("document.querySelector('.browseArtists').click()")
     await until("$('artistDirectory').open&&$('directoryRows').childElementCount>=577")
@@ -648,6 +680,11 @@ async function run(){
     console.log('PASS · browse all featured artists offline, aliases, disk filter, return and library search')
     await js("$('artistResult').click()")
     await until("!!document.querySelector('#artistChoices [data-section=online]')")
+    await js(albums+";$('landing').querySelector('.performerHeading button').click()")
+    await until("document.querySelectorAll('.albumTile').length===2")
+    await js("document.querySelector('[data-album=official1]').click()")
+    assert.ok(await js("visible.length===1&&visible[0].featureId===302&&$('libraryTitle').textContent==='Album 2'&&audio.paused"))
+    await js("$('artistBack').click()")
     await js("document.querySelector('#artistChoices [data-section=online]').click()")
     await until("!$('officialAlbums').hidden&&visible.length===2")
     await js("$('officialAlbums').value='1';$('officialAlbums').onchange();favorite(visible[0]);$('saveMix').click()")
@@ -681,6 +718,40 @@ async function run(){
     return
   }
   await load()
+  if(artistsOnly){
+    await js("$('lang').value='ru';$('lang').onchange();shelf.navigate('Все','Flamewall')")
+    await js("select(lineup.start(all,visible.find(t=>t.title.toLowerCase()==='flamewall')||current));shelf.navigate('playlists')")
+    const before=await js(shelfNames)
+    await js("document.querySelector('.performerTile[title=Camellia]').click();$('starArtist').click();$('artistBack').click()")
+    assert.deepEqual(await js(shelfNames),['Camellia',...before.filter(name=>name!=='Camellia')])
+    await capture('artist-pinned')
+    await load()
+    await js("shelf.navigate('playlists')")
+    assert.deepEqual(await js(shelfNames),['Camellia',...before.filter(name=>name!=='Camellia')])
+    await js("document.querySelector('.performerTile').click()")
+    await until("!!document.querySelector('#artistChoices [data-section=owc]')")
+    assert.ok(await js("$('artistChoices').firstChild.getAttribute('aria-pressed')==='true'&&visible.length>0&&audio.paused"))
+    await js(albums)
+    await capture('artist-albums')
+    await js("document.querySelector('[data-album=album0]').click()")
+    assert.equal(await js("$('libraryTitle').textContent"),'crystallized')
+    assert.deepEqual(await js("visible.map(t=>t.albumNumber)"),[1,2,4,6,7,8])
+    await capture('artist-album')
+    await js("$('artistBack').click();$('artistBack').click();document.querySelector('.performerTile[title=xi]').click();"+albums)
+    await until("document.querySelectorAll('.albumTile').length===2")
+    await capture('artist-albums-xi')
+    await js("$('appearance').click();$('helpOpen').click();$('playerHelp').querySelector('details').open=false;$('projectRights').open=true")
+    await capture('about-ru')
+    await js("$('playerHelp').close();$('preferences').close()")
+    win.setSize(820,550)
+    await delay(250)
+    assert.ok(await js("Array.from(document.querySelectorAll('.albumSleeve')).every(el=>el.clientWidth===el.clientHeight)&&$('landing').scrollWidth===$('landing').clientWidth"))
+    await js("document.querySelector('[data-album=album1]').click()")
+    assert.ok(await js("$('libraryTitle').textContent==='World Fragments'&&visible.length===3&&$('list').clientHeight>80&&audio.paused"))
+    assert.deepEqual(errors,[])
+    console.log('PASS · Camellia keeps other artists visible across reload, album grid, track numbers, back and narrow layout')
+    return
+  }
   if(recordingsOnly){
     // Regression for #2. The six files in this set have different sizes,
     // so comparing byte-identical copies alone cannot group them.
@@ -752,7 +823,9 @@ async function run(){
     await js("$('artistResult').click()")
     await until("!!document.querySelector('#artistChoices [data-section=owc]')")
     await capture('artist')
-    await js("$('artistChoices').querySelector('[data-section=album0]').click()")
+    await js(albums)
+    await capture('artist-albums')
+    await js("document.querySelector('[data-album=album0]').click()")
     await capture('artist-album')
     assert.ok(await js("visible.some(t=>t.source==='превью')&&visible.some(t=>t.source!=='превью')&&visible.length===6"))
     await js("$('saveMix').click()")

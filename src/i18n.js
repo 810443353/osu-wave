@@ -62,6 +62,16 @@ Last.fm пропустил запись.|Last.fm skipped a listen.|Last.fm が�
 К исполнителю|View artist|アーティストを見る
 Исполнители|Artists|アーティスト
 Любимые исполнители|Favorite artists|お気に入りのアーティスト
+Любимый исполнитель|Favorite artist|お気に入りのアーティスト
+Треки исполнителя из подборок osu! World Cup|This artist’s tracks from osu! World Cup mappools|osu! World Cup のマッププールに入ったこのアーティストの曲
+Загрузить с osu!|Load from osu!|osu! から読み込む
+В каталоге пока нет альбомов этого исполнителя.|No albums for this artist in the catalog yet.|このアーティストのアルバムはまだ登録されていません。
+К списку альбомов|Back to albums|アルバム一覧に戻る
+Источник треков|Track source|曲のソース
+Из карт|From beatmaps|譜面から
+{n} трек|{n} track|{n} 曲
+{n} трека|{n} tracks|{n} 曲
+{n} треков|{n} tracks|{n} 曲
 Добавить в любимые исполнители|Add to favorite artists|お気に入りのアーティストに追加
 Убрать из любимых исполнителей|Remove from favorite artists|お気に入りのアーティストから削除
 Свернуть список|Show less|折りたたむ
@@ -462,6 +472,10 @@ NC   ×1,5|NC   ×1.5|NC   1.5倍速
 Сайт проекта|Website|ウェブサイト
 Автопроверка обновлений|Automatic update checks|更新の自動確認
 Откуда берётся музыка?|Where does the music come from?|曲はどこから読み込まれますか？
+osu!wave — бесплатный независимый плеер для сообщества osu!. Он собирает музыку из скачанных карт в одну библиотеку на вашем устройстве. Проект не связан с командой osu! или ppy.|osu!wave is a free, independent player for the osu! community. It brings music from your downloaded beatmaps into one library on your device. The project is unaffiliated with the osu! team or ppy.|osu!wave は osu! コミュニティ向けの無料の非公式プレイヤーです。ダウンロード済みの譜面の音楽を端末内のライブラリにまとめます。osu! チームや ppy とは独立したプロジェクトです。
+Кому принадлежат треки и что я могу передать другу?|Who owns the tracks and what can I share with friends?|曲の権利は誰にありますか？ 友達とは何を共有できますか？
+Права на музыку, карты, изображения, видео и сториборды остаются у их авторов и других правообладателей. Лицензия MIT на код плеера не даёт разрешения распространять эти материалы.|Music, beatmaps, artwork, videos and storyboards belong to their creators and other rights holders. The MIT license for the player code gives no permission to redistribute these works.|楽曲、譜面、画像、動画、ストーリーボードの権利は作者やその他の権利者に帰属します。プレイヤーのコードに適用される MIT ライセンスは、これらの作品の再配布を許可するものではありません。
+Файл .osuwave хранит название плейлиста, порядок песен, исполнителей, названия треков и доступные ID карт. В нём нет аудио и путей к файлам. У друга плеер ищет песни в его собственной библиотеке.|A .osuwave file stores the playlist name, track order, artists, song titles and available beatmap IDs. It contains no audio or file paths. Your friend’s player looks for songs in their own library.|.osuwave ファイルにはプレイリスト名、曲順、アーティスト名、曲名、利用可能な譜面 ID が入ります。音源やファイルのパスは含まれません。友達のプレイヤーは友達自身のライブラリから曲を探します。
 Плеер читает карты с этого компьютера. Коллекция автора в установку не входит. Для osu!stable выберите папку Songs, для osu!lazer — папку с client.realm и files. Запускать игру и входить в аккаунт не нужно.|The player reads beatmaps on this computer. The developer’s collection isn’t included. For osu!stable, select Songs. For osu!lazer, select the folder containing client.realm and files. You can listen without opening the game or signing in.|このパソコンのビートマップを読み込みます。開発者の曲は含まれません。osu!stable は Songs フォルダー、osu!lazer は client.realm と files があるフォルダーを選択してください。ゲームの起動やログインは不要です。
 Почему звучит только фрагмент?|Why do I hear only a preview?|曲の一部しか聴けないのはなぜですか？
 Превью — короткий отрывок с сайта osu!. Для полной версии установите карту в игре или импортируйте свой файл .osz. После сканирования трек появится в библиотеке.|A preview is a short clip from osu!. For the full track, install the beatmap in the game or import your .osz file. The track will appear in your library after the scan.|プレビューでは osu! サイトの短い音源を再生します。曲全体を聴くには、ゲームにマップを追加するか .osz ファイルをインポートしてください。スキャン後にライブラリに表示されます。

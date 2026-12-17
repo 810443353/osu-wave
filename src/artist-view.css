@@ -29,6 +29,7 @@
   background:conic-gradient(from 25deg,transparent 4%,#fff2 12%,transparent 23% 53%,#fff2 63%,transparent 74%),repeating-radial-gradient(#080809 0 1px,#1c1c1f 1px 2px)}
 .performerDisc b,.performerDisc img{position:absolute;width:72%;height:72%;border-radius:50%;object-fit:cover}
 .performerDisc b{display:grid;place-items:center;background:var(--pink);color:#441729;font-size:18px}
+.performerDisc svg{position:absolute;right:-2px;bottom:0;width:23px;height:23px;padding:4px;color:var(--pink);fill:currentColor;background:#251b24;border-radius:50%;box-shadow:0 0 0 2px var(--base)}
 .performerTile:hover .performerDisc{border-color:var(--pink)}
 #artistPane{margin-bottom:11px}
 #artistBanner{position:relative;isolation:isolate;overflow:hidden;border:1px solid #ffffff16;background:#251c24;border-radius:8px;min-height:96px;padding:12px 14px 12px 7px;gap:8px}
@@ -51,15 +52,26 @@
 #artistChoices{position:relative;gap:4px;overflow-x:auto;scrollbar-width:none;scroll-padding-inline:30px}
 #artistChoices button{height:33px;font-size:12px;gap:6px;padding:0 9px;min-width:0;flex:none;max-width:165px}
 #artistChoices [aria-pressed=true]{background:#ff80ab19;color:var(--pink)}
-#artistChoices .albumArt{background:#ffffff18;border-radius:3px;width:21px;height:21px;flex:none}
-.albumArt img{width:100%;height:100%;object-fit:cover}
+.albumGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(126px,100%),1fr));gap:20px 14px;padding:3px}
+.albumTile{padding:0;display:grid;justify-content:stretch;gap:4px;text-align:left;color:inherit;height:auto;align-content:start;min-width:0}
+.albumTile:hover{background:none;color:var(--pink)}
+.albumTile>span:nth-child(2){font-size:14px;font-weight:730;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.albumTile small{font-weight:550}
+.albumSleeve{position:relative;display:grid;place-items:center;isolation:isolate;overflow:hidden;width:100%;aspect-ratio:1;margin-bottom:5px;border-radius:7px;
+  background:linear-gradient(140deg,#914257,#432039 55%,#26172e);box-shadow:0 4px 10px #0003}
+.albumTile:nth-child(3n+2) .albumSleeve{background:linear-gradient(140deg,#347986,#18324b 55%,#251832)}
+.albumTile:nth-child(3n) .albumSleeve{background:linear-gradient(140deg,#8770ca,#3b3264 55%,#1d202c)}
+.albumSleeve svg{width:53%;height:53%;color:#fff9;stroke-width:.7}
+.albumSleeve img,.albumSleeve:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.albumSleeve:after{content:'';border-radius:inherit;box-shadow:inset 0 0 0 1px #ffffff18}
+.albumTile:hover .albumSleeve:after,.albumTile:focus-visible .albumSleeve:after{box-shadow:inset 0 0 0 2px var(--pink)}
 #artistRail>button{position:absolute;z-index:1;top:0;height:100%;min-width:29px;color:white;border-radius:0 5px 5px 0;background:linear-gradient(90deg,#15141799,#151417 32%);box-shadow:-6px 0 8px #151417bb}
 #artistRail>button:hover{color:var(--pink)}
 #earlierLists{left:0;rotate:180deg}
 #laterLists{right:0}
 #artistRail>button svg{rotate:-90deg;width:16px}
 #artistNote{color:var(--muted);font-size:12px;flex:none;margin-top:3px}
-#officialAlbums{width:100%;flex:none;min-width:0;margin-top:8px;font-size:13px;height:34px;text-overflow:ellipsis}
+#officialAlbums,#albumEdition{width:100%;flex:none;min-width:0;margin-top:8px;font-size:13px;height:34px;text-overflow:ellipsis}
 #resourceArtist{overflow-wrap:anywhere;padding-right:34px}
 #resourceRows h3{margin:20px 0 5px 0;font-size:12px;color:var(--muted)}
 #resourceRows p{color:var(--muted);font-size:13px}

@@ -171,6 +171,18 @@ const artists=(()=>{
     return {local,albums,owc:unique(owc),popular:unique(popular),songs:unique([...local,...extra])}
   }
   const featured=[...new Set(releases.map(r=>r.artist))]
-  return {identify,search,page,canonical:lead,matches,featured,install,browse,norm,featuredId:name=>directory.get(lead(name))}
+  function shelf(pins){
+    const seen=new Set(),rows=[]
+    function add(row,pinned){
+      const key=norm(lead(row.artist))
+      if(!key||seen.has(key))return
+      seen.add(key)
+      rows.push({...row,pinned})
+    }
+    for(const row of pins)add(row,true)
+    for(const artist of featured)add({artist},false)
+    return rows
+  }
+  return {identify,search,page,canonical:lead,matches,featured,shelf,install,browse,norm,featuredId:name=>directory.get(lead(name))}
 })()
 if(typeof module!=='undefined')module.exports=artists

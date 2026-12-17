@@ -222,6 +222,7 @@
     </div>
     <div id="artistNote" hidden></div>
     <select id="officialAlbums" aria-label="Альбомы" hidden></select>
+    <select id="albumEdition" aria-label="Источник треков" hidden></select>
     <div class="search" id="trackSearch">
       <label data-icon="search" for="query"></label>
       <input id="query" type="search" placeholder="Трек, исполнитель или маппер" aria-label="Поиск">
@@ -550,11 +551,17 @@
 <dialog id="playerHelp" aria-labelledby="helpTitle">
   <button class="exit" data-icon="close" title="Закрыть"></button>
   <h2 id="helpTitle">Справка</h2>
+  <p id="projectIntro">osu!wave — бесплатный независимый плеер для сообщества osu!. Он собирает музыку из скачанных карт в одну библиотеку на вашем устройстве. Проект не связан с командой osu! или ppy.</p>
   <button id="guideReplay" data-icon="play">Пройти обучение</button>
   <details open>
     <summary>Откуда берётся музыка?</summary>
     <p>Плеер читает карты с этого компьютера. Коллекция автора в установку не входит. Для osu!stable выберите папку Songs, для osu!lazer — папку с client.realm и files. Запускать игру и входить в аккаунт не нужно.</p>
     <button id="helpLibrary" data-icon="folder">Папки с картами</button>
+  </details>
+  <details id="projectRights">
+    <summary>Кому принадлежат треки и что я могу передать другу?</summary>
+    <p>Права на музыку, карты, изображения, видео и сториборды остаются у их авторов и других правообладателей. Лицензия MIT на код плеера не даёт разрешения распространять эти материалы.</p>
+    <p>Файл .osuwave хранит название плейлиста, порядок песен, исполнителей, названия треков и доступные ID карт. В нём нет аудио и путей к файлам. У друга плеер ищет песни в его собственной библиотеке.</p>
   </details>
   <details>
     <summary>Почему звучит только фрагмент?</summary>

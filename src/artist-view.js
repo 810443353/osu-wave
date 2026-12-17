@@ -27,7 +27,16 @@ function createArtistView({playlists,open}){
     pins=next
   }
   $('starArtist').onclick=()=>{togglePin(active);star()}
-  $('artistBack').onclick=()=>$('back').click()
+  $('artistBack').onclick=()=>{
+    if(active?.tab==='albums'&&active.record){
+      const key=active.record
+      active.record=null
+      $('query').value=''
+      render()
+      $('landing').scrollTop=active.albumScroll||0
+      $('landing').querySelector('[data-album="'+key+'"]')?.focus({preventScroll:true})
+    }else $('back').click()
+  }
 
   const box=$('artistDirectory'),query=$('findArtist'),only=$('artistOffline'),rows=$('directoryRows')
   let entries=[],restoreY=0
@@ -86,11 +95,11 @@ function createArtistView({playlists,open}){
   // The dialog close event can run after an immediate back navigation.
   box.onclose=()=>{if(!box.open){rows.replaceChildren();entries=[]}}
 
-  // Use local beatmap artwork. An empty shelf suggests artists without pinning any.
+  // Pins lead the shelf without replacing the suggested artists.
   function gallery(root){
-    const choices=pins.length?pins:artists.featured.map(artist=>({artist}))
+    const choices=artists.shelf(pins)
     const heading=tag('div','','performerHeading')
-    heading.append(tag('h2',tr(pins.length?'Любимые исполнители':'Исполнители')))
+    heading.append(tag('h2',tr('Исполнители')))
     const browse=tag('button','Featured Artists','browseArtists')
     browse.insertAdjacentHTML('beforeend',icon('chevron'))
     browse.onclick=()=>showDirectory()
@@ -106,7 +115,7 @@ function createArtistView({playlists,open}){
     }
     function draw(){
       strip.replaceChildren()
-      for(const row of choices.slice(0,expanded?choices.length:4)){
+      for(const row of choices.slice(0,expanded?choices.length:8)){
         const name=row.artist,b=tag('button','','performerTile')
         const disc=tag('span','','performerDisc'),cover=covers.get(id(name))
         disc.append(tag('b',name.slice(0,2)))
@@ -118,13 +127,17 @@ function createArtistView({playlists,open}){
           disc.append(img)
         }
         b.title=name
+        if(row.pinned){
+          disc.insertAdjacentHTML('beforeend',icon('star'))
+          b.setAttribute('aria-label',name+' · '+tr('Любимый исполнитель'))
+        }
         b.append(disc,tag('span',name==='Imperial Circus Dead Decadence'?'ICDD':name))
         b.onclick=()=>open(row)
         strip.append(b)
       }
     }
     root.append(heading,strip)
-    if(choices.length>4){
+    if(choices.length>8){
       const toggle=tag('button',expanded?tr('Свернуть список'):tr('Все')+' ('+choices.length+')','expandArtists')
       toggle.onclick=()=>{
         expanded=!expanded
@@ -151,10 +164,10 @@ function createArtistView({playlists,open}){
     arrows()
   }
   async function pick(p,item){
-    if(item.key==='online'&&!p.albums){
+    if((item.key==='online'||item.fetch)&&!p.albums){
       if(p.loading)return
       p.loading=true
-      const startTab=p.tab
+      const startTab=p.tab,startRecord=p.record
       render(true)
       const groups=await player.artistData('songs',p.name).catch(()=>null)
       p.loading=false
@@ -164,8 +177,11 @@ function createArtistView({playlists,open}){
         render(true)
         return toast(tr('Не удалось получить музыку с osu!. Попробуйте ещё раз.'))
       }
-      if(p.tab!==startTab)return render(true)
+      if(p.tab!==startTab||p.record!==startRecord)return render(true)
     }
+    if(item.record)p.albumScroll=$('landing').scrollTop
+    p.fromMaps=false
+    p.record=item.record
     p.tab=item.key
     $('query').value=''
     render()
@@ -181,14 +197,7 @@ function createArtistView({playlists,open}){
       b.title=item.title||item.name
       b.disabled=!!item.disabled
       b.setAttribute('aria-pressed',String(p.tab===item.key))
-      if(item.img){
-        const thumb=tag('span','','albumArt'),img=new Image()
-        img.alt=''
-        img.src=item.img
-        img.onerror=()=>img.remove()
-        thumb.append(img)
-        b.append(thumb)
-      }else if(item.shape)b.innerHTML=icon(item.shape)
+      if(item.shape)b.innerHTML=icon(item.shape)
       b.append(tag('span',item.name))
       b.onclick=()=>pick(p,item)
       tabs.append(b)
@@ -200,6 +209,9 @@ function createArtistView({playlists,open}){
   }
   function banner(p,data){
     active=p
+    const back=$('artistBack')
+    back.title=tr(p.record?'К списку альбомов':'Назад')
+    back.setAttribute('aria-label',back.title)
     $('artistName').textContent=$('artistName').title=p.name
     star()
     const cover=data.local.find(t=>t.cover)?.cover||p.albums?.[p.album??0]?.songs[0]?.cover||p.albums?.[0]?.songs[0]?.cover||data.songs.find(t=>t.cover)?.cover
@@ -236,6 +248,20 @@ function createArtistView({playlists,open}){
     $('query').value=''
     render()
   }
+  function resolveOfficial(p,rows){
+    if(p.library!==all){
+      p.library=all
+      p.resolve=music.index(all)
+    }
+    const seen=new Set(),songs=[]
+    for(const row of rows){
+      const t=p.resolve(row)
+      if(!t||journal.hidden(t)||seen.has(t.audio))continue
+      seen.add(t.audio)
+      songs.push(t)
+    }
+    return songs
+  }
   function online(p){
     const option={key:'online',name:tr(p.loading?'Загрузка…':'Музыка с osu!'),disabled:p.loading,
       title:tr('Получить список альбомов и превью с osu!'),shape:'disc',songs:[]}
@@ -247,37 +273,96 @@ function createArtistView({playlists,open}){
       albumSelect.replaceChildren(...[tr('Все альбомы'),...labels].map((s,i)=>new Option(s,i-1)))
       albumSelect.value=String(key)
     }
-    if(p.library!==all){
-      p.library=all
-      p.resolve=music.index(all)
-    }
     const rows=key<0?p.albums.flatMap(a=>a.songs):p.albums[key].songs
-    const seen=new Set()
-    for(const row of rows){
-      const t=p.resolve(row)
-      if(!t||journal.hidden(t)||seen.has(t.audio))continue
-      seen.add(t.audio)
-      option.songs.push(t)
-    }
+    option.songs=resolveOfficial(p,rows)
     option.album=labels[key]
     return option
+  }
+  const edition=$('albumEdition')
+  edition.onchange=()=>{
+    active.fromMaps=edition.value==='maps'
+    $('query').value=''
+    render()
+  }
+  function amount(n){
+    const tail=n%10
+    const key=n%100>=11&&n%100<=14?'{n} треков':tail===1?'{n} трек':tail>=2&&tail<=4?'{n} трека':'{n} треков'
+    return tr(key).replace('{n}',n)
+  }
+  function releases(p,data){
+    const records=data.albums.map((a,i)=>({
+      key:'album'+i,name:a.album,year:a.year,songs:a.songs,
+      cover:a.songs.find(t=>t.source!=='превью'&&t.cover)?.cover
+    }))
+    for(const [i,a] of (p.albums||[]).entries()){
+      const songs=resolveOfficial(p,a.songs)
+      const cover=a.songs.find(t=>t.cover)?.cover||songs.find(t=>t.cover)?.cover
+      // Reuse a sleeve for matching releases, never splice two track lists.
+      const match=a.title&&records.find(r=>!r.official&&!r.online&&artists.norm(r.name)===artists.norm(a.title)&&
+        r.songs.some(t=>a.songs.some(s=>artists.norm(t.title)===artists.norm(s.title))))
+      const entry={key:'official'+i,name:a.title||tr('Отдельные треки'),songs,cover,official:true}
+      if(match){
+        match.online=entry
+        match.cover=cover||match.cover
+      }else records.push(entry)
+    }
+    return records
+  }
+  function showAlbums(p,records){
+    const root=$('landing')
+    const heading=tag('div','','performerHeading')
+    heading.append(tag('h2',tr('Альбомы')))
+    if(artists.featuredId(p.name)&&!p.albums){
+      const more=tag('button',tr(p.loading?'Загрузка…':'Загрузить с osu!'))
+      more.disabled=!!p.loading
+      more.onclick=()=>pick(p,{key:'albums',fetch:true})
+      heading.append(more)
+    }
+    root.append(heading)
+    if(!records.length)return root.append(tag('p',tr('В каталоге пока нет альбомов этого исполнителя.')))
+    const grid=tag('div','','albumGrid')
+    for(const item of records){
+      const b=tag('button','','albumTile'),art=tag('span','','albumSleeve')
+      b.dataset.album=item.key
+      if(item.online||item.official)b.dataset.online=item.online?.key||item.key
+      art.innerHTML=icon('disc')
+      if(item.cover){
+        const img=new Image()
+        img.alt=''
+        img.loading='lazy'
+        img.onerror=()=>img.remove()
+        img.src=item.cover
+        art.append(img)
+      }
+      const detail=(item.year||'osu!')+'  ·  '+amount((item.online||item).songs.length)
+      b.append(art,tag('span',item.name),tag('small',detail))
+      b.title=item.name+' · '+detail
+      b.onclick=()=>pick(p,{key:'albums',record:item.key})
+      grid.append(b)
+    }
+    root.append(grid)
   }
   function songs(p,localOnly){
     const counts=account.counts()
     const ranking=Array.isArray(p.ranking)?p.ranking:[]
     const data=artists.page(p.info,all,p.catalogue,counts,music,journal.hidden,p.preview,ranking)
+    if(p.albums){
+      const urls=new Set(data.songs.map(t=>t.audio))
+      const titles=new Set(data.songs.map(t=>artists.norm(t.title)))
+      for(const t of resolveOfficial(p,p.albums.flatMap(a=>a.songs))){
+        if(urls.has(t.audio)||t.source==='превью'&&titles.has(artists.norm(t.title)))continue
+        data.songs.push(t)
+      }
+    }
     const top=data.local.filter(t=>counts.get(t.audio)>0).slice(0,10)
     const liked=data.songs.filter(t=>music.contains(fav,t))
-    const options=[{key:'all',name:tr('Все треки'),songs:data.songs}]
+    const options=[{key:'all',name:tr('Все треки'),songs:data.songs},
+      {key:'albums',name:tr('Альбомы'),shape:'disc',songs:data.songs}]
     if(data.popular.length)options.push({key:'popular',name:tr('Популярные'),shape:'charts',songs:data.popular})
     if(artists.featuredId(p.name))options.push(online(p))
     if(top.length)options.push({key:'top',name:tr('Мой топ'),shape:'headphones',songs:top})
     if(liked.length)options.push({key:'liked',name:tr('Любимые'),shape:'heart',songs:liked})
-    if(data.owc.length)options.push({key:'owc',name:'OWC',shape:'cup',songs:data.owc})
-    data.albums.forEach((a,i)=>{
-      const img=a.songs.find(t=>t.source!=='превью'&&t.cover)?.cover
-      options.push({key:'album'+i,name:a.album,title:tr('Альбом')+' · '+a.album+' ('+a.year+')',shape:'disc',img,songs:a.songs})
-    })
+    if(data.owc.length)options.push({key:'owc',name:'OWC',title:tr('Треки исполнителя из подборок osu! World Cup'),shape:'cup',songs:data.owc})
     if(data.local.length>1&&!data.albums.length){
       const recent=[...data.local].sort((a,b)=>(b.added||0)-(a.added||0)).slice(0,20)
       options.push({key:'recent',name:tr('Недавно добавил'),shape:'history',songs:recent})
@@ -289,9 +374,18 @@ function createArtistView({playlists,open}){
         if(subset.length)options.push({key:'list:'+list.name,name:list.name,shape:'playlists',songs:subset})
       }
     }
-    const selected=options.find(t=>t.key===p.tab)||options[0]
-    p.tab=selected.key
-    p.listName=p.tab==='all'?p.name:p.tab.startsWith('album')?selected.name:p.name+' · '+(selected.album||selected.name)
+    const section=options.find(t=>t.key===p.tab)||options[0]
+    p.tab=section.key
+    const records=p.tab==='albums'?releases(p,data):[]
+    const record=records.find(item=>item.key===p.record)
+    if(record?.online){
+      edition.hidden=false
+      edition.replaceChildren(new Option(tr('Музыка с osu!')+' · '+amount(record.online.songs.length),'online'),
+        new Option(tr('Из карт')+' · '+amount(record.songs.length),'maps'))
+      edition.value=p.fromMaps?'maps':'online'
+    }
+    const selected=record?.online&&!p.fromMaps?record.online:record||section
+    p.listName=p.tab==='all'?p.name:record&&!selected.official?record.name:p.name+' · '+(selected.album||selected.name)
     $('libraryTitle').textContent=selected.name
     $('libraryTitle').title=selected.title||selected.name
     drawTabs(p,options)
@@ -300,8 +394,14 @@ function createArtistView({playlists,open}){
     p.installed=songs.filter(t=>t.source!=='превью')
     p.previews=songs.length-p.installed.length
     summary(counts)
+    if(p.tab==='albums'&&!p.record){
+      showAlbums(p,records)
+      return []
+    }
     const note=$('artistNote')
-    note.hidden=!['popular','top'].includes(p.tab)
+    note.hidden=!['popular','top','owc'].includes(p.tab)&&!record
+    if(record)note.textContent=tr('Альбом')+' · '+(record.year||'osu!')
+    if(p.tab==='owc')note.textContent=selected.title
     if(p.tab==='popular')note.textContent=tr('По числу игр на картах каталога osu!wave')+' · '+p.date
     if(p.tab==='top')note.textContent=tr('По вашим прослушиваниям на этом устройстве')
     const tracks=localOnly?p.installed:songs

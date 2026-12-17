@@ -18,8 +18,13 @@ class HiddenWindow extends BrowserWindow{
     win??=this
     this.webContents.setAudioMuted(true)
   }
-  show(){}
-  showInactive(){}
+  // Keep the OS window hidden. Let the app see its requested visibility so
+  // the normal recovery timer can verify a declined Windows topmost request.
+  show(){this.requestedVisible=true}
+  showInactive(){this.requestedVisible=true}
+  hide(){this.requestedVisible=false}
+  isVisible(){return !!this.requestedVisible}
+  physicallyVisible(){return super.isVisible()}
   blur(){}
   setIgnoreMouseEvents(value){
     super.setIgnoreMouseEvents(value)
@@ -28,6 +33,9 @@ class HiddenWindow extends BrowserWindow{
 }
 async function run(){
   const helper=new BrowserWindow({show:false})
+  helper.setAlwaysOnTop(true,'floating')
+  const canPin=helper.isAlwaysOnTop()
+  helper.setAlwaysOnTop(false)
   const file=path.join(temp,'seed.html')
   fs.writeFileSync(file,'<!doctype html>')
   await helper.loadFile(file)
@@ -128,7 +136,10 @@ async function run(){
   await js("$('miniWidth').value='504';$('miniWidth').oninput();$('miniAlpha').value='50';$('miniAlpha').oninput();$('mini').click()")
   await until('innerWidth===504')
   assert.ok(Math.abs(win.getOpacity()-.5)<.01)
-  assert.ok(win.isAlwaysOnTop())
+  assert.equal(win.physicallyVisible(),false)
+  for(let i=0;i<60&&!win.isAlwaysOnTop();i++)await wait(50)
+  assert.ok(win.isAlwaysOnTop(),canPin?'Windows accepted the control pin but not the mini player':
+    'Windows rejected the topmost request on both the independent control and the mini player')
   const {x,y}=electron.screen.getDisplayMatching(win.getBounds()).workArea
   win.setPosition(x+40,y+50)
   await wait(350)

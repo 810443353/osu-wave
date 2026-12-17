@@ -2,11 +2,10 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
-const {history, updates} = require('../scripts/site-releases.cjs')
+const {history, updates, escape} = require('../scripts/site-releases.cjs')
 
 test('v2 preview uses the same localized notes in the app, site and GitHub guide without publishing a version',()=>{
   const {page,markdown}=require('../scripts/preview-site.cjs')
-    const {escape}=require('../scripts/site-releases.cjs')
   const folder=path.join(__dirname,'../preview/v2')
   const body=fs.readFileSync(path.join(folder,'notes.md'),'utf8')
   const data=require('../preview/v2/guide.json')
@@ -16,14 +15,15 @@ test('v2 preview uses the same localized notes in the app, site and GitHub guide
   assert.equal(fs.readFileSync(path.join(folder,'README.md'),'utf8').replaceAll('\r\n','\n'),readme)
   for(const lang of ['en','ru','ja']){
     const html=page(lang),image='release-v2.0-'+lang+'.png'
+    assert.ok(html.includes(escape(data[lang].about))&&readme.includes(data[lang].about))
     assert.deepEqual(entries[0].notes[lang],inPlayer[lang])
     assert.equal(inPlayer[lang].length,4)
     for(const text of inPlayer[lang])assert.ok(html.includes(text)&&readme.includes(text))
-      assert.equal(data[lang].steps.length,7)
-      for(const [question,answer] of data[lang].steps){
-        assert.ok(readme.includes(question)&&readme.includes(answer))
-        assert.ok(html.includes(escape(question))&&html.includes(escape(answer)))
-      }
+    assert.equal(data[lang].steps.length,7)
+    for(const [question,answer] of data[lang].steps){
+      assert.ok(readme.includes(question)&&readme.includes(answer))
+      assert.ok(html.includes(escape(question))&&html.includes(escape(answer)))
+    }
     assert.equal(data[lang].systems.length,3)
     for(const label of ['client.realm','Songs','.wavebackup','Last.fm','Discord','Windows x64','Ubuntu','macOS',image]){
       assert.ok(html.includes(label)&&readme.includes(label),label)

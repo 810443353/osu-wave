@@ -935,6 +935,14 @@ test('Wrapped keeps undated history in all-time totals and only counts actual li
   assert.equal(old.time,97)
 })
 const artists=require('../src/artists.js')
+test('Pinning an artist keeps the whole shelf, prioritizes favorites and removes aliases',()=>{
+  const names=pins=>artists.shelf(pins.map(artist=>({artist}))).map(row=>row.artist)
+  assert.deepEqual(names([]),artists.featured)
+  assert.deepEqual(names(['Camellia']),['Camellia','xi','DJ SHARPNEL','Imperial Circus Dead Decadence'])
+  assert.deepEqual(names(['Camellia','かめりあ','xi','XI']),names(['Camellia']))
+  assert.deepEqual(names(['New Artist']),['New Artist',...artists.featured])
+  assert.deepEqual(artists.shelf([{artist:'Camellia'}]).map(t=>t.pinned),[true,false,false,false])
+})
 test('spelling rules preserve ambiguous scripts, use tagged languages and keep edits out of shared metadata',()=>{
   const song={artist:'Test',artistUnicode:'夢',title:'Hoshi no Umi',titleUnicode:'星の海',setId:1}
   const ru={...song,title:'Zvezda',titleUnicode:'Звезда'}
