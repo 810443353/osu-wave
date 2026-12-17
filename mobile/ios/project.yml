@@ -13,11 +13,12 @@ targets:
   Wave:
     type: application
     platform: iOS
-    sources: [Sources]
+    sources: [Sources, Assets.xcassets]
     dependencies:
       - package: ZIPFoundation
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.tohrumeow.osuwave.preview
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
       path: out/Info.plist
       properties:

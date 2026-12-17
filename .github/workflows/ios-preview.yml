@@ -10,6 +10,26 @@ concurrency:
   group: ios-preview-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  device:
+    runs-on: macos-15
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build unsigned iPhone and iPad IPA for personal signing
+        working-directory: mobile/ios
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+        run: |
+          brew install xcodegen
+          bash build-device.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ios-device-unsigned
+          path: mobile/ios/out/ipa/
+          retention-days: 7
+          if-no-files-found: error
   interop:
     runs-on: macos-15-intel
     timeout-minutes: 10
@@ -85,7 +105,7 @@ jobs:
           path: mobile/ios/out/screens/*.png
           retention-days: 7
   scan:
-    needs: test
+    needs: [test, device]
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -96,10 +116,15 @@ jobs:
         with:
           name: simulator-scan-input
           path: review/Wave.app
-      - name: Scan the iOS simulator app and sources
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ios-device-unsigned
+          path: review/device
+      - name: Verify the IPA and scan both builds and sources
         run: |
           set -euo pipefail
           test -s review/Wave.app/Wave
+          (cd review/device && sha256sum -c *.ipa.sha256 && unzip -q *.ipa && test -s Payload/Wave.app/Wave)
           cp -R mobile/ios/Sources mobile/ios/Tests review/
           docker pull clamav/clamav:stable
           image=$(docker image inspect -f '{{.Id}}' clamav/clamav:stable)

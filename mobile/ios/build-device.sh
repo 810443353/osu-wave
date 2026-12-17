@@ -1,0 +1,40 @@
+#!/bin/bash
+# Build the device payload without an Apple account. Sign on the tester's PC.
+set -euo pipefail
+cd "$(dirname "$0")"
+mkdir -p out
+xcodegen generate
+xcodebuild -quiet -project Wave.xcodeproj -scheme Wave -configuration Release \
+  -destination 'generic/platform=iOS' -derivedDataPath out/device \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+
+work=$(mktemp -d "$PWD/out/package.XXXXXXXX")
+app="$work/Payload/Wave.app"
+mkdir "$work/Payload"
+ditto --norsrc out/device/Build/Products/Release-iphoneos/Wave.app "$app"
+test -x "$app/Wave"
+test -s "$app/Assets.car"
+test ! -e "$app/embedded.mobileprovision"
+xcrun lipo "$app/Wave" -verify_arch arm64
+xcrun vtool -show-build "$app/Wave" | tee out/device-platform.txt
+grep -Eq 'platform[[:space:]]+IOS[[:space:]]*$' out/device-platform.txt
+python3 - "$app/Info.plist" <<'PY'
+import plistlib, sys
+with open(sys.argv[1], 'rb') as f:
+    info = plistlib.load(f)
+assert info['CFBundleSupportedPlatforms'] == ['iPhoneOS']
+assert set(info['UIDeviceFamily']) == {1, 2}
+assert info['CFBundleExecutable'] == 'Wave'
+assert info['CFBundleIdentifier'] == 'com.tohrumeow.osuwave.preview'
+assert 'audio' in info['UIBackgroundModes']
+assert 'osuwave' in info['CFBundleURLTypes'][0]['CFBundleURLSchemes']
+print('osu!wave', info['CFBundleShortVersionString'], 'build', info['CFBundleVersion'], 'iOS', info['MinimumOSVersion'])
+PY
+
+ipa=osu-wave-ios-v2-42-unsigned.ipa
+ditto -c -k --norsrc --keepParent "$work/Payload" "$work/$ipa"
+unzip -tq "$work/$ipa"
+mkdir -p out/ipa
+cp "$work/$ipa" "out/ipa/$ipa"
+cd out/ipa
+shasum -a 256 "$ipa" | tee "$ipa.sha256"
