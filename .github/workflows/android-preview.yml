@@ -46,11 +46,23 @@ jobs:
           done
           adb shell getprop sys.boot_completed | grep -q 1
           adb shell input keyevent 82
+          adb shell wm dismiss-keyguard
+          adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME
+          sleep 5
           adb shell cmd connectivity airplane-mode enable
           adb install mobile/android/out/smoke.apk
           adb shell appops set com.tohrumeow.osuwave.preview SYSTEM_ALERT_WINDOW allow
           timeout 120 adb shell am instrument -w com.tohrumeow.osuwave.preview/.Device | tee /tmp/result
+          mkdir -p screens
+          adb pull /sdcard/Android/data/com.tohrumeow.osuwave.preview/files/. screens/
           grep -q WAVE_OK /tmp/result
+      - name: Save emulator screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-screens
+          path: screens/*.jpg
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: osu-wave-android-preview

@@ -10,6 +10,18 @@ import java.util.zip.*;
 
 // Compiled into the disposable instrumentation APK only.
 public final class Device extends Instrumentation {
+    private final String[] titles = {"Snow", "Midnight Loop", "星の海", "Northern Lights", "Cold Rain", "Afterglow", "Spring"};
+    private final String[] artists = {"Wave", "Luma", "Aoi", "Signal", "Iris", "July", "Wave"};
+    private void capture(String name) throws IOException {
+        waitForIdleSync();
+        SystemClock.sleep(650);
+        android.graphics.Bitmap image = getUiAutomation().takeScreenshot();
+        File file = new File(getTargetContext().getExternalFilesDir(null),name+".jpg");
+        try (FileOutputStream stream = new FileOutputStream(file)) {
+            if (!image.compress(android.graphics.Bitmap.CompressFormat.JPEG,96,stream)) throw new IOException(name);
+        } finally { image.recycle(); }
+    }
+
     @Override public void onCreate(Bundle b) { super.onCreate(b); start(); }
 
     private void until(String message,BooleanSupplier condition) {
@@ -25,16 +37,20 @@ public final class Device extends Instrumentation {
     private byte[] fixture() throws IOException {
         ByteArrayOutputStream data = new ByteArrayOutputStream();
         try (ZipOutputStream zip = new ZipOutputStream(data)) {
-            zip.putNextEntry(new ZipEntry("map.osu"));
-            zip.write(("[General]\nAudioFilename: test.wav\n[Metadata]\nTitle: Snow\nArtist: Wave\nBeatmapSetID: 73\nBeatmapID: 74").getBytes("UTF-8"));
-            zip.putNextEntry(new ZipEntry("test.wav"));
             int length = 44100*2*30;
             ByteBuffer wav = ByteBuffer.allocate(44+length).order(ByteOrder.LITTLE_ENDIAN);
             wav.put("RIFF".getBytes()).putInt(36+length).put("WAVEfmt ".getBytes()).putInt(16)
                .putShort((short)1).putShort((short)1).putInt(44100).putInt(88200).putShort((short)2)
                .putShort((short)16).put("data".getBytes()).putInt(length);
             for (int i=0;i<length/2;i++) wav.putShort((short)(100*Math.sin(i*0.03)));
-            zip.write(wav.array());
+            for (int i=0;i<titles.length-1;i++) {
+                zip.putNextEntry(new ZipEntry(i+".osu"));
+                zip.write(("[General]\nAudioFilename: "+i+".wav\n[Metadata]\nTitle: "+titles[i]+
+                    "\nArtist: "+artists[i]+"\nBeatmapSetID: "+(73+i)+"\nBeatmapID: "+(74+i)).getBytes("UTF-8"));
+                zip.putNextEntry(new ZipEntry(i+".wav"));
+                wav.putShort(44,(short)i);
+                zip.write(wav.array());
+            }
         }
         return data.toByteArray();
     }
@@ -45,16 +61,19 @@ public final class Device extends Instrumentation {
             Library app = (Library)activity.getApplication();
             until("launch",() -> !app.busy && app.visible);
             byte[] data = fixture();
-            byte[] playlist = ("{\"format\":\"osu!wave-playlist\",\"version\":1,\"name\":\"Mix\",\"songs\":["+
-                "{\"artist\":\"Wave\",\"title\":\"Snow\",\"setId\":73,\"mapId\":74},"+
-                "{\"artist\":\"Wave\",\"title\":\"Spring\",\"setId\":80}]}").getBytes("UTF-8");
+            org.json.JSONArray songs = new org.json.JSONArray();
+            for (int i=0;i<titles.length;i++) songs.put(new org.json.JSONObject()
+                .put("title",titles[i]).put("artist",artists[i]).put("setId",73+i).put("mapId",74+i));
+            byte[] playlist = new org.json.JSONObject().put("format","osu!wave-playlist").put("version",1)
+                .put("name","Night Drive").put("songs",songs).toString().getBytes("UTF-8");
             runOnMainSync(() -> app.work(() -> app.playlist(() -> new ByteArrayInputStream(playlist))));
-            until("playlist",() -> !app.busy && app.rows.size()==2 && app.index.match(app.rows.get(0))==null);
+            until("playlist",() -> !app.busy && app.rows.size()==titles.length && app.index.match(app.rows.get(0))==null);
             runOnMainSync(() -> app.work(() -> {
                 app.store(Maps.archive(() -> new ByteArrayInputStream(data),app.getCacheDir(),app.getDir("music",0)));
                 return app.selected;
             }));
-            until("relink",() -> !app.busy && app.index.match(app.rows.get(0))!=null && app.index.match(app.rows.get(1))==null);
+            until("relink",() -> !app.busy && app.tracks.size()==titles.length-1 &&
+                app.index.match(app.rows.get(0))!=null && app.index.match(app.rows.get(titles.length-1))==null);
             // The system can recreate Home during boot. Exercise a real row on
             // the live screen, including after an explicit configuration restart.
             until("visible playlist",() -> app.home != null && app.home.hasWindowFocus());
@@ -63,13 +82,14 @@ public final class Device extends Instrumentation {
             until("restored playlist",() -> {
                 if (app.home == null || app.home == before[0] || !app.home.hasWindowFocus()) return false;
                 android.widget.ListView list = app.home.findViewById(android.R.id.list);
-                return list.getCount() == 2 && list.getChildCount() > 0;
+                return list.getCount() == titles.length && list.getChildCount() > 0;
             });
             runOnMainSync(() -> {
                 android.widget.ListView list = app.home.findViewById(android.R.id.list);
                 list.performItemClick(list.getChildAt(0),0,0);
             });
             until("play",() -> app.player!=null && app.player.ready && app.player.position()>150);
+            capture("player");
             runOnMainSync(() -> {
                 app.player.pause();
                 app.player.seek(4000);
@@ -81,11 +101,13 @@ public final class Device extends Instrumentation {
                 app.home.moveTaskToBack(true);
             });
             until("background and overlay",() -> !app.visible && app.player!=null && app.player.overlay!=null && app.player.position()>5100);
+            capture("capsule");
             runOnMainSync(() -> app.player.stopSelf());
             until("stop",() -> app.player==null);
             result.putString("result","WAVE_OK");
             finish(Activity.RESULT_OK,result);
         } catch (Throwable t) {
+            try { capture("failure"); } catch (Throwable ignored) {}
             result.putString("failure",android.util.Log.getStackTraceString(t));
             finish(Activity.RESULT_CANCELED,result);
         }
