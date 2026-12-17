@@ -63,9 +63,70 @@ const theater=(()=>{
     if(on)select('story')
     else if(mode==='story')select('cover')
   }
+  let drag
+  const duration=()=>Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:0
+  const stampAt=seconds=>clock(seconds/audio.playbackRate)
   function progress(){
     if(!visible()||surface.hidden())return
-    $('theaterProgress').style.transform='scaleX('+(Number.isFinite(audio.duration)&&audio.duration>0?Math.min(1,audio.currentTime/audio.duration):0)+')'
+    const seek=$('theaterSeek'),end=duration()
+    seek.disabled=!end||!!roomSession?.following()
+    seek.max=end||1
+    const time=drag?.source===source?seek.valueAsNumber:Math.min(end,audio.currentTime||0)
+    if(!drag)seek.value=time
+    paint(seek)
+    $('theaterElapsed').textContent=stampAt(time)
+    $('theaterDuration').textContent=stampAt(end)
+    seek.setAttribute('aria-valuetext',stampAt(time)+' / '+stampAt(end))
+  }
+  function bindTimeline(){
+    const seek=$('theaterSeek'),hint=$('theaterHint')
+    function jump(seconds){
+      if(!visible()||!duration()||roomSession?.following()||!Number.isFinite(seconds))return
+      const time=Math.max(0,Math.min(duration(),seconds))
+      if(segment.outside(time))segment.clear()
+      audio.currentTime=time
+      progress()
+      wake()
+    }
+    function preview(event){
+      if(seek.disabled)return
+      const box=seek.getBoundingClientRect()
+      const x=Math.min(box.width,Math.max(0,event.clientX-box.left))
+      hint.textContent=stampAt(drag?seek.valueAsNumber:duration()*x/box.width)
+      hint.style.left=x+'px'
+      hint.hidden=false
+    }
+    seek.onpointermove=preview
+    seek.onpointerleave=()=>{if(!drag)hint.hidden=true}
+    // Let the native range handle dragging. Commit once on release so a
+    // long scrub neither stutters nor sends each intermediate seek to a room.
+    seek.onpointerdown=e=>{
+      if(e.button!==0||seek.disabled||drag)return
+      drag={id:e.pointerId,source}
+      preview(e)
+    }
+    seek.oninput=()=>{
+      if(!drag)return jump(seek.valueAsNumber)
+      progress()
+      hint.textContent=stampAt(seek.valueAsNumber)
+    }
+    function release(e){
+      if(!drag||drag.id!==e.pointerId)return
+      const same=source===drag.source
+      drag=null
+      hint.hidden=true
+      if(same&&e.type==='pointerup')jump(seek.valueAsNumber)
+      else progress()
+    }
+    for(const ev of ['pointerup','pointercancel'])window.addEventListener(ev,release,true)
+    window.addEventListener('blur',()=>{drag=null;hint.hidden=true;progress()})
+    seek.onkeydown=e=>{
+      const delta=(e.shiftKey?1:5)*audio.playbackRate
+      const steps={ArrowLeft:-delta,ArrowDown:-delta,ArrowRight:delta,ArrowUp:delta}
+      if(!Object.hasOwn(steps,e.key))return
+      e.preventDefault()
+      jump(audio.currentTime+steps[e.key])
+    }
   }
   function wake(){
     if(!visible())return
@@ -88,6 +149,7 @@ const theater=(()=>{
     $('theaterArtist').textContent=music.artist(t)
     lyricView.track(t)
     if(source!==t.audio){
+      $('theaterHint').hidden=true
       source=t.audio
       const cover=t.cover||'assets/wave.svg'
       $('theaterCover').src=cover
@@ -106,6 +168,7 @@ const theater=(()=>{
   }
   function init(){
     lyricView.init()
+    bindTimeline()
     const root=$('theaterRoot')
     $('theaterOpen').onclick=open
     $('theaterClose').onclick=()=>view().close()
@@ -149,11 +212,13 @@ const theater=(()=>{
         $('play').click()
       }
     }
-    root.ondblclick=e=>{if(!e.target.closest('button,#lyricPanel'))$('theaterScreen').click()}
+    root.ondblclick=e=>{if(!e.target.closest('button,#lyricPanel,#theaterTimeline'))$('theaterScreen').click()}
     view().onclose=()=>{
       if(visible())return
       if(document.fullscreenElement===root)document.exitFullscreen().catch(()=>{})
       stop()
+      drag=null
+      $('theaterHint').hidden=true
       lyricView.close()
       clearTimeout(idle)
       $('stageView').append($('scene'))
@@ -166,7 +231,7 @@ const theater=(()=>{
       if(surface.saving()&&mode==='meter')select('cover')
       available()
     })
-    audio.addEventListener('timeupdate',progress)
+    for(const ev of ['timeupdate','durationchange','emptied','seeked','ratechange'])audio.addEventListener(ev,progress)
     for(const ev of ['pause','playing'])audio.addEventListener(ev,state)
     window.addEventListener('wave-visibility',state)
   }

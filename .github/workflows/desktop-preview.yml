@@ -49,6 +49,14 @@ jobs:
       - name: Test packed interface
         if: runner.os != 'Linux'
         run: npm run test:ui -- --packed
+      - name: Test seeking and Japanese karaoke in the packed player
+        if: runner.os != 'Windows'
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run -a npm run test:ui -- --packed --preview52
+          else
+            npm run test:ui -- --packed --preview52
+          fi
       - name: Test first run in a virtual display
         if: runner.os == 'Linux'
         run: xvfb-run -a npm run test:ui -- --packed --guide

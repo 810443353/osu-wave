@@ -519,6 +519,11 @@ Discord не принял статус. Если ошибка повторитс
 Фокус|Focus|フォーカス
 Весь текст|Full text|全文
 По таймкодам|Timed|タイムタグ付き
+Нет таймкодов|No timestamps|タイムタグなし
+Версия не подтверждена. Выберите текст или откройте LRC с таймкодами.|Unverified version. Select the lyrics or open a timed LRC file.|曲のバージョンを確認できません。歌詞を選ぶか、タイムタグ付きの LRC ファイルを開いてください。
+Свои метки|Manual timing|手動の時刻
+По строкам|Line timing|行ごとの時刻
+По словам|Word timing|単語ごとの時刻
 ≈ по словам|≈ word timing|単語の時刻は推定
 ≈ по длительности|≈ estimated|時刻は推定
 Найти в LRCLIB|Search LRCLIB|LRCLIB で検索

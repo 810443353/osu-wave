@@ -63,6 +63,13 @@ const lyrics=(()=>{
     }
     return lo-1
   }
+  // Keep the TV qualifier when matching releases, even when the map author
+  // used different brackets, dashes, spacing or full-width characters.
+  function tvBase(title){
+    const text=String(title||'').normalize('NFKC').trim()
+    const match=text.match(/^(.+?)[\s([【~\-–—]+(?:tv[\s.-]*(?:ver(?:sion)?|size|edit|cut|short)?|テレビサイズ)[\s.)\]】~\-–—]*$/i)
+    return match?.[1].trim()
+  }
   function pair(primary,secondary){
     if(!secondary)return primary
     if(!primary.synced||!secondary.synced){
@@ -133,6 +140,21 @@ const lyrics=(()=>{
     })
     return {synced:true,approximate:true,lines}
   }
+  // Character counts cannot identify sung syllables or instrumental breaks.
+  // In Japanese karaoke and TV edits, follow only cues from the file or taps.
+  function timeline(parsed,duration,marks,mode,title){
+    if(!parsed||mode!=='karaoke'||(!tvBase(title)&&!parsed.lines.some(l=>/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u.test(l.text))))
+      return estimate(parsed,duration,marks)
+    if(parsed.synced)return {...estimate(parsed,duration,marks),strict:true}
+    const cues=marks.filter(([i,at])=>parsed.lines[i]&&at<duration).map(([index,at])=>({index,at}))
+    const lines=parsed.lines.slice()
+    for(const {index,at} of cues)lines[index]={...lines[index],at}
+    return {strict:true,synced:cues.length>0,lines,cues}
+  }
+  function activeLine(data,time){
+    if(!data.cues)return position(data.lines,time)
+    return data.cues[position(data.cues,time)]?.index??-1
+  }
   let segmenter
   function words(row,end){
     if(row.words?.length)return row.words
@@ -156,6 +178,6 @@ const lyrics=(()=>{
       return {text,at,end:row.at+span*sum/total}
     })
   }
-  return {parse,position,pair,words,estimate,mark}
+  return {parse,position,pair,words,estimate,mark,tvBase,timeline,activeLine}
 })()
 if(typeof module!=='undefined')module.exports=lyrics

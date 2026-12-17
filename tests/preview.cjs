@@ -26,7 +26,7 @@ const local=fresh||recordingsOnly||upgrade||modes||artistsOnly||skinTest||tempoT
 const tour=process.argv.includes('--guide')
 const screenshots=process.argv.includes('--release-screens')
 const pitchTest=process.argv.includes('--pitch')
-const lyricsTest=process.argv.some(arg=>['--preview47','--preview48'].includes(arg))&&!local&&!tour&&!screenshots
+const lyricsTest=process.argv.some(arg=>['--preview47','--preview48','--preview52'].includes(arg))&&!local&&!tour&&!screenshots
 if(pitchTest&&(local||tour||screenshots))throw Error('Pitch test requires an isolated fixture')
 if(screenshots&&(local||tour||process.argv.some(arg=>arg.endsWith('-online'))))throw Error('Release captures require an offline demo profile')
 const online=process.argv.includes('--artist-online')&&!local&&!tour
@@ -265,11 +265,12 @@ async function run(){
     const preview45=process.argv.includes('--preview45')&&name.startsWith('45-')&&!process.env.CI
     if(!preview45&&!local&&!online&&!coversOnline&&!galleryOnline&&!lastTest&&(!tour||process.env.CI)&&!(lyricsTest&&!process.env.CI))return
     if(process.argv.includes('--preview51')&&!name.startsWith('51-'))return
+    if(process.argv.includes('--preview52')&&!name.startsWith('52-'))return
     // Hidden test windows may receive only one compositor tick per second.
-    if(name.startsWith('51-'))await js("document.getAnimations().forEach(a=>{if(Number.isFinite(a.effect.getTiming().iterations))a.finish()})")
+    if(/^(51|52)-/.test(name))await js("document.getAnimations().forEach(a=>{if(Number.isFinite(a.effect.getTiming().iterations))a.finish()})")
     fs.mkdirSync(path.resolve('Архив'),{recursive:true})
     await wc.capturePage()
-    await delay(800)
+    await delay(name.startsWith('52-')?1800:800)
     fs.writeFileSync(path.resolve('Архив','osu-wave-v2-'+name+'.png'),(await wc.capturePage()).toPNG())
   }
   async function load(){
@@ -298,6 +299,11 @@ async function run(){
     const links=[]
     ipcMain.on('window',(_,command)=>links.push(command))
     await load()
+    if(process.argv.includes('--preview52')){
+      await require('./lyrics-ui.cjs').timeline({js,until,capture,wc,win})
+      assert.deepEqual(errors,[])
+      return
+    }
     if(process.argv.includes('--force-prefers-reduced-motion')){
       assert.ok(await js("matchMedia('(prefers-reduced-motion: reduce)').matches&&!$('animations').disabled&&!$('animations').checked"))
     }
@@ -1266,6 +1272,7 @@ async function run(){
     console.log('PASS · hidden player suspends drawing while audio continues, then resynchronizes')
     await js("$('stageView').click()")
     assert.ok(await js("$('sceneView').open&&$('theaterRoot').dataset.mode==='story'&&$('theaterMedia').contains($('scene'))"))
+    assert.ok(await js("!$('theaterSeek').disabled&&$('theaterSeek').offsetWidth>0"))
     await js("$('theaterStatic').click()")
     assert.ok(await js("$('stageView').contains($('scene'))&&$('theaterRoot').dataset.mode==='cover'&&$('stageView').hidden"))
     await js("$('theaterStory').click()")

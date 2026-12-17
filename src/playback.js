@@ -59,7 +59,8 @@ function createSegment(audio,changed){
     if(!Number.isFinite(audio.duration)||b>audio.duration)clear()
     else redraw()
   })
-  return {mark,clear,move,active,restart,redraw}
+  const outside=time=>active()&&(time<a||time>=b)
+  return {mark,clear,move,active,restart,redraw,outside}
 }
 
 function bindSegment(){

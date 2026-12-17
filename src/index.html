@@ -454,6 +454,7 @@
     </div>
     <section id="lyricPanel" aria-label="Текст песни" hidden>
       <div id="lyricViewport"><div id="lyricLines"></div></div>
+      <button id="lyricQuickMark" hidden>Разметить строки</button>
       <div id="lyricNudge" hidden>
         <button id="lyricEarlier" title="Показать текст раньше">−0.1</button>
         <output id="lyricOffset"></output>
@@ -507,7 +508,14 @@
       <button id="theaterPlay" data-icon="play" title="Играть / пауза"></button>
       <button id="theaterNext" data-icon="next" title="Следующий"></button>
     </div>
-    <div id="theaterProgress"></div>
+    <div id="theaterTimeline">
+      <span id="theaterElapsed">0:00</span>
+      <div id="theaterRail">
+        <input id="theaterSeek" type="range" min="0" max="1" step="any" value="0" aria-label="Перемотка" disabled>
+        <span id="theaterHint" aria-hidden="true" hidden></span>
+      </div>
+      <span id="theaterDuration">0:00</span>
+    </div>
   </div>
 </dialog>
 <dialog id="flashWarning">

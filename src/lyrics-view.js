@@ -24,6 +24,7 @@ const lyricView=(()=>{
     $('lyricWarning').hidden=true
     $('lyricViewport').hidden=on
     $('lyricMode').hidden=on||marking
+    $('lyricQuickMark').hidden=on||marking||!visibleLines?.cues||visibleLines.cues.length===visibleLines.lines.length
     $('lyricNudge').hidden=on||marking||mode()!=='karaoke'||!visibleLines?.synced
     $('lyricStamp').hidden=!marking
     if(on)stop()
@@ -41,7 +42,8 @@ const lyricView=(()=>{
     }
     const part=parts[word]
     if(!part)return
-    const end=part.end??parts[word+1]?.at??visibleLines.lines[active].end??visibleLines.lines[active+1]?.at??duration()
+    // A word start without a matching end must not stretch across a break.
+    const end=part.end??(visibleLines.strict?part.at:parts[word+1]?.at??visibleLines.lines[active].end??visibleLines.lines[active+1]?.at??duration())
     const progress=Math.max(0,Math.min(100,100*(time-part.at)/Math.max(1,end-part.at)))
     span.children[word].style.setProperty('--sung',progress.toFixed(1)+'%')
   }
@@ -56,6 +58,7 @@ const lyricView=(()=>{
     for(const i of [index,index+1]){
       const row=lines[i]
       if(!row?.text||nearby.has(i))continue
+      if(visibleLines.strict&&!(row.words?.length>1))continue
       const span=list.children[i].firstElementChild
       const parts=lyrics.words(row,row.end??lines[i+1]?.at??duration())
       span.replaceChildren(...parts.map(p=>{
@@ -74,7 +77,7 @@ const lyricView=(()=>{
     if(surface.hidden()||!showing()||!visibleLines?.synced||$('lyricViewport').hidden||marking||mode()==='read')return
     const list=$('lyricLines'),lines=visibleLines.lines
     const time=heard()-data.delay
-    const index=lyrics.position(lines,time)
+    const index=lyrics.activeLine(visibleLines,time)
     const changed=index!==active
     const line=list.children[index]
     if(changed){
@@ -104,6 +107,18 @@ const lyricView=(()=>{
       frame=requestAnimationFrame(()=>{frame=0;tick()})
     }
   }
+  function timingLabel(){
+    if(marking||!visibleLines||mode()==='read')return ''
+    const {synced,cues,approximate,strict,lines}=visibleLines
+    if(cues)return synced?'Свои метки':'Нет таймкодов'
+    if(!synced)return ''
+    if(approximate)return '≈ по длительности'
+    if(strict){
+      if(!lines.some(l=>l.words?.length>1))return 'По строкам'
+      return lines.some(l=>l.text&&!(l.words?.length>1))?'По таймкодам':'По словам'
+    }
+    return mode()==='karaoke'&&lines.some(l=>l.text&&!l.words)?'≈ по словам':'По таймкодам'
+  }
   function render(){
     stop()
     nearby.clear()
@@ -130,16 +145,14 @@ const lyricView=(()=>{
     const primary=online?.data||(raw&&lyrics.parse(raw))
     const parsed=paired&&data.both?lyrics.pair(primary,lyrics.parse(data.files.original)):primary
     const marks=new Map(data.marks?.[online?'net-'+online.id:variant])
-    visibleLines=lyrics.estimate(parsed,duration(),Array.from(marks))
+    visibleLines=lyrics.timeline(parsed,duration(),Array.from(marks),mode(),current?.title)
     $('lyricTiming').hidden=!visibleLines?.synced
     $('lyricCalibration').hidden=!parsed||!!(paired&&data.both&&!primary.synced&&parsed.synced)
     $('lyricReset').hidden=!marks.size
     if(parsed?.synced&&duration()&&parsed.lines.at(-1)?.at+data.delay>duration()+3000)
       $('lyricHint').textContent=tr('Таймкоды выходят за пределы песни. Проверьте версию трека и сдвиг.')
     const synced=!!visibleLines?.synced&&!marking&&mode()!=='read'
-    const quality=!synced?'':visibleLines.approximate?'≈ по длительности':
-      mode()==='karaoke'&&parsed.lines.some(l=>l.text&&!l.words)?'≈ по словам':'По таймкодам'
-    $('lyricInfo').textContent=[online?(online.provider||'LRCLIB'):'',tr(quality)].filter(Boolean).join(' · ')
+    $('lyricInfo').textContent=[online?(online.provider||'LRCLIB'):'',tr(timingLabel())].filter(Boolean).join(' · ')
     list.classList.toggle('synced',synced)
     list.classList.toggle('marking',marking)
     list.dataset.mode=mode()
@@ -152,8 +165,9 @@ const lyricView=(()=>{
         const line=tag('div')
         line.append(tag('span',row.text||'♪'))
         if(row.secondary)line.append(tag('small',row.secondary))
-        if(synced||marking){
+        if((synced&&Number.isFinite(row.at))||marking){
           line.dataset.cue=marking?i:row.at
+          if(!marking&&visibleLines.strict&&!(row.words?.length>1))line.classList.add('wholeLine')
           line.tabIndex=marking?0:-1
           line.setAttribute('role','button')
           line.title=tr(marking?stampHint:'Перейти к строке')
@@ -191,7 +205,8 @@ const lyricView=(()=>{
     select.replaceChildren(new Option(tr(local()?'Мой текст':'Выберите версию'),''),...matches.map(m=>
       new Option(m.title+' · '+(m.provider||'LRCLIB')+' · '+(m.data.synced?'LRC':'TXT'),m.id)))
     select.hidden=false
-    status('')
+    status(matches.length===1&&!matches[0].exact&&matches[0].provider==='Lyrics.ovh'?
+      'Версия не подтверждена. Выберите текст или откройте LRC с таймкодами.':'')
     // An edition suffix alone is never permission to switch recordings.
     if(!local()&&!online&&!$('lyricPaste').open&&matches[0].exact){
       online=matches[0]
@@ -289,7 +304,7 @@ const lyricView=(()=>{
       const line=e.target.closest('.now span[data-cue],div[data-cue]')
       if(!line||source!==current?.audio||!data||!duration())return
       if(marking)return act('mark',false,{line:Number(line.dataset.cue),
-        at:line.hasAttribute('data-stamp')?null:Math.max(0,Math.round(heard()-data.delay))})
+        at:line.hasAttribute('data-stamp')?null:Math.max(0,Math.floor(heard()-data.delay))})
       const seconds=Math.max(0,(Number(line.dataset.cue)+data.delay)/1000)
       if(seconds<audio.duration)audio.currentTime=seconds
     }
@@ -337,6 +352,7 @@ const lyricView=(()=>{
     }
     $('lyricSearch').onclick=search
     $('lyricMatch').onchange=()=>{
+      status('')
       online=matches.find(m=>String(m.id)===$('lyricMatch').value)
       if(!online&&!data.files[data.version]&&local())data.version=Object.keys(data.files)[0]
       render()
@@ -356,7 +372,7 @@ const lyricView=(()=>{
       if(data.files[data.version]&&!window.confirm(tr('Заменить свой текст и метки для этой версии?')))return
       act('paste',false,{text:$('lyricInput').value})
     }
-    $('lyricMark').onclick=$('lyricFinish').onclick=()=>{
+    $('lyricQuickMark').onclick=$('lyricMark').onclick=$('lyricFinish').onclick=()=>{
       marking=!marking
       $('lyricStamp').firstElementChild.textContent=tr(stampHint)
       render()

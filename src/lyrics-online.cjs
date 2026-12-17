@@ -50,13 +50,14 @@ function select(rows,t,duration){
   if(!Array.isArray(rows))throw Error('Invalid response')
   const artists=[t.artist,t.artistUnicode].map(norm).filter(Boolean)
   const titles=[t.title,t.titleUnicode].map(norm).filter(Boolean)
+  const tvNames=titles.map(lyrics.tvBase).filter(Boolean)
   const candidates=[]
   let instrumental=false
-  for(const r of rows.slice(0,30)){
+  for(const r of rows.slice(0,60)){
     if(!Number.isSafeInteger(r?.id)||r.id<=0||!Number.isFinite(r.duration)||Math.abs(duration-r.duration)>2||
       !artists.includes(norm(r.artistName)))continue
     const title=norm(r.trackName)
-    const exact=titles.includes(title)
+    const exact=titles.includes(title)||tvNames.includes(lyrics.tvBase(title))
     // An edition suffix is a manual choice even at the same duration.
     if(!exact&&!titles.some(name=>title.startsWith(name+' (')||title.startsWith(name+' [')))continue
     if(r.instrumental===true){if(exact)instrumental=true;continue}
@@ -68,8 +69,11 @@ function select(rows,t,duration){
     const data=content(r,duration)
     if(!data)continue
     matches.push({id:r.id,title:safe(r.trackName),artist:safe(r.artistName),duration:r.duration,exact,data})
-    if(matches.length===3)break
   }
+  // Rank the usable cues, not just flags from the search response. A broken
+  // word file can fall back to TXT even when another match has a valid LRC.
+  const quality=m=>(m.exact?10:0)+(m.data.synced?2:0)+(m.data.lines.some(l=>l.words?.length>1)?1:0)
+  matches.sort((a,b)=>quality(b)-quality(a)).splice(3)
   return {matches,status:matches.length?'ok':instrumental?'instrumental':'missing'}
 }
 async function getJSON(request,url,max=4*1024*1024){
@@ -97,11 +101,31 @@ async function fallback(request,title,artist){
   if(!data.lines.some(l=>l.text))return
   // This service has no recording ID or verifiable duration. Never select
   // an edit automatically, or imply that the timestamps have been verified.
-  return {id:0,provider:'Lyrics.ovh',title,artist,exact:!/[([].*(?:edit|short|cut|mix|ver\b|size|live|sped|slowed)/i.test(title),data}
+  return {id:0,provider:'Lyrics.ovh',title,artist,exact:!lyrics.tvBase(title)&&!/[([].*(?:edit|short|cut|mix|ver\b|size|live|sped|slowed)/i.test(title),data}
 }
 function create(request=fetch){
   const cache=new Map(),pending=new Map()
   let retry=0
+  async function search(track,title,artist,duration){
+    const query=(name,by)=>getJSON(request,'https://lrclib.net/api/search?'+new URLSearchParams({track_name:name,artist_name:by}))
+    const rows=await query(title,artist)
+    const first=select(rows.slice(0,30),track,duration)
+    if(first.status==='instrumental'||first.matches.some(m=>m.exact&&m.data.synced))return first
+    // One extra search at most. A broader query never relaxes the edition,
+    // artist and duration checks, or sends a filename to the provider.
+    const alt=safe(track.titleUnicode)||title,by=safe(track.artistUnicode)||artist
+    const name=safe(lyrics.tvBase(alt))||alt
+    if(norm(name)===norm(title)&&norm(by)===norm(artist))return first
+    try{
+      const other=await query(name,by)
+      const original=rows.slice(0,30)
+      const ids=new Set(original.map(r=>r?.id))
+      return select([...original,...other.slice(0,30).filter(r=>!ids.has(r?.id))],track,duration)
+    }catch(error){
+      if(error.status===429)retry=Date.now()+60000
+      return first
+    }
+  }
   async function lookup(track,duration,backup=false){
     const title=safe(track?.title)||safe(track?.titleUnicode)
     const artist=safe(track?.artist)||safe(track?.artistUnicode)
@@ -116,8 +140,7 @@ function create(request=fetch){
     const reuse=backup&&(pending.get(base)||(previous?.until>Date.now()&&Promise.resolve(previous.value)))
     if(!reuse&&Date.now()<retry||pending.size>=2)return {status:'busy'}
     if(!reuse)retry=Date.now()+850
-    const q=new URLSearchParams({track_name:title,artist_name:artist})
-    const primary=reuse||getJSON(request,'https://lrclib.net/api/search?'+q).then(rows=>select(rows,track,duration)).catch(error=>{
+    const primary=reuse||search(track,title,artist,duration).catch(error=>{
       if(error.status===429)retry=Date.now()+60000
       return {matches:[],status:error.status===429?'busy':'offline'}
     })

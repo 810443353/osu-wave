@@ -127,11 +127,17 @@ With **Use global shortcuts** on, Windows can still reserve a key. **Local only*
 
 **Privacy and connections** lists network destinations. Public searches, artwork and previews contact osu! services. The player has no built-in analytics. If enabled, Listen Together and shared Last.fm authorization use the [osu!wave service](https://connect.osuwave.app/) on Vercel. Preview 49 uses the same service at `osu-wave-connect.vercel.app`. The player reads stable files or a temporary copy of the lazer database. Local settings use the original `beatloop` data folder so updates keep your preferences.
 
-## Lyrics and sound in Preview 48
+## Seeking, lyrics and sound
 
-Open lyrics in the full-screen player. **Find lyrics** runs once. **Search automatically** is off by default and looks up missing lyrics only while the panel is open. [LRCLIB](https://lrclib.net/docs) receives the song title and artist. The player checks recording length locally. If no exact match is available, you can opt into a second search by artist and title on [Lyrics.ovh](https://github.com/NTag/lyrics.ovh#api). This may return a different edition without timing. Audio, paths and pasted text stay on your device. Results stay in memory temporarily. Lyrics belong to their rights holders.
+In the full-screen player, click the bottom bar or drag the slider. The time preview follows the pointer. Release to seek. With the slider focused, ← and → skip five seconds, or one second with Shift. Seeking outside an A–B loop clears it.
 
-Paste lyrics or load a UTF-8 TXT or LRC file up to 128 KB. Personal lyrics and timing marks are saved locally for that recording. **Lines** follows the song, **Karaoke** highlights words, **Focus** shows one line, and **Full text** allows manual scrolling. The ≈ symbol indicates estimated timing. To account for an intro or instrumental break, choose **Time the lines** and click lines as they start. Click again to remove a timestamp.
+Open lyrics in the full-screen player. **Find lyrics** runs once. **Search automatically** is off by default and looks up missing lyrics only while the panel is open. [LRCLIB](https://lrclib.net/docs) receives the song title and artist. If no exact timed match turns up, the player may try one more search using the original spelling or the title without its TV suffix. It checks the edition and recording length locally. If no exact match is available, you can opt into a second search by artist and title on [Lyrics.ovh](https://github.com/NTag/lyrics.ovh#api). This may return a different edition without timing. Audio, paths and pasted text stay on your device. Results stay in memory temporarily. Lyrics belong to their rights holders.
+
+Paste lyrics or load a UTF-8 TXT or LRC file up to 128 KB. Personal lyrics and timing marks are saved locally for that recording. **Lines** follows the song, **Karaoke** highlights words, **Focus** shows one line, and **Full text** allows manual scrolling. The ≈ symbol indicates estimated timing. With plain text, **Lines** estimates timing from the length of the lines and the song.
+
+For Japanese lyrics and TV edits, **Karaoke** uses only recorded timestamps. With line timestamps it highlights a whole line at once. Individual words need word timestamps. You can scroll untimed lyrics manually. For TV edits, the player asks you to select the Lyrics.ovh result because it may belong to the full song.
+
+To add timestamps, choose **Time the lines** and click lines as they start. Click again to remove a timestamp.
 
 If the words appear early in Karaoke, use **+** to delay them by 0.1 seconds per step. If they drift over time, mark two or more lines. The player adjusts word timing between them and saves those corrections locally for that version.
 

@@ -969,6 +969,47 @@ test('Enhanced LRC keeps word cues on repeats and offset, approximates unsynced 
   }
   assert.equal(plain.lines[0].at,undefined)
 })
+test('Japanese karaoke follows only real cues, including seeks, gaps and mixed-script lines',()=>{
+  const {parse,timeline,activeLine}=require('../src/lyrics.js')
+  const raw=parse('はじまり\nSilent break\nまたね')
+  const silent=timeline(raw,90000,[],'karaoke')
+  assert.ok(!silent.synced&&silent.strict)
+  assert.equal(activeLine(silent,60000),-1)
+  const manual=timeline(raw,90000,[[0,7200],[2,78000]],'karaoke')
+  assert.deepEqual([0,7200,77999,78000,8000].map(t=>activeLine(manual,t)),[-1,0,0,2,0])
+  assert.equal(manual.lines[1].at,undefined)
+  assert.equal(raw.lines[0].at,undefined)
+  assert.ok(timeline(raw,90000,[],'lines').approximate)
+  const lrc=parse('[00:03]よる\n[00:20]<00:20.3>あ<00:22>さ<00:23>')
+  const timed=timeline(lrc,90000,[],'karaoke')
+  assert.ok(timed.strict&&timed.synced)
+  assert.equal(timed.lines[0].words,undefined)
+  assert.deepEqual(timed.lines[1].words.map(w=>[w.at,w.end]),[[20300,22000],[22000,23000]])
+  assert.ok(timeline(parse('A\nB'),90000,[],'karaoke','Track -TV ver.-').strict)
+})
+test('TV version aliases and original titles recover timed results without borrowing the full track',async()=>{
+  const {create,select}=require('../src/lyrics-online.cjs')
+  const track={title:'Paper Moon -TV ver.-',artist:'Wave'}
+  const full={id:1,trackName:'Paper Moon',artistName:'Wave',duration:270,syncedLyrics:'[00:03]月'}
+  const tv={...full,id:2,trackName:'Paper Moon (TV Size)',duration:91}
+  const calls=[]
+  const result=await create(async url=>{
+    const name=new URL(url).searchParams.get('track_name')
+    calls.push(name)
+    return Response.json(name===track.title?[]:[full,tv])
+  })(track,90)
+  assert.deepEqual(calls,[track.title,'Paper Moon'])
+  assert.deepEqual(result.matches.map(m=>[m.id,m.exact]),[[2,true]])
+  assert.equal(select([full,{...full,duration:90},{...tv,duration:175}],track,90).status,'missing')
+  const other=await create(async url=>Response.json(url.includes('lyrics.ovh')?{lyrics:'月'}:[]))(track,90,true)
+  assert.ok(!other.matches[0].exact)
+  const unicode={...track,title:'Tsuki',titleUnicode:'月',artistUnicode:'波'}
+  const local=await create(async url=>{
+    const q=new URL(url).searchParams
+    return Response.json(q.get('track_name')==='月'&&q.get('artist_name')==='波'?[{...tv,artistName:'波',trackName:'月'}]:[])
+  })(unicode,90)
+  assert.ok(local.matches[0].exact&&local.matches[0].data.synced)
+})
 test('LRCLIB accepts close durations, keeps edits manual, reads word timing and rejects unrelated records',async()=>{
   const {select,create}=require('../src/lyrics-online.cjs')
   const track={title:'Sun',artist:'Wave',audio:'file:///private.wav'}
@@ -980,6 +1021,7 @@ test('LRCLIB accepts close durations, keeps edits manual, reads word timing and 
   const wordRow={...row,hasWordSync:true,lyricsfile:'lines:\n- text: Test\n  start_ms: 1000\n  words: [{text: Test, start_ms: 1100, end_ms: 1600}]'}
   assert.equal(select([wordRow],track,80).matches[0].data.lines[0].words[0].end,1600)
   assert.equal(select([{...wordRow,lyricsfile:'lines: ['}],track,80).matches[0].data.synced,false)
+  assert.equal(select([{...wordRow,lyricsfile:'lines: ['},{...synced,trackName:'Sun'}],track,80).matches[0].id,2)
   let count=0
   const lookup=create(async(url,options)=>{
     assert.equal(url,'https://lrclib.net/api/search?track_name=Sun&artist_name=Wave')
