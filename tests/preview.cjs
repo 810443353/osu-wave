@@ -1059,6 +1059,11 @@ async function run(){
     const marks=()=>document.querySelectorAll('.waveTrail').length
     const move=(el,x,y,pointerType='mouse')=>el.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,clientX:x,clientY:y,pointerType}))
     const layer=$('preferences'),field=$('settingQuery')
+    // Also cover the first frame of a freshly opened dialog on slower systems.
+    layer.close()
+    layer.getBoundingClientRect()
+    layer.showModal()
+    layer.getBoundingClientRect()
     const corner=()=>{
       move(layer,innerWidth-1,innerHeight-1)
       const mark=layer.querySelector('.waveTrail')

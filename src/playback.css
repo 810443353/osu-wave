@@ -51,7 +51,7 @@ body:has(#speedMenu:popover-open) #mods #speedToggle{color:var(--pink)}
 .soundRow{display:flex;align-items:center;justify-content:space-between;gap:9px}
 .soundRow b{font-size:14px;letter-spacing:-.25px}
 .soundMenu p{color:#bab8bf;font-size:12px;line-height:1.55;margin:9px 0 0}
-#mixMenu{width:242px;background:linear-gradient(145deg,#2c272eeb,#18171cf7);backdrop-filter:blur(20px);padding-top:7px}
+#mixMenu{width:242px;background:linear-gradient(145deg,#2c272ef7,#18171cfb);padding-top:7px}
 #mixReset{min-width:28px}
 #mixReset svg{width:15px}
 .mixDials{display:flex;justify-content:space-between;margin:6px 0 14px}

@@ -555,8 +555,10 @@ select{height:34px;padding:0 6px;background:var(--base);cursor:var(--aim)}
 @media(prefers-reduced-motion:no-preference){
   [data-slide=a]{animation:wavePageA .21s cubic-bezier(.15,.83,.26,1)}
   [data-slide=b]{animation:wavePageB .21s cubic-bezier(.15,.83,.26,1)}
-  dialog[open]::backdrop,#sceneView[open],#browsePane:not([hidden]){animation:waveFade .17s ease-out}
-  dialog[open]:not(#sceneView),[popover]:popover-open,#queuePane,#artistPane,#preferences>[id$=Pane],
+  /* Fixed cursor marks use viewport coordinates even during the first frame.
+     Translate inner panes only. Transforming a top layer changes their origin. */
+  dialog[open]::backdrop,dialog[open],[popover]:popover-open,#browsePane:not([hidden]){animation:waveFade .17s ease-out}
+  #queuePane,#artistPane,#preferences>[id$=Pane],#mixMenu .mixDials,
   #lyricPanel,#lyricEditor,#artStage,#toast,#settingMatches,#roomEntry,#roomConnected{
     animation:waveIn .19s cubic-bezier(.16,.76,.25,1)
   }
