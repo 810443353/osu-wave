@@ -6,7 +6,7 @@ const labels = {
     groups:['Listen together','Sound','Personalization','Library','Platforms'],
     ios:['Download IPA','Installation guide','Screenshots'],
     demo:'The room uses a sample guest. The mobile screenshots were captured on an Android emulator and an iPhone simulator.',
-    upgrade:'Updating on Windows', steps:'Quit the old player from the tray. On the v2.0 release page, download osu-wave.exe. Replace your old EXE and start the new one. The original v1.03 preview needs a manual download.'
+    upgrade:'Updating on Windows', steps:'Quit the old player from the tray. On the v2.0 release page, download osu-wave.exe. Replace your old EXE and start the new one. The original v1.03 build needs a manual download.'
   },
   ru:{
     title:'Что нового в v2.0', link:'Все изменения и скриншоты',

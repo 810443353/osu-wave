@@ -2,15 +2,17 @@
 
 [**Download IPA**](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-ios-v2-42-unsigned.ipa) · [SHA-256](../../SECURITY-CHECK.md) · [English](#english) · [Русский](#ru) · [日本語](#ja)
 
-| Library · English | Listening Room | Библиотека · Русский |
-|---|---|---|
-| <img src="../../preview/v2/screens/iPhone-library.png" width="228" alt="iPhone library in English"> | <img src="../../preview/v2/screens/iPhone-room.png" width="228" alt="Listening Room"> | <img src="../../preview/v2/screens/iPhone-russian.png" width="228" alt="Библиотека на русском"> |
+## Screenshots
 
-*iPhone simulator · sample beatmap · build 42*
+| Library · English | Библиотека · Русский | Player | Listening Room |
+|---|---|---|---|
+| <img src="../../preview/v2/screens/iPhone-library.png" width="210" alt="iPhone library in English"> | <img src="../../preview/v2/screens/iPhone-russian.png" width="210" alt="Библиотека на русском"> | <img src="../../preview/v2/screens/iPhone-expanded.png" width="210" alt="Full player"> | <img src="../../preview/v2/screens/iPhone-room.png" width="210" alt="Listening Room"> |
+
+*iPhone simulator · sample beatmap · osu!wave v2.0*
 
 ## English
 
-The IPA is an **unsigned test build** for iOS and iPadOS 16 or later. Sign it for your device before opening the app. A Mac is optional. The DMG is for Mac computers.
+osu!wave v2.0 supports iOS and iPadOS 16 or later. The IPA is **unsigned**. Sign it for your device before opening the app. A Mac is optional. The DMG is for Mac computers.
 
 1. On Windows, download the IPA above. Keep the extension. Install [Sideloadly](https://sideloadly.io/) and follow its Windows prerequisites for iTunes and iCloud. This is a third-party tool. Only proceed if you trust it.
 2. Connect your unlocked phone by USB, confirm that you trust your computer, then select your device in Sideloadly. Drag the IPA into the app. Use your own Apple Account for signing and select **Start**. Never share passwords or verification codes with project maintainers.
@@ -19,7 +21,7 @@ The IPA is an **unsigned test build** for iOS and iPadOS 16 or later. Sign it fo
 
 ## RU
 
-IPA — **тестовая сборка без подписи** для iPhone и iPad с iOS или iPadOS 16 и новее. Для установки с Windows подпиши её своим аккаунтом Apple. DMG подходит только для Mac.
+osu!wave v2.0 работает на iPhone и iPad с iOS или iPadOS 16 и новее. IPA распространяется **без подписи**. Для установки с Windows подпиши файл своим аккаунтом Apple. DMG подходит только для Mac.
 
 1. Скачай IPA по ссылке вверху на ПК. Оставь файл целиком. Установи [Sideloadly](https://sideloadly.io/) и следуй инструкции на его сайте по установке iTunes и iCloud для Windows. Это сторонняя программа. Используй её, только если доверяешь ей.
 2. Подключи разблокированный iPhone к ПК по USB. Подтверди доверие к своему компьютеру. Выбери телефон в Sideloadly и перетащи туда IPA. Для подписи используй свой аккаунт Apple и нажми **Start**. Никому не отправляй пароль и коды подтверждения.
@@ -28,7 +30,7 @@ IPA — **тестовая сборка без подписи** для iPhone и
 
 ## JA
 
-iOS・iPadOS 16 以降に対応した未署名のテスト版です。Windows で上の IPA をダウンロードし、[Sideloadly](https://sideloadly.io/) の公式手順を確認してください。信頼できる場合にのみ、この外部ツールを使用してください。USB で端末を接続し、IPA をドラッグして自分の Apple Account で署名します。必要に応じて端末で開発者モードを有効にしてください。無料アカウントの場合、7 日ごとに署名の更新が必要です。アプリの表示言語は英語とロシア語です。
+osu!wave v2.0 は iOS・iPadOS 16 以降に対応しています。IPA は未署名です。Windows で上の IPA をダウンロードし、[Sideloadly](https://sideloadly.io/) の公式手順を確認してください。信頼できる場合にのみ、この外部ツールを使用してください。USB で端末を接続し、IPA をドラッグして自分の Apple Account で署名します。必要に応じて端末で開発者モードを有効にしてください。無料アカウントの場合、7 日ごとに署名の更新が必要です。アプリの表示言語は英語とロシア語です。
 
 ## Build from source
 

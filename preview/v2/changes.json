@@ -91,8 +91,8 @@
   },
   {
     "id": "ios",
-    "en": ["iPhone and iPad preview", "Sign the test IPA on your computer to try the local library, system playback controls and Listening Room on iOS or iPadOS 16+. Tap EN or РУ to change languages. Screenshot from the iPhone simulator."],
-    "ru": ["Превью для iPhone и iPad", "Подпишите тестовый IPA на компьютере для установки на iOS или iPadOS 16 и новее. Доступны библиотека, системный плеер и Listening Room. Кнопка EN / РУ меняет язык. На скриншоте симулятор iPhone."],
-    "ja": ["iPhone と iPad プレビュー", "iOS・iPadOS 16 以降向けのテスト用 IPA はパソコンで署名してからインストールしてください。ライブラリ、システムの再生コントロール、ルームが使えます。英語とロシア語を切り替えられます。画像は iPhone シミュレーターです。"]
+    "en": ["iPhone and iPad · IPA", "Sign the IPA on your computer before installing it on iOS or iPadOS 16+. Play local tracks, use system playback controls and join a Listening Room. Tap EN or РУ to change languages. Screenshot from the iPhone simulator."],
+    "ru": ["iPhone и iPad · IPA", "Подпишите IPA на компьютере для установки на iOS или iPadOS 16 и новее. Доступны библиотека, системный плеер и Listening Room. Кнопка EN / РУ меняет язык. На скриншоте симулятор iPhone."],
+    "ja": ["iPhone と iPad · IPA", "iOS・iPadOS 16 以降向けの IPA はパソコンで署名してからインストールしてください。ライブラリ、システムの再生コントロール、ルームが使えます。英語とロシア語を切り替えられます。画像は iPhone シミュレーターです。"]
   }
 ]

@@ -13,13 +13,15 @@
 | Platform | Device | Download |
 | :--- | :--- | :--- |
 | **Windows** | x64 | [osu!wave V2.0.exe](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave.exe) |
-| **Android** | Phone & tablet | [osu!wave V2.0.apk](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-android-v2-42.apk) |
+| **Android** | Phone & tablet | [osu!wave V2.0.apk](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-android-v2-43.apk) |
 | **iOS / iPadOS** | iPhone & iPad · 16+ | [osu!wave V2.0.ipa](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-ios-v2-42-unsigned.ipa) · [Unsigned · How to install](https://github.com/tohrumeow/osu-wave/blob/main/mobile/ios/README.md) |
 | **Linux** | x64 | [osu!wave V2.0.AppImage](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-linux-x64.AppImage) |
 | **macOS** | Apple silicon | [osu!wave V2.0.dmg](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-macos-arm64.dmg) |
 | **macOS** | Intel | [osu!wave V2.0.dmg](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-macos-x64.dmg) |
 
-**iPhone & iPad** · Sign the test IPA on your computer before installing. [Windows guide](https://github.com/tohrumeow/osu-wave/blob/main/mobile/ios/README.md#english) · [Как установить с Windows](https://github.com/tohrumeow/osu-wave/blob/main/mobile/ios/README.md#ru) · [Windows からインストール](https://github.com/tohrumeow/osu-wave/blob/main/mobile/ios/README.md#ja)
+**Android** · Install the APK over build 42 to keep your library. При установке выбери «Обновить», чтобы сохранить библиотеку. アプリを削除せずに上書き更新してください。
+
+**iPhone & iPad** · Sign the IPA on your computer before installing. [Windows guide](https://github.com/tohrumeow/osu-wave/blob/main/mobile/ios/README.md#english) · [Как установить с Windows](https://github.com/tohrumeow/osu-wave/blob/main/mobile/ios/README.md#ru) · [Windows からインストール](https://github.com/tohrumeow/osu-wave/blob/main/mobile/ios/README.md#ja)
 
 [Illustrated patch notes](https://tohrumeow.github.io/osu-wave/v2/) · [File checks & SHA-256](https://github.com/tohrumeow/osu-wave/blob/main/SECURITY-CHECK.md) · [iOS build source](https://github.com/tohrumeow/osu-wave/tree/ad80bb146ce67aff5f55bf56b1251a61edee3b78/mobile/ios)
 
@@ -32,7 +34,7 @@
 
 Windows 版は未署名、macOS 版は未公証です。APK はテスト用の証明書で署名されています。
 
-If the original v1.03 preview cannot find the update, download the Windows file above.
+If the original v1.03 build cannot find the update, download the Windows file above.
 
 Если первая сборка v1.03 не видит обновление, скачай файл для Windows по ссылке выше.
 
@@ -90,6 +92,6 @@ If the original v1.03 preview cannot find the update, download the Windows file 
 | :---: | :---: |
 | [<img width="430" alt="Linux" src="https://raw.githubusercontent.com/tohrumeow/osu-wave/v2.0/docs/v2/screens/linux.png">](https://raw.githubusercontent.com/tohrumeow/osu-wave/v2.0/docs/v2/screens/linux.png) | [<img width="430" alt="macOS" src="https://raw.githubusercontent.com/tohrumeow/osu-wave/v2.0/docs/v2/screens/macos.png">](https://raw.githubusercontent.com/tohrumeow/osu-wave/v2.0/docs/v2/screens/macos.png) |
 
-| Android APK | iPhone and iPad · IPA preview |
+| Android APK | iPhone and iPad · IPA |
 | :---: | :---: |
-| [<img width="195" alt="Android APK" src="https://raw.githubusercontent.com/tohrumeow/osu-wave/v2.0/docs/v2/screens/android.jpg">](https://raw.githubusercontent.com/tohrumeow/osu-wave/v2.0/docs/v2/screens/android.jpg) | [<img width="195" alt="iPhone and iPad preview" src="https://raw.githubusercontent.com/tohrumeow/osu-wave/v2.0/docs/v2/screens/ios.png">](https://raw.githubusercontent.com/tohrumeow/osu-wave/v2.0/docs/v2/screens/ios.png) |
+| [<img width="195" alt="Android APK" src="https://raw.githubusercontent.com/tohrumeow/osu-wave/v2.0/docs/v2/screens/android.jpg">](https://raw.githubusercontent.com/tohrumeow/osu-wave/v2.0/docs/v2/screens/android.jpg) | [<img width="195" alt="osu!wave v2.0 on iPhone" src="https://raw.githubusercontent.com/tohrumeow/osu-wave/v2.0/docs/v2/screens/ios.png">](https://raw.githubusercontent.com/tohrumeow/osu-wave/v2.0/docs/v2/screens/ios.png) |

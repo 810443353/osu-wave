@@ -20,7 +20,7 @@ If you have hundreds of beatmaps, finding one song among all those folders and d
 
 Queue songs from stable and lazer together, close both games and use the mini player or the Windows taskbar capsule. In v2.0, invite a friend to **Listen Together**. When you replay a section, your friend hears it too. You each control your own EQ and hitsounds. Connect **Last.fm** to save your listening history.
 
-Choose your build on the [release page](https://github.com/tohrumeow/osu-wave/releases). Windows x64 uses a portable .exe file. Linux x64 uses AppImage. On macOS choose the Apple silicon or Intel DMG. Download the [Android APK](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-android-v2-42.apk) for phones and tablets. For iPhone and iPad, download the [unsigned IPA](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-ios-v2-42-unsigned.ipa) and [sign it on your computer](mobile/ios/README.md#english).
+Choose your build on the [release page](https://github.com/tohrumeow/osu-wave/releases). Windows x64 uses a portable .exe file. Linux x64 uses AppImage. On macOS choose the Apple silicon or Intel DMG. Download the [Android APK](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-android-v2-43.apk) for phones and tablets. For iPhone and iPad, download the [unsigned IPA](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-ios-v2-42-unsigned.ipa) and [sign it on your computer](mobile/ios/README.md#english).
 
 The Windows build is unsigned, the macOS images are not notarized and the Android APK uses a test certificate. [Build checks and SHA-256 digests](SECURITY-CHECK.md)
 
@@ -229,7 +229,7 @@ Both sharing options start disabled. **Now playing** sends the artist, title and
 
 [Android APK](mobile/android/README.md) supports phones and tablets. Choose **Import → first option → Downloads** and select the .osz or your ZIP containing .osz files directly. The floating capsule is optional. Desktop playback uses the game library.
 
-The [iPhone and iPad preview](mobile/ios/README.md#english) supports iOS and iPadOS 16 or later. Tap **EN** or **РУ** next to Wallpaper to switch between English and Russian. Listening Room uses the same relay as Android and desktop. Sign in with osu! in your browser and choose **Create room** or **Join room**. Both devices need the same audio file. Missing recordings link to the beatmap on osu!. iPhone uses system playback controls. The IPA requires personal signing before installation.
+[osu!wave for iPhone and iPad](mobile/ios/README.md#english) supports iOS and iPadOS 16 or later. Tap **EN** or **РУ** next to Wallpaper to switch between English and Russian. Listening Room uses the same relay as Android and desktop. Sign in with osu! in your browser and choose **Create room** or **Join room**. Both devices need the same audio file. Missing recordings link to the beatmap on osu!. iPhone uses system playback controls. The IPA requires personal signing before installation.
 
 | Android · Listening Room | iPhone · Library |
 | :---: | :---: |

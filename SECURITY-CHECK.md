@@ -8,11 +8,17 @@
 | Platform | File | SHA-256 |
 |---|---|---|
 | Windows x64 | `osu-wave.exe` | `5d5f96bce179940a16795c99bffa63eca1d26b602774ca77122dc5f314e1d6b3` |
-| Android | `osu-wave-android-v2-42.apk` | `8d93815a7255c4604799ff567c575787e23ae908a37671f807ecdd95dce490a8` |
+| Android | `osu-wave-android-v2-43.apk` | `17a79fbcf35adaa68714d81ab2ff2636a5cd5a5c75de867534bc2ffc738444ce` |
 | iPhone & iPad · iOS 16+ | `osu-wave-ios-v2-42-unsigned.ipa` | `04a8ebcf13aee1dd2b4ca91e7099adf2be8eeb69fca9e5a48a18141b4c02bba5` |
 | Linux x64 | `osu-wave-linux-x64.AppImage` | `132e587e18f4cbeae4bdb206f6ba6ef59a1c42104724fca13a6cda0c4613a27b` |
 | macOS · Apple silicon | `osu-wave-macos-arm64.dmg` | `ab14efdbf3c2cf94ce88f2c094c203b81b43683a7e79753f7dc2c94d706babd9` |
 | macOS · Intel | `osu-wave-macos-x64.dmg` | `0092518b1d506595af108e93855b4db22924d6a49430cd372035aa167792b5b0` |
+
+## Mobile builds for v2.0
+
+**Android**. Builds 42 and 43 have the same application ID and signing certificate. APK v2 and v3 signatures verified for both builds. Only the manifest and signature files changed inside the APK. ClamAV 1.5.5 checked 35 files including APK 43, its contents, source and tests with zero detections. [Android 15 emulator checks](https://github.com/tohrumeow/osu-wave/actions/runs/50118355718).
+
+**iPhone and iPad**. The arm64 IPA is unsigned. The SHA-256 of the public download matched the original build. ClamAV 1.5.5 checked 28 files with zero detections. [Build and tests](https://github.com/tohrumeow/osu-wave/actions/runs/50113147718) ran on macOS with the iOS simulator. The checksum applies before personal signing.
 
 ## Windows v2.0 · Launch at login fix · 17 December 2026
 
@@ -24,7 +30,7 @@ The [RC7 workflow](https://github.com/tohrumeow/osu-wave/actions/runs/5006284516
 
 The unsigned local `osu!wave V2.0.exe` has SHA-256 `94be3294875e15b9cdc2fe2f91e9ebb698aa1a36a8a422c5ddd88441b4edb473`. The builder compared all 123 packaged sources with the local source files. ClamAV 1.5.5 with database 28214 reported zero detections among 1,620 files, including the EXE, unpacked Windows build, player sources and tests. The GitHub Actions build has a separate hash.
 
-The [iOS check](https://github.com/tohrumeow/osu-wave/actions/runs/50056635409/job/154328079389) scanned 84 files in the iPhone simulator build, sources and tests. ClamAV 1.5.5 with database 28210 reported zero detections. Device signing and a separate scan of the final distribution package are pending.
+The [iOS check](https://github.com/tohrumeow/osu-wave/actions/runs/50056635409/job/154328079389) scanned 84 files in the iPhone simulator build, sources and tests. ClamAV 1.5.5 with database 28210 reported zero detections. See the unsigned device IPA results above.
 
 The local Android APK (build 42) `osu-wave-android-v2-42.apk` has SHA-256 `8d93815a7255c4604799ff567c575787e23ae908a37671f807ecdd95dce490a8`. Android signing verification passed for v2 and v3. The test certificate matches Preview 41. The [emulator run](https://github.com/tohrumeow/osu-wave/actions/runs/50049238234) builds its own instrumentation APK.
 

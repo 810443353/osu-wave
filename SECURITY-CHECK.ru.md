@@ -8,11 +8,17 @@
 | Платформа | Файл | SHA-256 |
 |---|---|---|
 | Windows x64 | `osu-wave.exe` | `5d5f96bce179940a16795c99bffa63eca1d26b602774ca77122dc5f314e1d6b3` |
-| Android | `osu-wave-android-v2-42.apk` | `8d93815a7255c4604799ff567c575787e23ae908a37671f807ecdd95dce490a8` |
+| Android | `osu-wave-android-v2-43.apk` | `17a79fbcf35adaa68714d81ab2ff2636a5cd5a5c75de867534bc2ffc738444ce` |
 | iPhone & iPad · iOS 16+ | `osu-wave-ios-v2-42-unsigned.ipa` | `04a8ebcf13aee1dd2b4ca91e7099adf2be8eeb69fca9e5a48a18141b4c02bba5` |
 | Linux x64 | `osu-wave-linux-x64.AppImage` | `132e587e18f4cbeae4bdb206f6ba6ef59a1c42104724fca13a6cda0c4613a27b` |
 | macOS · Apple silicon | `osu-wave-macos-arm64.dmg` | `ab14efdbf3c2cf94ce88f2c094c203b81b43683a7e79753f7dc2c94d706babd9` |
 | macOS · Intel | `osu-wave-macos-x64.dmg` | `0092518b1d506595af108e93855b4db22924d6a49430cd372035aa167792b5b0` |
+
+## Мобильные сборки v2.0
+
+**Android**. У сборок 42 и 43 совпадают идентификатор приложения и сертификат. У обеих проверены подписи APK v2 и v3. Внутри APK изменились только манифест и подписи. ClamAV 1.5.5 проверил 35 файлов, включая APK 43, его содержимое, исходники и тесты. Обнаружений нет. [Проверки на эмуляторах Android 15](https://github.com/tohrumeow/osu-wave/actions/runs/50118355718).
+
+**iPhone и iPad**. IPA для ARM64 распространяется без подписи. При скачивании из релиза SHA-256 совпал с исходной сборкой. ClamAV 1.5.5 проверил 28 файлов без обнаружений. [Сборка и тесты](https://github.com/tohrumeow/osu-wave/actions/runs/50113147718) выполнялись на macOS с симулятором iOS. Контрольная сумма относится к IPA до личной подписи.
 
 ## Windows v2.0 · Исправление автозапуска · 17 декабря 2026
 
@@ -24,7 +30,7 @@
 
 SHA-256 локального файла `osu!wave V2.0.exe` без цифровой подписи равен `94be3294875e15b9cdc2fe2f91e9ebb698aa1a36a8a422c5ddd88441b4edb473`. При сборке сверены 123 файла исходного кода. ClamAV 1.5.5 с базой 28214 проверил 1 620 файлов, включая EXE, распакованную сборку Windows, исходники и тесты. Обнаружений нет. У сборки GitHub Actions своя контрольная сумма.
 
-При [проверке iOS](https://github.com/tohrumeow/osu-wave/actions/runs/50056635409/job/154328079389) ClamAV 1.5.5 с базой 28210 проверил 84 файла, включая сборку для симулятора iPhone, исходники и тесты. Обнаружений нет. Подписанный для устройств пакет предстоит проверить отдельно.
+При [проверке iOS](https://github.com/tohrumeow/osu-wave/actions/runs/50056635409/job/154328079389) ClamAV 1.5.5 с базой 28210 проверил 84 файла, включая сборку для симулятора iPhone, исходники и тесты. Обнаружений нет. Результаты проверки IPA до личной подписи приведены выше.
 
 SHA-256 локального файла `osu-wave-android-v2-42.apk` равен `8d93815a7255c4604799ff567c575787e23ae908a37671f807ecdd95dce490a8`. Проверка подписи APK по схемам v2 и v3 пройдена. Тестовый сертификат совпадает с Preview 41. [Для эмуляторов](https://github.com/tohrumeow/osu-wave/actions/runs/50049238234) собирается отдельный APK с тестами.
 

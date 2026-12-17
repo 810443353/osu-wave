@@ -32,7 +32,7 @@ const contents = {
         'Invite a friend with a room code. When you replay the drop, you both hear it in sync. Each of you needs a local copy of the same recording.',
         'Set your own hitsound volume and seven-band EQ. Connect Last.fm to save your listening history.',
         'Bring your osu! skin cursor to the Windows desktop, complete with its trail.',
-        'Choose Windows, Linux or macOS on your computer. Download the Android APK for phones and tablets. The iPhone and iPad test IPA requires personal signing on your computer.'
+        'Choose Windows, Linux or macOS on your computer. Download the Android APK for phones and tablets. Sign the IPA on your computer before installing it on iPhone or iPad.'
       ]
     },
     language:'Language', nav:'Main navigation', features:'Features', faq:'FAQ', releases:'Releases',
@@ -68,7 +68,7 @@ const contents = {
         'Пригласи друга в комнату по коду. Перемотай к дропу, и вы услышите его одновременно. У каждого должна быть своя копия одной и той же записи.',
         'У каждого свои настройки хитсаундов и семиполосного эквалайзера. Подключи Last.fm, чтобы сохранять историю прослушиваний.',
         'Поставь курсор из скина osu! на рабочий стол Windows и включи след.',
-        'Для компьютеров есть сборки под Windows, Linux и macOS. На телефон или планшет с Android скачай APK. Тестовый IPA для iPhone и iPad подпиши на компьютере перед установкой.'
+        'Для компьютеров есть сборки под Windows, Linux и macOS. На телефон или планшет с Android скачай APK. IPA для iPhone и iPad подпиши на компьютере перед установкой.'
       ]
     },
     language:'Язык',nav:'Навигация',features:'Возможности',faq:'Вопросы',releases:'Версии',
@@ -177,7 +177,7 @@ for(const [lang,t] of Object.entries(contents)) for(const route of routes){
   const ios = {
     file:files+'osu-wave-ios-v2-42-unsigned.ipa',
     guide:repo+'/blob/main/mobile/ios/README.md#'+(lang==='en'?'english':lang),
-    screens:repo+'/tree/main/preview/v2/screens#mobile'
+    screens:repo+'/blob/main/mobile/ios/README.md#screenshots'
   }
   const localeLinks = [...locales,'x-default'].map(l=>`<link rel="alternate" hreflang="${l}" href="${url(l==='x-default'?'en':l)+route}">`).join('\n')
   const name=gallery ? v2.labels[lang].title+' · osu!wave' : route ? words[lang].heading+' · osu!wave' : t.title
@@ -255,7 +255,7 @@ ${gallery ? v2.gallery({lang,root,repo,ios,zoom:t.zoom,icon,escape,published:v2P
         <details class="platform-files">
           <summary>Android · iOS · Linux · macOS${icon('down')}</summary>
           <div>
-            <a href="${files}osu-wave-android-v2-42.apk">Android <b>.apk</b></a>
+            <a href="${files}osu-wave-android-v2-43.apk">Android <b>.apk</b></a>
             <a href="${ios.file}">iPhone &amp; iPad · 16+ <b>.ipa</b></a>
             <a href="${files}osu-wave-linux-x64.AppImage">Linux x64 <b>.AppImage</b></a>
             <a href="${files}osu-wave-macos-arm64.dmg">macOS · Apple silicon <b>.dmg</b></a>

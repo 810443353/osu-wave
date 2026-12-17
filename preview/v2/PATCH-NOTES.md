@@ -94,14 +94,14 @@ Install the .apk on your phone or tablet. Then open Import and pick an .osz file
 
 [<img src="../../docs/v2/screens/android.jpg" width="260" alt="osu!wave · Android APK">](../../docs/v2/screens/android.jpg)
 
-## iPhone and iPad preview
+## iPhone and iPad · IPA
 
-Sign the test IPA on your computer to try the local library, system playback controls and Listening Room on iOS or iPadOS 16+. Tap EN or РУ to change languages. Screenshot from the iPhone simulator.
+Sign the IPA on your computer before installing it on iOS or iPadOS 16+. Play local tracks, use system playback controls and join a Listening Room. Tap EN or РУ to change languages. Screenshot from the iPhone simulator.
 
-[<img src="../../docs/v2/screens/ios.png" width="260" alt="osu!wave · iPhone and iPad preview">](../../docs/v2/screens/ios.png)
+[<img src="../../docs/v2/screens/ios.png" width="260" alt="osu!wave · iPhone and iPad · IPA">](../../docs/v2/screens/ios.png)
 
 ## Updating on Windows
 
-Quit the old player from the tray. On the v2.0 release page, download osu-wave.exe. Replace your old EXE and start the new one. The original v1.03 preview needs a manual download.
+Quit the old player from the tray. On the v2.0 release page, download osu-wave.exe. Replace your old EXE and start the new one. The original v1.03 build needs a manual download.
 
 [GitHub releases](https://github.com/tohrumeow/osu-wave/releases) · [Telegram](https://t.me/osuwave)

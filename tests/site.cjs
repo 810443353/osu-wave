@@ -67,9 +67,9 @@ test('Windows 1.02 and 1.03-r2 receive the localized 2.0 upgrade instructions on
   const label='osu!wave V2.0.exe'
   const url='https://github.com/tohrumeow/osu-wave/releases/download/v2.0/'
   assert.ok(body.includes('['+label+']('+url+'osu-wave.exe)'))
-  assert.doesNotMatch(body,/osu-wave-windows-x64\.zip|SHA256SUMS\.txt|patch-notes-en\.pdf|Android Preview/i)
+  assert.doesNotMatch(body,/osu-wave-windows-x64\.zip|SHA256SUMS\.txt|patch-notes-en\.pdf|\bpreview\b|превью|プレビュー/i)
   assert.deepEqual([...body.matchAll(/releases\/download\/v2\.0\/([^)]+)/g)].map(m=>m[1]),[
-    'osu-wave.exe','osu-wave-android-v2-42.apk','osu-wave-ios-v2-42-unsigned.ipa','osu-wave-linux-x64.AppImage','osu-wave-macos-arm64.dmg','osu-wave-macos-x64.dmg'
+    'osu-wave.exe','osu-wave-android-v2-43.apk','osu-wave-ios-v2-42-unsigned.ipa','osu-wave-linux-x64.AppImage','osu-wave-macos-arm64.dmg','osu-wave-macos-x64.dmg'
   ])
   const zip={name:'osu-wave-windows-x64.zip',state:'uploaded',id:124}
   const release={tag_name:'v2.0',body,assets:[{name:'osu-wave.exe',label:'Windows x64 · '+label,state:'uploaded',id:123}]}
@@ -149,7 +149,8 @@ test('the GitHub patch notes and the three website galleries use the same featur
       const ios=html.match(/<section id="ios">([\s\S]*?)<\/section>/)[1]
       assert.ok(ios.includes('/releases/download/v2.0/osu-wave-ios-v2-42-unsigned.ipa'))
       assert.ok(ios.includes('/blob/main/mobile/ios/README.md#'+(lang==='en'?'english':lang)))
-      assert.ok(ios.includes('/tree/main/preview/v2/screens#mobile'))
+      assert.ok(ios.includes('/blob/main/mobile/ios/README.md#screenshots'))
+      assert.doesNotMatch(ios,/\bpreview\b|превью|プレビュー|test IPA|тестовый IPA|テスト用 IPA/i)
     }else{
       assert.doesNotMatch(html,/releases\/(?:download|tag)\/v2\.0/)
     }
@@ -187,7 +188,7 @@ test('localised pages, screenshots and paths agree with the site map', () => {
           }
           if (latest.tag==='v2.0') {
             assert.ok(html.includes('/releases/latest/download/osu-wave.exe'))
-            for(const asset of ['osu-wave-linux-x64.AppImage','osu-wave-macos-arm64.dmg','osu-wave-macos-x64.dmg','osu-wave-android-v2-42.apk','osu-wave-ios-v2-42-unsigned.ipa']){
+            for(const asset of ['osu-wave-linux-x64.AppImage','osu-wave-macos-arm64.dmg','osu-wave-macos-x64.dmg','osu-wave-android-v2-43.apk','osu-wave-ios-v2-42-unsigned.ipa']){
               assert.ok(html.includes('/releases/download/v2.0/'+asset),asset)
             }
             assert.ok(html.includes('/blob/main/mobile/ios/README.md#'+(lang==='en'?'english':lang)))

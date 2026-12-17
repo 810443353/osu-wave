@@ -20,7 +20,7 @@
 
 Соберите песни из stable и lazer в одну очередь, закройте обе игры и управляйте музыкой из мини-плеера или капсулы Windows. В v2.0 можно пригласить друга в **Listen Together**. Если перемотать песню к любимому моменту, вы оба услышите его снова. У каждого свои настройки эквалайзера и хитсаундов. Подключите **Last.fm**, чтобы сохранять историю прослушиваний.
 
-Выберите сборку на [странице релиза](https://github.com/tohrumeow/osu-wave/releases). Для Windows x64 доступен файл .exe, для Linux x64 есть AppImage. На macOS выберите DMG для Apple silicon или Intel. Для телефонов и планшетов доступен [файл .apk для Android](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-android-v2-42.apk). Для iPhone и iPad скачайте [тестовый IPA](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-ios-v2-42-unsigned.ipa) и [подпишите его на компьютере](mobile/ios/README.md#ru).
+Выберите сборку на [странице релиза](https://github.com/tohrumeow/osu-wave/releases). Для Windows x64 доступен файл .exe, для Linux x64 есть AppImage. На macOS выберите DMG для Apple silicon или Intel. Для телефонов и планшетов доступен [файл .apk для Android](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-android-v2-43.apk). Для iPhone и iPad скачайте [IPA для v2.0](https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-ios-v2-42-unsigned.ipa) и [подпишите его на компьютере](mobile/ios/README.md#ru).
 
 У сборки Windows нет цифровой подписи. Образы macOS распространяются без нотарификации Apple. APK для Android подписан тестовым ключом. [Проверки сборок и контрольные суммы SHA-256](SECURITY-CHECK.ru.md)
 
