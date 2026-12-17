@@ -3,6 +3,7 @@
 param(
   [Parameter(Mandatory)][ValidateSet('wave','stable','lazer')] [string]$Client,
   [ValidateRange(1,2147483647)][int]$RootId,
+  [switch]$Harness,
   [ValidateRange(10,600)][int]$Seconds=60,
   [ValidateRange(0,120)][int]$Warmup=10,
   [ValidateRange(1,10)][int]$Repeat=1
@@ -10,6 +11,10 @@ param(
 $ErrorActionPreference='Stop'
 $cpuCount=[Environment]::ProcessorCount
 $exe=if($Client -eq 'wave'){'osu-wave.exe'}else{'osu!.exe'}
+if($Harness){
+  if(!$RootId -or $Client -ne 'wave'){throw 'Harness requires an explicit osu!wave test process'}
+  $exe='electron.exe'
+}
 $entries=@(Get-CimInstance Win32_Process -Filter "Name='$exe'")
 $roots=@($entries | Where-Object {
   $_.ParentProcessId -notin $entries.ProcessId -and (!$RootId -or $_.ProcessId -eq $RootId) -and (
@@ -30,7 +35,8 @@ function Get-PlayerTree {
   $all=Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,CreationDate
   $ids=@($root.ProcessId)
   do {
-    $next=@($all | Where-Object {$_.ParentProcessId -in $ids -and $_.ProcessId -notin $ids -and $_.CreationDate -ge $root.CreationDate} | ForEach-Object {$_.ProcessId})
+    # When the benchmark launches this sampler, exclude the sampler's own tree.
+    $next=@($all | Where-Object {$_.ProcessId -ne $PID -and $_.ParentProcessId -in $ids -and $_.ProcessId -notin $ids -and $_.CreationDate -ge $root.CreationDate} | ForEach-Object {$_.ProcessId})
     $ids+=$next
   } while($next.Count)
   return ($ids | Sort-Object)

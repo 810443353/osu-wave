@@ -2,6 +2,14 @@ name: Desktop preview checks
 on:
   push:
     branches: [codex/osu-wave-v2]
+    paths-ignore:
+      - 'mobile/**'
+      - '.github/workflows/android-preview.yml'
+      - '.github/workflows/ios-preview.yml'
+      - 'README*.md'
+      - 'SECURITY-CHECK*.md'
+      - 'benchmarks/**'
+      - 'preview/v2/**'
   workflow_dispatch:
 
 permissions:

@@ -14,6 +14,13 @@ fs.mkdirSync('out',{recursive:true})
 const tmp=fs.mkdtempSync('out/build-')
 const key=path.resolve('out/preview.keystore')
 try {
+  const assets=tmp+'/assets'
+  fs.mkdirSync(assets)
+  const scripts=['room.js','room-link.js','room-relay.js','room-client.js']
+  for(const name of scripts)fs.copyFileSync(name==='room-client.js'?name:'../../src/'+name,assets+'/'+name)
+  fs.writeFileSync(assets+'/room.html',`<!doctype html><meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src file:; connect-src wss://connect.osuwave.app/api/room; base-uri 'none'; form-action 'none'">
+    `+scripts.map(name=>'<script src="'+name+'"></script>').join(''))
   run(tool('aapt2'),'compile','--dir','res','-o',tmp+'/res.zip')
   let manifest='AndroidManifest.xml'
   if(smoke){
@@ -23,7 +30,7 @@ try {
     manifest=tmp+'/AndroidManifest.xml'
     fs.writeFileSync(manifest,xml)
   }
-  run(tool('aapt2'),'link','--manifest',manifest,'-I',platform,'--java',tmp,'-o',tmp+'/app.apk',tmp+'/res.zip')
+  run(tool('aapt2'),'link','--manifest',manifest,'-I',platform,'-A',assets,'--java',tmp,'-o',tmp+'/app.apk',tmp+'/res.zip')
   run('javac','--release','8','-encoding','UTF-8','-classpath',platform,'-d',tmp+'/classes',...files,tmp+'/com/tohrumeow/osuwave/preview/R.java')
   run('javac','--release','8','-encoding','UTF-8','-classpath',tmp+'/classes','-d',tmp+'/test','test/MapsTest.java')
   run('java','-ea','-cp',tmp+'/classes'+path.delimiter+tmp+'/test','com.tohrumeow.osuwave.preview.MapsTest')

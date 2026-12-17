@@ -2,7 +2,7 @@ name: Android preview
 on:
   push:
     branches: [codex/osu-wave-v2]
-    paths: ['mobile/android/**', '.github/workflows/android-preview.yml']
+    paths: ['mobile/android/**', '.github/workflows/android-preview.yml', 'src/room.js', 'src/room-link.js', 'src/room-relay.js']
   workflow_dispatch:
 permissions:
   contents: read

@@ -18,6 +18,7 @@ public final class Home extends Activity {
     private static final int PINK=0xffff80ab, WHITE=0xfff7f6f7, MUTED=0xffaaa8af, PANEL=0xff202024;
     private static final int FULL=-1, WRAP=-2;
     private Library app;
+    Room room;
     private LinearLayout top;
     private TextView heading, count, empty, overlay, time;
     private SeekBar seek;
@@ -165,6 +166,10 @@ public final class Home extends Activity {
         content.addView(songs,new LinearLayout.LayoutParams(FULL,0,1));
         LinearLayout footer = line(this,false);
         footer.addView(button("Плейлисты",this::chooseList),stretch());
+        footer.addView(button("Комната",()->{
+            if (room==null) room=new Room(this,app);
+            room.show();
+        }),stretch());
         overlay = button("",this::settings);
         footer.addView(overlay,stretch());
         controls.addView(footer,FULL,WRAP);
@@ -188,6 +193,7 @@ public final class Home extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle b) { b.putBoolean("request",requesting); super.onSaveInstanceState(b); }
     @Override protected void onDestroy() {
+        if (room!=null) room.destroy();
         if (options!=null) {
             options.setOnDismissListener(null);
             options.dismiss();
@@ -196,6 +202,7 @@ public final class Home extends Activity {
         super.onDestroy();
     }
     @Override protected void onStop() {
+        if (room!=null) room.background();
         clock.removeCallbacks(tick);
         if (app.home == this) {
             app.visible = false;

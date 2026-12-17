@@ -59,6 +59,48 @@ public final class Device extends Instrumentation {
         }
         return data.toByteArray();
     }
+    private void checkRoom(Library app)throws Exception{
+        // Run on the offline Android system image. Only the disposable test
+        // APK constructs synthetic frames. No real account or connection.
+        Room[] room=new Room[1];
+        android.webkit.WebView[] web=new android.webkit.WebView[1];
+        String[] result={null};
+        runOnMainSync(()->{
+            room[0]=new Room(app.home,app);
+            room[0].show();
+            web[0]=room[0].web();
+            web[0].setWebViewClient(new android.webkit.WebViewClient(){
+                @Override public void onPageFinished(android.webkit.WebView w,String url){
+                    w.evaluateJavascript("typeof mobileRoom==='object'&&typeof createRoomLink==='function'&&"+
+                        "typeof createRelayPeer==='function'&&!!crypto.subtle&&!!crypto.randomUUID&&"+
+                        "waveRoom.validCode(waveRoom.parseCode(waveRoom.displayCode(waveRoom.newCode())))",v->result[0]=v);
+                }
+            });
+            web[0].loadUrl("file:///android_asset/room.html");
+        });
+        until("Android transport loaded",()->result[0]!=null);
+        if(!"true".equals(result[0]))throw new AssertionError("Android WebView / Web Crypto: "+result[0]);
+        runOnMainSync(()->web[0].destroy());
+        Maps.Track track=app.index.match(app.rows.get(0));
+        org.json.JSONObject song=new org.json.JSONObject().put("title",track.title).put("artist",track.artist).put("setId",73);
+        org.json.JSONObject frame=new org.json.JSONObject().put("song",song).put("duration",30).put("time",5)
+            .put("playing",true).put("rate",1).put("tone",0).put("preserve",true).put("hash",track.file);
+        org.json.JSONObject value=new org.json.JSONObject().put("state","live").put("now",frame)
+            .put("member",new org.json.JSONObject().put("username","DesktopTest").put("id",45));
+        Runnable event=()->{try{room[0].render(value);}catch(Exception e){throw new AssertionError(e);}};
+        runOnMainSync(event);
+        until("room decoder",()->room[0].position()>=0);
+        runOnMainSync(event);
+        until("room playback position",()->room[0].playing()&&room[0].position()>=5000);
+        frame.put("playing",false).put("time",10);
+        runOnMainSync(event);
+        until("room pause and seek",()->!room[0].playing()&&Math.abs(room[0].position()-10000)<250);
+        frame.put("hash","missing");
+        runOnMainSync(event);
+        until("room missing",()->room[0].position()==-1);
+        capture("listening-room");
+        runOnMainSync(room[0]::destroy);
+    }
     @Override public void onStart() {
         Bundle result = new Bundle();
         try {
@@ -89,6 +131,7 @@ public final class Device extends Instrumentation {
                 android.widget.ListView list = app.home.findViewById(android.R.id.list);
                 return list.getCount() == titles.length && list.getChildCount() > 0;
             });
+            checkRoom(app);
             runOnMainSync(() -> {
                 android.widget.ListView list = app.home.findViewById(android.R.id.list);
                 list.performItemClick(list.getChildAt(0),0,0);
