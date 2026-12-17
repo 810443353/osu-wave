@@ -31,12 +31,29 @@ async function check({js,until,delay,source,tracks,local}){
   // Observe actual starts on the effects context, including native buffers.
   await js(`(()=>{
     const ctx=outputs.effects(),create=ctx.createBufferSource.bind(ctx)
+    const connects=new WeakMap()
     window.noteStarts=0
     ctx.createBufferSource=()=>{
-      const src=create(),start=src.start.bind(src)
-      src.start=(...args)=>{start(...args);window.noteStarts++}
+      const src=create(),start=src.start.bind(src),connect=src.connect.bind(src)
+      src.connect=(to,...args)=>{connects.set(src,to);return connect(to,...args)}
+      src.start=(...args)=>{
+        start(...args)
+        const output=connects.get(connects.get(src))
+        if(output)window.lastBusLevel=output.gain.value
+        window.noteStarts++
+      }
       return src
     }
+    const gain=ctx.createGain.bind(ctx)
+    ctx.createGain=()=>{
+      const node=gain(),connect=node.connect.bind(node)
+      node.connect=(to,...args)=>{connects.set(node,to);return connect(to,...args)}
+      return node
+    }
+    window.musicBeforeTest=audio.volume
+    changeVolume(0)
+    $('hitVolume').value=100
+    $('hitVolume').oninput()
     $('hits').click()
   })()`)
   let seen=0
@@ -73,6 +90,7 @@ async function check({js,until,delay,source,tracks,local}){
       await js("audio.pause()")
       await until("audio.paused")
       const count=await js("window.noteStarts")
+      assert.deepEqual(await js("[audio.volume,audio.muted,window.lastBusLevel]"),[0,false,1])
       await delay(120)
       assert.equal(await js("window.noteStarts"),count)
       assert.equal(await js("audio.playbackRate"),rate)
@@ -80,7 +98,7 @@ async function check({js,until,delay,source,tracks,local}){
       seen++
     }
   }
-  await js("$('hits').click()")
+  await js("$('hits').click();changeVolume(window.musicBeforeTest*100)")
   assert.equal(await js('localStorage.waveHits'),'off')
   assert.ok(local?seen>0:seen===4)
 }

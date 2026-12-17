@@ -14,6 +14,10 @@
   box-shadow:1px 5px 12px #0807085c}
 .roomDiscs i+i{right:0;--pink:#ffcfda}
 #roomCreate{width:100%}
+#roomNetwork{margin:0 0 15px}
+#roomNetwork summary{color:var(--pink);cursor:pointer;font-size:13px;font-weight:650}
+#roomNetwork label{display:block;margin:10px 0 4px;flex:1;min-width:0}
+#roomNetwork .line input{margin-top:5px}
 #roomJoin,#roomInvite,#roomVerify,#roomTrack{display:block;margin:18px 0 14px;padding-top:16px;border-top:1px solid var(--line)}
 #room label{font-size:13px;color:#dedbe1}
 #room label+.line{margin-top:7px}

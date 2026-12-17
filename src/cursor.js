@@ -104,6 +104,43 @@
   const point=byId('cursorPoint'),target=point.querySelector('i')
   const error=byId('cursorError'),open=byId('cursorImport'),save=byId('cursorApply')
   let revision=0
+  let showSystem=()=>{}
+  if(player.platform==='win32'){
+    const test=byId('cursorTest'),keep=byId('cursorKeep'),restore=byId('cursorRestore')
+    let status='off',timer,checking=false
+    byId('systemCursor').hidden=false
+    async function update(action='status'){
+      if(checking)return
+      checking=true
+      clearTimeout(timer)
+      test.disabled=keep.disabled=restore.disabled=true
+      try{
+        let value
+        if(action==='test'){
+          const size=draft.size
+          value={size,x:Math.round(draft.x*(size-1)),y:Math.round(draft.y*(size-1)),image:render(bitmap,size)}
+        }
+        status=await player.systemCursor(action,value)
+      }catch{status='error'}
+      checking=false
+      test.disabled=keep.disabled=restore.disabled=false
+      if(status==='trial'&&!editor.open)return update('restore')
+      test.hidden=status==='trial'||status==='active'
+      restore.hidden=!test.hidden
+      keep.hidden=status!=='trial'
+      byId('cursorState').textContent=tr(status==='trial'?'Без подтверждения прежняя стрелка вернётся через 15 секунд.':
+        status==='active'?'Стрелка Windows изменена до выхода из плеера. След виден только в плеере.':
+        status==='error'?'Ошибка курсора. Проверьте схему указателей в настройках мыши Windows.':
+        'Проба заменит обычную стрелку во всей Windows. Остальные указатели и сохранённая схема останутся прежними.')
+      if(status==='trial')timer=setTimeout(()=>update(),15100)
+    }
+    test.onclick=()=>update('test')
+    keep.onclick=()=>update('keep')
+    restore.onclick=()=>update('restore')
+    showSystem=()=>update()
+    editor.addEventListener('close',()=>{if(status==='trial')update('restore')})
+    byId('defaults').addEventListener('click',()=>update('restore'))
+  }
   function draw(){
     byId('cursorName').textContent=draft.name
     byId('cursorSize').value=draft.size
@@ -143,6 +180,7 @@
   byId('cursorOpen').onclick=async()=>{
     await change({...saved}).catch(()=>change(defaults()))
     editor.showModal()
+    showSystem()
     await listSkins()
   }
   open.onclick=()=>choose()

@@ -50,10 +50,12 @@ const artists=(()=>{
       ]
     },{
       artist:'Camellia',album:'PLANET//SHAPER',year:2015,source:'https://cametek.jp/planetshaper/',
-      tracks:[[11,"Exit This Earth's Atomosphere",517474,2605981],[14,'R U Still xxxx?',384402,2078745]]
+      tracks:[[7,'Why do you hate me?',1854074,1612696,1547673],[11,"Exit This Earth's Atomosphere",517474,2605981],
+        [12,'PLANET//SHAPER',346853,2435478,2646569],[13,'Racemization',541135,1977553,347765,2230761],[14,'R U Still xxxx?',384402,2078745]]
     },{
       artist:'Camellia',album:'Blackmagik Blazing',year:2019,source:'https://cametek.jp/black/',
-      tracks:[[8,'KillerBeast',1019290],[12,'We Could Get More Machinegun Psystyle! (And More Genre Switches)',1238488]]
+      tracks:[[8,'KillerBeast',1019290],[9,'Blackmagik Blazing',1031157,2305779,2181386],
+        [12,'We Could Get More Machinegun Psystyle! (And More Genre Switches)',1238488],[14,'NIGHTMARE CITY',1081656,2265802]]
     },{
       artist:'Camellia',album:'Tera I/O',year:2020,source:'https://wiki.cametek.jp/discography/albums/teraio',
       tracks:[[8,'M1LLI0N PP',1318077],[9,'Flamewall',1533028,1381606],[10,'BAD ACCESS (FROM A MOE MAID)',2561456]]

@@ -149,13 +149,17 @@ function bindMixer(){
     $('mixHint').hidden=!enabled.checked||!level.disabled
     draw(hits)
   }
-  music.value=localStorage.waveMusicVolume??100
-  audio.musicVolume=music.valueAsNumber/100
-  draw(music)
-  music.oninput=()=>{
-    localStorage.waveMusicVolume=music.value
-    audio.musicVolume=music.valueAsNumber/100
+  audio.addEventListener('volumechange',()=>{
+    music.value=Math.round(audio.volume*100)
     draw(music)
+  })
+  music.oninput=()=>changeVolume(music.value)
+  $('mixSettings').onclick=()=>{
+    $('mixMenu').hidePopover()
+    $('audioTab').click()
+    if(!$('preferences').open)$('preferences').showModal()
+    $('hits').focus({preventScroll:true})
+    $('hits').closest('label').scrollIntoView({block:'center'})
   }
   hits.oninput=()=>{
     level.value=hits.value
@@ -167,7 +171,7 @@ function bindMixer(){
     refresh()
   }
   $('mixReset').onclick=()=>{
-    music.value=100
+    music.value=40
     hits.value=35
     music.oninput()
     hits.oninput()

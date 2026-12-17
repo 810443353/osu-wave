@@ -6,6 +6,11 @@ const lyricView=(()=>{
   const mode=()=>$('lyricMode').value
   const duration=()=>audio.readyState&&Number.isFinite(audio.duration)?audio.duration*1000:0
   const local=()=>Object.keys(data.files).length>0
+  const heard=()=>1000*(audio.currentTime-(!audio.paused&&!audio.seeking?audio.outputDelay*audio.playbackRate:0))
+  function offset(){
+    $('lyricOffset').textContent=(data.delay>0?'+':'')+(data.delay/1000).toFixed(1)+' s'
+    $('lyricDelay').value=data.delay/1000
+  }
   const stampHint='Нажмите на строку в начале вокала. Повторный клик снимает метку.'
   function stop(){
     cancelAnimationFrame(frame)
@@ -18,6 +23,7 @@ const lyricView=(()=>{
     $('lyricWarning').hidden=true
     $('lyricViewport').hidden=on
     $('lyricMode').hidden=on||marking
+    $('lyricNudge').hidden=on||marking||mode()!=='karaoke'||!visibleLines?.synced
     $('lyricStamp').hidden=!marking
     if(on)stop()
     else tick(true)
@@ -41,7 +47,7 @@ const lyricView=(()=>{
   function tick(force=false){
     if(!showing()||!visibleLines?.synced||$('lyricViewport').hidden||marking||mode()==='read')return
     const list=$('lyricLines'),lines=visibleLines.lines
-    const time=audio.currentTime*1000-data.delay
+    const time=heard()-data.delay
     const index=lyrics.position(lines,time)
     if(index!==active||force){
       if(span)span.textContent=lines[active].text||'♪'
@@ -88,27 +94,27 @@ const lyricView=(()=>{
     }
     $('lyricPair').hidden=!paired
     $('lyricBoth').checked=data.both
-    $('lyricDelay').value=data.delay/1000
+    offset()
     $('lyricRemove').hidden=!raw||!!online
     $('lyricDone').hidden=!raw&&!online
     $('lyricEdit').hidden=(!raw&&!online)||marking
     $('lyricMatch').hidden=!matches.length
-    $('lyricMatch').value=online?.id||''
+    $('lyricMatch').value=online?.id??''
     const list=$('lyricLines')
     list.replaceChildren()
     const primary=online?.data||(raw&&lyrics.parse(raw))
     const parsed=paired&&data.both?lyrics.pair(primary,lyrics.parse(data.files.original)):primary
-    const marks=new Map(online?[]:data.marks?.[variant])
+    const marks=new Map(data.marks?.[online?'net-'+online.id:variant])
     visibleLines=lyrics.estimate(parsed,duration(),Array.from(marks))
     $('lyricTiming').hidden=!visibleLines?.synced
-    $('lyricCalibration').hidden=!raw||!!online||parsed.synced
+    $('lyricCalibration').hidden=!parsed||!!(paired&&data.both&&!primary.synced&&parsed.synced)
     $('lyricReset').hidden=!marks.size
     if(parsed?.synced&&duration()&&parsed.lines.at(-1)?.at+data.delay>duration()+3000)
       $('lyricHint').textContent=tr('Таймкоды выходят за пределы песни. Проверьте версию трека и сдвиг.')
     const synced=!!visibleLines?.synced&&!marking&&mode()!=='read'
     const quality=!synced?'':visibleLines.approximate?'≈ по длительности':
       mode()==='karaoke'&&parsed.lines.some(l=>l.text&&!l.words)?'≈ по словам':'По таймкодам'
-    $('lyricInfo').textContent=[online?'LRCLIB':'',tr(quality)].filter(Boolean).join(' · ')
+    $('lyricInfo').textContent=[online?(online.provider||'LRCLIB'):'',tr(quality)].filter(Boolean).join(' · ')
     list.classList.toggle('synced',synced)
     list.classList.toggle('marking',marking)
     list.dataset.mode=mode()
@@ -149,7 +155,7 @@ const lyricView=(()=>{
     const id=request
     $('lyricSearch').disabled=true
     status('Ищем текст…')
-    const result=await player.lyrics(source,'lookup',{duration:duration()/1000}).catch(()=>null)
+    const result=await player.lyrics(source,'lookup',{duration:duration()/1000,backup:$('lyricBackup').checked}).catch(()=>null)
     if(id!==request||!showing())return
     $('lyricSearch').disabled=false
     const messages={busy:'Слишком много запросов. Попробуйте позже.',missing:'Подходящий текст не найден.',
@@ -158,7 +164,7 @@ const lyricView=(()=>{
     matches=result.matches
     const select=$('lyricMatch')
     select.replaceChildren(new Option(tr(local()?'Мой текст':'Выберите версию'),''),...matches.map(m=>
-      new Option(m.title+' · '+(m.data.synced?'LRC':'TXT'),m.id)))
+      new Option(m.title+' · '+(m.provider||'LRCLIB')+' · '+(m.data.synced?'LRC':'TXT'),m.id)))
     select.hidden=false
     status('')
     // An edition suffix alone is never permission to switch recordings.
@@ -166,7 +172,7 @@ const lyricView=(()=>{
       online=matches[0]
       render()
       edit(false)
-    }else select.value=online?.id||''
+    }else select.value=online?.id??''
   }
   function autoSearch(){
     clearTimeout(timer)
@@ -175,7 +181,7 @@ const lyricView=(()=>{
   async function act(action,keepOpen=false,extra={}){
     const id=++token
     const prefs={version:$('lyricVersion').value,both:$('lyricBoth').checked,
-      delay:Math.round(Number($('lyricDelay').value)*1000)||0,...extra}
+      delay:Math.round(Number($('lyricDelay').value)*1000)||0,remote:online?.id,...extra}
     if(['import','paste','remove'].includes(action)){
       cancelSearch()
       status('')
@@ -199,6 +205,11 @@ const lyricView=(()=>{
       $('lyricInput').value=''
     }
     data=result
+    if(action==='prefs'&&extra.nudge){
+      offset()
+      tick()
+      return
+    }
     if(action==='get'){
       loaded=true
       if(!data.files[data.version]&&local())data.version=Object.keys(data.files)[0]
@@ -252,7 +263,7 @@ const lyricView=(()=>{
       const line=e.target.closest('[data-cue]')
       if(!line||source!==current?.audio||!data||!duration())return
       if(marking)return act('mark',false,{line:Number(line.dataset.cue),
-        at:line.hasAttribute('data-stamp')?null:Math.max(0,Math.round(audio.currentTime*1000-data.delay))})
+        at:line.hasAttribute('data-stamp')?null:Math.max(0,Math.round(heard()-data.delay))})
       const seconds=Math.max(0,(Number(line.dataset.cue)+data.delay)/1000)
       if(seconds<audio.duration)audio.currentTime=seconds
     }
@@ -275,7 +286,22 @@ const lyricView=(()=>{
     $('lyricMode').onchange=()=>{
       localStorage.waveLyricMode=mode()
       render()
-      tick(true)
+      edit(false)
+    }
+    function nudge(delta){
+      data.delay=Math.max(-30000,Math.min(30000,data.delay+delta))
+      offset()
+      tick()
+      act('prefs',false,{nudge:true})
+    }
+    $('lyricEarlier').onclick=()=>nudge(-100)
+    $('lyricLater').onclick=()=>nudge(100)
+    $('lyricBackup').checked=localStorage.waveLyricBackup==='1'
+    $('lyricBackup').onchange=()=>{
+      localStorage.waveLyricBackup=$('lyricBackup').checked?'1':'0'
+      cancelSearch()
+      status('')
+      if($('lyricBackup').checked&&searched&&!local()&&!online)search()
     }
     $('lyricAuto').checked=localStorage.waveLyricAuto==='1'
     $('lyricAuto').onchange=()=>{

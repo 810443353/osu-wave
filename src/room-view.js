@@ -245,19 +245,27 @@ roomSession=(()=>{
       if(done&&!dialog.open&&next!=='left')toast(tr(labels[next]))
     }
   }
-  async function peerFactory(id){
+  async function peerFactory(id,network){
     await import('../node_modules/peerjs/dist/peerjs.min.js')
-    return new window.peerjs.Peer(id,{secure:true,debug:0})
+    const config=waveRoom.ice(window.peerjs.util.defaultConfig,network)
+    return new window.peerjs.Peer(id,{secure:true,debug:0,config})
   }
   function begin(isHost,value){
     if(session)return
     if(!waveRoom.validCode(value))return message('Проверьте код комнаты')
     if(isHost&&!localSong(current))return message('Выберите скачанную карту с номером osu!')
+    const network={url:$('roomTurn').value.trim(),user:$('roomUser').value.trim(),
+      password:$('roomPassword').value,only:$('roomRelay').checked}
+    if(!waveRoom.ice({iceServers:[]},network)){
+      $('roomNetwork').open=true
+      return message('Проверьте адрес, логин и пароль TURN')
+    }
+    $('roomPassword').value=''
     host=isHost
     held=false
     code=value
     $('roomInput').value=''
-    session=createRoomLink({host,code,peerFactory,change,onFrame:follow,snapshot})
+    session=createRoomLink({host,code,peerFactory:id=>peerFactory(id,network),change,onFrame:follow,snapshot})
     session.start()
   }
   function invite(value){
@@ -285,6 +293,7 @@ roomSession=(()=>{
   $('roomDiscord').onchange=shareTrack
   // A queued close event can arrive after a Discord invitation reopens the dialog.
   function dismiss(){
+    $('roomPassword').value=''
     if(!host)stop()
     $('roomInput').value=''
     if(!session)message('')

@@ -64,6 +64,20 @@ test('recording comparison checks the full overlap, ignoring level, padding and 
   assert.equal(await recordings.check(group,()=>sound,()=>false),undefined)
 })
 
+test('a short replacement in a long song stays separate even when the average matches',()=>{
+  const base=new Float32Array(2000*120)
+  let seed=25
+  for(let i=0;i<base.length;i++)base[i]=(seed=Math.imul(seed,1664525)+1013904223|0)/2147483648
+  const edit=base.slice()
+  edit.subarray(2000*54,2000*56).reverse()
+  assert.ok(!recordings.same(base,edit))
+  const label=title=>recordings.label({...a,title})
+  assert.equal(label('Tune （１．２５ｘ）'),label('Tune'))
+  for(const name of ['Tune (Club Remix)','Tune (Live)','Tune (DJ Edit) [1.25x]']){
+    assert.notEqual(label('Tune'),label(name))
+  }
+})
+
 function recording(rate){
   const pcm=new Float32Array(Math.round(24*8000/rate))
   for(let i=0;i<pcm.length;i++){

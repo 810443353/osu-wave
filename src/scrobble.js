@@ -61,7 +61,7 @@ const scrobbler=typeof document==='undefined'?null:(()=>{
     $('lastOptions').hidden=!s.name
     $('lastAction').disabled=s.busy
     $('lastCancel').hidden=!s.pending
-    $('lastState').textContent=[s.name,s.busy?tr('Загрузка…'):s.pending?tr('Разрешите доступ в браузере, затем подтвердите вход.'):null,
+    $('lastState').textContent=[s.name,s.busy?tr('Загрузка…'):s.pending?tr('Разрешите доступ в браузере и вернитесь в плеер.'):null,
       s.failure?tr(failures[s.failure]):null,s.persistent?null:tr('Подключение и очередь сохранятся только до закрытия плеера.')].filter(Boolean).join(' · ')
     $('lastAction').textContent=tr(s.name?'Отключить профиль':s.pending?'Подтвердить вход':'Подключить')
     live.checked=s.live
@@ -74,7 +74,13 @@ const scrobbler=typeof document==='undefined'?null:(()=>{
     if(response)service.update(response)
     else if(info)service.draw()
   }
-  entry.onclick=()=>dialog.showModal()
+  function resumeLogin(){
+    if(dialog.open&&info?.pending&&!info.busy)act('confirm')
+  }
+  // Return from the browser once per focus event. The manual button remains
+  // available for browsers on a second screen and delayed approvals.
+  window.addEventListener('focus',resumeLogin)
+  entry.onclick=()=>{dialog.showModal();resumeLogin()}
   function clearKeys(){$('lastKey').value=$('lastSecret').value=''}
   dialog.addEventListener('close',clearKeys)
   $('lastRegister').onclick=()=>act('register')

@@ -18,7 +18,7 @@ const recordings=(()=>{
   }
   function label(t){
     if(!t?.artist||!t.title||t.versions&&(t.split||!t.rate)||t.source==='превью'||!t.audio?.startsWith('file:'))return
-    const normalize=s=>s.trim().replace(/\s+/g,' ').toLowerCase()
+    const normalize=s=>s.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase()
     // Mappers sometimes name the very same edit "Short ver." or "Cut".
     // This widens the comparison pool only. It never decides a match.
     const title=normalize(t.title).replace(suffix,'').replace(suffix,'').replace(bareRate,'').trim()
@@ -68,13 +68,18 @@ const recordings=(()=>{
     }
     if(best<.8)return false
     const start=Math.max(0,-shift),end=Math.min(a.length,b.length-shift)
-    let good=0,bad=0,total=0
+    let good=0,bad=0,total=0,divergent=0
     // A common intro or drop isn't enough. Check the entire overlap in
     // half-second blocks, ignoring only windows where both files are silent.
     for(let i=start;i+1000<=end;i+=1000){
       const score=correlation(a,b,i,shift,1000,7)
       if(!score&&!correlation(a,a,i,0,1000,7)&&!correlation(b,b,i+shift,0,1000,7))continue
       total+=score
+      // Short edits in a long recording can pass the whole-song average.
+      // Keep versions separate if an interior passage actually diverges.
+      if(score<.35&&i>=start+2000&&i+3000<=end){
+        if(++divergent>=3)return false
+      }else divergent=0
       if(score>=.76)good++
       else bad++
     }
@@ -140,12 +145,14 @@ const recordings=(()=>{
     // Verify the whole song, allowing small changes of encoder delay but
     // rejecting tracks where only the beat, intro or a single drop matches.
     const count=Math.floor(frames/150)
-    let total=0,weak=0
+    let total=0,weak=0,previousWeak=false
     for(let i=0;i<count;i++){
       const start=i*150,end=i===count-1?frames:start+150
       let best=0
       for(let d=delay-2;d<=delay+2;d++)best=Math.max(best,similarity(a,b,rate,d,start,end,1))
       if(best<.48&&++weak>count*.1)return false
+      if(best<.35&&previousWeak)return false
+      previousWeak=best<.35
       total+=best
     }
     // On longer tracks, insist on agreement across bands AND agreement
@@ -208,7 +215,7 @@ const recordings=(()=>{
       rows.sort((a,b)=>a.audio<b.audio?-1:a.audio>b.audio?1:0)
       // Include rate metadata and algorithm version to invalidate results
       // from earlier previews, even if all the audio files are unchanged.
-      const stamp=JSON.stringify([2,rows.map(t=>[t.audio,t.audioBytes,t.audioModified,t.mapId,t.setId,info(t)])])
+      const stamp=JSON.stringify([3,rows.map(t=>[t.audio,t.audioBytes,t.audioModified,t.mapId,t.setId,info(t)])])
       result.set(name,{name,rows,stamp})
     }
     return result

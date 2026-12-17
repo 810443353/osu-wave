@@ -484,6 +484,8 @@ select{height:34px;padding:0 6px;background:var(--base);cursor:var(--aim)}
 .bar-shape:after{content:'';position:absolute;left:14px;top:2px;width:2px;height:7px;background:currentColor;box-shadow:4px 0 currentColor}
 #preferences{width:540px;padding:24px 28px}
 #preferences #lang{min-width:140px}
+#translatePanel{margin:12px 0;padding-top:8px;border-top:1px solid var(--line)}
+#translatePanel #translateState{color:var(--pink);overflow-wrap:anywhere}
 .tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin-bottom:14px}
 .tabs button{font-size:13px;padding:0 2px;border-radius:0;height:40px}
 .tabs .active{color:var(--pink);border-bottom:2px solid currentColor}

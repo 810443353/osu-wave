@@ -766,7 +766,9 @@ $('miniSpeed').onclick=()=>setSpeed({nm:'dt',dt:'nc',nc:'ht'}[speed]||'nm')
 const miniSound=$('miniSound'),miniVolume=$('miniVolume')
 function drawSound(){
   const value=audio.muted?0:Math.round(audio.volume*100)
-  $('mute').innerHTML=miniSound.innerHTML=icon(value?'volume':'silent')
+  $('mute').innerHTML=icon(audio.muted?'silent':'volume')
+  $('mute').title=tr(audio.muted?'Включить весь звук':'Отключить весь звук')
+  miniSound.innerHTML=icon(value?'volume':'silent')
   miniVolume.value=value
   miniVolume.title=tr('Громкость')+' '+value+'%'
   miniVolume.setAttribute('aria-valuetext',value+'%')
@@ -793,6 +795,12 @@ for(const control of [miniSound,miniVolume]){
   }
 }
 matchMedia('(max-width:600px)').addEventListener('change',()=>showMiniVolume(false))
+// Preview 47 applied two multipliers. Keep the audible music level on upgrade.
+if(localStorage.waveMusicVolume!=null){
+  const old=Number(localStorage.waveMusicVolume)
+  if(old>=0&&old<=100)localStorage.volume=Math.round(Number(localStorage.volume??40)*old/100)
+  localStorage.removeItem('waveMusicVolume')
+}
 $('volume').value=localStorage.volume??40
 $('volume').oninput=()=>{
   audio.volume=$('volume').value/100

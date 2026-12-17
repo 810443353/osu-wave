@@ -24,7 +24,7 @@ const local=fresh||recordingsOnly||upgrade||modes||artistsOnly||skinTest||tempoT
 const tour=process.argv.includes('--guide')
 const screenshots=process.argv.includes('--release-screens')
 const pitchTest=process.argv.includes('--pitch')
-const lyricsTest=process.argv.includes('--preview47')&&!local&&!tour&&!screenshots
+const lyricsTest=process.argv.some(arg=>['--preview47','--preview48'].includes(arg))&&!local&&!tour&&!screenshots
 if(pitchTest&&(local||tour||screenshots))throw Error('Pitch test requires an isolated fixture')
 if(screenshots&&(local||tour||process.argv.some(arg=>arg.endsWith('-online'))))throw Error('Release captures require an offline demo profile')
 const online=process.argv.includes('--artist-online')&&!local&&!tour
@@ -75,6 +75,7 @@ async function run(){
     fs.writeFileSync(name,wave)
   }
   if(pitchTest)require('./hit-ui.cjs').fixture(tracks,temp)
+  if(lyricsTest)require('./hit-ui.cjs').fixture([tracks[0]],temp)
   if(local&&!fresh&&!recordingsOnly&&!upgrade&&!modes&&!artistsOnly&&!skinTest&&!tempoTest){
     const read=require(path.join(source,'hitsounds.cjs')).load
     for(const source of ['stable','lazer']){
@@ -141,6 +142,7 @@ async function run(){
   const textData={version:'original',delay:0,files:{original:'[00:00.00]Intro\n[00:05.00]Verse\n[00:10.00]Chorus\n[00:15.00]Bridge\n[00:20.00]Outro',
     russian:'Вступление\nКуплет\nПрипев\nПереход\nФинал'}}
   const lyricsFixture=lyricsTest&&require('./lyrics-ui.cjs').fixture(source,temp)
+  ipcMain.handle('translate-title',(_,url,from,to)=>lyricsTest&&url.startsWith('file:')&&from==='日本語'&&to==='ru'?'Перевод для проверки':null)
   ipcMain.handle('lyrics',(_,url,action,prefs)=>{
     if(lyricsTest)return lyricsFixture.act(url,action,prefs)
     if(action==='prefs')Object.assign(textData,prefs)
@@ -167,7 +169,7 @@ async function run(){
   })
   ipcMain.handle('hit-objects',async(_,url,index,skin)=>{
     hitsRead++
-    if(!local&&!pitchTest)return
+    if(!local&&!pitchTest&&!lyricsTest)return
     const record=(local?scanned.tracks:tracks).find(t=>t.audio===url)
     const result=await require(path.join(source,'hitsounds.cjs')).load(record,index,hitSkins.get(skin))
     console.log('Beatmap hits',record?.source,index,result?.events.length,result?.sounds.filter(s=>s.url).length)
@@ -213,6 +215,8 @@ async function run(){
   const cursors=require(path.join(source,'skin-cursor.cjs'))
   const skins=cache?await cursors.installedCursors(cache.roots,lazerSkins):[]
   ipcMain.handle('list-cursors',()=>cursors.labels(skins))
+  const cursorCheck=require(path.join(source,'system-cursor.cjs')).create(require('electron').nativeImage,true)
+  ipcMain.handle('system-cursor',(_,action,value)=>cursorCheck.handle(action,value))
   ipcMain.handle('pick-cursor',(_,index)=>index===undefined?cursors.readCursor(path.resolve('docs/favicon.png')):
     cursors.readInstalled(skins[index]).catch(()=>({error:true})))
   const profile=upgrade?session.fromPartition('upgrade'):session.defaultSession
@@ -314,18 +318,18 @@ async function run(){
     await until("!$('lastButton').hidden")
     await js("$('lang').value='ru';$('lang').onchange();$('preferences').showModal();$('lastButton').click()")
     await until("!$('lastSetup').hidden")
-    await capture('47-lastfm')
+    await capture('48-lastfm')
     await js("$('lastAction').click()")
     await until("$('lastState').textContent.includes('API Key')")
     await js("$('lastKey').value='a'.repeat(32);$('lastSecret').value='b'.repeat(32);$('lastAction').click()")
     await until("!$('lastCancel').hidden")
     assert.ok(await js("!$('lastKey').value&&!$('lastSecret').value&&$('lastSetup').hidden"))
-    await js("$('lastAction').click()")
+    await js("window.dispatchEvent(new Event('focus'))")
     await until("!$('lastOptions').hidden")
     assert.ok(await js("!$('lastSave').checked&&!$('lastLive').checked&&!$('lastDialog').textContent.includes('test-session')"))
     await js("$('lastSave').click()")
     await until("$('lastSave').checked")
-    await capture('lastfm-test')
+    await capture('48-lastfm-test')
     await js("$('lastAction').click()")
     await until("$('lastOptions').hidden")
     console.log('PASS · simulated Last.fm linking, opt-in and disconnect')

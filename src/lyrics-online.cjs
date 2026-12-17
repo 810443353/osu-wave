@@ -1,4 +1,4 @@
-// Read-only LRCLIB lookup. Use only library metadata from the main process.
+// Read-only lyrics lookup. Use only library metadata from the main process.
 // Results live in a bounded memory cache and never replace the listener's files.
 const lyrics=require('./lyrics.js')
 const agent='osu!wave/'+require('../package.json').version+' (https://github.com/tohrumeow/osu-wave)'
@@ -72,9 +72,8 @@ function select(rows,t,duration){
   }
   return {matches,status:matches.length?'ok':instrumental?'instrumental':'missing'}
 }
-async function requestRows(request,title,artist){
-  const q=new URLSearchParams({track_name:title,artist_name:artist})
-  const res=await request('https://lrclib.net/api/search?'+q,{
+async function getJSON(request,url,max=4*1024*1024){
+  const res=await request(url,{
     headers:{'User-Agent':agent,Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(9000)
   })
   if(res.status===404)return []
@@ -83,25 +82,56 @@ async function requestRows(request,title,artist){
   let bytes=0
   for await(const part of res.body){
     bytes+=part.byteLength
-    if(bytes>4*1024*1024)throw Error('Response too large')
+    if(bytes>max)throw Error('Response too large')
     chunks.push(part)
   }
   return JSON.parse(Buffer.concat(chunks).toString('utf8'))
 }
+async function fallback(request,title,artist){
+  if([title,artist].some(s=>s==='.'||s==='..'||s.includes('/')))return
+  const url='https://api.lyrics.ovh/v1/'+encodeURIComponent(artist)+'/'+encodeURIComponent(title)
+  const response=await getJSON(request,url,limit*2)
+  const raw=response?.lyrics
+  if(typeof raw!=='string'||Buffer.byteLength(raw)>limit||/[\0\uFFFD]/.test(raw))return
+  const data=lyrics.parse(raw)
+  if(!data.lines.some(l=>l.text))return
+  // This service has no recording ID or verifiable duration. Never select
+  // an edit automatically, or imply that the timestamps have been verified.
+  return {id:0,provider:'Lyrics.ovh',title,artist,exact:!/[([].*(?:edit|short|cut|mix|ver\b|size|live|sped|slowed)/i.test(title),data}
+}
 function create(request=fetch){
   const cache=new Map(),pending=new Map()
   let retry=0
-  async function lookup(track,duration){
+  async function lookup(track,duration,backup=false){
     const title=safe(track?.title)||safe(track?.titleUnicode)
     const artist=safe(track?.artist)||safe(track?.artistUnicode)
     if(!title||!artist||!Number.isFinite(duration)||duration<1||duration>3600)return {status:'unsupported'}
-    const key=JSON.stringify([title,artist,norm(track.titleUnicode),norm(track.artistUnicode),duration])
+    const base=JSON.stringify([title,artist,norm(track.titleUnicode),norm(track.artistUnicode),duration])
+    const key=backup?base+'+backup':base
     if(cache.get(key)?.until>Date.now())return cache.get(key).value
     if(pending.has(key))return pending.get(key)
-    if(Date.now()<retry||pending.size>=2)return {status:'busy'}
-    retry=Date.now()+850
-    const work=requestRows(request,title,artist).then(rows=>{
-      const value=select(rows,track,duration)
+    // Enabling the fallback just after an empty result must not re-query
+    // LRCLIB or hit its cooldown. Keep the two opt-in states independent.
+    const previous=cache.get(base)
+    const reuse=backup&&(pending.get(base)||(previous?.until>Date.now()&&Promise.resolve(previous.value)))
+    if(!reuse&&Date.now()<retry||pending.size>=2)return {status:'busy'}
+    if(!reuse)retry=Date.now()+850
+    const q=new URLSearchParams({track_name:title,artist_name:artist})
+    const primary=reuse||getJSON(request,'https://lrclib.net/api/search?'+q).then(rows=>select(rows,track,duration)).catch(error=>{
+      if(error.status===429)retry=Date.now()+60000
+      return {matches:[],status:error.status===429?'busy':'offline'}
+    })
+    const work=primary.then(async result=>{
+      const value={...result,matches:[...(result.matches||[])]}
+      if(backup&&value.status!=='instrumental'&&!value.matches.some(m=>m.exact)){
+        const other=await fallback(request,title,artist).catch(()=>null)
+        if(other){
+          if(value.matches.length)other.exact=false
+          value.matches.push(other)
+          value.status='ok'
+        }
+      }
+      if(['busy','offline'].includes(value.status))return {status:value.status}
       if(cache.size>=12)cache.delete(cache.keys().next().value)
       cache.set(key,{value,until:Date.now()+(value.matches.length?1800000:180000)})
       return value
@@ -114,4 +144,4 @@ function create(request=fetch){
   }
   return lookup
 }
-module.exports={create,select,timedWords}
+module.exports={create,select,timedWords,safe,getJSON}

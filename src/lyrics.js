@@ -100,8 +100,22 @@ const lyrics=(()=>{
     return next
   }
   function estimate(parsed,duration,marks=[]){
-    if(!parsed||parsed.synced||!Number.isFinite(duration)||duration<=0||!parsed.lines.length)return parsed
+    if(!parsed||!Number.isFinite(duration)||duration<=0||!parsed.lines.length)return parsed
     const rows=parsed.lines
+    if(parsed.synced){
+      // Calibrate the actual word clock between taps. Outside the marked
+      // interval retain the original tempo and use the nearest correction.
+      const anchors=marks.filter(([i,at])=>rows[i]&&at<duration).map(([i,at])=>({at:rows[i].at,target:at}))
+      if(!anchors.length)return parsed
+      function adjust(time){
+        const i=position(anchors,time)
+        const a=anchors[Math.max(0,i)],b=anchors[i+1]
+        if(i<0||!b)return time+a.target-a.at
+        return Math.round(a.target+(time-a.at)*(b.target-a.target)/(b.at-a.at))
+      }
+      const fix=item=>({...item,at:adjust(item.at),...(item.end==null?{}:{end:adjust(item.end)})})
+      return {...parsed,lines:rows.map(l=>({...fix(l),...(l.words?{words:l.words.map(fix)}:{})}))}
+    }
     const weights=[0]
     for(const row of rows){
       const section=/^\[[^\]]{1,64}\]$/.test(row.text)
@@ -131,7 +145,8 @@ const lyrics=(()=>{
     }
     // Huge lines can be prose. Avoid building thousands of inline elements.
     if(chunks.length>256)return [{text:row.text,at:row.at,end}]
-    const span=Math.max(1,Math.min(end-row.at,Math.max(3000,chunks.length*900)))
+    // Do not race to the end of long lines with few words.
+    const span=Math.max(1,end-row.at)
     const weight=s=>Math.sqrt(s.trim().length+1)
     const total=chunks.reduce((n,s)=>n+weight(s),0)
     let sum=0

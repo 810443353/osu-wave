@@ -34,6 +34,22 @@ const waveRoom=(()=>{
     }
     return result.sort((a,b)=>rank(a)-rank(b)).slice(0,12)
   }
-  return {validCode,ref,frame,hash,position,candidates}
+  // Only local form fields enter this configuration. No ICE credentials in invites.
+  function ice(defaults,{url='',user='',password='',only=false}={}){
+    const servers=[]
+    if(url||user||password){
+      const m=/^(turns?):([a-z0-9.-]{1,253})(?::(\d{1,5}))?(?:\?transport=(tcp|udp))?$/i.exec(url)
+      if(!m||m[2].split('.').some(s=>!/^([a-z0-9]|[a-z0-9][a-z0-9-]{0,61}[a-z0-9])$/i.test(s))||
+        m[3]&&(+m[3]<1||+m[3]>65535)||/^turns:/i.test(url)&&/udp$/i.test(url)||!user||!password)return null
+      servers.push({urls:url,username:user,credential:password})
+    }
+    if(!only||!servers.length)for(const server of defaults.iceServers){
+      const urls=[].concat(server.urls).filter(u=>!only||/^turns?:/.test(u))
+      for(const u of urls.slice())if(/^turn:[^?]+$/.test(u))urls.push(u+'?transport=tcp')
+      if(urls.length)servers.push({...server,urls})
+    }
+    return {...defaults,iceServers:servers,iceTransportPolicy:only?'relay':'all'}
+  }
+  return {validCode,ref,frame,hash,position,candidates,ice}
 })()
 if(typeof module!=='undefined')module.exports=waveRoom

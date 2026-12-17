@@ -7,6 +7,21 @@ const path=require('node:path')
 const {pathToFileURL}=require('node:url')
 const rules=require('../src/room.js')
 const createLink=require('../src/room-link.js')
+test('TURN overrides are local to a single room and relay-only excludes direct candidates',()=>{
+  const config={iceServers:[{urls:'stun:example.org'},{urls:['turn:relay.example.org:3478']}]}
+  const custom={url:'turns:my.example.org:443?transport=tcp',user:'sample',password:'private'}
+  const normal=rules.ice(config)
+  assert.equal(normal.iceTransportPolicy,'all')
+  assert.equal(normal.iceServers[1].urls[1],'turn:relay.example.org:3478?transport=tcp')
+  assert.equal(config.iceServers[1].urls.length,1)
+  assert.equal(rules.ice(config,{only:true}).iceServers.length,1)
+  const relay=rules.ice(config,{...custom,only:true})
+  assert.equal(relay.iceTransportPolicy,'relay')
+  assert.deepEqual(relay.iceServers,[{urls:custom.url,username:'sample',credential:'private'}])
+  for(const url of ['turns:host?transport=udp','https://example.org','turn:a@b','turn:x:99999','turn:x/path','']){
+    assert.equal(rules.ice(config,{...custom,url}),null)
+  }
+})
 const {create}=require('../src/room-file.cjs')
 const code='ow1-'+'a'.repeat(32)
 const song={setId:1,mapId:13,artist:'Test',title:'Song',audio:'file:///C:/private',cover:'/private'}

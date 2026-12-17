@@ -56,7 +56,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       })
       if(!grid.childElementCount&&!whole)return
       const top=tag('div','','artHeading')
-      top.append(tag('strong',contest.title),tag('span',contest.year),link('Итоги на osu!','results',g))
+      top.append(tag('strong',contest.title),tag('span',contest.year+' · '+grid.childElementCount+'/'+contest.works.length),link('Итоги на osu!','results',g))
       if(contest.drive)top.append(link('Архив сообщества','archive',g))
       group.append(top)
       if(!contest.works.length)group.append(tag('p',tr('Смотреть в источнике')))
@@ -103,6 +103,9 @@ document.addEventListener('DOMContentLoaded',()=>{
     resize()
     controls.replaceChildren(close,link('Итоги на osu!','results',g))
     if(original)controls.append(link('Открыть оригинал','original',g,n))
+    const report=link('Сообщить об ошибке','report',g,n)
+    report.title=tr('Открыть форму GitHub для исправления подписи или удаления работы. Заявки публичны.')
+    controls.append(report)
     controls.append(expand)
     for(const dir of [-1,1]){
       const b=button(dir===-1?'←':'→',()=>show(position+dir))

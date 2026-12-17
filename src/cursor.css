@@ -40,4 +40,8 @@
 #cursorSize{margin-left:auto;width:52%}
 #cursorValue{color:var(--pink);min-width:45px}
 #cursorError{color:var(--pink)}
+#systemCursor{border-top:1px solid var(--line);padding-top:10px;font-size:13px}
+#systemCursor b{margin-right:auto}
+#systemCursor button{font-size:12px;padding:0 9px;background:#ff80ab14;color:var(--pink)}
+#systemCursor #cursorState{font-size:12px;margin:6px 0;color:#cac4ce;line-height:1.5}
 .cursorActions{border-top:1px solid var(--line);padding-top:16px;margin-top:20px}

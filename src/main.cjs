@@ -170,11 +170,17 @@ ipcMain.handle('playlist-file',async(event,action,data)=>{
   }catch{return {error:true}}
 })
 let lyricFiles,lookupLyrics
+let translateTitle
+ipcMain.handle('translate-title',(event,audio,language,target)=>{
+  if(!trusted(event)||!libraryIndex.has(audio)||!audio.startsWith('file:'))return
+  translateTitle??=require('./title-lookup.cjs').create()
+  return translateTitle(libraryIndex.get(audio),language,target)
+})
 ipcMain.handle('lyrics',async(event,audio,action,options)=>{
   if(!trusted(event)||!libraryIndex.has(audio)||!audio.startsWith('file:'))return {error:true}
   if(action==='lookup'){
     lookupLyrics??=require('./lyrics-online.cjs').create()
-    return lookupLyrics(libraryIndex.get(audio),options?.duration)
+    return lookupLyrics(libraryIndex.get(audio),options?.duration,options?.backup===true)
   }
   lyricFiles??=require('./lyrics-file.cjs').create(app.getPath('userData'),async()=>{
     const result=await dialog.showOpenDialog(win,{title:tr('Текст песни'),properties:['openFile'],
@@ -596,6 +602,14 @@ ipcMain.handle('library',async(event,action,imports=true)=>{
   return visibleLibrary(result)
 })
 let cursorFiles=[]
+let systemCursor
+ipcMain.handle('system-cursor',(event,action,value)=>{
+  if(!trusted(event)||!hasTaskbar)return 'error'
+  if(action==='test'&&!win.isFocused())return 'error'
+  systemCursor??=require('./system-cursor.cjs').create(nativeImage)
+  return systemCursor.handle(action,value)
+})
+app.on('before-quit',()=>systemCursor?.stop())
 ipcMain.handle('list-cursors',async event=>{
   if(!trusted(event))return []
   const current=roots,cursors=require('./skin-cursor.cjs')
@@ -721,6 +735,7 @@ else app.whenReady().then(()=>{
   win.on('minimize',()=>{fullscreenMonitor?.stop();restoreClicks()})
   win.on('closed',()=>fullscreenMonitor?.stop())
   for(const name of ['did-start-loading','render-process-gone'])win.webContents.on(name,restoreClicks)
+  for(const name of ['did-start-loading','render-process-gone','destroyed'])win.webContents.on(name,()=>systemCursor?.stop())
   for(const name of ['show','restore','hide','minimize'])win.on(name,watchMini)
   win.on('show',applyPin)
   win.on('show',watchFullscreen)

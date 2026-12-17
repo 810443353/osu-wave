@@ -127,21 +127,35 @@ With **Use global shortcuts** on, Windows can still reserve a key. **Local only*
 
 **Privacy and connections** lists network destinations. Public searches, artwork, previews and downloads contact osu! services. The player has no analytics or separate account server. It reads stable files or a temporary copy of the lazer database. Local settings use the original `beatloop` data folder so updates keep your preferences.
 
-## Lyrics and sound in Preview 47
+## Lyrics and sound in Preview 48
 
-Open lyrics in the full-screen player. **Search LRCLIB** runs once. **Search automatically** is off by default and looks up missing lyrics only while the panel is open. [LRCLIB](https://lrclib.net/docs) receives the song title and artist. Audio, paths and pasted text stay on your device. The player checks the recording length locally and leaves alternate editions for manual selection. Results stay in memory temporarily. Lyrics belong to their rights holders.
+Open lyrics in the full-screen player. **Find lyrics** runs once. **Search automatically** is off by default and looks up missing lyrics only while the panel is open. [LRCLIB](https://lrclib.net/docs) receives the song title and artist. The player checks recording length locally. If no exact match is available, you can opt into a second search by artist and title on [Lyrics.ovh](https://github.com/NTag/lyrics.ovh#api). This may return a different edition without timing. Audio, paths and pasted text stay on your device. Results stay in memory temporarily. Lyrics belong to their rights holders.
 
 Paste lyrics or load a UTF-8 TXT or LRC file up to 128 KB. Personal lyrics and timing marks are saved locally for that recording. **Lines** follows the song, **Karaoke** highlights words, **Focus** shows one line, and **Full text** allows manual scrolling. The ≈ symbol indicates estimated timing. To account for an intro or instrumental break, choose **Time the lines** and click lines as they start. Click again to remove a timestamp.
 
-The regular slider controls overall volume. Open **Mixer** beside it to adjust music and hitsounds separately by dragging the dials, scrolling or using the arrow keys. Windows users can open **Settings → Capsule** to change its theme and position. Turn off transitions under **General → Interface animations**.
+If the words appear early in Karaoke, use **+** to delay them by 0.1 seconds per step. If they drift over time, mark two or more lines. The player adjusts word timing between them and saves those corrections locally for that version.
 
-## Last.fm in Preview 47
+The regular slider and **Music** dial control the same volume. Hitsounds are independent and may be louder after upgrading. Select a local map, enable **Beatmap hitsounds** and choose **Difficulty and skin** in the mixer. Set music to 0% to hear just the hits of that difficulty. The speaker button mutes both.
+
+## Titles, cursor and appearance
+
+Select **By language** under track titles, choose the source languages and a translation target. Optional [MyMemory](https://mymemory.translated.net/doc/spec.php) translation sends only the current local song title and language pair when a translation is missing. It starts disabled and pauses during power saving. Personal edits take priority. You can correct the result from the track menu.
+
+Open **Settings → General → osu!wave cursor**. On Windows **Try for 15 s** temporarily replaces the standard system arrow. **Keep until quit** extends the trial until you quit from the tray or press **Restore**. Trails stay inside the app. Your saved Windows scheme is unchanged. If the recovery process itself is killed, reapply the pointer scheme in Mouse Properties.
+
+Windows users can open **Settings → Capsule** to change its theme and position. Turn off transitions under **General → Interface animations**.
+
+## Last.fm in Preview 48
+
+Return to the open Last.fm dialog after granting access in the browser. The player checks for approval when it regains focus. Manual confirmation remains available. This preview has no shared API registration.
 
 Open **Settings → General → Last.fm** to [get personal API credentials](https://www.last.fm/api/account/create). Enter your API Key and Shared Secret locally, then [authorize in your browser](https://www.last.fm/de/api/desktopauth). Only enter your password on Last.fm. Keep credentials out of screenshots and issue reports. When available, OS-protected storage encrypts the keys, session and queue on this computer. Otherwise they last until quit. Disconnecting removes local Last.fm data and pending entries.
 
 Both sharing options start disabled. **Now playing** sends the artist, title and duration. **Scrobbling** also sends the start time. Songs over 30 seconds qualify after half their duration or four minutes, whichever comes first. Pauses, skipped time and online previews do not count. [Last.fm rules](https://www.last.fm/ja/api/scrobbling) · [Test status](tests/LASTFM.md).
 
 ## Listen Together in the v2 preview
+
+If a direct connection fails, open **Network and TURN relay** before creating or joining a room in Preview 48. Leave the fields empty for PeerJS or supply credentials for your own trusted relay. The password is never saved in your profile. **Relay only** requires a working relay.
 
 Two desktop players can sync over the internet. Use Preview 46 or a compatible build on both computers. Select a downloaded map with an osu! set ID, then open **Profile → Listen Together → Create room**. Share the ten-minute invitation code privately. Your friend enters it in **Profile → Listen Together**. Compare the six characters on both screens before accepting. Use the headphones in the top bar to return to the room.
 

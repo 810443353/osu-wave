@@ -32,17 +32,21 @@ function create(dir,pick){
       for(const key of variants){
         const text=cached.files?.[key]
         if(typeof text!=='string'||Buffer.byteLength(text)>limit)continue
-        const parsed=parse(text)
+        parse(text)
         data.files[key]=text
-        const taps=cached.marks?.[key]
-        if(!parsed.synced&&Array.isArray(taps)&&taps.length<=parsed.lines.length&&
-          taps.every((p,i)=>Array.isArray(p)&&p.length===2&&Number.isInteger(p[0])&&p[0]>=0&&p[0]<parsed.lines.length&&
+      }
+      for(const [key,taps] of Object.entries(cached.marks||{})){
+        if(!variants.includes(key)&&!/^net-\d{1,16}$/.test(key))continue
+        if(Array.isArray(taps)&&taps.length<=4000&&
+          taps.every((p,i)=>Array.isArray(p)&&p.length===2&&Number.isInteger(p[0])&&p[0]>=0&&p[0]<4000&&
             Number.isInteger(p[1])&&p[1]>=0&&p[1]<=86400000&&(!i||p[0]>taps[i-1][0]&&p[1]>taps[i-1][1])))data.marks[key]=taps
       }
     }catch(err){if(err.code!=='ENOENT')throw err}
     if(action==='get')return data
     if(!variants.includes(options?.version))throw Error('Invalid option')
     const version=options.version
+    const online=Number.isSafeInteger(options.remote)&&options.remote>=0
+    const slot=online?'net-'+options.remote:version
     if(action==='import'||action==='paste'){
       let raw=options.text
       if(action==='import'){
@@ -56,24 +60,25 @@ function create(dir,pick){
       data.files[version]=raw
       delete data.marks[version]
     }else if(action==='mark'){
-      const parsed=parse(data.files[version])
-      if(parsed.synced||options.line>=parsed.lines.length||!Number.isInteger(options.line)||options.line<0||
+      if(!Number.isInteger(options.line)||options.line<0||(!online&&options.line>=parse(data.files[version]).lines.length)||
         options.at!==null&&!Number.isSafeInteger(options.at))throw Error('Invalid timing')
-      const next=mark(data.marks[version]||[],options.line,options.at)
+      const next=mark(data.marks[slot]||[],options.line,options.at)
       if(!next)return {error:true,timing:true}
-      data.marks[version]=next
+      if(next.length)data.marks[slot]=next
+      else delete data.marks[slot]
     }else if(action==='clearMarks'){
-      delete data.marks[version]
+      delete data.marks[slot]
     }else if(action==='remove'){
       delete data.files[version]
       delete data.marks[version]
     }else if(action!=='prefs')throw Error('Unknown command')
     Object.assign(data,settings(options))
     if(action==='remove')data.version=Object.keys(data.files)[0]||'original'
-    if(!Object.keys(data.files).length&&(action!=='prefs'||!data.delay)){
-      if(action==='remove'||action==='prefs')await fs.unlink(file).catch(err=>{if(err.code!=='ENOENT')throw err})
+    if(!Object.keys(data.files).length&&!Object.keys(data.marks).length&&(!data.delay||action==='remove')){
+      await fs.unlink(file).catch(err=>{if(err.code!=='ENOENT')throw err})
       return data
     }
+    if(Buffer.byteLength(JSON.stringify(data.marks))>500*1024)throw Error('Too many timing marks')
     await fs.mkdir(folder,{recursive:true})
     const tmp=file+'.'+crypto.randomUUID()+'.tmp'
     try{

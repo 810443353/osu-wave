@@ -14,7 +14,7 @@
   },
   "name": "beatloop",
   "version": "2.0.0",
-  "preview": 47,
+  "preview": 48,
   "main": "src/main.cjs",
   "scripts": {
     "start": "electron .",

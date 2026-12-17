@@ -93,7 +93,7 @@ function createNightcore(audio,toggle,effects){
     drums.stop()
   }
   function volume(){
-    if(out)out.gain.value=audio.processed?1:audio.muted?0:audio.volume
+    if(out)out.gain.value=audio.muted?0:audio.volume
   }
   function sync(){
     stop()

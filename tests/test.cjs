@@ -153,6 +153,11 @@ test('contest catalog keeps credits, distinct aliases, source URLs and no duplic
   assert.ok(winter.works.some(w=>w[2]==='3292829622'&&w[3]===18080775))
   assert.ok(winter.works.some(w=>w[2]==='- Y u m i J i-'))
   assert.equal(link('original','__proto__',0),undefined)
+  const form=new URL(link('report',0,0))
+  assert.equal(form.origin+form.pathname,'https://github.com/tohrumeow/osu-wave/issues/new')
+  assert.ok(form.searchParams.get('body').includes(link('results',0)))
+  assert.ok(form.searchParams.get('title').includes(catalog[0].works[0][2]))
+  assert.equal(link('report',0,'__proto__'),undefined)
   assert.equal(link('https://invalid.example/',0,0),undefined)
   assert.equal(link('artist',0,'constructor'),undefined)
 })
@@ -927,6 +932,11 @@ test('Enhanced LRC keeps word cues on repeats and offset, approximates unsynced 
   assert.equal(timed.lines[0].text,'a b')
   assert.deepEqual(timed.lines[1].words.map(w=>[w.at,w.end]),[[5900,6400],[6400,6900]])
   assert.equal(estimate(timed,12000),timed)
+  const fixed=estimate(timed,12000,[[0,2300],[1,6700]])
+  assert.deepEqual(fixed.lines[0].words.map(w=>[w.at,w.end]),[[2300,2850],[2850,3400]])
+  assert.equal(fixed.lines[1].words[1].end,7700)
+  assert.equal(timed.lines[0].words[0].at,1900)
+  assert.equal(words({at:0,text:'one two'},10000).at(-1).end,10000)
   const plain=parse('А\n[section]\nИ снова\n夜明け')
   assert.equal(estimate(plain,NaN),plain)
   const marks=mark(mark([],0,1000),2,7000)
@@ -971,6 +981,56 @@ test('LRCLIB accepts close durations, keeps edits manual, reads word timing and 
   assert.equal((await limited(track,80)).status,'busy')
   assert.equal((await create(async()=>{throw Error() })(track,80)).status,'offline')
 })
+test('optional fallback respects privacy, exact recordings and instrumental flags',async()=>{
+  const {create}=require('../src/lyrics-online.cjs')
+  const track={title:'New Sun',artist:'Wave',audio:'file:///private.wav'}
+  const calls=[]
+  const lookup=entries=>create(async url=>{
+    calls.push(url)
+    return Response.json(url.startsWith('https://lrclib.net/')?entries:{lyrics:'one\ntwo'})
+  })
+  const missing=lookup([])
+  assert.equal((await missing(track,80)).status,'missing')
+  const row={id:1,trackName:track.title,artistName:track.artist,duration:80,plainLyrics:'test'}
+  assert.equal((await lookup([row])(track,80,true)).matches[0].id,1)
+  assert.equal((await lookup([{...row,instrumental:true}])(track,80,true)).status,'instrumental')
+  assert.equal(calls.length,3)
+  const [backup]=(await missing(track,80,true)).matches
+  assert.equal((await missing(track,80)).status,'missing')
+  assert.equal(calls.length,4)
+  assert.equal(calls.at(-1),'https://api.lyrics.ovh/v1/Wave/New%20Sun')
+  assert.equal(backup.provider,'Lyrics.ovh')
+  assert.ok(backup.exact&&!backup.data.synced)
+  assert.ok(!(await lookup([])({...track,title:'New Sun (TV size)'},80,true)).matches[0].exact)
+})
+test('title translation sends only a safe original name and a valid language pair',async()=>{
+  const calls=[]
+  const translate=require('../src/title-lookup.cjs').create(async url=>{
+    calls.push(new URL(url))
+    return Response.json({responseStatus:200,responseData:{translatedText:'тест'}})
+  })
+  const row={title:'Song',artist:'Private',titleUnicode:'てすと',audio:'file:///private.wav'}
+  for(const name of ['file:///private.wav','/private.wav','https://example.org','C:\\private.wav']){
+    assert.equal(await translate({...row,titleUnicode:name},'日本語','ru'),undefined)
+  }
+  assert.equal(await translate(row,'日本語','ja'),undefined)
+  for(let i=0;i<2;i++)assert.equal(await translate(row,'日本語','ru'),'тест')
+  assert.equal(calls.length,1)
+  assert.deepEqual(Object.fromEntries(calls[0].searchParams),{q:row.titleUnicode,langpair:'ja|ru'})
+})
+test('system cursor retains hotspot, bottom-up pixel alpha mask and rejects invisible images',()=>{
+  const {resource}=require('../src/system-cursor.cjs')
+  const pixels=Buffer.alloc(33*33*4)
+  assert.throws(()=>resource(pixels,33,0,0))
+  pixels.fill(255,0,12)
+  const data=resource(pixels,33,12,24)
+  assert.equal(data.readUInt16LE(0),12)
+  assert.equal(data.readUInt16LE(2),24)
+  assert.equal(data.readInt32LE(12),66)
+  assert.equal(data[44+32*33*4],255)
+  assert.equal(data[44+pixels.length+32*8],31)
+  assert.throws(()=>resource(pixels,33,33,0))
+})
 test('local lyrics remain per recording, private, removable and bounded',async t=>{
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'wave-lyrics-'))
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
@@ -981,6 +1041,11 @@ test('local lyrics remain per recording, private, removable and bounded',async t
   fs.writeFileSync(input,source)
   assert.deepEqual((await run('get')).files,{})
   assert.equal((await run('import')).files.original,source)
+  await run('mark',{line:0,at:990})
+  await run('mark',{line:4,at:5200,remote:0})
+  await run('mark',{line:6,at:5700,remote:35})
+  assert.deepEqual((await run('get')).marks,{original:[[0,990]],'net-0':[[4,5200]],'net-35':[[6,5700]]})
+  for(const remote of [0,35])await run('clearMarks',{remote})
   assert.deepEqual((await manager('file:///song-b','get')).files,{})
   const fn=path.join(root,'lyrics',fs.readdirSync(path.join(root,'lyrics'))[0])
   assert.ok(!fs.readFileSync(fn,'utf8').includes('file:///'))
@@ -1223,6 +1288,9 @@ test('albums use a curated map in release order, replace previews after installa
 test('expanded albums preserve release order, full versions and shared tracks on different albums',()=>{
   const records=artists.featured.flatMap(artist=>artists.identify({artist}).albums)
   assert.equal(records.length,20)
+  const camellia=artists.identify({artist:'かめりあ'}).albums
+  assert.deepEqual(camellia.find(r=>r.album==='PLANET//SHAPER').tracks.map(t=>t[0]),[7,11,12,13,14])
+  assert.deepEqual(camellia.find(r=>r.album==='Blackmagik Blazing').tracks.map(t=>t[0]),[8,9,12,14])
   for(const record of records){
     assert.ok(record.source.startsWith('https://'))
     let last=0

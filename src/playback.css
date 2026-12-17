@@ -66,6 +66,8 @@ body:has(#speedMenu:popover-open) #mods #speedToggle{color:var(--pink)}
 .mixDial:is(:focus-within,:hover){outline:1px solid var(--tint)}
 #mixMenu label.soundRow{border-top:1px solid var(--line);padding-top:12px;flex-direction:row-reverse;cursor:var(--aim)}
 #mixHits{width:16px;height:16px;accent-color:var(--pink);margin:0}
+#mixSettings{color:var(--pink);font-size:12px;width:100%;margin-top:7px;justify-content:flex-start;padding:0 6px;background:#ff80ab10;height:30px}
+#mixSettings svg{width:15px}
 #outputs{max-height:min(38vh,250px);overflow:auto;border-block:1px solid var(--line);margin:7px 0;padding:5px 0}
 #outputs button{width:100%;height:auto;min-height:36px;padding:8px;justify-content:space-between;text-align:left;color:#e3e1e6}
 #outputs span{overflow-wrap:anywhere}

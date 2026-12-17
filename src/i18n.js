@@ -12,7 +12,8 @@ Last.fm пропустил запись.|Last.fm skipped a listen.|Last.fm が�
 Очередь Last.fm заполнена.|Last.fm queue full.|Last.fm の送信待ちが上限に達しました。
 Не удалось обновить сохранённое подключение.|Could not update the saved connection.|接続情報を更新できませんでした。
 Не удалось обновить текущий трек.|Could not update now playing.|再生中の曲を更新できませんでした。
-Разрешите доступ в браузере, затем подтвердите вход.|Approve in your browser, then confirm here.|ブラウザで許可し、ここでログインを確認してください。
+Разрешите доступ в браузере и вернитесь в плеер.|Approve in your browser and return to the player.|ブラウザで許可してからプレーヤーに戻ってください。
+Открыть форму GitHub для исправления подписи или удаления работы. Заявки публичны.|Open a GitHub form to request a credit correction or removal. Reports are public.|GitHub でクレジットの修正または作品の削除を依頼します。投稿は公開されます。
 Подключение и очередь сохранятся только до закрытия плеера.|This connection and queue last only until you quit the player.|連携と送信待ちの履歴はアプリ終了時に消去されます。
 Подтвердить вход|Confirm sign-in|ログインを確認
 Ожидают отправки|Pending listens|送信待ち
@@ -464,6 +465,35 @@ Discord не принял статус. Если ошибка повторитс
 Дней с музыкой|Listening days|音楽を聴いた日数
 Самый активный день|Busiest day|一番聴いた日
 Текст песни|Lyrics|歌詞
+Сообщить об ошибке|Report an issue|問題を報告
+Сеть и реле TURN|Network and TURN relay|ネットワークと TURN リレー
+Только через реле|Relay only|リレーのみ
+Если нет прямого соединения, можно указать своё реле. Оставьте поля пустыми для PeerJS. Пароль действует только в этой комнате.|If a direct connection fails, you can use your own relay. Leave blank for PeerJS. The password is only used for this room.|直接接続できない場合は独自のリレーを指定できます。空欄の場合は PeerJS を使用します。パスワードはこの部屋でのみ使用します。
+Адрес TURN|TURN address|TURN アドレス
+Логин|Username|ユーザー名
+Пароль|Password|パスワード
+Проверьте адрес, логин и пароль TURN|Check your TURN address, username and password|TURN のアドレス、ユーザー名とパスワードを確認してください
+Автоперевод при прослушивании|Translate titles during playback|再生中に曲名を翻訳
+Если в словаре нет перевода, MyMemory получит только название текущей песни и языки. Результат можно исправить в меню трека.|If the dictionary has no match, MyMemory receives only the current title and languages. Edit the result from the track menu.|辞書にない場合は現在の曲名と言語のみを MyMemory に送ります。結果は曲のメニューで修正できます。
+Перевод недоступен. Сохранён оригинал.|No translation available. Keeping original title.|翻訳できないため元の曲名を表示します。
+Вернуть|Restore|元に戻す
+Стрелка Windows|Windows pointer|Windows の矢印
+Проба на 15 с|Try for 15 s|15 秒間試す
+Оставить до выхода|Keep until quit|終了まで使用
+Без подтверждения прежняя стрелка вернётся через 15 секунд.|The old pointer returns in 15 seconds unless you confirm.|確定しない場合は 15 秒後に元の矢印に戻ります。
+Стрелка Windows изменена до выхода из плеера. След виден только в плеере.|Windows uses this pointer until you quit. Trails appear only inside the player.|終了まで Windows の矢印を変更します。軌跡はプレイヤー内のみです。
+Ошибка курсора. Проверьте схему указателей в настройках мыши Windows.|Pointer error. Check the pointer scheme in Windows mouse settings.|マウスの設定で Windows のポインターを確認してください。
+Проба заменит обычную стрелку во всей Windows. Остальные указатели и сохранённая схема останутся прежними.|Try replaces the standard Windows arrow. Other pointers and your saved scheme stay unchanged.|試用中は Windows 全体で通常の矢印を置き換えます。他のポインターと保存済みの設定は変更しません。
+Найти текст|Find lyrics|歌詞を検索
+Если нет в LRCLIB, искать в Lyrics.ovh|If missing in LRCLIB, search Lyrics.ovh|LRCLIB にない場合は Lyrics.ovh で検索
+Для поиска выбранные сервисы получат название и исполнителя. Свой текст имеет приоритет.|Selected services receive the title and artist. Your lyrics take priority.|選択したサービスに曲名とアーティスト名を送信します。自分の歌詞を優先します。
+Поиск текста отправляет название и исполнителя в LRCLIB и, по выбору, Lyrics.ovh. MyMemory получает только название и языки при включённом переводе. Сервисы видят ваш IP. Аудио, пути и вставленный текст остаются на устройстве.|Lyrics lookup sends title and artist to LRCLIB and optionally Lyrics.ovh. With translation on, MyMemory receives only the title and languages. Services see your IP. Audio, paths and pasted lyrics stay on this device.|歌詞の検索では曲名とアーティスト名を LRCLIB と任意で Lyrics.ovh に送ります。翻訳時は MyMemory に曲名と言語のみを送ります。各サービスには IP が伝わります。音声、パス、貼り付けた歌詞は端末に残ります。
+Показать текст раньше|Show lyrics earlier|歌詞を早める
+Если текст спешит, нажмите здесь|If lyrics are early, tap to delay|歌詞が早い場合はここで遅らせます
+Громкость музыки|Music volume|音楽の音量
+Включить весь звук|Unmute all audio|すべての音をオン
+Отключить весь звук|Mute all audio|すべての音をミュート
+Сложность и скин|Difficulty and skin|難易度とスキン
 Заменить свой текст и метки для этой версии?|Replace your lyrics and timing marks for this version?|このバージョンの歌詞と時刻を置き換えますか？
 Официальный сайт osu!|Official osu! website|osu! 公式サイト
 Игру osu! создал Дин Герберт (peppy). Плеер osu!wave разработал tohrumeow. Чтобы слушать музыку без запуска игры, укажите папку Songs из osu!stable или папку данных osu!lazer.|Dean Herbert (peppy) created osu!. tohrumeow developed osu!wave. Select your osu!stable Songs folder or your osu!lazer data folder to listen without running the game.|osu! の作者は Dean Herbert (peppy)、osu!wave の開発者は tohrumeow です。osu!stable の Songs フォルダーまたは osu!lazer のデータフォルダーを指定すると、ゲームを起動せずに音楽を聴けます。
@@ -486,7 +516,7 @@ Discord не принял статус. Если ошибка повторитс
 Найти в LRCLIB|Search LRCLIB|LRCLIB で検索
 Искать автоматически|Search automatically|自動検索
 Пока открыт текст песни, LRCLIB получает для поиска название и исполнителя. Свой текст имеет приоритет.|Search sends the title and artist to LRCLIB while lyrics are open. Your own lyrics take priority.|歌詞の表示中に曲名とアーティスト名で LRCLIB を検索します。自分の歌詞を優先します。
-Результаты LRCLIB|LRCLIB results|LRCLIB の検索結果
+Результаты поиска текста|Lyrics search results|歌詞の検索結果
 Ищем текст…|Searching for lyrics…|歌詞を検索中…
 Дождитесь загрузки трека.|Wait for the track to load.|曲の読み込みをお待ちください。
 Слишком много запросов. Попробуйте позже.|Too many requests. Try again later.|リクエストが多すぎます。しばらくしてからお試しください。

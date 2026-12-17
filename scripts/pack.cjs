@@ -41,6 +41,7 @@ for(const name of ['peerjs/dist/peerjs.min.js','peerjs/LICENSE','webrtc-adapter/
 }
 copy('dist/wave.png',join(app,'wave.png'))
 if(windows)copy('dist/bar-metrics.exe',join(app,'bar-metrics.exe'))
+if(windows)copy('dist/cursor-session.exe',join(app,'cursor-session.exe'))
 // The packed timestamp distinguishes older uploads when a release tag is reused.
 fs.writeFileSync(join(app,'package.json'),JSON.stringify({...require('../package.json'),builtAt:Date.now()}))
 for(const file of ['LICENSE','README.md'])
@@ -49,8 +50,8 @@ copy('src/assets/owc',join(app,'src/assets/owc'))
 const files=[
   'play-order.js','queue.js','queue.css','backup.cjs','audio-output.js','playback.js','playback.css',
   'chart-tags.cjs','media-index.cjs','filters.js','filters.css','sources.cjs','sources.js',
-  'sound.js','pitch.js','decks.js','skin-index.cjs','skin-cursor.cjs','cursor.js','cursor.css','tempo-index.cjs',
-  'lyrics-file.cjs','lyrics-online.cjs','lyrics.js','lyrics-view.js','startup.cjs','hitsounds.cjs','hit-player.js','transfer.js','transfer-view.js',
+  'sound.js','pitch.js','decks.js','skin-index.cjs','skin-cursor.cjs','system-cursor.cjs','cursor.js','cursor.css','tempo-index.cjs',
+  'lyrics-file.cjs','lyrics-online.cjs','lyrics.js','lyrics-view.js','title-lookup.cjs','startup.cjs','hitsounds.cjs','hit-player.js','transfer.js','transfer-view.js',
   'cover.cjs','share.cjs','identity.cjs','site-login.cjs','oauth.cjs','story-files.cjs','storyboard.js','visuals.js','profile.css','theater.js','theater.css',
   'profile.cjs','music.js','recordings.js','listening.js','playlist-art.js','artists.js','shelf.js','shelf.css','wrapped.js','account.js',
   'artist-links.cjs','artist-view.js','artist-view.css','featured.json','popular.json',

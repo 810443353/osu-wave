@@ -376,6 +376,6 @@ const music=(()=>{
     if(played)state.counted=true
     return {seconds,played}
   }
-  return {ref,key,keys,playlistKey,contains,featuredTrack,dedupe,defaultVersion,position,mergeRecordings,index,forSource,sameTrack,paths,day,record,sample,title,subtitle,nameKey,detected,artist,setNames,matches,copies,distinct}
+  return {ref,key,keys,playlistKey,contains,featuredTrack,dedupe,defaultVersion,position,mergeRecordings,index,forSource,sameTrack,paths,day,record,sample,title,subtitle,nameKey,detected,translations,artist,setNames,matches,copies,distinct}
 })()
 if(typeof module!=='undefined')module.exports=music

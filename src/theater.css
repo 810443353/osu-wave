@@ -57,6 +57,12 @@
 #lyricLines .now span[data-cue]:hover{text-decoration:underline;text-decoration-color:var(--pink)}
 #lyricStamp{position:absolute;top:48px;display:flex;align-items:center;gap:12px;font-size:13px;width:100%;justify-content:space-between}
 #lyricViewport:has(.marking){top:116px}
+#lyricNudge{position:absolute;bottom:1px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;border-radius:20px;padding:2px 6px;background:#141219b8;font-size:12px;font-variant-numeric:tabular-nums}
+#lyricNudge button{color:var(--pink);height:28px;padding-inline:8px;border-radius:16px}
+#lyricNudge output{min-width:52px;text-align:center}
+#lyricViewport:has(+ #lyricNudge:not([hidden])){bottom:38px}
+#lyricBackup{accent-color:var(--pink)}
+#lyricEditor label:has(#lyricBackup){margin:6px 0 10px}
 #lyricLines.marking div{font-size:clamp(17px,1.55vw,34px)}
 #lyricLines.marking div:is(:hover,[data-stamp]){color:var(--pink)}
 #lyricLines.marking [data-stamp]:before{content:attr(data-stamp);font-size:14px;padding-right:10px;font-variant-numeric:tabular-nums}

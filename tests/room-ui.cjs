@@ -50,8 +50,7 @@ module.exports=async({load,source,js,wc,delay,errors,presence})=>{
   if(process.argv.includes('--relay-only')){
     for(const fn of [js,run])await fn(`(async()=>{
       await import('../node_modules/peerjs/dist/peerjs.min.js')
-      const config=window.peerjs.util.defaultConfig
-      config.iceTransportPolicy='relay'
+      $('roomRelay').checked=true
       window.roomICE=[]
       const RTC=window.RTCPeerConnection
       window.RTCPeerConnection=class extends RTC{

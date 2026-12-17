@@ -25,7 +25,7 @@ function createHitPlayer(audio,effects){
     voices.stop()
   }
   function level(){
-    if(output)output.gain.value=(volume.value/100)*(audio.processed?1:audio.muted?0:audio.volume)
+    if(output)output.gain.value=audio.muted?0:volume.value/100
   }
   function voice(sound){
     // Original synthetic taps. No osu! samples ship in the app.

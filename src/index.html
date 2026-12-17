@@ -112,6 +112,14 @@
       <div class="roomDiscs" aria-hidden="true"><i></i><i></i></div>
       <div><strong>Слушайте вдвоём</strong><p>Ведущий выбирает музыку. У каждого играет своя копия из osu!.</p></div>
     </div>
+    <details id="roomNetwork">
+      <summary>Сеть и реле TURN</summary>
+      <label><input id="roomRelay" type="checkbox"> Только через реле</label>
+      <p class="roomNote">Если нет прямого соединения, можно указать своё реле. Оставьте поля пустыми для PeerJS. Пароль действует только в этой комнате.</p>
+      <label for="roomTurn">Адрес TURN</label>
+      <input id="roomTurn" placeholder="turns:relay.example.org:443" maxlength="300" autocomplete="off" spellcheck="false">
+      <div class="line"><label>Логин<input id="roomUser" maxlength="256" autocomplete="off" spellcheck="false"></label><label>Пароль<input id="roomPassword" type="password" maxlength="512" autocomplete="off"></label></div>
+    </details>
     <button id="roomCreate" class="pink">Создать комнату</button>
     <form id="roomJoin">
       <label for="roomInput">Приглашение друга</label>
@@ -217,7 +225,7 @@
       <div class="volume">
         <button id="queueToggle" data-icon="queue" title="Очередь" aria-controls="queuePane" aria-expanded="false"></button>
         <button id="mute" data-icon="volume" title="Звук"></button>
-        <input id="volume" type="range" max="100" aria-label="Громкость">
+        <input id="volume" type="range" max="100" aria-label="Громкость музыки" title="Громкость музыки">
         <button id="mixToggle" data-icon="sliders" title="Микшер" popovertarget="mixMenu"></button>
         <button id="outputToggle" data-icon="headphones" title="Аудиовыход" popovertarget="outputMenu"></button>
       </div>
@@ -318,6 +326,7 @@
     <label><span class="mixDial"><input type="range" min="0" max="100" id="hitDial" value="35" aria-label="Громкость хитсаундов"><output for="hitDial"></output></span>Хитсаунды</label>
   </div>
   <label class="soundRow"><input type="checkbox" id="mixHits">Хитсаунды карты</label>
+  <button id="mixSettings" data-icon="sliders">Сложность и скин</button>
   <p id="mixHint" hidden>Выберите локальный трек с картой.</p>
 </div>
 <div id="outputMenu" class="soundMenu" popover>
@@ -443,6 +452,11 @@
     </div>
     <section id="lyricPanel" aria-label="Текст песни" hidden>
       <div id="lyricViewport"><div id="lyricLines"></div></div>
+      <div id="lyricNudge" hidden>
+        <button id="lyricEarlier" title="Показать текст раньше">−0.1</button>
+        <output id="lyricOffset"></output>
+        <button id="lyricLater" title="Если текст спешит, нажмите здесь">+0.1</button>
+      </div>
       <div id="lyricControls">
         <div><h3>Текст песни</h3><span id="lyricInfo"></span></div>
         <select id="lyricMode" aria-label="Режим текста">
@@ -455,12 +469,13 @@
       <div id="lyricStamp" hidden><span role="status"></span><button id="lyricFinish">Готово</button></div>
       <div id="lyricEditor" hidden>
         <div class="lyricActions">
-          <button id="lyricSearch">Найти в LRCLIB</button>
+          <button id="lyricSearch">Найти текст</button>
           <label><input id="lyricAuto" type="checkbox"> Искать автоматически</label>
         </div>
-        <p>Пока открыт текст песни, LRCLIB получает для поиска название и исполнителя. Свой текст имеет приоритет.</p>
+        <label><input id="lyricBackup" type="checkbox"> Если нет в LRCLIB, искать в Lyrics.ovh</label>
+        <p>Для поиска выбранные сервисы получат название и исполнителя. Свой текст имеет приоритет.</p>
         <p id="lyricStatus" role="status" hidden></p>
-        <select id="lyricMatch" aria-label="Результаты LRCLIB" hidden></select>
+        <select id="lyricMatch" aria-label="Результаты поиска текста" hidden></select>
         <hr>
         <p id="lyricHint"></p>
         <select id="lyricVersion" aria-label="Текст песни">
@@ -606,7 +621,7 @@
   <h3>Listen Together</h3>
   <p>Только при создании комнаты или входе используются PeerJS Cloud, Google STUN и при необходимости TURN от PeerJS. Службы подключения и второй участник могут видеть ваш IP. После подтверждения передаются названия, номера карт, контрольная сумма записи и команды воспроизведения. Если разрешить вход через Discord, он получит временный код комнаты.</p>
   <h3>Медиа и карты</h3>
-  <p>Поиск текста в LRCLIB включается вручную. Сервис видит ваш IP, название и исполнителя. Аудио, пути к файлам и вставленный текст остаются на устройстве.</p>
+  <p>Поиск текста отправляет название и исполнителя в LRCLIB и, по выбору, Lyrics.ovh. MyMemory получает только название и языки при включённом переводе. Сервисы видят ваш IP. Аудио, пути и вставленный текст остаются на устройстве.</p>
   <p>a.ppy.sh и assets.ppy.sh отдают аватары и обложки, b.ppy.sh — превью, packs.ppy.sh — карты. Серверы видят ваш IP и запрошенные ресурсы. Изображения могут остаться в кэше.</p>
   <button id="policy" data-icon="site">Политика конфиденциальности osu!</button>
 </dialog>
@@ -925,6 +940,11 @@
     </select></label>
     <p>Выберите исходные языки. Если перевода в локальном словаре нет, останется оригинал.</p>
     <div id="spellingLanguages"></div>
+    <div id="translatePanel" hidden>
+      <label>Автоперевод при прослушивании<input id="autoTranslate" type="checkbox"></label>
+      <p>Если в словаре нет перевода, MyMemory получит только название текущей песни и языки. Результат можно исправить в меню трека.</p>
+      <small id="translateState" role="status"></small>
+    </div>
   </div>
   <label>Имена исполнителей в оригинале<input type="checkbox" id="originalArtists"></label>
   <label>Оригинал под названием<input type="checkbox" id="showOriginal"></label>
@@ -1010,6 +1030,13 @@
   </label>
   <label class="cursorRow">Размер<input type="range" id="cursorSize" min="16" max="72" step="1"><output id="cursorValue" for="cursorSize"></output></label>
   <label class="cursorRow">След за курсором<input type="checkbox" id="cursorTrail"></label>
+  <div id="systemCursor" hidden>
+    <div class="cursorRow"><b>Стрелка Windows</b><button id="cursorTest">Проба на 15 с</button>
+      <button id="cursorKeep" hidden>Оставить до выхода</button>
+      <button id="cursorRestore" hidden>Вернуть</button>
+    </div>
+    <p id="cursorState" role="status"></p>
+  </div>
   <p id="cursorError" role="status" hidden></p>
   <div class="cursorRow cursorActions">
     <button id="cursorReset">По умолчанию</button>

@@ -8,7 +8,6 @@ function createDecks(primary,makeElement,storage,sound){
   const channels=new Map()
   let active=primary,prepared,graph,fade,timer,failed='',blocked=false,revision=0
   let volume=primary.volume,muted=primary.muted,sink='',options
-  let music=1
   const emit=name=>api.dispatchEvent(new Event(name))
   const tone=el=>el===preview?0:options.pitch(el===prepared)
   const enabled=()=>prefs.eq||prefs.normalize||prefs.fade>0||tone(active)
@@ -37,10 +36,12 @@ function createDecks(primary,makeElement,storage,sound){
     if(prepared)pitch(prepared,!fade||prepared.paused)
   }
   function applyVolume(){
-    if(graph)graph.master.gain.value=muted?0:volume
+    // The transport slider and mixer dial share a single music gain.
+    // Only the explicit mute button silences map hits as well.
+    if(graph)graph.master.gain.value=muted?0:1
     for(const el of all){
       if(channels.has(el))continue
-      el.volume=volume*music
+      el.volume=volume
       el.muted=muted
     }
   }
@@ -51,11 +52,11 @@ function createDecks(primary,makeElement,storage,sound){
       if(!ctx)return
       graph=sound.createGraph(ctx)
       adjust()
-      graph.master.gain.value=muted?0:volume
+      graph.master.gain.value=muted?0:1
       for(const el of local){
         const channel=graph.attach(ctx.createMediaElementSource(el))
         channels.set(el,channel)
-        channel.musicLevel(music,true)
+        channel.musicLevel(volume,true)
         channel.level(el===active?1:0,true)
         el.volume=1
         el.muted=false
@@ -242,13 +243,15 @@ function createDecks(primary,makeElement,storage,sound){
     src:{get:()=>active.src,set:choose},
     currentTime:{get:()=>active.currentTime,set:v=>{cancel();active.currentTime=v}},
     loop:{get:()=>active.loop,set:v=>{active.loop=v;if(v)cancel()}},
-    volume:{get:()=>volume,set:v=>{volume=v;applyVolume();emit('volumechange')}},
-    musicVolume:{get:()=>music,set:v=>{
+    volume:{get:()=>volume,set:v=>{
       if(!Number.isFinite(v))return
-      music=Math.min(1,Math.max(0,v))
-      for(const channel of channels.values())channel.musicLevel(music)
+      volume=Math.min(1,Math.max(0,v))
+      for(const channel of channels.values())channel.musicLevel(volume)
       applyVolume()
+      emit('volumechange')
     }},
+    outputDelay:{get:()=>channels.has(active)?
+      (api.pitchLatency||0)+Math.min(.5,(graph.ctx.baseLatency||0)+(graph.ctx.outputLatency||0)):0},
     muted:{get:()=>muted,set:v=>{muted=v;applyVolume();emit('volumechange')}},
     // A disconnected device can reset just one element while the app sleeps.
     sinkId:{get:()=>all.every(el=>channels.has(el)||(el.sinkId||'')===sink)?sink:null},

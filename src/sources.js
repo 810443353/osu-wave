@@ -15,6 +15,36 @@ function bindNameSettings(){
   second.checked=settings.alternate===true
   target.value=Object.hasOwn(fields,settings.target)?settings.target:''
   const rules=new Set(Array.isArray(settings.languages)?settings.languages:languages.slice(0,2))
+  const auto=$('autoTranslate'),notice=$('translateState')
+  let generation=0,timer
+  auto.checked=localStorage.waveAutoTranslate==='1'
+  function schedule(){
+    const id=++generation
+    clearTimeout(timer)
+    notice.textContent=''
+    if(!auto.checked||field.value!=='languages'||!target.value||audio.paused||
+      !current?.audio?.startsWith('file:')||surface.saving())return
+    const t=current,key=music.nameKey(t),to=target.value,edit=edits.get(key)
+    const from=edit?.language||music.detected(t)
+    if(!rules.has(from)||edit?.title||edit?.translations?.[to]||music.translations(t)?.[to]||
+      ({ru:'Русский',en:'English',ja:'日本語'})[to]===from)return
+    timer=setTimeout(async()=>{
+      if(dialog.open||audio.paused||current!==t||id!==generation)return
+      notice.textContent='MyMemory…'
+      const value=await player.translateTitle(t.audio,from,to).catch(()=>null)
+      if(id!==generation||current!==t||dialog.open||edits.get(key)!==edit)return
+      if(!value){notice.textContent=tr('Перевод недоступен. Сохранён оригинал.');return}
+      edits.set(key,{...edit,translations:{...edit?.translations,[to]:value}})
+      apply()
+      notice.textContent=value
+    },1600)
+  }
+  auto.onchange=()=>{
+    localStorage.waveAutoTranslate=auto.checked?'1':'0'
+    schedule()
+  }
+  for(const name of ['playing','pause','emptied'])audio.addEventListener(name,schedule)
+  window.addEventListener('wave-power',schedule)
   for(const name of languages){
     const b=tag('button',name)
     b.setAttribute('aria-pressed',String(rules.has(name)))
@@ -28,8 +58,10 @@ function bindNameSettings(){
   }
   function apply(first=false){
     $('languageRules').hidden=field.value!=='languages'
+    $('translatePanel').hidden=!target.value
     music.setNames(field.value,artist.checked,{languages:rules,alternate:second.checked,edits,target:target.value})
     if(first)return
+    schedule()
     try{
       localStorage.waveNames=JSON.stringify({mode:field.value,languages:[...rules],alternate:second.checked,edits:[...edits],target:target.value})
       localStorage.originalArtists=artist.checked
