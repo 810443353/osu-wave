@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-22.04, macos-latest, macos-15-intel]
+        os: [windows-latest, ubuntu-22.04, macos-15, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 18
     steps:
@@ -38,6 +38,23 @@ jobs:
       - run: npm test
       - name: Package native app
         run: npm run pack -- --fresh
+      - name: Capture the packaged player with a temporary local library
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run -a -s '-screen 0 1440x900x24' ./node_modules/.bin/electron tests/desktop-screens.cjs
+          else
+            ./node_modules/.bin/electron tests/desktop-screens.cjs
+          fi
+      - name: Keep original screenshots and platform information
+        if: runner.os != 'Windows'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: screens-${{ matrix.os }}
+          path: dist/desktop-screens/
+          if-no-files-found: error
+          retention-days: 7
       - name: Check Windows Task Manager branding
         if: runner.os == 'Windows'
         run: |
