@@ -8,6 +8,16 @@ const [a,b,c]=[1,2,3].map(i=>({title:'Song '+i,artist:'Author',source:'lazer',se
 const stable={...a,source:'stable',mapId:11,audio:'file:///stable/song.mp3'}
 const merged={...a,stableCopy:stable}
 const preview={...a,source:'превью',audio:'https://b.ppy.sh/preview/1.mp3'}
+test('moved history entries rebuild their lookup after the source changes',()=>{
+  const journal=create({},music)
+  const old={...a,audio:'file:///moved'}
+  journal.sync([a])
+  assert.equal(journal.resolve(old),a)
+  journal.sync([b])
+  assert.equal(journal.resolve(old),undefined)
+  journal.sync([stable])
+  assert.equal(journal.resolve(old),stable)
+})
 test('power saver defers recording comparisons without forgetting pending candidates',async()=>{
   const rows=[a,b].map(t=>({...t,title:'Test',audioBytes:300000}))
   let decodes=0

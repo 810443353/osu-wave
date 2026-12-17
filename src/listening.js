@@ -23,15 +23,11 @@ function createListening(storage,music,failed=()=>{}){
     library=songs
     portable=null
     paths=new Map()
-    maps=new Map()
-    names=new Map()
+    maps=names=null
     for(const t of songs){
       if(t.source==='превью')continue
       for(const row of music.copies(t)){
         paths.set(row.audio,t)
-        if(!row.setId)continue
-        if(row.mapId)unique(maps,mapKey(row),t)
-        unique(names,nameKey(row),t)
       }
     }
     rebuild()
@@ -45,6 +41,20 @@ function createListening(storage,music,failed=()=>{}){
     const file=paths.get(r.audio)||paths.get(r.alternate)
     if(file)return file
     if(!r.setId)return
+    // Most history entries still have an exact path. Only index names and
+    // map IDs when resolving a moved track or an imported history.
+    if(!maps){
+      maps=new Map()
+      names=new Map()
+      for(const song of library){
+        if(song.source==='превью')continue
+        for(const row of music.copies(song)){
+          if(!row.setId)continue
+          if(row.mapId)unique(maps,mapKey(row),song)
+          unique(names,nameKey(row),song)
+        }
+      }
+    }
     const t=(r.mapId&&maps.get(mapKey(r)))||names.get(nameKey(r))
     if(t&&(!r.audioBytes||!t.audioBytes||music.copies(t).some(row=>row.audioBytes===r.audioBytes)))return t
   }

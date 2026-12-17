@@ -376,19 +376,29 @@ async function load(action){
   sourcesPanel.lock(true)
   try{
     const imports=action==='install'||action==='showImports'||(action!=='hideImports'&&localStorage.waveImports!=='off')
-    const result=regroup?lastResult:await player.library(action,imports)
+    let result=regroup?lastResult:await player.library(action,imports,lastResult?.revision)
     if(!result)return
     if(result.notice)return sourcesPanel.message(result.notice)
+    const unchanged=!regroup&&result.revision&&result.revision===lastResult?.revision
+    if(!regroup&&result.revision){
+      const {data,...status}=result
+      const payload=unchanged?{tracks:lastResult.tracks,collections:lastResult.collections}:JSON.parse(data)
+      result={...status,...payload}
+    }
     if(action==='hideImports')localStorage.waveImports='off'
     if(action==='install'||action==='showImports')localStorage.removeItem('waveImports')
     if(action==='cache'&&result.tracks.length&&!result.tracks.some(t=>t.charts)){
       list.replaceChildren(tag('p',tr('Читаем карты…')))
       return
     }
+    const sameSources=unchanged&&JSON.stringify(result.offlineRoots)===JSON.stringify(lastResult.offlineRoots)
     lastResult=result
     if(!regroup&&action!=='cache')window.dispatchEvent(new CustomEvent('wave-skins',{detail:{automatic}}))
     const {errors}=result
     hasDownloads=!!result.hasDownloads
+    sourcesPanel.update(result)
+    if(errors.length&&!automatic&&!regroup)toast(tr('Не все папки прочитаны. Подробности в настройках папок.'))
+    if(sameSources&&loaded&&!waitingForDrive&&(automatic||action===undefined))return
     const local=music.dedupe(result.tracks,versionChoices)
     const groups=audioMatches.prepare(local.unique)
     const {unique:tracks,alias}=music.mergeRecordings(local,groups,versionChoices,action==='versions'?null:current)
@@ -398,11 +408,9 @@ async function load(action){
     }
     if(migrated)localStorage.favorites=JSON.stringify([...fav])
     if(alias.has(localStorage.last))localStorage.last=alias.get(localStorage.last).audio
-    sourcesPanel.update(result)
-    if(errors.length&&!automatic&&!regroup)toast(tr('Не все папки прочитаны. Подробности в настройках папок.'))
-    const old=new Map(all.map(t=>[t.audio,t]))
-    const previousPaths=music.paths(all)
-    const incoming=tracks.filter(t=>!previousPaths.has(t.audio)&&!previousPaths.has(t.stableCopy?.audio))
+    const old=automatic&&new Map(all.map(t=>[t.audio,t]))
+    const previousPaths=automatic&&music.paths(all)
+    const incoming=automatic?tracks.filter(t=>!previousPaths.has(t.audio)&&!previousPaths.has(t.stableCopy?.audio)):[]
     const collections=result.collections||[]
     const snapshot=JSON.stringify(collections)
     if(automatic && !waitingForDrive && snapshot===collectionSnapshot && !incoming.length && tracks.length===all.filter(t=>t.source!=='превью').length &&
@@ -418,7 +426,8 @@ async function load(action){
     const byPath=music.paths(all)
     shelf.syncCollections(collections,byPath)
     collectionSnapshot=snapshot
-    const resolve=music.index(all)
+    let lookup
+    const resolve=row=>(lookup??=music.index(all))(row)
     // Keep a heart on the local copy after installing a song first heard
     // in the Featured Artists directory. Ambiguous titles stay previews.
     let updatedLikes=false
@@ -736,6 +745,7 @@ audio.addEventListener('error',()=>{if(current)toast(tr('Файл недосту
 function clock(s){return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
 function paint(el){el.style.setProperty('--progress',el.value/el.max*100+'%')}
 function progress(){
+  if(surface.hidden())return
   const d=Number.isFinite(audio.duration)?audio.duration:0
   $('elapsed').textContent=clock(audio.currentTime/speeds[speed])
   $('duration').textContent=clock(d/speeds[speed])
@@ -744,6 +754,7 @@ function progress(){
   surface.draw()
 }
 for(const name of ['timeupdate','durationchange','emptied'])audio.addEventListener(name,progress)
+window.addEventListener('wave-visibility',progress)
 $('seek').oninput=()=>{if(audio.duration)audio.currentTime=audio.duration*$('seek').value/1000}
 function setSpeed(id){
   localStorage.speed=speed=id
@@ -856,7 +867,8 @@ for(const name of ['playing','pause','ended','error','emptied','seeked','ratecha
 drawDiscord()
 if(discordToggle.checked)shareTrack()
 player.listen((id,value)=>{
-  if(id==='suspend'){
+  if(id==='windowVisible')surface.setVisible(value)
+  else if(id==='suspend'){
     roomSession?.stop()
     outputs.suspend()
     saveOrder()

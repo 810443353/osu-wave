@@ -547,7 +547,7 @@ function updateTray(){
 const findSources=()=>findGameFolders({appData:app.getPath('appData'),home:app.getPath('home')},roots)
 ipcMain.handle('find-sources',event=>trusted(event)?findSources():[])
 ipcMain.handle('tempo-batch',(event,action)=>trusted(event)?library.tempoBatch(action,cache):undefined)
-ipcMain.handle('library',async(event,action,imports=true)=>{
+ipcMain.handle('library',async(event,action,imports=true,previous)=>{
   if(!trusted(event))return
   const sources=()=>imports&&fs.existsSync(downloads)?[...roots,downloads]:roots
   const visibleLibrary=result=>{
@@ -557,11 +557,15 @@ ipcMain.handle('library',async(event,action,imports=true)=>{
       const base=pathToFileURL(downloads+path.sep).href
       for(const track of result.tracks)if(track.audio.startsWith(base))track.source='osu!wave'
     }
-    libraryIndex=new Map(result.tracks.map(t=>[t.audio,t]))
-    const tracks=result.tracks.map(require('./media-index.cjs').visible)
+    const {visible,transport}=require('./media-index.cjs')
+    libraryIndex=new Map()
+    const tracks=result.tracks.map(t=>{
+      libraryIndex.set(t.audio,t)
+      return visible(t)
+    })
     const sourceInfo=result.sourceInfo.map(row=>row.root===downloads?{...row,type:'osu!wave',managed:true}:row)
     if(hasDownloads&&!imports)sourceInfo.push({root:downloads,type:'osu!wave',managed:true,disabled:true})
-    return {...result,tracks,roots,hasDownloads,sourceInfo}
+    return transport({...result,tracks,roots,hasDownloads,sourceInfo},previous)
   }
   if(action==='cache'){
     if(autoDiscover)roots=(await findSources()).map(s=>s.root)
@@ -737,6 +741,10 @@ else app.whenReady().then(()=>{
   for(const name of ['did-start-loading','render-process-gone'])win.webContents.on(name,restoreClicks)
   for(const name of ['did-start-loading','render-process-gone','destroyed'])win.webContents.on(name,()=>systemCursor?.stop())
   for(const name of ['show','restore','hide','minimize'])win.on(name,watchMini)
+  // Audio scheduling stays live in the tray. Notify only the visual layers.
+  const visibility=()=>send('windowVisible',win.isVisible()&&!win.isMinimized())
+  for(const name of ['show','restore','hide','minimize'])win.on(name,visibility)
+  win.webContents.on('did-finish-load',visibility)
   win.on('show',applyPin)
   win.on('show',watchFullscreen)
   win.on('restore',refit)

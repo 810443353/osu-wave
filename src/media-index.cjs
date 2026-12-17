@@ -26,4 +26,11 @@ function visible({assets,samples,assetIndex,sampleIndex,...track}){
   if(Array.isArray(assets))track.visuals=assets.find(([name])=>name.endsWith('.osb'))?.[1]||assets.length
   return track
 }
-module.exports={media,visible,pack,unpack}
+// Send one string across Electron's isolated bridge instead of cloning every
+// difficulty twice. Source status can change even when no song has changed.
+function transport({tracks,collections,...status},previous){
+  const data=JSON.stringify({tracks,collections})
+  const revision=require('node:crypto').createHash('sha256').update(data).digest('hex')
+  return revision===previous?{...status,revision}:{...status,revision,data}
+}
+module.exports={media,visible,pack,unpack,transport}

@@ -45,7 +45,7 @@ const lyricView=(()=>{
     span.children[word].style.setProperty('--sung',progress.toFixed(1)+'%')
   }
   function tick(force=false){
-    if(!showing()||!visibleLines?.synced||$('lyricViewport').hidden||marking||mode()==='read')return
+    if(surface.hidden()||!showing()||!visibleLines?.synced||$('lyricViewport').hidden||marking||mode()==='read')return
     const list=$('lyricLines'),lines=visibleLines.lines
     const time=heard()-data.delay
     const index=lyrics.position(lines,time)
@@ -353,6 +353,7 @@ const lyricView=(()=>{
       }
     })
     window.addEventListener('resize',()=>tick(true))
+    window.addEventListener('wave-visibility',()=>surface.hidden()?stop():tick(true))
   }
   return {init,track,close}
 })()

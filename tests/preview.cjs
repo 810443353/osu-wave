@@ -21,6 +21,7 @@ const modes=process.argv.includes('--modes')
 const artistsOnly=process.argv.includes('--artists')
 const skinTest=process.argv.includes('--skins')
 const tempoTest=process.argv.includes('--tempos')
+const benchmark=process.argv.includes('--bench-cache')
 const local=fresh||recordingsOnly||upgrade||modes||artistsOnly||skinTest||tempoTest||process.argv.includes('--local-library')
 const tour=process.argv.includes('--guide')
 const screenshots=process.argv.includes('--release-screens')
@@ -67,7 +68,11 @@ async function run(){
     else library.close()
     assert.equal(scanned.errors.length,0)
   }
-  const tracks=local?scanned.tracks.map(require(path.join(source,'media-index.cjs')).visible):demo()
+  if(benchmark){
+    const saved=JSON.parse(fs.readFileSync(path.join(app.getPath('appData'),'beatloop','library-v1.json'),'utf8'))
+    scanned={tracks:saved.tracks.flat(),collections:saved.collections?.flat()||[]}
+  }
+  const tracks=local||benchmark?scanned.tracks.map(require(path.join(source,'media-index.cjs')).visible):demo()
   if(screenshots||lyricsTest)require('./screens.cjs').prepare(tracks,temp)
   if(pitchTest){
     require('./screens.cjs').prepare(tracks,temp)
@@ -92,7 +97,7 @@ async function run(){
       }
     }
   }
-  if(!local&&!screenshots&&!pitchTest&&!lyricsTest){
+  if(!local&&!benchmark&&!screenshots&&!pitchTest&&!lyricsTest){
     tracks[0].titleUnicode='星'
     tracks[0].artistUnicode='夢'
     tracks[0].charts=[{mode:0,name:'Easy',stars:1,bpm:120,genre:['Rock'],lang:['English']},
@@ -114,16 +119,18 @@ async function run(){
   ipcMain.handle('find-sources',()=>attached?[]:[candidate])
   let empty=tour,unavailable
   ipcMain.handle('first-run',()=>tour||fresh)
-  ipcMain.handle('library',(event,action,imports)=>{
-    if(fresh)return action==='cache'?undefined:{...scanned,tracks}
+  ipcMain.handle('library',(event,action,imports,previous)=>{
+    const {transport}=require(path.join(source,'media-index.cjs'))
+    const send=result=>transport?transport(result,previous):result
+    if(fresh)return action==='cache'?undefined:send({...scanned,tracks})
     if(action==='add')empty=false
     if(action?.connect===candidate.root)attached=true
     if(action?.disconnect===candidate.root)attached=false
     const info=sourceInfo.map(s=>s.managed&&!imports?{...s,disabled:true}:s)
     if(attached)info.unshift({...candidate,scanned:scannedAt,tracks:13,problem:'missing',details:['ENOENT']})
     const available=roomTest&&event.sender!==wc?tracks.filter(t=>t.setId!==2):unavailable?tracks.filter(t=>!t.audio.startsWith(unavailable)):tracks
-    return {tracks:empty?[]:available,offlineRoots:unavailable?[unavailable]:[],
-      sourceInfo:empty?[]:info,roots:[],collections:scanned?.collections||[],errors:[]}
+    return send({tracks:empty?[]:available,offlineRoots:unavailable?[unavailable]:[],
+      sourceInfo:empty?[]:info,roots:[],collections:scanned?.collections||[],errors:[]})
   })
   let registered={}
   const presence=[]
@@ -263,6 +270,11 @@ async function run(){
   async function load(){
     await win.loadFile(path.join(source,'index.html'))
     await until("typeof current!=='undefined'&&!busy&&audio.readyState>=1&&rows.children.length>0")
+  }
+  if(benchmark){
+    await require('./performance.cjs')({app,js,win,load,delay})
+    assert.equal(errors.length,0)
+    return
   }
   if(lyricsTest){
     const links=[]
@@ -1183,6 +1195,15 @@ async function run(){
     await js("visuals.track({...current,map:'test.osu'})")
     await js("$('artLive').click()")
     await until("!$('stageView').hidden")
+    wc.send('action','windowVisible',false)
+    await until("surface.hidden()")
+    const hiddenAt=await js("[audio.currentTime,$('seek').value]")
+    await until("audio.currentTime>"+(hiddenAt[0]+.45))
+    assert.equal(await js("$('seek').value"),hiddenAt[1])
+    wc.send('action','windowVisible',true)
+    await until("!surface.hidden()&&$('seek').value!=="+JSON.stringify(hiddenAt[1]))
+    assert.ok(await js("!audio.paused&&!$('stageView').hidden"))
+    console.log('PASS · hidden player suspends drawing while audio continues, then resynchronizes')
     await js("$('stageView').click()")
     assert.ok(await js("$('sceneView').open&&$('theaterRoot').dataset.mode==='story'&&$('theaterMedia').contains($('scene'))"))
     await js("$('theaterStatic').click()")

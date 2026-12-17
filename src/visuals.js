@@ -12,7 +12,7 @@ const visuals=(()=>{
     let image=textures.get(name)
     if(!image){
       image=new Image()
-      image.onload=()=>{drawn=-1}
+      image.onload=redraw
       image.src=src
       textures.set(name,image)
     }
@@ -20,6 +20,8 @@ const visuals=(()=>{
     if(!color||color.every(n=>n===255))return image
     const id=name+':'+color.join(',')
     if(tints.has(id))return tints.get(id)
+    const area=image.width*image.height
+    if(tints.size>=512||pixels+area>12000000)releaseTints()
     const result=document.createElement('canvas')
     result.width=image.width
     result.height=image.height
@@ -30,10 +32,24 @@ const visuals=(()=>{
     c.drawImage(image,0,0)
     c.globalCompositeOperation='destination-in'
     c.drawImage(image,0,0)
-    pixels+=image.width*image.height
-    if(tints.size>512||pixels>12000000){tints.clear();pixels=image.width*image.height}
+    pixels+=area
     tints.set(id,result)
     return result
+  }
+  function releaseTints(){
+    for(const c of tints.values())c.width=c.height=0
+    tints.clear()
+    pixels=0
+  }
+  function redraw(){
+    drawn=-1
+    if(active&&scene&&!surface.hidden()&&!handle)handle=requestAnimationFrame(draw)
+  }
+  function rest(){
+    cancelAnimationFrame(handle)
+    handle=0
+    video.pause()
+    releaseTints()
   }
   function display(on){
     active=on
@@ -44,9 +60,11 @@ const visuals=(()=>{
     $('stageView').hidden=!on
     theater.story(on)
     $('art').classList.toggle('animated',on)
-    cancelAnimationFrame(handle)
-    if(on){drawn=-1;handle=requestAnimationFrame(draw)}
-    else video.pause()
+    if(on)redraw()
+    else{
+      rest()
+      textures.clear()
+    }
   }
   function reset(){
     display(false)
@@ -54,9 +72,7 @@ const visuals=(()=>{
     video.removeAttribute('src')
     video.load()
     scene=null
-    textures.clear()
-    tints.clear()
-    pixels=0
+    canvas.width=canvas.height=0
   }
   async function track(t){
     const id=t?.map?t.map+'|'+t.visuals+'|'+t.added:''
@@ -78,11 +94,11 @@ const visuals=(()=>{
     ctx.drawImage(img,320-width*scale/2,240-height*scale/2,width*scale,height*scale)
   }
   function draw(now){
-    if(!active||!scene)return
-    handle=requestAnimationFrame(draw)
-    if(document.hidden){video.pause();return}
+    handle=0
+    if(!active||!scene||surface.hidden())return
+    if(!audio.paused)handle=requestAnimationFrame(draw)
     const t=audio.currentTime*1000
-    if(now-last<1000/(screenSmall.matches?30:60)-1)return
+    if(!audio.paused&&now-last<1000/(screenSmall.matches?30:60)-1)return
     last=now
     const hasVideo=scene.video&&!video.error&&video.readyState>=1
     const pos=hasVideo?(t-scene.video.offset)/1000:0
@@ -138,7 +154,7 @@ const visuals=(()=>{
           if(!sprites.length)unavailable()
           else scene.video=null
         }
-        video.onloadeddata=video.onseeked=()=>{drawn=-1}
+        video.onloadeddata=video.onseeked=redraw
         video.src=clip
       }
       if(data.warning)$('flashWarning').showModal()
@@ -180,7 +196,9 @@ const visuals=(()=>{
       theater.open()
     }
     screenSmall.onchange=()=>{if(screenSmall.matches)$('sceneView').close()}
-    audio.addEventListener('pause',()=>video.pause())
+    audio.addEventListener('pause',()=>{video.pause();redraw()})
+    for(const name of ['playing','seeked'])audio.addEventListener(name,redraw)
+    window.addEventListener('wave-visibility',()=>surface.hidden()?rest():redraw())
   }
   return {init,track}
 })()

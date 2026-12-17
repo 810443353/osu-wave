@@ -11,7 +11,7 @@ const theater=(()=>{
     meter=null
   }
   function draw(now){
-    if(!meter||!visible()||document.hidden||audio.paused){frame=0;return}
+    if(!meter||!visible()||surface.hidden()||audio.paused){frame=0;return}
     frame=requestAnimationFrame(draw)
     if(now-stamp<30)return
     stamp=now
@@ -64,7 +64,7 @@ const theater=(()=>{
     else if(mode==='story')select('cover')
   }
   function progress(){
-    if(!visible())return
+    if(!visible()||surface.hidden())return
     $('theaterProgress').style.transform='scaleX('+(Number.isFinite(audio.duration)&&audio.duration>0?Math.min(1,audio.currentTime/audio.duration):0)+')'
   }
   function wake(){
@@ -76,7 +76,7 @@ const theater=(()=>{
   function state(){
     if(!visible())return
     $('theaterPlay').innerHTML=icon(audio.paused?'play':'pause')
-    if(!frame&&meter&&!audio.paused&&!document.hidden)frame=requestAnimationFrame(draw)
+    if(!frame&&meter&&!audio.paused&&!surface.hidden())frame=requestAnimationFrame(draw)
     progress()
     wake()
   }
@@ -168,7 +168,7 @@ const theater=(()=>{
     })
     audio.addEventListener('timeupdate',progress)
     for(const ev of ['pause','playing'])audio.addEventListener(ev,state)
-    document.addEventListener('visibilitychange',state)
+    window.addEventListener('wave-visibility',state)
   }
   return {init,open,story,track,available}
 })()

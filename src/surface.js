@@ -8,6 +8,18 @@ const surface=(()=>{
   const defaults={taskbar:true,customCursor:true,powerSave:false,animations:true,spin:!reduced.matches,grain:38,dots:55}
   const prefs={...defaults,...JSON.parse(localStorage.appearance||'{}')}
   const saving=()=>prefs.powerSave===true
+  let visible=true
+  const hidden=()=>!visible||document.hidden
+  function refresh(){
+    root.classList.toggle('windowHidden',hidden())
+    window.dispatchEvent(new Event('wave-visibility'))
+  }
+  document.addEventListener('visibilitychange',refresh)
+  function setVisible(value){
+    if(visible===value)return
+    visible=value
+    refresh()
+  }
 
   // A single, tiled noise layer keeps the grain still and cheap during playback.
   const tile=document.createElement('canvas')
@@ -124,6 +136,7 @@ const surface=(()=>{
     if(Number.isFinite(db)&&db>=-15&&db<=6){remember(src,db);return db}
   }
   function draw(){
+    if(hidden())return
     const width=wave.clientWidth,height=wave.clientHeight
     if(!width||!height)return
     const ctx=wave.getContext('2d')
@@ -245,5 +258,5 @@ const surface=(()=>{
     }
     return mono
   }
-  return {draw,analyze,level,samples,saving}
+  return {draw,analyze,level,samples,saving,hidden,setVisible}
 })()

@@ -16,7 +16,7 @@ if(process.isMainFrame&&location.protocol==='file:'&&localStorage.getItem('waveB
 contextBridge.exposeInMainWorld('player',{
   platform:process.platform,
   firstRun:async()=>emptyStorage&&await ipc.invoke('first-run'),
-  library:(action,imports)=>ipc.invoke('library',action,imports),
+  library:(action,imports,previous)=>ipc.invoke('library',action,imports,previous),
   tempoBatch:action=>ipc.invoke('tempo-batch',action),
   findSources:()=>ipc.invoke('find-sources'),
   setup:(lang,keys)=>ipc.invoke('setup',lang,keys),

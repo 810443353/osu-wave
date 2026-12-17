@@ -4,6 +4,21 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os')
 const scan=require('../src/scan.cjs')
 const {compareRelease,createChecker,notes,releaseTag}=require('../src/updates.cjs')
 
+test('library refresh reuses identical payloads but sends live status and invalidates on edits',()=>{
+  const {transport}=require('../src/media-index.cjs')
+  const track={audio:'file:///sample',artist:'昔',title:'Пример',charts:[{mapId:8,name:'Hard'}]}
+  const library={tracks:[track],collections:[],errors:[],sourceInfo:[{scanned:1}]}
+  const first=transport(library)
+  assert.deepEqual(JSON.parse(first.data),{tracks:[track],collections:[]})
+  const same=transport({...library,sourceInfo:[{scanned:2}],errors:['retry']},first.revision)
+  assert.deepEqual(same,{revision:first.revision,errors:['retry'],sourceInfo:[{scanned:2}]})
+  track.charts[0].bpm=182
+  const updated=transport(library,first.revision)
+  assert.equal(JSON.parse(updated.data).tracks[0].charts[0].bpm,182)
+  library.collections.push({name:'Mix',songs:[track.audio]})
+  assert.notEqual(transport(library,updated.revision).revision,updated.revision)
+  assert.equal(transport(library).data,transport(library,'unknown').data)
+})
 test('compact lazer media lists preserve legacy visuals and only expand on demand',()=>{
   const {media,visible,unpack}=require('../src/media-index.cjs')
   const hash='fa'.repeat(32),other='00'.repeat(32)
