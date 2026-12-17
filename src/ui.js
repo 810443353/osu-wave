@@ -554,6 +554,7 @@ function offline(url){
 $('resumeRetry').onclick=()=>load('refresh')
 $('resumeSkip').onclick=()=>restoreSession(true)
 function saveOrder(){
+  roomSession?.queueChanged()
   audio.reconcile()
   drawTone()
   if(!sessionReady||!current||current.source==='превью')return

@@ -1,11 +1,15 @@
 // One invitation, one listener. No discovery, account, audio or media tracks.
-function createRoomLink({host,code,peerFactory,change,onFrame,snapshot,random=()=>crypto.randomUUID().replaceAll('-','')}){
+function createRoomLink({host,code,profile,peerFactory,change,onFrame,snapshot,random=()=>crypto.randomUUID().replaceAll('-','')}){
   const rules=typeof module!=='undefined'&&module.exports?require('./room.js'):waveRoom
   if(!rules.validCode(code))throw Error('Invalid invitation')
+  const self=rules.member(profile)
+  if(!self)throw Error('Sign in to osu! first')
+  let member
   let peer,remote,link,status='connecting',closed=false,approved='',candidate='',challenge='',last=0
   let seq=0,pings=new Map(),latency=0,waiting=0,token=0,deadline=Date.now()+25000
   let expiry=Date.now()+600000,beat,attempt=0,connectAt=0,lastPush=0
   const visitor=random(),enc=new TextEncoder()
+  let page=0
   const key=crypto.subtle.importKey('raw',enc.encode(code),{name:'HMAC',hash:'SHA-256'},false,['sign'])
   async function proof(label){
     const value=await crypto.subtle.sign('HMAC',await key,enc.encode(label))
@@ -14,7 +18,7 @@ function createRoomLink({host,code,peerFactory,change,onFrame,snapshot,random=()
   function state(next){
     if(closed)return
     status=next
-    change(next,candidate.slice(0,6).toUpperCase())
+    change(next,candidate.slice(0,6).toUpperCase(),member)
   }
   function send(data){
     if(!closed&&link?.open)try{link.send(data)}catch{lost(link)}
@@ -48,13 +52,13 @@ function createRoomLink({host,code,peerFactory,change,onFrame,snapshot,random=()
   function pulse(){
     if(!host||status!=='live'||closed)return
     lastPush=performance.now()
-    const frame=rules.frame({...snapshot(),seq:0})
+    const frame=rules.frame({...snapshot(page),seq:0})
     if(frame)send({type:'sync',frame})
   }
   function ping(){
     if(pings.size>=8)pings.delete(pings.keys().next().value)
     pings.set(++seq,performance.now())
-    send({type:'ping',seq})
+    send({type:'ping',seq,page})
   }
   function live(){
     last=Date.now()
@@ -79,7 +83,8 @@ function createRoomLink({host,code,peerFactory,change,onFrame,snapshot,random=()
         last=Date.now()
         if(performance.now()-lastPush<40)return
         lastPush=performance.now()
-        const frame=rules.frame({...snapshot(),seq:msg.seq})
+        page=Number.isSafeInteger(msg.page)&&msg.page>0?msg.page:0
+        const frame=rules.frame({...snapshot(page),seq:msg.seq})
         if(frame)send({type:'sync',frame})
       }else if(!host&&msg.type==='sync'){
         const frame=rules.frame(msg.frame)
@@ -98,23 +103,29 @@ function createRoomLink({host,code,peerFactory,change,onFrame,snapshot,random=()
     const nonce=x=>typeof x==='string'&&/^[a-f0-9]{32}$/.test(x)
     if(!host&&msg.type==='challenge'&&nonce(msg.value)&&!challenge){
       challenge=msg.value
-      const signature=await proof('guest/'+challenge+'/'+visitor)
-      if(!closed&&token===id)send({type:'hello',visitor,signature})
+      const signature=await proof('guest/'+challenge+'/'+visitor+'/'+JSON.stringify(self))
+      if(!closed&&token===id)send({type:'hello',visitor,signature,member:self})
     }else if(host&&msg.type==='hello'&&nonce(msg.visitor)&&challenge&&!candidate){
-      const expected=await proof('guest/'+challenge+'/'+msg.visitor)
+      const guest=rules.member(msg.member)
+      if(!guest||approved&&guest.id!==member?.id)return lost(conn)
+      const expected=await proof('guest/'+challenge+'/'+msg.visitor+'/'+JSON.stringify(guest))
       if(token!==id||closed||candidate)return
       if(msg.signature!==expected||approved&&approved!==msg.visitor)return lost(conn)
       candidate=msg.visitor
-      const signature=await proof('host/'+challenge+'/'+candidate)
+      member=guest
+      const signature=await proof('host/'+challenge+'/'+candidate+'/'+JSON.stringify(self))
       if(token!==id||closed)return
-      send({type:'verified',signature})
+      send({type:'verified',signature,member:self})
       if(approved){send({type:'accept'});live()}
       else state('request')
     }else if(!host&&msg.type==='verified'&&challenge&&!candidate){
-      const expected=await proof('host/'+challenge+'/'+visitor)
+      const owner=rules.member(msg.member)
+      if(!owner||approved&&owner.id!==member?.id)return finish('failed')
+      const expected=await proof('host/'+challenge+'/'+visitor+'/'+JSON.stringify(owner))
       if(token!==id||closed)return
       if(msg.signature!==expected)return finish('failed')
       candidate=visitor
+      member=owner
       if(!approved)state('pending')
     }else if(!host&&msg.type==='accept'&&candidate===visitor){
       approved=visitor
@@ -189,6 +200,11 @@ function createRoomLink({host,code,peerFactory,change,onFrame,snapshot,random=()
       peer.on('close',()=>finish('failed'))
     }catch{finish('failed')}
   }
-  return {start,finish,accept,pulse,reject:()=>lost(link)}
+  function requestPage(index){
+    if(closed||host||status!=='live'||!Number.isSafeInteger(index)||index<0)return
+    page=index
+    ping()
+  }
+  return {start,finish,accept,pulse,requestPage,reject:()=>lost(link)}
 }
 if(typeof module!=='undefined')module.exports=createRoomLink

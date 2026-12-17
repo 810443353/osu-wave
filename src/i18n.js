@@ -310,8 +310,8 @@ Nightcore · ×1,5 с повышением тона|Nightcore · ×1.5 with high
 Приглашение друга|Invitation from a friend|友達からの招待
 Код комнаты|Room code|ルームコード
 Войти|Join|参加
-Для комнат ow2 сервер osu!wave на Vercel получает IP и передаёт зашифрованные команды. В комнатах ow1 используются PeerJS, Google STUN и по выбору ваш TURN. В этом режиме собеседник может видеть ваш IP. После подтверждения передаются данные двух карт, контрольная сумма и команды. Discord получает код только при включённом приглашении.|For ow2 rooms, the osu!wave server on Vercel sees your IP and relays encrypted commands. In ow1 rooms, PeerJS, Google STUN and optionally your TURN server are used. The other listener may see your IP in this mode. Approval shares details of two maps, a checksum and controls. Discord receives the code only if invites are enabled.|ow2 では Vercel の osu!wave サーバーが IP を取得し暗号化した操作を中継します。ow1 では PeerJS、Google STUN、任意の TURN を使用し、相手に IP が見える場合があります。承認後にマップ情報、チェックサムと操作を共有します。招待時のみ Discord にコードが送られます。
-По умолчанию команды идут через реле osu!wave (ow2). Для кода ow1 используются PeerJS и Google STUN, собеседник может видеть ваш IP. Музыка остаётся на устройстве.|By default, osu!wave relays commands (ow2). Codes starting with ow1 use PeerJS and Google STUN and may reveal your IP to the other listener. Music stays on your device.|通常は osu!wave リレー（ow2）を使用します。ow1 は PeerJS と Google STUN を使用し、相手に IP が見えることがあります。音楽は端末に残ります。
+Для комнат ow2 сервер osu!wave на Vercel получает IP и передаёт зашифрованные команды. В комнатах ow1 используются PeerJS, Google STUN и по выбору ваш TURN. В этом режиме собеседник может видеть ваш IP. До подтверждения собеседники видят ник и ID друг друга. После подтверждения друг видит текущую карту и добавленные вручную треки. Также передаются контрольная сумма записи и команды воспроизведения. Discord получает код только при включённом приглашении.|For ow2 rooms, the osu!wave server on Vercel sees your IP and relays encrypted commands. In ow1 rooms, PeerJS, Google STUN and optionally your TURN server are used. The other listener may see your IP in this mode. Listeners exchange osu! names and IDs before approval. After approval, your friend sees the current beatmap and manually queued tracks. The app also shares a recording checksum and playback controls. Discord receives the code only if invites are enabled.|ow2 では Vercel の osu!wave サーバーが IP を取得し暗号化した操作を中継します。ow1 では PeerJS、Google STUN、任意の TURN を使用し、相手に IP が見える場合があります。承認前に osu! の名前と ID を交換します。承認後は再生中のマップ、手動でキューに追加した曲、音源のチェックサムと再生操作を共有します。招待時のみ Discord にコードが送られます。
+По умолчанию команды идут через реле osu!wave (ow2). Для кодов с префиксом P- или ow1- используются PeerJS и Google STUN, собеседник может видеть ваш IP. Музыка остаётся на устройстве.|By default, osu!wave relays commands (ow2). Codes starting with P- or ow1- use PeerJS and Google STUN and may reveal your IP to the other listener. Music stays on your device.|通常は osu!wave リレー（ow2）を使用します。P- または ow1- は PeerJS と Google STUN を使用し、相手に IP が見えることがあります。音楽は端末に残ります。
 Плавные переходы у ведущего временно отключаются. Если карты нет, плеер дождётся следующей.|Crossfade pauses during the session. If a map is missing, the player waits for the next one.|参加中はクロスフェードが無効になります。マップがない場合は次の曲を待ちます。
 Код на 10 минут|Code valid for 10 minutes|10 分間有効なコード
 Копировать|Copy|コピー
@@ -322,6 +322,15 @@ Nightcore · ×1,5 с повышением тона|Nightcore · ×1.5 with high
 Открыть карту|Open beatmap|マップを開く
 Выйти из комнаты|Leave room|退出
 В комнате|In room|入室中
+Во время подключения вы обменяетесь никами и ID osu!. После подтверждения друг увидит текущую карту и добавленные вручную треки.|You exchange osu! names and IDs when connecting. After approval, your friend sees the current map and manually queued tracks.|接続時に osu! の名前と ID を交換します。承認後に再生中のマップと手動で追加した曲を共有します。
+Чтобы создать комнату или войти, подключите аккаунт osu!. Друг увидит ваш ник и ID.|Sign in to osu! to create or join a room. Your friend will see your username and ID.|ルームの作成・参加には osu! へのログインが必要です。相手にユーザー名と ID が表示されます。
+Ведущий комнаты|Room host|ホスト
+Гость комнаты|Listener|リスナー
+Очередь ведущего|Host’s queue|ホストのキュー
+Предыдущая страница|Previous page|前のページ
+Следующая страница|Next page|次のページ
+Добавляйте треки через меню «…» в библиотеке. Друг увидит их в комнате.|Use the … menu in your library to queue songs for your friend to see here.|ライブラリの「…」から曲をキューに追加すると、フレンドにもここに表示されます。
+Скачать на osu!|Get on osu!|osu! で入手
 Закрыть комнату|End room|ルームを終了
 К плееру|Back to player|プレイヤーに戻る
 Догнать|Catch up|再同期

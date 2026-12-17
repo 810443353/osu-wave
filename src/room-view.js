@@ -12,6 +12,68 @@ roomSession=(()=>{
   const message=s=>{status.textContent=s?tr(s):''}
   const hide=(id,hidden)=>{$(id).hidden=hidden}
   const localSong=t=>t?.audio?.startsWith('file:')&&waveRoom.ref(t)
+  let page=0,shared=[],rendered='',indexed,available
+  function drawQueue(list){
+    const tracks=lastResult?.tracks
+    const key=JSON.stringify([language(),host,list])
+    if(key===rendered&&indexed===tracks)return
+    rendered=key
+    const songs=$('roomSongs')
+    songs.replaceChildren()
+    hide('roomQueue',!list)
+    if(!list){page=0;indexed=available=undefined;return}
+    if(!host&&(!available||indexed!==tracks)){
+      available=new Set()
+      indexed=tracks
+      for(const t of tracks||[]){
+        if(!t.audio?.startsWith('file:')||t.source==='превью'||journal.hidden(t))continue
+        available.add(t.setId)
+        for(const chart of t.charts||[])available.add(chart.setId)
+      }
+    }
+    const {start,total,items}=list
+    page=start/waveRoom.pageSize
+    const end=start+items.length
+    $('roomRange').textContent=(start+1)+'–'+end+' / '+total
+    for(const id of ['roomPrev','roomMore'])hide(id,total<=waveRoom.pageSize)
+    $('roomPrev').disabled=start===0
+    $('roomMore').disabled=end===total
+    songs.start=start+1
+    songs.scrollTop=0
+    for(const [i,t] of items.entries()){
+      const row=tag('li'),meta=tag('div'),name=t.title||'#'+t.setId
+      meta.title=[t.artist,name].filter(Boolean).join(' — ')
+      meta.append(tag('b',name),tag('small',t.artist))
+      row.append(tag('span',String(start+i+1)),meta)
+      if(!host){
+        if(available.has(t.setId))row.append(tag('span',tr('На диске')))
+        else{
+          const button=tag('button',tr('Скачать на osu!'))
+          button.setAttribute('aria-label',button.textContent+' · '+meta.title)
+          button.onclick=()=>player.map('set',t.setId)
+          row.append(button)
+        }
+      }
+      songs.append(row)
+    }
+  }
+  function changePage(delta){
+    if(!live)return
+    if(host)drawQueue(waveRoom.page(shared,page+delta))
+    else session.requestPage(page+delta)
+  }
+  $('roomPrev').onclick=()=>changePage(-1)
+  $('roomMore').onclick=()=>changePage(1)
+  function queueChanged(){
+    if(hosting()){
+      shared=lineup.requested().map(localSong).filter(Boolean)
+      if(dialog.open)drawQueue(waveRoom.page(shared,page))
+      notify()
+    }else if(following()){
+      indexed=undefined
+      if(dialog.open)drawQueue(frame?.upcoming)
+    }
+  }
   function volume(){
     if(guest){
       guest.volume=audio.volume
@@ -87,7 +149,8 @@ roomSession=(()=>{
     if(following())$('roomBadge').title=['Listen Together',song?.artist,$('roomTitle').textContent].filter(Boolean).join(' · ')
     $('roomArtist').textContent=song?.artist||''
     const next=$('roomNext')
-    next.textContent=s?.next?tr('Следующий трек')+' · '+[s.next.artist,s.next.title].filter(Boolean).join(' — '):''
+    next.textContent=s?.next&&!s.upcoming?tr('Следующий трек')+' · '+[s.next.artist,s.next.title].filter(Boolean).join(' — '):''
+    if(dialog.open)drawQueue(host?waveRoom.page(shared,page):s?.upcoming)
     $('roomProgress').value=song?s.time/s.duration:0
     $('roomPosition').textContent=song?clock(s.time/s.rate)+' / '+clock(s.duration/s.rate):'—'
     $('roomSpeed').textContent=song?s.rate+'× · '+tr('Сдвиг тона')+' '+(s.tone>0?'+':'')+s.tone:''
@@ -150,7 +213,7 @@ roomSession=(()=>{
     }
     missing()
   }
-  function snapshot(){
+  function snapshot(guestPage){
     const t=current,song=localSong(t)
     if(!song||!audio.readyState||audio.error||!Number.isFinite(audio.duration)){
       if(dialog.open)display()
@@ -174,7 +237,7 @@ roomSession=(()=>{
     const data={song,hash:cache.hash,time:audio.currentTime,duration:audio.duration,
       playing:!audio.paused&&!audio.ended&&!audio.seeking&&audio.readyState>=2,
       tone:tonePrefs.value(t),preserve:audio.preservesPitch,rate:audio.playbackRate,
-      next:localSong(audio.loop||segment.active()?t:lineup.nextTrack())||null}
+      upcoming:waveRoom.page(shared,guestPage)}
     if(dialog.open)display(data,t.cover)
     return data
   }
@@ -196,9 +259,16 @@ roomSession=(()=>{
     pending:'Ждём подтверждения ведущего',reconnecting:'Повторное подключение…',expired:'Срок приглашения истёк',
     ended:'Комната закрыта',failed:'Нет соединения. Проверьте код и сеть.',left:''}
   function show(){
+    const signed=!!waveRoom.member(account.owner())
+    hide('roomLogin',signed)
+    hide('roomEntry',!signed||!!session)
     if(!dialog.open&&innerWidth>=600)dialog.showModal()
+    if(live){
+      if(host)snapshot()
+      else drawQueue(frame?.upcoming)
+    }
   }
-  function change(next,digits){
+  function change(next,digits,member){
     const wasHost=host
     if(next==='live'&&!host)outputs.pause()
     mode=next
@@ -217,15 +287,21 @@ roomSession=(()=>{
     hide('roomPath',done)
     hide('roomBadge',done)
     $('roomBadge').classList.toggle('waiting',mode==='request')
-    $('roomBadge').classList.toggle('live',live)
-    $('roomCount').textContent=live?'2/2':mode==='waiting'?'1/2':'…'
+    if(!live){
+      shared=[]
+      drawQueue()
+    }
     $('roomBadge').title='Listen Together · '+tr(live?'Слушаете вместе':labels[next]||'В комнате')
     hide('roomInvite',!host||mode!=='waiting')
     hide('roomVerify',!['request','pending'].includes(mode))
+    const visible=member&&(live||mode==='request'||mode==='pending')
+    hide('roomMember',!visible)
+    $('roomMember').textContent=visible?tr(host?'Гость комнаты':'Ведущий комнаты')+' · '+member.username+' (#'+member.id+')':''
     hide('roomDecision',!host)
     $('roomDigits').textContent=digits||''
     hide('roomTrack',!live)
     hide('roomSound',host)
+    hide('roomQueueHint',!host)
     hide('roomMap',true)
     hide('roomActions',done)
     $('roomLeave').textContent=tr(host?'Закрыть комнату':'Выйти из комнаты')
@@ -233,7 +309,7 @@ roomSession=(()=>{
     $('roomClose').setAttribute('aria-label',$('roomClose').title)
     message(live?(host?'Вы ведущий · 2 из 2':'Сверяем запись…'):labels[next])
     if(mode==='waiting'){
-      $('roomCode').value=code
+      $('roomCode').value=waveRoom.displayCode(code)
       discordChanged()
     }
     if(mode==='request'){
@@ -241,6 +317,7 @@ roomSession=(()=>{
       show()
     }
     if(live){
+      if(host)queueChanged()
       display()
       if(!host){
         ensureDeck()
@@ -261,6 +338,8 @@ roomSession=(()=>{
   }
   function begin(isHost,value){
     if(session)return
+    const profile=waveRoom.member(account.owner())
+    if(!profile)return show()
     if(!waveRoom.validCode(value))return message('Проверьте код комнаты')
     if(isHost&&!localSong(current))return message('Выберите скачанную карту с номером osu!')
     const relay=value.startsWith('ow2-')
@@ -277,17 +356,24 @@ roomSession=(()=>{
     $('roomInput').value=''
     $('roomPath').textContent=tr(relay?'Реле osu!wave':network.only?'Только через реле':'Прямое соединение')
     const factory=relay?(_,route)=>createRelayPeer(isHost,value,route):id=>peerFactory(id,network)
-    session=createRoomLink({host,code,peerFactory:factory,change,onFrame:follow,snapshot})
+    session=createRoomLink({host,code,profile,peerFactory:factory,change,onFrame:follow,snapshot})
     session.start()
   }
   function invite(value){
     if(session||!discordToggle.checked||!waveRoom.validCode(value))return
     $('roomPassword').value=''
-    $('roomInput').value=value
+    $('roomInput').value=waveRoom.displayCode(value)
     message('Приглашение из Discord. Подтвердите вход.')
     show()
   }
   const stop=()=>session?.finish()
+  $('roomSignIn').onclick=async()=>{
+    $('roomSignIn').disabled=true
+    try{await account.signIn()}finally{
+      $('roomSignIn').disabled=false
+      if(dialog.open)show()
+    }
+  }
   $('openRoom').onclick=()=>{$('profileActions').hidePopover();show()}
   $('roomBadge').onclick=show
   for(const id of ['roomTurn','roomUser','roomPassword','roomRelay']){
@@ -295,8 +381,8 @@ roomSession=(()=>{
       if($('roomTurn').value.trim()||$('roomRelay').checked)$('roomDirect').checked=true
     })
   }
-  $('roomCreate').onclick=()=>begin(true,($('roomDirect').checked?'ow1-':'ow2-')+crypto.randomUUID().replaceAll('-',''))
-  $('roomJoin').onsubmit=e=>{e.preventDefault();begin(false,$('roomInput').value.trim().toLowerCase())}
+  $('roomCreate').onclick=()=>begin(true,waveRoom.newCode($('roomDirect').checked))
+  $('roomJoin').onsubmit=e=>{e.preventDefault();begin(false,waveRoom.parseCode($('roomInput').value))}
   $('roomCopy').onclick=async()=>{
     if(await player.copyRoom(code).catch(()=>false))message('Код скопирован')
     else $('roomCode').select()
@@ -326,5 +412,5 @@ roomSession=(()=>{
     $('roomDiscordHint').textContent=hint
     if(!dialog.open)toast(hint)
   }
-  return {following,guestPlaying,hosting,control,discordChanged,invitation,invite,stop,unsupported}
+  return {following,guestPlaying,hosting,control,discordChanged,invitation,invite,stop,unsupported,queueChanged}
 })()

@@ -36,11 +36,20 @@ function createPlayOrder(random=Math.random){
     }
     return active()
   }
-  function enqueue(track,first){
+  // A fixed position may also come from dragging a library row. Only songs
+  // added through the queue commands are intended for the other listener.
+  function requested(){
+    const result=[]
+    for(let i=cursor+1;i<entries.length;i++)if(entries[i].requested)result.push(entries[i].track)
+    return result
+  }
+  function enqueue(track,first,room=false){
     if(!track)return
     const duplicate=entries.findIndex((e,i)=>i>cursor&&same(e.track,track))
     if(duplicate>=0)entries.splice(duplicate,1)
-    entries.splice(first?cursor+1:entries.length,0,{track,rank:entries.length,fixed:true})
+    let position=first||room?cursor+1:entries.length
+    if(room&&!first)while(entries[position]?.requested)position++
+    entries.splice(position,0,{track,rank:entries.length,fixed:true,requested:true})
     if(cursor<0)cursor=0
   }
   function move(from,to){
@@ -119,8 +128,8 @@ function createPlayOrder(random=Math.random){
   }
   // Store references only. Never assign an arbitrary saved path or URL to the audio element.
   function snapshot(alternate){
-    const rows=entries.map(({track:t,rank,fixed})=>[
-      t.setId||0,t.mapId||0,t.setId&&t.mapId?'':t.audio,t.source,rank,+fixed
+    const rows=entries.map(({track:t,rank,fixed,requested})=>[
+      t.setId||0,t.mapId||0,t.setId&&t.mapId?'':t.audio,t.source,rank,+fixed,...(requested?[1]:[])
     ])
     const t=active()
     return {rows,cursor,mixed,stopAtEnd,origin,activeAudio:t?.source==='превью'?undefined:t?.audio,
@@ -157,7 +166,7 @@ function createPlayOrder(random=Math.random){
       if(i===saved.cursor&&!t&&waitForCurrent&&source!=='превью')return null
       if(!t)continue
       if(i>=saved.cursor&&pos<0)pos=resolved.length
-      resolved.push({track:t,rank:Number.isInteger(rank)?rank:i,fixed:fixed===1})
+      resolved.push({track:t,rank:Number.isInteger(rank)?rank:i,fixed:fixed===1,requested:row[6]===1})
     }
     if(!resolved.length)return
     if(pos<0)pos=resolved.length-1
@@ -168,7 +177,7 @@ function createPlayOrder(random=Math.random){
     stopAtEnd=saved.stopAtEnd===true
     return collapseVersions()
   }
-  return {start,active,remaining,at,nextTrack,enqueue,move,remove,clear,step,jump,refresh,exclude,snapshot,restore,origin:()=>origin,
+  return {start,active,remaining,at,nextTrack,enqueue,requested,move,remove,clear,step,jump,refresh,exclude,snapshot,restore,origin:()=>origin,
     shuffle(on){mixed=on;arrange()},shuffled:()=>mixed}
 }
 if(typeof module!=='undefined')module.exports=createPlayOrder

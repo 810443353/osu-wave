@@ -68,11 +68,10 @@
   <button id="online" data-icon="link" title="Открыть превью по ссылке на osu!">Превью</button>
   <button id="settings" data-icon="folder" title="Управление папками">Папки</button>
   <div class="spacer"></div>
-  <button id="roomBadge" hidden data-icon="headphones" title="Listen Together" aria-haspopup="dialog" aria-controls="room"><span>В комнате</span><b id="roomCount"></b></button>
   <button id="profileMenu" title="Профиль" popovertarget="profileActions">
     <span id="smallAvatar" data-icon="user"></span><span id="profileName">Профиль</span><span data-icon="chevron"></span>
   </button>
-  <button id="appearance" data-icon="sliders" title="Настройки и горячие клавиши"></button>
+  <button id="appearance" data-icon="gear" title="Настройки и горячие клавиши" aria-haspopup="dialog" aria-controls="preferences">Настройки</button>
   <button id="themes" data-icon="palette" title="Темы">Темы</button>
   <div class="modes">
     <button id="mini" data-win="mini" title="Открыть мини-плеер"><span class="mini-shape" aria-hidden="true"></span>Мини-плеер</button>
@@ -109,6 +108,11 @@
   <h2 id="roomHeading">Listen Together</h2>
   <p id="roomPath" class="roomNote" hidden></p>
   <p id="roomStatus" role="status"></p>
+  <p id="roomMember" hidden></p>
+  <div id="roomLogin" hidden>
+    <p>Чтобы создать комнату или войти, подключите аккаунт osu!. Друг увидит ваш ник и ID.</p>
+    <button id="roomSignIn" class="pink">Войти через osu!</button>
+  </div>
   <div id="roomEntry">
     <div class="roomLead">
       <div class="roomDiscs" aria-hidden="true"><i></i><i></i></div>
@@ -128,8 +132,9 @@
       <label for="roomInput">Приглашение друга</label>
       <div class="line"><input id="roomInput" maxlength="64" required autocomplete="off" spellcheck="false" placeholder="Код комнаты"><button class="pink" type="submit">Войти</button></div>
     </form>
-    <p class="roomNote">По умолчанию команды идут через реле osu!wave (ow2). Для кода ow1 используются PeerJS и Google STUN, собеседник может видеть ваш IP. Музыка остаётся на устройстве.</p>
+    <p class="roomNote">По умолчанию команды идут через реле osu!wave (ow2). Для кодов с префиксом P- или ow1- используются PeerJS и Google STUN, собеседник может видеть ваш IP. Музыка остаётся на устройстве.</p>
     <p class="roomNote">Плавные переходы у ведущего временно отключаются. Если карты нет, плеер дождётся следующей.</p>
+    <p class="roomNote">Во время подключения вы обменяетесь никами и ID osu!. После подтверждения друг увидит текущую карту и добавленные вручную треки.</p>
   </div>
   <div id="roomInvite" hidden>
     <label for="roomCode">Код на 10 минут</label>
@@ -148,6 +153,14 @@
     <div class="line roomTimes"><span id="roomPosition"></span><span id="roomSpeed"></span></div>
     <p id="roomNext"></p>
     <button id="roomMap" data-icon="link" hidden>Открыть карту</button>
+    <div id="roomQueue" hidden>
+      <div class="line"><b>Очередь ведущего</b><span id="roomRange"></span>
+        <button id="roomPrev" data-icon="chevron" title="Предыдущая страница"></button>
+        <button id="roomMore" data-icon="chevron" title="Следующая страница"></button>
+      </div>
+      <ol id="roomSongs"></ol>
+    </div>
+    <p class="roomNote" id="roomQueueHint">Добавляйте треки через меню «…» в библиотеке. Друг увидит их в комнате.</p>
     <div class="line" id="roomSound">
       <label for="roomVolume">Громкость</label><input id="roomVolume" type="range" min="0" max="100">
       <button id="roomHold"></button>
@@ -157,6 +170,7 @@
 </dialog>
 <main>
   <aside id="player">
+    <button id="roomBadge" hidden title="Listen Together" aria-haspopup="dialog" aria-controls="room">Listening Room</button>
     <div id="art">
       <canvas id="halftone" aria-hidden="true"></canvas>
       <div class="deck">
@@ -629,7 +643,7 @@
   <h3>Discord Rich Presence</h3>
   <p>Если включить статус, Discord получит название трека, исполнителя, мод и время воспроизведения. Для карт с публичным ID также передаются ссылки на обложку и карту osu!. Локальные файлы, пути и данные профиля osu! не передаются.</p>
   <h3>Listen Together</h3>
-  <p>Для комнат ow2 сервер osu!wave на Vercel получает IP и передаёт зашифрованные команды. В комнатах ow1 используются PeerJS, Google STUN и по выбору ваш TURN. В этом режиме собеседник может видеть ваш IP. После подтверждения передаются данные двух карт, контрольная сумма и команды. Discord получает код только при включённом приглашении.</p>
+  <p>Для комнат ow2 сервер osu!wave на Vercel получает IP и передаёт зашифрованные команды. В комнатах ow1 используются PeerJS, Google STUN и по выбору ваш TURN. В этом режиме собеседник может видеть ваш IP. До подтверждения собеседники видят ник и ID друг друга. После подтверждения друг видит текущую карту и добавленные вручную треки. Также передаются контрольная сумма записи и команды воспроизведения. Discord получает код только при включённом приглашении.</p>
   <h3>Медиа и карты</h3>
   <p>Поиск текста отправляет название и исполнителя в LRCLIB и, по выбору, Lyrics.ovh. MyMemory получает только название и языки при включённом переводе. Сервисы видят ваш IP. Аудио, пути и вставленный текст остаются на устройстве.</p>
   <p>a.ppy.sh и assets.ppy.sh отдают аватары и обложки, b.ppy.sh — превью. Серверы видят ваш IP и запрошенные ресурсы. Изображения могут остаться в кэше.</p>

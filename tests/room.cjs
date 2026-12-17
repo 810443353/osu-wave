@@ -24,6 +24,23 @@ test('TURN overrides are local to a single room and relay-only excludes direct c
 })
 const {create}=require('../src/room-file.cjs')
 const code='ow1-'+'a'.repeat(32)
+test('compact room codes round trip through clipboard, old invitations and both transports',()=>{
+  for(const direct of [false,true]){
+    const generated=rules.newCode(direct)
+    const copy=rules.displayCode(generated)
+    assert.ok(rules.validCode(generated))
+    assert.equal(generated.slice(0,4),direct?'ow1-':'ow2-')
+    assert.match(copy,/^(P-)?([A-HJ-NP-Z2-9]{4}-){3}[A-HJ-NP-Z2-9]{4}$/)
+    for(const input of [copy,copy.toLowerCase(),copy.replaceAll('-',' '),copy.replaceAll('-',''),generated]){
+      assert.equal(rules.parseCode(input),generated)
+    }
+  }
+  assert.equal(rules.parseCode(code.toUpperCase()),code)
+  assert.equal(rules.displayCode(code),code)
+  for(const bad of [null,code+'-', 'ABCD-2345','ABCD-1234-EFGH-2345','ABCD-2345-IOAB-2345','https://foo.test']){
+    assert.equal(rules.parseCode(bad),'')
+  }
+})
 const song={setId:1,mapId:13,artist:'Test',title:'Song',audio:'file:///C:/private',cover:'/private'}
 const state={seq:0,song,next:{...song,setId:2},time:20,duration:50,rate:1.5,preserve:true,
   tone:2,playing:true,hash:'9'.repeat(64),volume:.4,queue:[song],user:'private'}
@@ -49,6 +66,21 @@ test('Listen Together transmits only a strict allowlist, including the actual ne
   assert.ok(rules.validCode(code.replace('ow1-','ow2-')))
   for(const bad of [code+'x',code+'\n','file:///tmp','ow1-111',42])assert.ok(!rules.validCode(bad))
   assert.deepEqual(rules.frame({...state,song:null}),{song:null,seq:0})
+})
+test('manual queue pages share bounded map references, never paths, user data or remote links',()=>{
+  const songs=Array.from({length:9},(_,i)=>({...song,setId:i+1,artist:'夢'.repeat(160),title:'星'.repeat(160)}))
+  assert.equal(rules.page([],0),undefined)
+  assert.equal(rules.page(songs,-1).start,0)
+  assert.equal(rules.page(songs,88).start,8)
+  const data=rules.frame({...state,song:songs[0],upcoming:rules.page(songs,1)})
+  assert.deepEqual(data.upcoming.items.map(t=>t.setId),[5,6,7,8])
+  const payload=JSON.stringify({type:'sync',frame:data})
+  assert.doesNotMatch(payload,/private|file:|cover|audio/)
+  assert.ok(payload.length<4096&&Buffer.byteLength(payload)<5900)
+  for(const invalid of [{start:-4},{start:12},{start:.5},{total:0},{total:'9'},{items:songs},{items:[song,{},song,song]}]){
+    const bad=rules.frame({...state,upcoming:{...data.upcoming,...invalid}})
+    assert.ok(!bad.upcoming&&bad.song)
+  }
 })
 test('latency compensation follows the host clock, rate, pause and song limits',()=>{
   assert.equal(rules.position(state,200),20.3)
@@ -112,10 +144,16 @@ function fixture(t,otherCode=code){
     return peer
   }
   const [owner,listener]=[0,1].map(i=>createLink({host:i===0,code:i?otherCode:code,peerFactory:factory,
-    snapshot:()=>state,onFrame:s=>frames.push(s),change:(name,digits)=>events[i].push([name,digits])}))
+    profile:{id:i+1,username:i?'Guest':'Host',token:'private'},snapshot:()=>state,
+    onFrame:s=>frames.push(s),change:(name,digits,member)=>events[i].push([name,digits,member])}))
   t.after(()=>{owner.finish();listener.finish()})
   return {owner,listener,events,frames,packets,drop:()=>wire.close(),status:i=>events[i].at(-1)?.[0]}
 }
+test('room sign-in requires a valid profile and only uses the osu! ID and name',()=>{
+  for(const profile of [null,{}, {id:0,username:'A'}, {id:1,username:' '},{id:1,username:'<img>'}]){
+    assert.throws(()=>createLink({host:true,code,profile}),/Sign in/)
+  }
+})
 test('approval gates state, temporary disconnect recovers the same listener, room ends on exit',async t=>{
   const f=fixture(t)
   await f.owner.start()
@@ -123,6 +161,8 @@ test('approval gates state, temporary disconnect recovers the same listener, roo
   await until(()=>f.status(1)==='pending')
   assert.equal(f.status(0),'request')
   assert.equal(f.events[0].at(-1)[1],f.events[1].at(-1)[1])
+  assert.deepEqual(f.events[0].at(-1)[2],{id:2,username:'Guest'})
+  assert.deepEqual(f.events[1].at(-1)[2],{id:1,username:'Host'})
   f.owner.pulse()
   assert.equal(f.frames.length,0)
   assert.doesNotMatch(JSON.stringify(f.packets),/Song|private|ow1-/)

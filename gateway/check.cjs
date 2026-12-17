@@ -51,7 +51,7 @@ test('paired encrypted playback survives a dropped socket across two relay insta
       constructor(){super(url);sockets[i]=this}
       send(data){packets.push(data);super.send(data)}
     }
-    const link=createLink({host:i===0,code,peerFactory:(_,id)=>createPeer(i===0,code,id,TestSocket),
+    const link=createLink({host:i===0,code,profile:{id:i+1,username:'Demo '+i},peerFactory:(_,id)=>createPeer(i===0,code,id,TestSocket),
       change:s=>states[i]=s,onFrame:f=>frames.push(f),snapshot:()=>({song:null})})
     members.push(link)
     t.after(()=>link.finish())

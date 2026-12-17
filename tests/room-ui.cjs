@@ -5,7 +5,7 @@ const assert=require('node:assert/strict')
 const path=require('node:path')
 const fs=require('node:fs')
 
-module.exports=async({load,source,js,wc,delay,errors,presence})=>{
+module.exports=async({load,source,js,wc,delay,errors,presence,mapRequests})=>{
   const win=new BrowserWindow({width:980,height:660,frame:false,show:false,
     webPreferences:{session:session.fromPartition('room-guest'),sandbox:true,backgroundThrottling:false,preload:path.join(source,'preload.cjs')}})
   const guest=win.webContents
@@ -89,7 +89,9 @@ module.exports=async({load,source,js,wc,delay,errors,presence})=>{
   }
   await js("$('roomCreate').click()")
   await check(js,"!!$('roomCode').value",26000)
-  const invite=await js("$('roomCode').value")
+  const readable=await js("$('roomCode').value")
+  assert.equal(readable.length,relay?19:21)
+  const invite=await js("waveRoom.parseCode($('roomCode').value)")
   assert.equal(invite.length,36)
   const original=await run("[current.audio,localStorage.waveQueue,localStorage.speed]")
   await js("$('discord').click();start()")
@@ -102,6 +104,8 @@ module.exports=async({load,source,js,wc,delay,errors,presence})=>{
   await delay(150)
   guest.send('action','roomJoin',invite)
   await check(run,"$('room').open&&!!$('roomInput').value")
+  assert.equal(await run("$('roomInput').value"),readable)
+  await run("$('roomInput').value=$('roomInput').value.toLowerCase().replaceAll('-','')")
   assert.ok(!await run('roomSession.following()'))
   if(process.argv.includes('--custom-turn')){
     assert.ok(await run("!$('roomPassword').value"))
@@ -114,6 +118,8 @@ module.exports=async({load,source,js,wc,delay,errors,presence})=>{
   assert.equal(invite.slice(0,4),relay?'ow2-':'ow1-')
   if(relay)for(const fn of [js,run])assert.ok(await fn("!window.peerjs&&$('roomPath').textContent==='Реле osu!wave'"))
   await check(run,"!$('roomVerify').hidden")
+  assert.ok(await js("$('roomMember').textContent.includes('GuestTest (#22)')"))
+  assert.ok(await run("$('roomMember').textContent.includes('HostTest (#21)')"))
   assert.equal(await js("$('roomDigits').textContent"),await run("$('roomDigits').textContent"))
   assert.ok(await run("!roomSession.following()&&audio.paused"))
   await js("$('roomAdmit').click();$('roomHide').click();audio.currentTime=5;start()")
@@ -134,12 +140,35 @@ module.exports=async({load,source,js,wc,delay,errors,presence})=>{
     console.log('PASS · relay rejoined after forced socket loss')
   }
   await capture(guest,'live')
+  assert.ok(await run("$('roomQueue').hidden&&!$('roomNext').textContent"))
+  await js(`(()=>{
+    for(const id of [2,3,4,5,6]){
+      const row=document.createElement('div')
+      queuePanel.attach(row,all.find(t=>t.setId===id))
+      row.querySelector('button').click()
+      $('queueLast').click()
+    }
+  })()`)
+  await check(run,"!$('roomQueue').hidden&&$('roomSongs').children.length===4")
+  assert.equal(await run("$('roomSongs').querySelector('b').textContent"),'Song 1')
+  assert.equal(await run("$('roomSongs').querySelectorAll('button').length"),1)
+  await run("$('roomSongs').querySelector('button').click();$('roomMore').click()")
+  await check(run,"$('roomSongs').children.length===1&&$('roomSongs').textContent.includes('Song 5')")
+  assert.deepEqual(mapRequests,[['set',2]])
+  await run("$('roomPrev').click()")
+  await check(run,"$('roomSongs').children.length===4")
+  await capture(guest,'queue')
+  await js("lineup.move(1,0);saveOrder()")
+  await check(run,"$('roomSongs').querySelector('b').textContent==='Song 2'")
+  await js("lineup.clear();saveOrder()")
+  await check(run,"$('roomQueue').hidden&&!$('roomNext').textContent&&!$('roomSongs').children.length")
+  console.log('PASS · manual room queue, paging, missing map link, reorder and clearing')
   // Both roles can dismiss the dialog without leaving or pausing the room.
   await js("$('roomBadge').click();$('roomClose').click()")
   await run("$('roomClose').click()")
   await delay(240)
   for(const fn of [js,run]){
-    assert.ok(await fn("!$('room').open&&$('roomBadge').offsetWidth>0&&$('roomCount').textContent==='2/2'"))
+    assert.ok(await fn("!$('room').open&&$('roomBadge').offsetWidth>0&&$('roomBadge').textContent==='Listening Room'&&!$('roomBadge').closest('header')"))
     assert.ok(await fn("document.querySelector('header').scrollWidth<=innerWidth"))
   }
   assert.ok(await run("roomSession.following()&&roomAudio.some(el=>!el.paused)"))

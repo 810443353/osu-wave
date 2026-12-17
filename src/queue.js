@@ -168,7 +168,7 @@ function createQueuePanel(order){
   function enqueue(first){
     menu.hidePopover()
     if(!actionTrack||journal.hidden(actionTrack))return
-    order.enqueue(actionTrack,first)
+    order.enqueue(actionTrack,first,roomSession?.hosting())
     if(!current)select(order.active())
     saveOrder()
     draw(true)

@@ -1,8 +1,11 @@
 """Verify the four CI packages and expose their contents to an offline scanner."""
 import hashlib
+import io
 import json
+import mmap
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import sys
 import zipfile
@@ -38,6 +41,20 @@ def check_sources(folder, root):
     print(folder.name, count, 'source files matched')
 
 
+def embedded_zip(file):
+    # This .NET launcher stores payload.zip as an embedded resource, followed
+    # by native resources. The ZIP footer may not be in the EXE's last 64 KiB.
+    with file.open('rb') as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as data:
+        end = data.rfind(b'PK\x05\x06')
+        if end < 0 or end + 22 > len(data):
+            raise ValueError('Missing ZIP footer')
+        size, offset, comment = struct.unpack_from('<IIH', data, end + 12)
+        start = end - size - offset
+        if start < 0 or comment or data[start:start+4] != b'PK\x03\x04':
+            raise ValueError('Invalid embedded payload')
+        return io.BytesIO(data[start:end+22])
+
+
 def inspect(root):
     packages = root / 'packages'
     names = ['osu-wave.exe', 'osu-wave-linux-x64.AppImage', 'osu-wave-macos-arm64.dmg', 'osu-wave-macos-x64.dmg']
@@ -50,8 +67,7 @@ def inspect(root):
         out = root / ('unpacked-' + name)
         out.mkdir()
         if name.endswith('.exe'):
-            # ZipFile accounts for the PE prefix of the embedded resource.
-            with zipfile.ZipFile(file) as archive:
+            with embedded_zip(file) as payload, zipfile.ZipFile(payload) as archive:
                 if sum(f.file_size for f in archive.infolist()) > 2**31:
                     raise ValueError('Unexpected archive size')
                 archive.extractall(out)

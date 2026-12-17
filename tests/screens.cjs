@@ -52,7 +52,7 @@ function prepare(tracks,temp){
     Object.assign(tracks[i],{title,artist,cover:pathToFileURL(name).href})
   })
 }
-async function capture({wc,js,until,delay}){
+async function capture({win,wc,js,until,delay}){
   const dir=path.resolve('dist','release-screens')
   fs.mkdirSync(dir,{recursive:true})
   await js("startList(all,all[0]);$('like').click();$('queueToggle').click()")
@@ -68,6 +68,57 @@ async function capture({wc,js,until,delay}){
     assert.ok(await js("!document.querySelector('dialog[open]')&&document.querySelectorAll('.queueItem img').length>=6&&document.documentElement.scrollWidth<=innerWidth"))
     fs.writeFileSync(path.join(dir,'release-v2.0-'+lang+'.png'),(await wc.capturePage()).toPNG())
   }
-  console.log('PASS · English, Russian and Japanese queue screenshots in dist/release-screens')
+  const issues=[]
+  for(const [lang,label] of Object.entries({en:'Settings',ru:'Настройки',ja:'設定'})){
+    await js("$('lang').value='"+lang+"';$('lang').onchange();$('toast').hidden=true")
+    await until("language()==='"+lang+"'")
+    assert.equal(await js("$('appearance').textContent.trim()"),label)
+    assert.ok(await js("$('appearance').querySelector('[data-shape=gear]')!==null"))
+    await js("$('profileName').textContent='LongProfileForTesting';$('roomBadge').hidden=false")
+    for(const width of [1411,1291,1261,1160,1151,1101,1031,981,921,856,820]){
+      win.setSize(width,760)
+      await until("innerWidth==="+width)
+      const problem=await js(`[true,false].map(inRoom=>{
+        $('roomBadge').hidden=!inRoom
+        const bounds=el=>el.getBoundingClientRect()
+        const buttons=[...document.querySelectorAll('header button')].filter(el=>el.offsetWidth)
+        const drag=Math.round(bounds(document.querySelector('header .spacer')).width)
+        const clipped=buttons.filter((el,i)=>bounds(el).right>innerWidth||
+          (i&&bounds(buttons[i-1]).right>bounds(el).left)||
+          (el.id!=='home'&&el.scrollWidth>el.clientWidth+1)).map(el=>el.id||el.dataset.win)
+        const badge=$('roomBadge')
+        const overlap=inRoom&&(!badge.offsetWidth||bounds(badge).bottom>bounds($('sleeve')).top)
+        return drag<24||clipped.length||overlap||parseFloat(getComputedStyle($('appearance')).fontSize)<12?{drag,clipped,overlap}:null
+      }).filter(Boolean)`)
+      if(problem.length)issues.push([lang,width,problem])
+    }
+    if(lang==='ru'){
+      await js("$('roomBadge').hidden=false")
+      await wc.capturePage()
+      await delay(1500)
+      fs.writeFileSync(path.join(dir,'compact-ru.png'),(await wc.capturePage()).toPNG())
+    }
+    await js("$('appearance').click()")
+    await until("$('preferences').open")
+    await js("$('preferences').close()")
+  }
+  assert.ok(!issues.length,JSON.stringify(issues))
+  assert.ok(await js("!!$('smallAvatar').querySelector('svg')"))
+  // Use local demo artwork for the signed-in test avatar. No HTTP request.
+  await js(`(()=>{
+    const art=$('image').src
+    window.Image=class extends Image{
+      constructor(...args){
+        const img=super(...args)
+        const src=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src')
+        Object.defineProperty(img,'src',{get:src.get,set:url=>src.set.call(img,url==='https://a.ppy.sh/12'?art:url)})
+      }
+    }
+    $('signIn').click()
+  })()`)
+  await until("$('profileName').textContent==='Aster'&&$('smallAvatar').querySelector('img')?.naturalWidth>0")
+  await js("$('signOut').click()")
+  await until("!!$('smallAvatar').querySelector('svg')&&!$('smallAvatar').querySelector('img')")
+  console.log('PASS · Settings, room header and release images in English, Russian and Japanese')
 }
 module.exports={prepare,capture}

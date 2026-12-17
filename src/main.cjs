@@ -74,7 +74,7 @@ const roomHash=require('./room-file.cjs').create(()=>libraryIndex)
 ipcMain.handle('room-hash',(event,url)=>trusted(event)?roomHash(url):undefined)
 ipcMain.handle('room-copy',(event,code)=>{
   if(!trusted(event)||!require('./room.js').validCode(code))return false
-  clipboard.writeText(code)
+  clipboard.writeText(require('./room.js').displayCode(code))
   return true
 })
 ipcMain.handle('first-run',event=>trusted(event)&&freshProfile)

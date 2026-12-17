@@ -1,4 +1,4 @@
-# osu!wave v2.0 RC1
+# osu!wave v2.0 RC2
 
 [English](#en) · [Русский](#ru) · [日本語](#ja)
 
@@ -45,7 +45,7 @@ In Settings → General → Last.fm, select Link and approve access in your brow
 
 ### How can I listen with a friend?
 
-Open Listen Together in your profile, create a room and send the invitation privately. Compare codes before approving. Audio stays on each device. If a song is missing, the guest waits for the next available recording.
+Sign in to osu!, open Listen Together in your profile, create a room and send the invitation privately. Compare codes before approving. Click Listening Room above the record to return. Your friend sees manually queued maps and can get missing ones on osu!. Audio stays on each device.
 
 ### What happens during an instrumental break?
 
@@ -102,7 +102,7 @@ osu!wave — независимый бесплатный плеер для со�
 
 ### Как слушать с другом?
 
-В профиле открой Listen Together, создай комнату и передай приглашение лично другу. Сверьте код перед подтверждением. Треки остаются на ваших устройствах. Если у гостя нет песни, он дождётся следующей доступной записи.
+Войди через osu!, открой в профиле Listen Together, создай комнату и передай приглашение лично другу. Сверьте код перед подтверждением. Чтобы вернуться, нажми Listening Room над пластинкой. Друг видит добавленные вручную треки и может открыть недостающие карты на osu!. Музыка остаётся на ваших устройствах.
 
 ### Что происходит с текстом во время проигрыша?
 
@@ -159,7 +159,7 @@ OS の設定で接続し、音量の横にあるヘッドホンのアイコン�
 
 ### 友達と聴くには？
 
-プロフィールの Listen Together でルームを作り、招待を個別に送ります。承認前にコードを照合してください。音源は各端末で再生します。ゲストの端末に曲がなければ次に再生できる曲を待ちます。
+osu! にログインし、プロフィールの Listen Together でルームを作り、招待を個別に送ります。承認前にコードを照合してください。レコードの上の Listening Room から戻れます。手動で追加した曲がフレンドにも表示され、未入手のマップは osu! で開けます。音源は各端末で再生します。
 
 ### 間奏中の歌詞は？
 

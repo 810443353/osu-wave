@@ -22,7 +22,7 @@
       ["How do I recover my playlists?", "Open Settings → General → Transfer data. Use Export to save a .wavebackup first. If Pre-v2.0 backup is available, check its date and missing tracks. Choose Merge libraries to keep your current settings. Apply reloads the player paused. Previous backup opens the copy saved before your last import."],
       ["How do I show the current track in Discord?", "Open the Discord desktop app. In the player, open Settings → General → Connections and enable Show current track in Discord. Play a local song and check the connection status under the switch. Turn it off to stop sharing."],
       ["How do I connect Last.fm?", "In Settings → General → Last.fm, select Link and approve access in your browser. Return to the player and confirm sign-in. Now playing and scrobbling have separate switches."],
-      ["How can I listen with a friend?", "Open Listen Together in your profile, create a room and send the invitation privately. Compare codes before approving. Audio stays on each device. If a song is missing, the guest waits for the next available recording."],
+      ["How can I listen with a friend?", "Sign in to osu!, open Listen Together in your profile, create a room and send the invitation privately. Compare codes before approving. Click Listening Room above the record to return. Your friend sees manually queued maps and can get missing ones on osu!. Audio stays on each device."],
       ["What happens during an instrumental break?", "Karaoke clears the highlight until the next vocal cue. If a phrase has no end time, the player estimates it from nearby lines. For an exact break, use an LRC with an empty timestamped line."]
     ]
   },
@@ -49,7 +49,7 @@
       ["Как вернуть плейлисты?", "Открой «Настройки → Общие → Перенос данных». Сначала сохрани файл .wavebackup через «Экспорт». Если доступна «Копия до v2.0», проверь дату и число недостающих треков. Выбери «Объединить библиотеки», чтобы сохранить текущие настройки. После нажатия «Применить» плеер откроется на паузе. «Предыдущая копия» открывает данные до последнего импорта."],
       ["Как показать трек в Discord?", "Запусти настольный Discord. В плеере открой «Настройки → Общие → Подключения» и включи «Показывать трек в Discord». Включи песню из своей библиотеки и проверь статус под переключателем. Чтобы убрать трек из статуса, выключи эту опцию."],
       ["Как подключить Last.fm?", "Открой «Настройки → Общие → Last.fm», нажми «Подключить» и разреши доступ в браузере. Вернись в приложение и подтверди вход. Текущий трек и сохранение прослушиваний включаются отдельно."],
-      ["Как слушать с другом?", "В профиле открой Listen Together, создай комнату и передай приглашение лично другу. Сверьте код перед подтверждением. Треки остаются на ваших устройствах. Если у гостя нет песни, он дождётся следующей доступной записи."],
+      ["Как слушать с другом?", "Войди через osu!, открой в профиле Listen Together, создай комнату и передай приглашение лично другу. Сверьте код перед подтверждением. Чтобы вернуться, нажми Listening Room над пластинкой. Друг видит добавленные вручную треки и может открыть недостающие карты на osu!. Музыка остаётся на ваших устройствах."],
       ["Что происходит с текстом во время проигрыша?", "Караоке убирает подсветку до следующей метки вокала. Если время окончания фразы неизвестно, плеер оценивает его по соседним строкам. Для точной паузы можно открыть LRC с пустой строкой с таймкодом."]
     ]
   },
@@ -76,7 +76,7 @@
       ["プレイリストを復元するには？", "「設定 → 一般 → データ移行」を開き、先に「書き出す」で .wavebackup を保存します。「v2.0 移行前のバックアップ」があれば、日付と見つからない曲数を確認します。「ライブラリを統合」で現在の設定を維持できます。「適用」を押すと一時停止した状態で再読み込みします。「前回のバックアップ」から直前の読み込み前のデータを確認できます。"],
       ["Discord に再生中の曲を表示するには？", "デスクトップ版 Discord を起動します。プレイヤーの「設定 → 一般 → 連携」で「Discord に再生中の曲を表示」をオンにします。手元の曲を再生し、スイッチの下で接続状況を確認します。共有をやめるにはオフにします。"],
       ["Last.fm に連携するには？", "「設定 → 一般 → Last.fm」で連携を選び、ブラウザーで許可します。プレイヤーに戻ってログインを確認してください。再生中の曲の表示と履歴の送信は別々に設定できます。"],
-      ["友達と聴くには？", "プロフィールの Listen Together でルームを作り、招待を個別に送ります。承認前にコードを照合してください。音源は各端末で再生します。ゲストの端末に曲がなければ次に再生できる曲を待ちます。"],
+      ["友達と聴くには？", "osu! にログインし、プロフィールの Listen Together でルームを作り、招待を個別に送ります。承認前にコードを照合してください。レコードの上の Listening Room から戻れます。手動で追加した曲がフレンドにも表示され、未入手のマップは osu! で開けます。音源は各端末で再生します。"],
       ["間奏中の歌詞は？", "カラオケは次の歌い出しまで強調表示を止めます。終了時刻がない場合は前後の行から推定します。時刻付きの空行を含む LRC で間奏の開始を正確に指定できます。"]
     ]
   }

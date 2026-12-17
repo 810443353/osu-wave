@@ -190,7 +190,16 @@ async function run(){
     return result
   })
   let mockStory=false
-  for(const name of ['identity','updates'])ipcMain.handle(name,()=>null)
+  ipcMain.handle('updates',()=>null)
+  ipcMain.handle('identity',(event,action)=>{
+    if(roomTest&&action==='info'){
+      const host=event.sender===wc
+      return {account:{id:host?21:22,username:host?'HostTest':'GuestTest',favorites:[],played:[],updated:Date.now()}}
+    }
+    return (screenshots||tour)&&action==='site'?{account:{
+      id:12,username:'Aster',avatar:screenshots?'https://a.ppy.sh/12':null,favorites:[],played:[],updated:Date.now()
+    }}:null
+  })
   const fm=require(path.join(source,'lastfm.cjs')).create({
     env:{},sharedAccess:lastTest,
     dir:temp,storage:{isEncryptionAvailable:()=>false},open:()=>{},
@@ -334,9 +343,11 @@ async function run(){
     return
   }
   if(roomTest){
+    const mapRequests=[]
+    ipcMain.handle('map',(_,action,id)=>{mapRequests.push([action,id]);return true})
     const digests=require(path.join(source,'room-file.cjs')).create(()=>new Set(tracks.map(t=>t.audio)))
     ipcMain.handle('room-hash',(_,url)=>digests(url))
-    return require('./room-ui.cjs')({load,source,js,wc,delay,errors,presence})
+    return require('./room-ui.cjs')({load,source,js,wc,delay,errors,presence,mapRequests})
   }
   if(pitchTest||modes){
     await load()
@@ -347,7 +358,7 @@ async function run(){
   }
   if(screenshots){
     await load()
-    await require('./screens.cjs').capture({wc,js,until,delay})
+    await require('./screens.cjs').capture({win,wc,js,until,delay})
     assert.deepEqual(errors,[])
     return
   }
@@ -549,7 +560,11 @@ async function run(){
     assert.ok(await js("localStorage.waveGuide==='done'&&$('guideStrip').hidden&&JSON.parse(localStorage.playlists)[0].songs.length===1"))
     await load()
     assert.ok(await js("$('guideStrip').hidden&&!document.querySelector('.guideTarget')"))
-    await js("$('profileMenu').click();$('openRoom').click();$('roomInput').value='file:///invalid';$('roomJoin').requestSubmit()")
+    await js("$('profileMenu').click();$('openRoom').click();$('roomCreate').click()")
+    assert.ok(await js("$('room').open&&$('roomEntry').hidden&&!$('roomLogin').hidden&&$('roomBadge').hidden&&!window.peerjs"))
+    await js("$('roomSignIn').click()")
+    await until("!$('roomEntry').hidden&&$('roomLogin').hidden")
+    await js("$('roomInput').value='file:///invalid';$('roomJoin').requestSubmit()")
     assert.ok(await js("$('room').open&&$('roomStatus').textContent==='Check the room code'&&$('roomBadge').hidden&&!window.peerjs"))
     await js("$('roomClose').click()")
     await until("!$('room').open&&$('roomInput').value===''")
@@ -1222,10 +1237,11 @@ async function run(){
     const pill=new BrowserWindow({width:162,height:32,frame:false,show:false,
       webPreferences:{sandbox:true,backgroundThrottling:false,preload:path.join(source,'pill-preload.cjs')}})
     await pill.loadFile(path.join(source,'pill.html'))
-    pill.webContents.send('media',{customCursor:true,language:'en',volume:40})
+    pill.webContents.send('media',{customCursor:true,language:'en',volume:40,playing:true})
     await delay(350)
     assert.ok(await pill.webContents.executeJavaScript("getComputedStyle(document.getElementById('barPlay')).cursor.includes('data:image/png')"))
     const inspect=code=>pill.webContents.executeJavaScript(code,true)
+    assert.ok(await inspect("document.body.classList.contains('playing')&&[...$('barMini').children].every(i=>getComputedStyle(i).animationName==='none')"))
     await inspect("$('barSound').click()")
     pill.webContents.send('pill-style',{size:'small',theme:'light',position:40})
     pill.webContents.send('pill-layout',{width:114,height:26,left:0,top:0,travel:130})

@@ -53,12 +53,19 @@ const account=(()=>{
     $('signIn').hidden=!!owner
     $('signOut').hidden=!owner
     const avatar=$('smallAvatar')
-    if(owner){
+    if(owner?.avatar?.startsWith('https://a.ppy.sh/')){
+      if(avatar.querySelector('img')?.src===owner.avatar)return
       const img=new Image()
       img.alt=''
-      img.onerror=()=>{if(avatar.contains(img))avatar.innerHTML=icon('user')}
+      const profile=owner
+      avatar.innerHTML=icon('user')
+      img.onload=()=>{if(owner===profile)avatar.replaceChildren(img)}
+      img.onerror=()=>{
+        if(owner!==profile)return
+        const fallback='https://a.ppy.sh/'+profile.id
+        if(Number.isSafeInteger(profile.id)&&profile.id>0&&img.src!==fallback)img.src=fallback
+      }
       img.src=owner.avatar
-      avatar.replaceChildren(img)
     }else avatar.innerHTML=icon('user')
   }
   function visit(person=null,history=false){
@@ -69,6 +76,7 @@ const account=(()=>{
   async function disconnect(){
     const result=await identity('logout')
     if(result?.error)return toast(tr('Не удалось выйти'))
+    roomSession?.stop()
     owner=null
     updateMenu()
     visit()
@@ -425,5 +433,5 @@ const account=(()=>{
     }
     return plays
   }
-  return {draw,init,reset,tick,save,updateMenu,counts,mixes:()=>journal.mixes(stats)}
+  return {draw,init,reset,tick,save,updateMenu,counts,owner:()=>owner,signIn,mixes:()=>journal.mixes(stats)}
 })()

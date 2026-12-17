@@ -41,6 +41,9 @@ header{height:60px;padding:0 12px 0 25px;background:#0e0e10;-webkit-app-region:d
 #home:hover{background:none;color:var(--pink)}
 #home:after{content:'';position:absolute;right:-14px;height:19px;width:1px;background:var(--line)}
 header button{padding:0 12px;font-size:13px;color:#c0bfc4}
+#appearance{flex:none;white-space:nowrap;color:#fff4f8;border:1px solid #ff80ab40;background:#ff80ab12}
+#appearance svg{color:var(--pink)}
+#appearance:is(:hover,:focus-visible){background:#ff80ab24;border-color:var(--pink)}
 #mini{margin-left:6px;color:#efeff1;border:1px solid #ffffff26}
 #mini:hover{border-color:var(--pink)}
 .system{padding-left:12px;margin-left:10px;border-left:1px solid var(--line)}
@@ -408,11 +411,14 @@ select{height:34px;padding:0 6px;background:var(--base);cursor:var(--aim)}
 #barCover:not([src]){display:none}
 #pill #barMini{width:19px;height:18px;margin:0 2px;gap:0;flex-shrink:0}
 #barMini i{display:block;width:2.5px;height:14px;transform:scaleY(.28);border-radius:1px;background:#a49da7}
-.playing #barMini i{background:var(--pink);animation:pulse .43s ease-in-out infinite alternate}
-.playing #barMini i:nth-child(2){animation-delay:-.28s;animation-duration:.36s}
-.playing #barMini i:nth-child(3){animation-delay:-.17s;animation-duration:.58s}
-.playing #barMini i:nth-child(4){animation-delay:-.33s;animation-duration:.49s}
-.playing #barMini i:nth-child(5){animation-delay:-.05s;animation-duration:.34s}
+/* A constantly animated transparent taskbar window wakes the compositor
+   even when the main window is in the tray. Keep the playing glyph visible. */
+.playing #barMini i{background:var(--pink)}
+.playing #pill:where(:hover,:has(:focus-visible)) #barMini i{animation:pulse .43s ease-in-out infinite alternate}
+.playing #pill #barMini i:nth-child(2){animation-delay:-.28s;animation-duration:.36s}
+.playing #pill #barMini i:nth-child(3){animation-delay:-.17s;animation-duration:.58s}
+.playing #pill #barMini i:nth-child(4){animation-delay:-.33s;animation-duration:.49s}
+.playing #pill #barMini i:nth-child(5){animation-delay:-.05s;animation-duration:.34s}
 .playing #barMini i:nth-child(2){transform:scaleY(.75)}
 .playing #barMini i:nth-child(3){transform:scaleY(.5)}
 .playing #barMini i:nth-child(4){transform:scaleY(.95)}
@@ -615,7 +621,7 @@ option{background:#24232a;color:#eee}
 nav{gap:0;justify-content:space-between}
 nav button{white-space:nowrap;gap:5px}
 :lang(ja) h2,:lang(ja) #title{letter-spacing:0}
-@media(max-width:1100px){
+@media(max-width:1260px){
   header button{padding:0 7px;gap:6px}
   .modes button,#mini{font-size:12px;padding:0 8px}
   .system{padding-left:5px;margin-left:4px}
