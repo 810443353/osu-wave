@@ -57,7 +57,7 @@ jobs:
           xcrun simctl install "$device" out/derived/Build/Products/Debug-iphonesimulator/Wave.app
           data=$(xcrun simctl get_app_container "$device" "$bundle" data)
           python3 Tests/fixture.py "$data"
-          swiftc Tests/Screen.swift -o out/check-screen
+          swiftc -O Tests/Screen.swift -o out/check-screen
           for screen in library expanded room russian; do
             language=en
             if [ "$screen" = russian ]; then language=ru; fi

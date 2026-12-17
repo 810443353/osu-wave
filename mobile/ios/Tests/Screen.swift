@@ -7,13 +7,15 @@ import ImageIO
 let url = URL(fileURLWithPath: CommandLine.arguments[1])
 guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
       let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { exit(1) }
-let side = 256
-var bytes = [UInt8](repeating: 0, count: side * side * 4)
+// At thumbnail size the thin pink text of the iPad sheet blends into the
+// background. Sample the original pixels to preserve the color of small type.
+let width = image.width, height = image.height
+var bytes = [UInt8](repeating: 0, count: width * height * 4)
 bytes.withUnsafeMutableBytes { raw in
-    guard let ctx = CGContext(data: raw.baseAddress, width: side, height: side, bitsPerComponent: 8,
-                              bytesPerRow: side * 4, space: CGColorSpaceCreateDeviceRGB(),
+    guard let ctx = CGContext(data: raw.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                              bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
                               bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { exit(1) }
-    ctx.draw(image, in: CGRect(x: 0, y: 0, width: CGFloat(side), height: CGFloat(side)))
+    ctx.draw(image, in: CGRect(x: 0, y: 0, width: CGFloat(width), height: CGFloat(height)))
 }
 var accent = 0, dark = 0
 for i in stride(from: 0, to: bytes.count, by: 4) {
@@ -22,4 +24,4 @@ for i in stride(from: 0, to: bytes.count, by: 4) {
     if r+g+b < 300 { dark += 1 }
 }
 print("Screenshot: \(dark) dark pixels and \(accent) accent pixels")
-guard dark > side * side / 3, accent >= 8 else { exit(1) }
+guard dark > width * height / 3, accent >= 100 else { exit(1) }
