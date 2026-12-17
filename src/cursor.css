@@ -1,9 +1,12 @@
 :root.custom:is(.skinCursor,.skinArrow){--arrow:var(--customShape),default}
 :root.custom.skinCursor{--aim:var(--customShape),pointer;--scrub:var(--customShape),ew-resize}
-:root.custom.skinCursor :is(input,textarea,[contenteditable=true],#preferences #bands input){cursor:var(--arrow)}
+:root.custom.skinCursor :is(input[type=checkbox],input[type=color],input[type=range],#preferences #bands input){cursor:var(--arrow)}
+:root.custom :is(textarea,input:not([type]),input[type=text],input[type=search],input[type=number],
+  input[type=password],input[type=email],input[type=url],input[type=tel],[contenteditable]:not([contenteditable=false])){cursor:text}
+.saving .waveTrail{display:none}
 .waveTrail{
   position:fixed;z-index:200;pointer-events:none;border-radius:50%;background:var(--pink);
-  animation:wave-trail .21s ease-out both
+  transform:translate(-50%,-50%);animation:wave-trail .21s ease-out both
 }
 @keyframes wave-trail{
   from{transform:translate(-50%,-50%);opacity:.85}

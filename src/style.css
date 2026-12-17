@@ -24,7 +24,7 @@ button{justify-content:center;gap:8px;border-radius:6px;min-width:34px;height:34
 button:hover{background:#ffffff0b;color:white}
 button:active{transform:scale(.94)}
 button:disabled{opacity:.45;cursor:var(--arrow)}
-:root.custom,:root.custom :is(dialog,[popover],input:not([type]),input[type=text],input[type=search],input[type=password],#loopback),
+:root.custom,:root.custom :is(dialog,[popover]),
 :root.custom dialog::backdrop{cursor:var(--arrow)}
 :root.custom :is(label:has(input[type=checkbox]),label:has(select),label:has(input[type=color]),a,summary){cursor:var(--aim)}
 :root.custom :is(button,input,select)::-webkit-slider-thumb{cursor:inherit}
@@ -534,7 +534,6 @@ select{height:34px;padding:0 6px;background:var(--base);cursor:var(--aim)}
 #powerHint{display:block;color:var(--muted);font-size:12px;font-weight:550;margin-top:3px;line-height:1.35}
 #powerSave{flex:none}
 .saving *,.saving *:before,.saving *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
-.saving .waveTrail{display:none}
 .saving label:has(#spin){opacity:.55}
 #discordStatus{display:block;color:var(--muted);font-size:12px;font-weight:550;margin-top:4px;line-height:1.45}
 #discordStatus[data-state=connected]{color:var(--pink)}

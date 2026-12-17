@@ -945,10 +945,61 @@ async function run(){
   await js("$('cursorImport').click()")
   await until("$('cursorName').textContent==='favicon.png'")
   await js("$('cursorSize').value='36';$('cursorSize').oninput({target:$('cursorSize')});$('cursorTrail').click()")
+  const scale=await js('window.devicePixelRatio')
+  const expected=process.argv.find(arg=>arg.startsWith('--force-device-scale-factor='))
+  if(expected)assert.ok(Math.abs(scale-Number(expected.split('=')[1]))<.01,'Unexpected device scale '+scale)
+  // Use CSS coordinates at every scale. The editor uses a fixed-size square
+  // and a different raster resolution for the applied pointer.
+  const point=await js(`(()=>{
+    const el=$('cursorPoint'),box=el.getBoundingClientRect()
+    el.dispatchEvent(new MouseEvent('click',{detail:1,clientX:box.left+box.width*.25,clientY:box.top+box.height*.75}))
+    const pointer=$('cursorTry').style.cursor
+    $('cursorAnchor').value='center';$('cursorAnchor').onchange({target:$('cursorAnchor')})
+    return pointer.slice(pointer.lastIndexOf(')')+1)
+  })()`)
+  assert.match(point,/^ 9 26, ?default$/)
   await capture('cursor')
   await js("$('cursorApply').click()")
   await until("!$('cursorEditor').open&&document.documentElement.classList.contains('skinCursor')")
   assert.ok(await js("getComputedStyle($('play')).cursor.includes('data:image/png')&&JSON.parse(localStorage.waveCursor).size===36"))
+  assert.ok(await js("['query','settingQuery','customTitle','rateNumber','starsFrom','loopback'].every(id=>getComputedStyle($(id)).cursor==='text')"))
+  assert.ok(await js("getComputedStyle($('cursorSize')).cursor.includes('data:image/png')"))
+  const boundary=await js(`(()=>{
+    const marks=()=>document.querySelectorAll('.waveTrail').length
+    const move=(el,x,y,pointerType='mouse')=>el.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,clientX:x,clientY:y,pointerType}))
+    const layer=$('preferences'),field=$('settingQuery')
+    const corner=()=>{
+      move(layer,innerWidth-1,innerHeight-1)
+      const mark=layer.querySelector('.waveTrail')
+      const box=mark?.getBoundingClientRect()
+      return marks()===1&&Math.abs(box.left+box.width/2-innerWidth+1)<1&&Math.abs(box.top+box.height/2-innerHeight+1)<1&&
+        getComputedStyle(mark).pointerEvents==='none'
+    }
+    const ok=[]
+    for(const cancel of [
+      ()=>document.documentElement.dispatchEvent(new PointerEvent('pointerleave')),
+      ()=>document.dispatchEvent(new PointerEvent('pointercancel')),
+      ()=>window.dispatchEvent(new Event('blur')),
+      ()=>move(field,25,25),
+      ()=>move(layer,-1,50),
+      ()=>move(layer,48,innerHeight)
+    ]){
+      ok.push(corner());cancel();ok.push(!marks())
+    }
+    move(layer,50,40,'touch')
+    ok.push(!marks())
+    return ok
+  })()`)
+  assert.deepEqual(boundary,Array(13).fill(true))
+  console.log('PASS · cursor anchor, text fields, touch, window boundaries and blur at',scale+'x')
+  if(process.argv.includes('--cursor')){
+    await js("$('lang').dispatchEvent(new PointerEvent('pointermove',{bubbles:true,clientX:30,clientY:30}))")
+    assert.ok(await js("!!document.querySelector('.waveTrail')"))
+    await js("$('powerSave').click()")
+    assert.ok(await js("!document.querySelector('.waveTrail')&&surface.saving()"))
+    assert.deepEqual(errors,[])
+    return
+  }
   assert.equal(await js("$('taskbarRow').hidden"),process.platform!=='win32')
   if(process.platform==='win32'){
     await js("$('capsuleOpen').click()")

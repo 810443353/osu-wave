@@ -59,12 +59,33 @@
   apply(saved)
   window.addEventListener('storage',e=>{if(e.key===key)apply(read())})
   // Keep the real pointer. Only short-lived, non-interactive trail marks are painted.
-  let previous=0
+  const marks=new Map()
+  const textTypes=new Set(['text','search','number','password','email','url','tel'])
+  let previous=-Infinity
+  function clearTrail(){
+    previous=-Infinity
+    for(const [mark,timer] of marks){
+      clearTimeout(timer)
+      mark.remove()
+    }
+    marks.clear()
+  }
+  root.addEventListener('pointerleave',clearTrail)
+  document.addEventListener('pointerleave',clearTrail)
+  document.addEventListener('pointercancel',clearTrail)
+  document.addEventListener('visibilitychange',clearTrail)
+  window.addEventListener('blur',clearTrail)
+  window.addEventListener('wave-power',clearTrail)
+  byId('customCursor')?.addEventListener('change',clearTrail)
   document.addEventListener('pointermove',event=>{
-    if(root.classList.contains('saving'))return
-    const preview=event.target.id==='cursorTry'
+    if(event.pointerType==='touch'||root.classList.contains('saving'))return
+    const target=event.target
+    const preview=target.id==='cursorTry'
     const state=preview?draft:saved
-    if(!state?.trail||!preview&&!root.classList.contains('custom')||event.timeStamp-previous<15)return
+    if(!state?.trail||!preview&&!root.classList.contains('custom'))return
+    const text=target.isContentEditable||target.tagName==='TEXTAREA'||target.tagName==='INPUT'&&textTypes.has(target.type)
+    if(text||event.clientX<0||event.clientY<0||event.clientX>=innerWidth||event.clientY>=innerHeight)return clearTrail()
+    if(event.timeStamp-previous<15)return
     previous=event.timeStamp
     const mark=document.createElement('i')
     mark.className='waveTrail'
@@ -72,9 +93,9 @@
     const size=Math.round(state.size*(state.tail ? .65 : .21))
     mark.style.cssText='width:'+size+'px;height:'+size+'px;left:'+event.clientX+'px;top:'+event.clientY+'px'
     if(state.tail)mark.style.background='center / contain no-repeat url("'+state.tail+'")'
-    const layer=event.target.closest('dialog,[popover]')||document.body
+    const layer=target.closest?.('dialog,[popover]')||document.body
     layer.append(mark)
-    setTimeout(()=>mark.remove(),240)
+    marks.set(mark,setTimeout(()=>{marks.delete(mark);mark.remove()},240))
   },{passive:true})
 
   const editor=byId('cursorEditor')
@@ -118,7 +139,7 @@
     skins.hidden=!names.length
   }
   window.addEventListener('wave-skins',listSkins)
-  editor.addEventListener('close',()=>{catalogRevision++;revision++})
+  editor.addEventListener('close',()=>{catalogRevision++;revision++;clearTrail()})
   byId('cursorOpen').onclick=async()=>{
     await change({...saved}).catch(()=>change(defaults()))
     editor.showModal()
@@ -147,7 +168,7 @@
     }finally{open.disabled=save.disabled=skins.disabled=false;skins.value=''}
   }
   byId('cursorSize').oninput=e=>{draft.size=e.target.valueAsNumber;draw()}
-  byId('cursorTrail').onchange=e=>{draft.trail=e.target.checked}
+  byId('cursorTrail').onchange=e=>{draft.trail=e.target.checked;clearTrail()}
   byId('cursorAnchor').onchange=e=>{
     draft.corner=e.target.value==='corner'
     draft.x=draft.y=draft.corner?0:.5
