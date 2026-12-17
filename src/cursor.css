@@ -3,15 +3,15 @@
 :root.custom.skinCursor :is(input[type=checkbox],input[type=color],input[type=range],#preferences #bands input){cursor:var(--arrow)}
 :root.custom :is(textarea,input:not([type]),input[type=text],input[type=search],input[type=number],
   input[type=password],input[type=email],input[type=url],input[type=tel],[contenteditable]:not([contenteditable=false])){cursor:text}
-.saving .waveTrail{display:none}
-.waveTrail{
-  position:fixed;z-index:200;pointer-events:none;border-radius:50%;background:var(--pink);
-  transform:translate(-50%,-50%);animation:wave-trail .21s ease-out both
-}
-@keyframes wave-trail{
-  from{transform:translate(-50%,-50%);opacity:.85}
-  to{transform:translate(-50%,-50%) scale(.25);opacity:0}
-}
+.waveTrail,.wavePress{position:fixed;inset:0 auto auto 0;z-index:200;pointer-events:none;width:0;height:0}
+.waveTrail canvas{position:absolute;pointer-events:none}
+.wavePress{z-index:201}
+.wavePress i{display:block;position:absolute;background:center/contain no-repeat;scale:1.22;transition:scale .09s ease-out}
+.wavePress.released i{scale:1;transition:scale .14s ease-out}
+@starting-style{.wavePress i{scale:1}}
+.wavePress.pulse i{border-radius:50%;border:2px solid var(--pink);animation:cursorPulse .24s ease-out both}
+@keyframes cursorPulse{from{scale:.45;opacity:.9}to{scale:1.6;opacity:0}}
+.wavePressed,.wavePressed *{cursor:none!important}
 .cursorRow{display:flex;align-items:center;gap:12px;justify-content:space-between;font-weight:600}
 #cursorOpen,#capsuleOpen,#cursorImport{font-size:13px;font-weight:650;flex:none;color:var(--pink);padding-inline:7px}
 #cursorOpen,#capsuleOpen{margin-left:auto}
@@ -38,7 +38,7 @@
 #cursorEditor select{font-size:13px}
 #cursorSkins{width:100%;text-overflow:ellipsis}
 #cursorSize{margin-left:auto;width:52%}
-#cursorValue{color:var(--pink);min-width:45px}
+#cursorValue{color:var(--pink);min-width:100px;text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
 #cursorError{color:var(--pink)}
 #systemCursor{border-top:1px solid var(--line);padding-top:10px;font-size:13px}
 #systemCursor b{margin-right:auto}

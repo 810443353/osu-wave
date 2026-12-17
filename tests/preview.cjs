@@ -1,6 +1,6 @@
 // Optional UI test. Run with Electron from the project root.
-// Uses a temporary profile, muted audio and no Discord. --artist-online and
-// --gallery-online opt into public osu! content with a synthetic library.
+// Uses a temporary profile, muted audio and no Discord. --artist-online,
+// --sleeves-online and --gallery-online opt into public osu! content with a synthetic library.
 // --room-online uses PeerJS. Add --relay-only to test the hosted WSS route.
 const {app,BrowserWindow,session,ipcMain}=require('electron')
 // A test runner may disappear while Electron is still logging. Fail the
@@ -30,6 +30,7 @@ const lyricsTest=process.argv.some(arg=>['--preview47','--preview48'].includes(a
 if(pitchTest&&(local||tour||screenshots))throw Error('Pitch test requires an isolated fixture')
 if(screenshots&&(local||tour||process.argv.some(arg=>arg.endsWith('-online'))))throw Error('Release captures require an offline demo profile')
 const online=process.argv.includes('--artist-online')&&!local&&!tour
+const coversOnline=process.argv.includes('--sleeves-online')&&!local&&!tour&&!screenshots
 const roomTest=process.argv.includes('--room-online')&&!local&&!tour&&!screenshots
 const galleryOnline=process.argv.includes('--gallery-online')&&!local&&!tour
 const lastTest=process.argv.includes('--lastfm-test')&&!local&&!tour
@@ -73,7 +74,7 @@ async function run(){
     scanned={tracks:saved.tracks.flat(),collections:saved.collections?.flat()||[]}
   }
   const tracks=local||benchmark?scanned.tracks.map(require(path.join(source,'media-index.cjs')).visible):demo()
-  if(screenshots||lyricsTest)require('./screens.cjs').prepare(tracks,temp)
+  if(screenshots||lyricsTest||coversOnline)require('./screens.cjs').prepare(tracks,temp)
   if(pitchTest){
     require('./screens.cjs').prepare(tracks,temp)
     const name=path.join(temp,'test.wav'),wave=fs.readFileSync(name)
@@ -236,6 +237,7 @@ async function run(){
     cursors.readInstalled(skins[index]).catch(()=>({error:true})))
   const profile=upgrade?session.fromPartition('upgrade'):session.defaultSession
   profile.webRequest.onBeforeRequest({urls:['https://*/*','http://*/*']},(req,done)=>{
+    if(coversOnline&&req.resourceType==='image'&&/^https:\/\/assets\.ppy\.sh\/beatmaps\/\d+\/covers\/cover\.jpg$/.test(req.url))return done({})
     if(galleryOnline&&req.resourceType==='image'&&['contests/297/','contests/5/entries/','media/yuzu/','media/mocha/']
       .some(prefix=>req.url.startsWith('https://assets.ppy.sh/'+prefix)))return done({})
     done({cancel:!(online&&req.method==='GET'&&[727,31].some(id=>req.url.startsWith('https://assets.ppy.sh/artists/'+id+'/')))})
@@ -253,7 +255,7 @@ async function run(){
   const openAlbum=i=>albums+";document.querySelector('[data-album=album"+i+"]').click()"
   const shelfNames="Array.from(document.querySelectorAll('.performerTile'),t=>t.title)"
   async function until(code){
-    for(let i=0;i<(online||galleryOnline?360:80);i++){
+    for(let i=0;i<(online||coversOnline||galleryOnline?360:80);i++){
       if(await js(code))return
       await delay(80)
     }
@@ -261,7 +263,10 @@ async function run(){
   }
   async function capture(name){
     const preview45=process.argv.includes('--preview45')&&name.startsWith('45-')&&!process.env.CI
-    if(!preview45&&!local&&!online&&!galleryOnline&&!lastTest&&(!tour||process.env.CI)&&!(lyricsTest&&!process.env.CI))return
+    if(!preview45&&!local&&!online&&!coversOnline&&!galleryOnline&&!lastTest&&(!tour||process.env.CI)&&!(lyricsTest&&!process.env.CI))return
+    if(process.argv.includes('--preview51')&&!name.startsWith('51-'))return
+    // Hidden test windows may receive only one compositor tick per second.
+    if(name.startsWith('51-'))await js("document.getAnimations().forEach(a=>{if(Number.isFinite(a.effect.getTiming().iterations))a.finish()})")
     fs.mkdirSync(path.resolve('Архив'),{recursive:true})
     await wc.capturePage()
     await delay(800)
@@ -276,14 +281,43 @@ async function run(){
     assert.equal(errors.length,0)
     return
   }
+  if(coversOnline){
+    await load()
+    await js("$('lang').value='ru';$('lang').onchange();shelf.navigate('playlists')")
+    await until("document.querySelectorAll('.performerDisc').length===8")
+    try{
+      await until("Array.from(document.querySelectorAll('.performerDisc')).every(el=>el.querySelector('img')?.naturalWidth>0)")
+    }finally{
+      console.log('Beatmap artwork',await js("Array.from(document.querySelectorAll('.performerTile'),el=>[el.title,el.querySelector('img')?.naturalWidth])"))
+    }
+    await capture('51-shelf')
+    assert.deepEqual(errors,[])
+    return
+  }
   if(lyricsTest){
     const links=[]
     ipcMain.on('window',(_,command)=>links.push(command))
     await load()
+    if(process.argv.includes('--force-prefers-reduced-motion')){
+      assert.ok(await js("matchMedia('(prefers-reduced-motion: reduce)').matches&&!$('animations').disabled&&!$('animations').checked"))
+    }
     await require('./lyrics-ui.cjs').check({js,until,delay,capture,lyricsFixture,wc,win})
     await js("$('profileMenu').click();$('osuHome').click();document.querySelector('[data-win=osu]').click()")
     await delay(120)
     assert.deepEqual(links.filter(cmd=>cmd==='osu'),['osu','osu'])
+    await load()
+    assert.ok(await js("$('animations').checked&&!document.documentElement.classList.contains('still')"))
+    const mapRequests=[]
+    ipcMain.handle('map',(_,action,id)=>{mapRequests.push([action,id]);return true})
+    await js("shelf.navigate('owc')")
+    await js("document.querySelector('.edition').click()")
+    await until("!!document.querySelector('.poolRow [data-shape=site]')")
+    assert.ok(await js("!$('importMap')&&!document.querySelector('.poolRow [data-shape=import]')"))
+    const id=await js("document.querySelector('.poolRow').track.pool.mapId")
+    await js("document.querySelector('.poolRow [data-shape=site]').closest('button').click()")
+    await delay(100)
+    assert.deepEqual(mapRequests,[['site',id]])
+    console.log('PASS · desktop OWC opens the game page without local map downloads')
     assert.deepEqual(errors,[])
     return
   }
@@ -1052,6 +1086,7 @@ async function run(){
     return
   }
   assert.equal(await js("language()"),'en')
+  assert.ok(await js("!$('importMap')&&$('theaterOpen').getBoundingClientRect().left>=12"))
   assert.ok(await js("!surface.saving()&&!$('powerSave').checked"))
   assert.ok(await js("$('guideStrip').hidden&&!localStorage.waveGuide"))
   await js("$('appearance').click();$('cursorOpen').click()")
@@ -1069,6 +1104,8 @@ async function run(){
   }
   await js("$('cursorImport').click()")
   await until("$('cursorName').textContent==='favicon.png'")
+  await js("$('cursorSize').value='128';$('cursorSize').dispatchEvent(new Event('input'))")
+  assert.ok(await js("$('cursorSize').value==='128'&&$('cursorValue').textContent.startsWith('2×')&&$('cursorTry').style.cursor.includes('64 64')"))
   await js("$('cursorSize').value='36';$('cursorSize').oninput({target:$('cursorSize')});$('cursorTrail').click()")
   const scale=await js('window.devicePixelRatio')
   const expected=process.argv.find(arg=>arg.startsWith('--force-device-scale-factor='))
@@ -1121,6 +1158,29 @@ async function run(){
     return ok
   })()`)
   assert.deepEqual(boundary,Array(13).fill(true))
+  await js("if(!$('animations').checked)$('animations').click()")
+  // Sample the frame at a known age, independent of hidden-window throttling.
+  const trail=await js(`(()=>{
+    const schedule=window.requestAnimationFrame
+    let paint
+    try{
+      window.requestAnimationFrame=cb=>{paint=cb;return -1}
+      for(const x of [60,220])$('preferences').dispatchEvent(new PointerEvent('pointermove',{clientX:x,clientY:100,bubbles:true}))
+      const start=performance.now()
+      paint(start+16)
+      const canvas=document.querySelector('.waveTrail canvas')
+      const box=canvas.getBoundingClientRect()
+      const coverage=canvas.getContext('2d').getImageData(70-box.left,100-box.top,140,1).data
+      paint(start+300)
+      return [coverage.every((n,i)=>i%4!==3||n>0),!document.querySelector('.waveTrail')]
+    }finally{window.requestAnimationFrame=schedule}
+  })()`)
+  assert.deepEqual(trail,[true,true])
+  await js("$('preferences').dispatchEvent(new PointerEvent('pointerdown',{clientX:240,clientY:120,bubbles:true}))")
+  assert.ok(await js("!!document.querySelector('.wavePress i')&&getComputedStyle($('preferences')).cursor==='none'"))
+  await js("$('preferences').dispatchEvent(new PointerEvent('pointerup',{bubbles:true}))")
+  await until("!document.querySelector('.wavePress,.wavePressed')&&getComputedStyle($('preferences')).cursor.includes('data:image/png')")
+  console.log('PASS · continuous cursor stroke across 160 px, click expansion and release, 2x preview')
   console.log('PASS · cursor anchor, text fields, touch, window boundaries and blur at',scale+'x')
   if(process.argv.includes('--cursor')){
     await js("$('lang').dispatchEvent(new PointerEvent('pointermove',{bubbles:true,clientX:30,clientY:30}))")

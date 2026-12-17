@@ -714,12 +714,13 @@ test('library and tray can switch languages while retaining original track names
   }
 })
 
-test('download refuses arbitrary pack links and rejects invalid imports',async()=>{
-  const {unpack,download}=require('../src/packs.cjs')
-  for(const url of ['https://example.org/1.zip','https://packs.ppy.sh.example.org/a.zip','file:///map.zip']){
-    await assert.rejects(download(url,1))
-  }
-  await assert.rejects(unpack(Buffer.from('not a zip'),'invalid'))
+test('desktop reads only bounded, verified archive entries for legacy files and skins',async()=>{
+  const packs=require('../src/packs.cjs')
+  assert.deepEqual(Object.keys(packs),['readEntry'])
+  const entry={uncompressedSize:1,compressedSize:1,isEncrypted:()=>false,crc32:0}
+  const archive={openReadStreamPromise:async()=>[Buffer.from('x')]}
+  await assert.rejects(packs.readEntry(archive,entry,0),/size/)
+  await assert.rejects(packs.readEntry(archive,entry,1),/crc/)
 })
 
 test('stable exposes the identifiers used for matching tournament tracks',t=>{
@@ -1045,6 +1046,19 @@ test('system cursor retains hotspot, bottom-up pixel alpha mask and rejects invi
   assert.equal(data[44+32*33*4],255)
   assert.equal(data[44+pixels.length+32*8],31)
   assert.throws(()=>resource(pixels,33,33,0))
+  assert.equal(resource(Buffer.alloc(128*128*4,255),128,64,64).length,67628)
+  assert.throws(()=>resource(Buffer.alloc(129*129*4,255),129,64,64))
+})
+test('artist sleeve fallbacks use only known beatmap sets, even with no local songs',()=>{
+  const artists=require('../src/artists.js')
+  for(const {artist} of artists.shelf([])){
+    const sets=artists.sleeves(artist)
+    assert.equal(sets.length,2)
+    const known=artists.identify({artist}).albums.flatMap(a=>a.tracks.flatMap(t=>t.slice(2)))
+    assert.ok(sets.every(id=>known.includes(id)))
+  }
+  assert.deepEqual(artists.sleeves('かめりあ'),artists.sleeves('Camellia'))
+  assert.deepEqual(artists.sleeves('Another xi'),[])
 })
 test('local lyrics remain per recording, private, removable and bounded',async t=>{
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'wave-lyrics-'))

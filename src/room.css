@@ -39,8 +39,12 @@
 #room #roomNext{margin:15px 0}
 #roomSound{margin-top:18px}
 #roomSound input{flex:1}
-#roomBadge{color:var(--pink);padding-inline:6px;position:relative}
-#roomBadge.waiting:after{content:'';position:absolute;right:2px;top:3px;width:7px;height:7px;background:var(--pink);border-radius:50%}
-@media(max-width:1100px){header:has(#roomBadge:not([hidden])) #themes{font-size:0;gap:0}}
+#roomBadge{color:var(--pink);padding:0 10px;gap:7px;white-space:nowrap;flex:none;border-radius:16px;height:30px;background:#ff80ab14;border:1px solid #ff80ab42}
+#roomBadge:is(:hover,.waiting){background:#ff80ab29;border-color:var(--pink)}
+#roomBadge svg{width:16px}
+#roomCount{font-size:12px;font-variant-numeric:tabular-nums}
+#roomBadge.live #roomCount{color:#fff}
+@media(max-width:1320px){header:has(#roomBadge:not([hidden])) :is(#themes,#settings,#online){font-size:0;gap:0}}
+@media(max-width:900px){#roomBadge span{display:none}}
 @media(max-width:900px){header:has(#roomBadge:not([hidden])) #profileName{display:none}}
 @media(max-height:630px){#room{padding:18px 22px}#room .roomLead{margin:12px 0;padding:10px}#roomJoin{margin:12px 0;padding-top:12px}}

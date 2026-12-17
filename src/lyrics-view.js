@@ -2,6 +2,7 @@ const lyricView=(()=>{
   let source='',data,visibleLines,active=-2,token=0,confirm=false,marking=false
   let matches=[],online,request=0,timer,loaded=false,searched=false
   let frame=0,parts,word=-1,span
+  const nearby=new Map()
   const showing=()=>!$('lyricPanel').hidden
   const mode=()=>$('lyricMode').value
   const duration=()=>audio.readyState&&Number.isFinite(audio.duration)?audio.duration*1000:0
@@ -41,39 +42,62 @@ const lyricView=(()=>{
     const part=parts[word]
     if(!part)return
     const end=part.end??parts[word+1]?.at??visibleLines.lines[active].end??visibleLines.lines[active+1]?.at??duration()
-    const progress=Math.min(100,100*(time-part.at)/Math.max(1,end-part.at))
+    const progress=Math.max(0,Math.min(100,100*(time-part.at)/Math.max(1,end-part.at)))
     span.children[word].style.setProperty('--sung',progress.toFixed(1)+'%')
+  }
+  // Keep the outgoing and incoming lines laid out throughout the transition.
+  // Bound the word nodes even for very long imported texts.
+  function prepareWords(list,lines,index){
+    for(const [i,entry] of nearby){
+      if(Math.abs(i-index)<=1)continue
+      entry.span.textContent=lines[i].text
+      nearby.delete(i)
+    }
+    for(const i of [index,index+1]){
+      const row=lines[i]
+      if(!row?.text||nearby.has(i))continue
+      const span=list.children[i].firstElementChild
+      const parts=lyrics.words(row,row.end??lines[i+1]?.at??duration())
+      span.replaceChildren(...parts.map(p=>{
+        const w=tag('span',p.text)
+        w.dataset.cue=p.at
+        return w
+      }))
+      nearby.set(i,{span,parts})
+    }
+    const next=nearby.get(index)
+    parts=next?.parts
+    span=next?.span
+    word=-2
   }
   function tick(force=false){
     if(surface.hidden()||!showing()||!visibleLines?.synced||$('lyricViewport').hidden||marking||mode()==='read')return
     const list=$('lyricLines'),lines=visibleLines.lines
     const time=heard()-data.delay
     const index=lyrics.position(lines,time)
-    if(index!==active||force){
-      if(span)span.textContent=lines[active].text||'♪'
-      span=parts=null
-      word=-1
+    const changed=index!==active
+    const line=list.children[index]
+    if(changed){
+      if(span){
+        for(const w of span.children){
+          w.classList.remove('singing')
+          w.classList.toggle('sung',index===active+1)
+        }
+      }
       const old=list.children[active]
       if(old){old.classList.remove('now');old.tabIndex=-1}
       active=index
-      const line=list.children[index],row=lines[index]
+      if(mode()==='karaoke')prepareWords(list,lines,index)
       if(line){
         line.classList.add('now')
         line.tabIndex=0
-        if(mode()==='karaoke'&&row.text){
-          parts=lyrics.words(row,row.end??lines[index+1]?.at??duration())
-          span=line.firstElementChild
-          span.replaceChildren(...parts.map(p=>{
-            const w=tag('span',p.text)
-            w.dataset.cue=p.at
-            return w
-          }))
-        }
       }
-      if(mode()!=='focus'){
-        const y=$('lyricViewport').clientHeight/2-(line?line.offsetTop+line.offsetHeight/2:0)
-        list.style.setProperty('--shift',Math.round(y)+'px')
-      }
+    }
+    if((changed||force)&&mode()!=='focus'){
+      const y=$('lyricViewport').clientHeight/2-(line?line.offsetTop+line.offsetHeight/2:0)
+      const interval=(lines[index+1]?.at-time)/audio.playbackRate
+      list.style.setProperty('--glide',(Number.isFinite(interval)?Math.max(90,Math.min(430,interval*.65)):430)+'ms')
+      list.style.setProperty('--shift',y+'px')
     }
     if(parts)highlight(time)
     if(!frame&&mode()==='karaoke'&&!audio.paused&&!document.documentElement.classList.contains('still')){
@@ -82,6 +106,7 @@ const lyricView=(()=>{
   }
   function render(){
     stop()
+    nearby.clear()
     const variant=data.version,raw=data.files[variant]
     const paired=!online&&variant!=='original'&&!!data.files.original&&!!raw
     $('lyricHint').textContent=tr(paired?
@@ -227,6 +252,7 @@ const lyricView=(()=>{
     token++
     cancelSearch()
     stop()
+    nearby.clear()
     loaded=searched=marking=false
     matches=[]
     online=visibleLines=data=span=parts=null
@@ -260,7 +286,7 @@ const lyricView=(()=>{
   }
   function init(){
     function jump(e){
-      const line=e.target.closest('[data-cue]')
+      const line=e.target.closest('.now span[data-cue],div[data-cue]')
       if(!line||source!==current?.audio||!data||!duration())return
       if(marking)return act('mark',false,{line:Number(line.dataset.cue),
         at:line.hasAttribute('data-stamp')?null:Math.max(0,Math.round(heard()-data.delay))})

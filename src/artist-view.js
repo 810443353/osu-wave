@@ -53,6 +53,21 @@ function createArtistView({playlists,open}){
     rows.scrollTop=restoreY
     query.focus()
   }
+  const preview=music.index([])
+  function artwork(container,name,preferred){
+    const urls=new Set([preferred,...artists.sleeves(name).map(setId=>preview({setId}).cover)].filter(Boolean))
+    if(!urls.size)return
+    const img=new Image(),sources=urls.values()
+    img.loading='lazy'
+    img.alt=''
+    img.src=sources.next().value
+    img.onerror=()=>{
+      const next=sources.next().value
+      if(next&&img.isConnected)img.src=next
+      else img.remove()
+    }
+    container.append(img)
+  }
   function listArtists(){
     const q=artists.norm(query.value),offline=only.getAttribute('aria-pressed')==='true'
     const visible=entries.filter(a=>(!offline||a.count)&&a.keywords.some(s=>s.includes(q)))
@@ -61,14 +76,7 @@ function createArtistView({playlists,open}){
     const savedIds=new Set(pins.map(t=>id(t.artist)))
     for(const a of visible){
       const b=tag('button','','directoryArtist'),cover=tag('span',a.artist.slice(0,2),'directoryThumb')
-      if(a.cover){
-        const img=new Image()
-        img.loading='lazy'
-        img.alt=''
-        img.src=a.cover
-        img.onerror=()=>img.remove()
-        cover.append(img)
-      }
+      artwork(cover,a.artist,a.cover)
       b.title=a.artist
       b.append(cover,tag('span',a.artist))
       if(savedIds.has(id(a.artist)))b.insertAdjacentHTML('beforeend',icon('star'))
@@ -113,19 +121,24 @@ function createArtistView({playlists,open}){
       if(targets.has(k)&&!covers.has(k))covers.set(k,song.cover)
       if(covers.size===targets.size)break
     }
+    function remember(song){
+      const k=id(song?.artist||song?.artistUnicode||'')
+      if(!targets.has(k)||covers.has(k))return
+      const cover=preview(song)?.cover
+      if(cover)covers.set(k,cover)
+    }
+    if(current?.source==='превью')remember(current)
+    for(const key in previewLikes){
+      if(covers.size===targets.size)break
+      remember(previewLikes[key])
+    }
     function draw(){
       strip.replaceChildren()
       for(const row of choices.slice(0,expanded?choices.length:8)){
         const name=row.artist,b=tag('button','','performerTile')
         const disc=tag('span','','performerDisc'),cover=covers.get(id(name))
         disc.append(tag('b',name.slice(0,2)))
-        if(cover){
-          const img=new Image()
-          img.alt=''
-          img.src=cover
-          img.onerror=()=>img.remove()
-          disc.append(img)
-        }
+        artwork(disc,name,cover)
         b.title=name
         if(row.pinned){
           disc.insertAdjacentHTML('beforeend',icon('star'))
@@ -292,7 +305,7 @@ function createArtistView({playlists,open}){
   function releases(p,data){
     const records=data.albums.map((a,i)=>({
       key:'album'+i,name:a.album,year:a.year,songs:a.songs,
-      cover:a.songs.find(t=>t.source!=='превью'&&t.cover)?.cover
+      cover:a.songs.find(t=>t.source!=='превью'&&t.cover)?.cover||a.songs.find(t=>t.cover)?.cover
     }))
     for(const [i,a] of (p.albums||[]).entries()){
       const songs=resolveOfficial(p,a.songs)

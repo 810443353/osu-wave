@@ -1,5 +1,5 @@
 const tournaments=(()=>{
-  let catalogue,fetching,year,working,offline=false,scroll=0
+  let catalogue,fetching,year,offline=false,scroll=0
   const get=id=>document.getElementById(id)
   const rounds={'Grand Finals':'Гранд-финал','Finals':'Финал','Semifinals':'Полуфинал',
     'Quarterfinals':'Четвертьфинал','Round of 16':'1/8','Round of 32':'1/16',
@@ -85,37 +85,16 @@ const tournaments=(()=>{
     meta.lastChild.textContent=music.artist(t)+' · '+info
     el.title+=' · '+[item.year,round(item.stage),slot].join(' · ')
     el.append(meta,tag('small',tr(t.source),'origin'))
-    const open=()=>player.map('site',item.mapId).catch(()=>toast(tr('Не удалось загрузить. Откройте карту на osu! и импортируйте .osz')))
+    const open=()=>player.map('site',item.mapId).catch(()=>toast(tr('Не удалось открыть страницу карты на osu!')))
     const site=button('site','Открыть на osu!',open)
-    if(t.source==='превью'&&item.downloadable){
-      const loading=working===item.mapId
-      const download=button(loading?'wait':'import',loading?'Скачивание…':'Скачать карту',()=>install(item))
-      if(loading)download.classList.add('loading')
-      el.append(download)
-    }else if(t.source==='превью'){
+    if(t.source==='превью'){
       site.title=tr('Открыть страницу карты для скачивания')
       site.setAttribute('aria-label',site.title)
     }
     el.append(site)
   }
-  async function install(item){
-    if(working)return toast(tr('Уже идёт загрузка'))
-    working=item?.mapId||-1
-    get('importMap').disabled=true
-    if(item){toast(tr('Скачивание…')+' '+item.title);render(true)}
-    try{
-      const result=await player.map(item?'download':'import',item?.mapId)
-      if(result==null)return
-      if(!Number.isInteger(result))throw Error()
-      get('downloads').hidden=false
-      toast(tr('Карта добавлена'))
-      await load('install')
-    }catch{toast(tr('Не удалось загрузить. Откройте карту на osu! и импортируйте .osz'))}
-    finally{working=null;get('importMap').disabled=false;render(true)}
-  }
   get('stage').onchange=get('mod').onchange=()=>render()
   get('onDisk').onclick=()=>{offline=!offline;options();render()}
-  get('importMap').onclick=()=>install()
   get('downloads').onclick=()=>player.map('folder')
   return {prepare,gallery,reset,title:()=>edition(year),previous:()=>scroll,tracks,options,active,decorate,index,button}
 })()

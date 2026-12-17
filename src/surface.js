@@ -5,8 +5,11 @@ const surface=(()=>{
   const wave=el('wave')
   const style=root.style
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-  const defaults={taskbar:true,customCursor:true,powerSave:false,animations:true,spin:!reduced.matches,grain:38,dots:55}
+  // Follow the OS until the user explicitly chooses a motion setting.
+  const defaults={taskbar:true,customCursor:true,powerSave:false,animations:null,spin:!reduced.matches,grain:38,dots:55}
   const prefs={...defaults,...JSON.parse(localStorage.appearance||'{}')}
+  // Older builds stored true even when the OS blocked the switch.
+  if(prefs.animations===true&&!prefs.motionChosen)prefs.animations=null
   const saving=()=>prefs.powerSave===true
   let visible=true
   const hidden=()=>!visible||document.hidden
@@ -37,11 +40,11 @@ const surface=(()=>{
   function appearance(){
     const changed=root.classList.contains('saving')!==saving()
     root.classList.toggle('saving',saving())
-    root.classList.toggle('still',saving()||reduced.matches||!prefs.animations)
+    root.classList.toggle('still',saving()||!(prefs.animations??!reduced.matches))
     root.classList.toggle('custom',prefs.customCursor)
     root.classList.toggle('spin',prefs.spin&&!saving())
     el('spin').disabled=saving()
-    el('animations').disabled=saving()||reduced.matches
+    el('animations').disabled=saving()
     style.setProperty('--grain',prefs.grain/860)
     style.setProperty('--dots',prefs.dots/100)
     for(const key of Object.keys(defaults)){
@@ -52,6 +55,7 @@ const surface=(()=>{
       }else control.checked=prefs[key]
     }
     el('animations').checked=!root.classList.contains('still')
+    prefs.motionChosen=prefs.animations!==null
     localStorage.appearance=JSON.stringify(prefs)
     player.appearance(prefs.taskbar,prefs.customCursor)
     if(changed)window.dispatchEvent(new Event('wave-power'))

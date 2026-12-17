@@ -222,6 +222,18 @@ const artists=(()=>{
     return {local,albums,owc:unique(owc),popular:unique(popular),songs:unique([...local,...extra])}
   }
   const featured=[...new Set(releases.map(r=>r.artist))]
+  // Only request artwork from sets already matched to this artist.
+  function sleeves(name){
+    const artist=lead(name),ids=new Set()
+    for(const album of releases){
+      if(album.artist!==artist)continue
+      for(const [,,set] of album.tracks){
+        ids.add(set)
+        if(ids.size===2)return [...ids]
+      }
+    }
+    return [...ids]
+  }
   function shelf(pins){
     const seen=new Set(),rows=[]
     function add(row,pinned){
@@ -234,6 +246,6 @@ const artists=(()=>{
     for(const artist of featured)add({artist},false)
     return rows
   }
-  return {identify,search,page,canonical:lead,matches,featured,shelf,install,browse,norm,featuredId:name=>directory.get(lead(name))}
+  return {identify,search,page,canonical:lead,matches,featured,shelf,sleeves,install,browse,norm,featuredId:name=>directory.get(lead(name))}
 })()
 if(typeof module!=='undefined')module.exports=artists

@@ -283,7 +283,7 @@ $('sort').onclick=()=>{
 }
 sortLibrary()
 const sourcesPanel=createSources()
-let loaded=false,installPending=false,collectionSnapshot='',lastResult
+let loaded=false,collectionSnapshot='',lastResult
 const versionChoices=JSON.parse(localStorage.waveVersions||'{}')
 function versionButton(t){
   const n=(t?.recordings||t?.versions)?.length
@@ -365,7 +365,6 @@ async function load(action){
   const automatic=action==='auto'
   const regroup=action==='versions'||action==='matches'
   if(busy){
-    if(action==='install')installPending=true
     if(automatic)pending=true
     return
   }
@@ -375,7 +374,7 @@ async function load(action){
   if(!automatic&&!regroup)sourcesPanel.reset()
   sourcesPanel.lock(true)
   try{
-    const imports=action==='install'||action==='showImports'||(action!=='hideImports'&&localStorage.waveImports!=='off')
+    const imports=action==='showImports'||(action!=='hideImports'&&localStorage.waveImports!=='off')
     let result=regroup?lastResult:await player.library(action,imports,lastResult?.revision)
     if(!result)return
     if(result.notice)return sourcesPanel.message(result.notice)
@@ -386,7 +385,7 @@ async function load(action){
       result={...status,...payload}
     }
     if(action==='hideImports')localStorage.waveImports='off'
-    if(action==='install'||action==='showImports')localStorage.removeItem('waveImports')
+    if(action==='showImports')localStorage.removeItem('waveImports')
     if(action==='cache'&&result.tracks.length&&!result.tracks.some(t=>t.charts)){
       list.replaceChildren(tag('p',tr('Читаем карты…')))
       return
@@ -492,8 +491,7 @@ async function load(action){
     sourcesPanel.draw()
     $('refresh').classList.remove('busy')
     guide.sync()
-    if(installPending){installPending=false;load('install')}
-    else if(pending){pending=false;load('auto')}
+    if(pending){pending=false;load('auto')}
   }
 }
 $('refresh').onclick=()=>load('refresh')
@@ -662,9 +660,13 @@ audio.addEventListener('loadedmetadata',()=>{
 audio.addEventListener('timeupdate',()=>{if(Date.now()-lastPosition>5000)savePosition()})
 for(const name of ['pause','seeked'])audio.addEventListener(name,savePosition)
 window.addEventListener('pagehide',savePosition)
+function updatePlayButton(){
+  const playing=roomSession?.following()?roomSession.guestPlaying():!audio.paused
+  $('play').innerHTML=icon(playing?'pause':'play')
+}
 function update(){
   document.body.classList.toggle('playing',!audio.paused)
-  $('play').innerHTML=icon(audio.paused?'play':'pause')
+  updatePlayButton()
   $('like').classList.toggle('active',music.contains(fav,current))
   for(const row of rows.children){
     row.classList.toggle('selected',music.sameTrack(row.track,current))

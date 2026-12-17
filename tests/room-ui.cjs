@@ -26,7 +26,7 @@ module.exports=async({load,source,js,wc,delay,errors,presence})=>{
     await contents.capturePage()
     await delay(620)
     fs.mkdirSync(path.resolve('Архив'),{recursive:true})
-    fs.writeFileSync(path.resolve('Архив','osu-wave-v2-49-listen-'+name+'.png'),(await contents.capturePage()).toPNG())
+    fs.writeFileSync(path.resolve('Архив','osu-wave-v2-51-listen-'+name+'.png'),(await contents.capturePage()).toPNG())
   }
   await load()
   await win.loadFile(path.join(source,'index.html'))
@@ -134,9 +134,28 @@ module.exports=async({load,source,js,wc,delay,errors,presence})=>{
     console.log('PASS · relay rejoined after forced socket loss')
   }
   await capture(guest,'live')
+  // Both roles can dismiss the dialog without leaving or pausing the room.
+  await js("$('roomBadge').click();$('roomClose').click()")
+  await run("$('roomClose').click()")
+  await delay(240)
+  for(const fn of [js,run]){
+    assert.ok(await fn("!$('room').open&&$('roomBadge').offsetWidth>0&&$('roomCount').textContent==='2/2'"))
+    assert.ok(await fn("document.querySelector('header').scrollWidth<=innerWidth"))
+  }
+  assert.ok(await run("roomSession.following()&&roomAudio.some(el=>!el.paused)"))
+  assert.ok(await run("$('roomBadge').title.includes('Song 0')&&!!$('play').querySelector('[data-shape=pause]')"))
+  for(const width of [820,925,980]){
+    win.setSize(width,660)
+    await check(run,"innerWidth==="+width)
+    assert.ok(await run("document.querySelector('header').scrollWidth<=innerWidth&&$('roomBadge').offsetWidth>0"),'Room header at '+width)
+  }
+  await capture(guest,'badge')
   await js("audio.pause();audio.currentTime=10;setSpeed('dt');$('toneUp').click()")
   await check(run,"$('roomStatus').textContent==='Ведущий на паузе'&&$('roomSpeed').textContent.includes('1.5×')&&$('roomSpeed').textContent.includes('+1')&&Math.abs($('roomProgress').value-1/3)<.03")
   await check(run,"roomAudio.some(el=>el.paused&&Math.abs(el.currentTime-10)<.1&&el.playbackRate===1.5)")
+  await check(run,"!!$('play').querySelector('[data-shape=play]')")
+  await run("$('roomBadge').click()")
+  assert.ok(await run("$('room').open&&!$('roomActions').hidden&&$('roomLeave').offsetWidth>0"))
   await js("select(lineup.start(all,all.find(t=>t.setId===2)),true)")
   await check(run,"!$('roomMap').hidden")
   assert.equal(await run("$('roomTitle').textContent"),'Song 1')
@@ -153,8 +172,10 @@ module.exports=async({load,source,js,wc,delay,errors,presence})=>{
   guest.send('action','mediaKey','MediaPlayPause')
   await check(run,"roomAudio.every(el=>el.paused)")
   await run("$('roomHold').click()")
-  await js("roomSession.stop()")
+  await run("$('roomLeave').click()")
   await check(run,"!roomSession.following()&&!$('roomEntry').hidden")
+  await check(js,"!roomSession.hosting()&&$('roomBadge').hidden")
+  assert.ok(await run("$('roomBadge').hidden&&roomAudio.every(el=>el.paused)"))
   assert.deepEqual(await run("[current.audio,localStorage.waveQueue,localStorage.speed]"),original)
   assert.ok(await run('audio.paused'))
   assert.deepEqual(errors,[])

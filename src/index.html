@@ -68,12 +68,12 @@
   <button id="online" data-icon="link" title="Открыть превью по ссылке на osu!">Превью</button>
   <button id="settings" data-icon="folder" title="Управление папками">Папки</button>
   <div class="spacer"></div>
-  <button id="roomBadge" hidden data-icon="headphones" title="Listen Together"></button>
+  <button id="roomBadge" hidden data-icon="headphones" title="Listen Together" aria-haspopup="dialog" aria-controls="room"><span>В комнате</span><b id="roomCount"></b></button>
   <button id="profileMenu" title="Профиль" popovertarget="profileActions">
     <span id="smallAvatar" data-icon="user"></span><span id="profileName">Профиль</span><span data-icon="chevron"></span>
   </button>
   <button id="appearance" data-icon="sliders" title="Настройки и горячие клавиши"></button>
-  <button id="themes" data-icon="palette" title="Темы мини-плеера">Темы</button>
+  <button id="themes" data-icon="palette" title="Темы">Темы</button>
   <div class="modes">
     <button id="mini" data-win="mini" title="Открыть мини-плеер"><span class="mini-shape" aria-hidden="true"></span>Мини-плеер</button>
     <button id="bar" data-win="toggleBar" aria-pressed="false" title="Показать на панели задач"><span class="bar-shape" aria-hidden="true"></span>Капсула</button>
@@ -276,7 +276,6 @@
       <button id="editList" data-icon="edit" title="Изменить плейлист" hidden></button>
       <button id="shareList" data-icon="share" title="Поделиться плейлистом" hidden></button>
       <button id="sort" data-icon="sort" title="Сменить сортировку"><span></span></button>
-      <button id="importMap" data-icon="import" title="Импорт карты">.osz</button>
       <button id="downloads" data-icon="folder" title="Открыть загрузки" hidden></button>
       <button id="refresh" title="Обновить вручную" data-icon="refresh"></button>
     </div>
@@ -625,7 +624,7 @@
   <p>Для комнат ow2 сервер osu!wave на Vercel получает IP и передаёт зашифрованные команды. В комнатах ow1 используются PeerJS, Google STUN и по выбору ваш TURN. В этом режиме собеседник может видеть ваш IP. После подтверждения передаются данные двух карт, контрольная сумма и команды. Discord получает код только при включённом приглашении.</p>
   <h3>Медиа и карты</h3>
   <p>Поиск текста отправляет название и исполнителя в LRCLIB и, по выбору, Lyrics.ovh. MyMemory получает только название и языки при включённом переводе. Сервисы видят ваш IP. Аудио, пути и вставленный текст остаются на устройстве.</p>
-  <p>a.ppy.sh и assets.ppy.sh отдают аватары и обложки, b.ppy.sh — превью, packs.ppy.sh — карты. Серверы видят ваш IP и запрошенные ресурсы. Изображения могут остаться в кэше.</p>
+  <p>a.ppy.sh и assets.ppy.sh отдают аватары и обложки, b.ppy.sh — превью. Серверы видят ваш IP и запрошенные ресурсы. Изображения могут остаться в кэше.</p>
   <button id="policy" data-icon="site">Политика конфиденциальности osu!</button>
 </dialog>
 <dialog id="capsuleOptions" aria-labelledby="capsuleHeading">
@@ -681,7 +680,7 @@
   </details>
   <details>
     <summary>Почему звучит только фрагмент?</summary>
-    <p>Превью — короткий отрывок с сайта osu!. Для полной версии установите карту в игре или импортируйте свой файл .osz. После сканирования трек появится в библиотеке.</p>
+    <p>Превью — короткий отрывок с сайта osu!. Для полной версии откройте файл .osz в osu!. После сканирования трек появится в библиотеке.</p>
   </details>
   <details>
     <summary>Где включить сториборд?</summary>
@@ -972,8 +971,13 @@
 </dialog>
 <dialog id="studio">
   <button class="exit" data-icon="close" title="Закрыть"></button>
-  <h2>Темы мини-плеера</h2>
-  <div class="studio-layout">
+  <h2>Темы</h2>
+  <div class="tabs" id="studioTabs" hidden>
+    <button id="studioMini" class="active" aria-pressed="true" aria-controls="studioDesign"><span class="mini-shape" aria-hidden="true"></span>Мини-плеер</button>
+    <button id="studioBar" aria-pressed="false" aria-controls="studioCapsule"><span class="bar-shape" aria-hidden="true"></span>Капсула</button>
+  </div>
+  <div id="studioCapsule" hidden></div>
+  <div id="studioDesign" class="studio-layout">
     <div class="theme-list">
       <button id="newTheme"><span aria-hidden="true">＋</span>Создать тему</button>
       <div id="choices" aria-label="Выбор темы"></div>
@@ -1033,7 +1037,7 @@
       <option value="manual" disabled>Своя точка</option>
     </select>
   </label>
-  <label class="cursorRow">Размер<input type="range" id="cursorSize" min="16" max="72" step="1"><output id="cursorValue" for="cursorSize"></output></label>
+  <label class="cursorRow">Размер<input type="range" id="cursorSize" min="16" max="128" step="1"><output id="cursorValue" for="cursorSize"></output></label>
   <label class="cursorRow">След за курсором<input type="checkbox" id="cursorTrail"></label>
   <div id="systemCursor" hidden>
     <div class="cursorRow"><b>Стрелка Windows</b><button id="cursorTest">Проба на 15 с</button>

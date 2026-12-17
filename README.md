@@ -19,7 +19,7 @@ If you have hundreds of beatmaps, finding one song among all those folders and d
 An osu! beatmap describes actions timed to music. Downloading a map usually puts the recording and its background on your computer. In **Folders**, choose the osu!stable `Songs` directory or the osu!lazer folder containing `client.realm` and `files`. The player reads the titles and artists, finds the audio files and remembers their locations. Difficulties that share audio play once. Removing the map in osu! may make that song unavailable.
 
 - **Full tracks** play from beatmap files on your device. The download includes no music collection. You can listen without uploading your files to a server.
-- **Covers and previews** may load from osu! servers. A preview is a short excerpt. Full playback requires a beatmap with audio. In the OWC section you can choose to download an available beatmap from an osu! tournament pack.
+- **Covers and previews** may load from osu! servers. A preview is a short excerpt. Full playback requires a beatmap with audio. The artist shelf uses local artwork first and can load a matching beatmap cover from osu! when needed.
 - **Shared playlists in v2.0** use a small `.osuwave` file. It contains the playlist name, track order, artists, titles and available beatmap IDs. It contains no audio or local paths. The recipient’s player looks for matches in their own library.
 - **Music, beatmaps, artwork, videos and storyboards** belong to their creators and other rights holders. The [MIT license](LICENSE) covers the osu!wave code. It gives you no permission to publish, sell or redistribute other people’s work. Use material you have the right or permission to use and follow the [osu! terms of service](https://osu.ppy.sh/legal/en/Terms).
 
@@ -38,7 +38,7 @@ Click **osu!wave** to return to all tracks. The paper plane next to the name ope
 ## First launch
 
 1. Download **osu-wave.exe** and double-click it. If you use the release page, look under **Assets**. This unsigned Windows build unpacks on first launch. You only need the EXE.
-2. Wait for the library to load. If your maps are missing, click **Folders** in the top left and select the folder below. Use **.osz** to import a single beatmap archive.
+2. Wait for the library to load. If your maps are missing, click **Folders** in the top left and select the folder below. Open new **.osz** beatmap files in the game.
 3. Search by song, artist or mapper. Click a row to play, press **Space** to pause and click the waveform to seek.
 4. Click the **sliders icon** next to **Themes** to open Settings. Choose English, Русский or 日本語. Changes are saved automatically.
 
@@ -101,7 +101,7 @@ The capsule sits to the left of the system tray on the primary Windows taskbar. 
 
 - **Playlists** lets you create a list and add songs with **+**. Use the heart on a track to add it to Favorites.
 - **Cover / Storyboard** appears for maps with local visual events and matching files. Click the scene to enlarge it, then press Esc to return. Some gameplay effects and video codecs are unsupported. Click the large cover and choose **Save original** to copy the full-resolution image.
-- **OWC** groups tournament pools by year, round and mod. Local maps play in full. Other songs may have a short preview. Use the download arrow for supported official packs or open the map on osu! and import its .osz file.
+- **OWC** groups tournament pools by year, round and mod. Local maps play in full. Other songs may have a short preview. In the desktop Preview 51, open the map page, download the .osz file and import it in osu!. The player picks up installed maps from the game folders. The folder button still opens previous downloads. On mobile, you can import .osz files directly. The .osuwave format carries playlists without audio.
 - **HT** slows playback to 0.75×. **DT** plays at 1.5×. **NC** adds a pitch change and optional drums at 1.5×. The tournament mod filter only selects maps.
 
 ![OWC year selection and the storyboard for absolute by nuphory](docs/owc.png)
@@ -125,7 +125,7 @@ With **Use global shortcuts** on, Windows can still reserve a key. **Local only*
 
 **Sign in with osu!** opens osu.ppy.sh in an isolated window. Click the sign-in button again to restore the window. The player checks your session on the osu! homepage, reads your account ID and username, then clears temporary site data. Sign out to delete the encrypted profile snapshot. Personal OAuth credentials are only needed for the optional external-browser fallback.
 
-**Privacy and connections** lists network destinations. Public searches, artwork, previews and downloads contact osu! services. The player has no built-in analytics. If enabled, Listen Together and shared Last.fm authorization use the [osu!wave service](https://connect.osuwave.app/) on Vercel. Preview 49 uses the same service at `osu-wave-connect.vercel.app`. The player reads stable files or a temporary copy of the lazer database. Local settings use the original `beatloop` data folder so updates keep your preferences.
+**Privacy and connections** lists network destinations. Public searches, artwork and previews contact osu! services. The player has no built-in analytics. If enabled, Listen Together and shared Last.fm authorization use the [osu!wave service](https://connect.osuwave.app/) on Vercel. Preview 49 uses the same service at `osu-wave-connect.vercel.app`. The player reads stable files or a temporary copy of the lazer database. Local settings use the original `beatloop` data folder so updates keep your preferences.
 
 ## Lyrics and sound in Preview 48
 
@@ -141,9 +141,9 @@ The regular slider and **Music** dial control the same volume. Hitsounds are ind
 
 Select **By language** under track titles, choose the source languages and a translation target. Optional [MyMemory](https://mymemory.translated.net/doc/spec.php) translation sends only the current local song title and language pair when a translation is missing. It starts disabled and pauses during power saving. Personal edits take priority. You can correct the result from the track menu.
 
-Open **Settings → General → osu!wave cursor**. On Windows **Try for 15 s** temporarily replaces the standard system arrow. **Keep until quit** extends the trial until you quit from the tray or press **Restore**. Trails stay inside the app. Your saved Windows scheme is unchanged. If the recovery process itself is killed, reapply the pointer scheme in Mouse Properties.
+Open **Settings → General → osu!wave cursor** for skins, trails and sizing up to 2× (128 pixels). On Windows **Try for 15 s** temporarily replaces the standard system arrow. **Keep until quit** extends the trial until you quit from the tray or press **Restore**. Trails stay inside the app. Your saved Windows scheme is unchanged. If the recovery process itself is killed, reapply the pointer scheme in Mouse Properties.
 
-Windows users can open **Settings → Capsule** to change its theme and position. Turn off transitions under **General → Interface animations**.
+On Windows, open **Themes → Capsule** or **Settings → Capsule** to change the theme and position. **General → Interface animations** overrides the system motion preference. Power saver temporarily pauses transitions.
 
 ## Last.fm in Preview 49
 
@@ -157,7 +157,7 @@ Both sharing options start disabled. **Now playing** sends the artist, title and
 
 Preview 49 uses the osu!wave relay by default. Both players need Preview 49 or newer for codes starting with `ow2-`. No TURN account is required. To create a room compatible with earlier previews, open **osu!wave relay and direct connection** and select PeerJS (`ow1-`). You can supply a private TURN server in this mode. Its password is never saved in your profile.
 
-Two desktop players can sync over the internet. Select a downloaded map with an osu! set ID, then open **Profile → Listen Together → Create room**. Share the ten-minute invitation code privately. Your friend enters it in **Profile → Listen Together**. Compare the six characters on both screens before accepting. Use the headphones in the top bar to return to the room.
+Two desktop players can sync over the internet. Select a downloaded map with an osu! set ID, then open **Profile → Listen Together → Create room**. Share the ten-minute invitation code privately. Your friend enters it in **Profile → Listen Together**. Compare the six characters on both screens before accepting. In Preview 51 both participants can dismiss the room dialog with × or Esc and stay connected. Click the headphones with the 2/2 indicator in the top bar to reopen it. Choose **Leave room** as a guest or **End room** as the host to disconnect.
 
 The host controls track order, playback, seeking, speed and pitch. Crossfade pauses for the session. Each listener keeps their own volume, EQ, audio output and personal queue. The guest can pause locally and catch up later. If a matching file and duration are missing, the guest waits silently for the next available song. **Open beatmap** opens the map page on osu!. The app never sends music to another listener or automatically downloads a map.
 

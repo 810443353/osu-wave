@@ -8,7 +8,7 @@
   function read(){
     try{
       const state=JSON.parse(localStorage.getItem(key))
-      if(!Number.isInteger(state.size)||state.size<16||state.size>72||
+      if(!Number.isInteger(state.size)||state.size<16||state.size>128||
          ![state.x,state.y].every(n=>Number.isFinite(n)&&n>=0&&n<=1)||
          (state.image&&!valid(state.image))||(state.tail&&!valid(state.tail)))return defaults()
       return state
@@ -58,45 +58,169 @@
   }
   apply(saved)
   window.addEventListener('storage',e=>{if(e.key===key)apply(read())})
-  // Keep the real pointer. Only short-lived, non-interactive trail marks are painted.
-  const marks=new Map()
-  const textTypes=new Set(['text','search','number','password','email','url','tel'])
-  let previous=-Infinity
-  function clearTrail(){
-    previous=-Infinity
-    for(const [mark,timer] of marks){
-      clearTimeout(timer)
-      mark.remove()
-    }
-    marks.clear()
+  // The native cursor handles normal motion. The trail is a single, short
+  // history of pointer samples, painted only while the pointer is moving.
+  const path=[],life=145
+  let mark,canvas,trailState,texture,frame=0,press,pressed,release,pressState
+  function overlay(name,layer){
+    const el=document.createElement('div')
+    el.className=name
+    el.setAttribute('aria-hidden','true')
+    layer.append(el)
+    return el
   }
-  root.addEventListener('pointerleave',clearTrail)
-  document.addEventListener('pointerleave',clearTrail)
-  document.addEventListener('pointercancel',clearTrail)
-  document.addEventListener('visibilitychange',clearTrail)
-  window.addEventListener('blur',clearTrail)
-  window.addEventListener('wave-power',clearTrail)
-  byId('customCursor')?.addEventListener('change',clearTrail)
-  document.addEventListener('pointermove',event=>{
-    if(event.pointerType==='touch'||root.classList.contains('saving'))return
-    const target=event.target
+  function place(el,x,y){
+    el.style.transform='translate3d('+x+'px,'+y+'px,0)'
+  }
+  function clearTrail(){
+    if(frame)cancelAnimationFrame(frame)
+    frame=0
+    path.length=0
+    mark?.remove()
+    mark=canvas=trailState=null
+  }
+  function clearPress(){
+    clearTimeout(release)
+    pressed?.classList.remove('wavePressed')
+    press?.remove()
+    press=pressed=pressState=null
+  }
+  function resetPointer(){
+    clearTrail()
+    clearPress()
+  }
+  function drawTrail(now){
+    frame=0
+    while(path.length&&now-path[0].at>life)path.shift()
+    if(!path.length||!mark.isConnected||root.classList.contains('saving'))return clearTrail()
+    const head=path.at(-1),size=trailState.size
+    const textured=texture?.complete&&texture.naturalWidth
+    const width=size*(textured ? .65:.21)
+    let left=head.x,right=head.x,top=head.y,bottom=head.y
+    for(const p of path){
+      left=Math.min(left,p.x);right=Math.max(right,p.x)
+      top=Math.min(top,p.y);bottom=Math.max(bottom,p.y)
+    }
+    left=Math.floor(left-width)
+    top=Math.floor(top-width)
+    // Grow in small blocks instead of allocating a full-window HiDPI surface.
+    const block=n=>Math.ceil(n/128)*128
+    const w=block(right-left+width),h=block(bottom-top+width)
+    if(canvas.width<w)canvas.width=w
+    if(canvas.height<h)canvas.height=h
+    place(mark,head.x,head.y)
+    place(canvas,left-head.x,top-head.y)
+    const ctx=canvas.getContext('2d')
+    ctx.clearRect(0,0,canvas.width,canvas.height)
+    ctx.fillStyle='#ff80ab'
+    let previous=path[0]
+    for(const p of path){
+      const dx=p.x-previous.x,dy=p.y-previous.y
+      const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/Math.max(1,width*.12)))
+      for(let j=1;j<=steps;j++){
+        const f=j/steps
+        const age=now-previous.at-(p.at-previous.at)*f
+        const strength=clamp(1-age/life)
+        const d=width*(.32+.68*strength)
+        const x=previous.x+dx*f-left,y=previous.y+dy*f-top
+        ctx.globalAlpha=strength*strength*(textured ? .53:.4)
+        if(textured)ctx.drawImage(texture,x-d/2,y-d/2,d,d)
+        else{
+          ctx.beginPath()
+          ctx.arc(x,y,d/2,0,2*Math.PI)
+          ctx.fill()
+        }
+      }
+      previous=p
+    }
+    frame=requestAnimationFrame(drawTrail)
+  }
+  function trail(e,state,layer){
+    if(mark&&(trailState!==state||mark.parentNode!==layer))clearTrail()
+    if(!mark){
+      trailState=state
+      mark=overlay('waveTrail',layer)
+      canvas=document.createElement('canvas')
+      mark.append(canvas)
+      place(mark,e.clientX,e.clientY)
+      texture=null
+      if(state.tail){
+        texture=new Image()
+        texture.src=state.tail
+      }
+    }
+    const samples=e.getCoalescedEvents?.()
+    const now=performance.now()
+    for(const sample of samples?.length?samples:[e]){
+      const p={x:sample.clientX,y:sample.clientY,at:now+sample.timeStamp-e.timeStamp}
+      if(p.x<0||p.y<0||p.x>=innerWidth||p.y>=innerHeight)continue
+      // Collapse excess input samples without losing the start of each curve.
+      if(path.length>1&&p.at-path.at(-2).at<3)path[path.length-1]=p
+      else path.push(p)
+    }
+    if(path.length>128)path.splice(0,path.length-128)
+    if(!frame)frame=requestAnimationFrame(drawTrail)
+  }
+  function expand(e,state,layer){
+    clearPress()
+    if(root.classList.contains('still'))return
+    const img=state.image
+    const size=img?state.size:26
+    const hotspot=n=>Math.round((size-1)*(img?n:.5))
+    const x=hotspot(state.x),y=hotspot(state.y)
+    press=overlay('wavePress',layer)
+    pressState=state
+    const face=document.createElement('i')
+    face.style.cssText='width:'+size+'px;height:'+size+'px;left:-'+x+'px;top:-'+y+'px;transform-origin:'+x+'px '+y+'px'
+    if(img)face.style.backgroundImage='url("'+img+'")'
+    else{
+      press.classList.add('pulse')
+      release=setTimeout(clearPress,250)
+    }
+    press.append(face)
+    place(press,e.clientX,e.clientY)
+  }
+  function pointer(e){
+    if(e.pointerType==='touch'||root.classList.contains('saving'))return
+    const target=e.target
     const preview=target.id==='cursorTry'
     const state=preview?draft:saved
-    if(!state?.trail||!preview&&!root.classList.contains('custom'))return
-    const text=target.isContentEditable||target.tagName==='TEXTAREA'||target.tagName==='INPUT'&&textTypes.has(target.type)
-    if(text||event.clientX<0||event.clientY<0||event.clientX>=innerWidth||event.clientY>=innerHeight)return clearTrail()
-    if(event.timeStamp-previous<15)return
-    previous=event.timeStamp
-    const mark=document.createElement('i')
-    mark.className='waveTrail'
-    mark.setAttribute('aria-hidden','true')
-    const size=Math.round(state.size*(state.tail ? .65 : .21))
-    mark.style.cssText='width:'+size+'px;height:'+size+'px;left:'+event.clientX+'px;top:'+event.clientY+'px'
-    if(state.tail)mark.style.background='center / contain no-repeat url("'+state.tail+'")'
-    const layer=target.closest?.('dialog,[popover]')||document.body
-    layer.append(mark)
-    marks.set(mark,setTimeout(()=>{marks.delete(mark);mark.remove()},240))
-  },{passive:true})
+    const enabled=state&&(preview||root.classList.contains('custom'))
+    if(!enabled||(!press&&!state.trail&&e.type==='pointermove')){
+      if(mark||press)resetPointer()
+      return
+    }
+    if(target.isContentEditable||target.matches('textarea,input:not([type]),input:is([type=text],[type=search],[type=number],[type=password],[type=email],[type=url],[type=tel]),#cursorPoint')||
+       e.clientX<0||e.clientY<0||e.clientX>=innerWidth||e.clientY>=innerHeight)return resetPointer()
+    const layer=target.closest('dialog,[popover]')||document.body
+    if(e.type==='pointerdown')expand(e,state,layer)
+    if(press&&(pressState!==state||press.parentNode!==layer))clearPress()
+    if(press&&state.image){
+      if(pressed!==target){
+        pressed?.classList.remove('wavePressed')
+        pressed=target
+        pressed.classList.add('wavePressed')
+      }
+      place(press,e.clientX,e.clientY)
+    }
+    if(state.trail&&e.type==='pointermove')trail(e,state,layer)
+    else if(!state.trail&&mark)clearTrail()
+  }
+  document.addEventListener('pointermove',pointer,{passive:true,capture:true})
+  document.addEventListener('pointerdown',pointer,{passive:true,capture:true})
+  document.addEventListener('pointerup',()=>{
+    if(!press||!pressState.image)return
+    press.classList.add('released')
+    clearTimeout(release)
+    release=setTimeout(clearPress,145)
+  },true)
+  root.addEventListener('pointerleave',resetPointer)
+  for(const name of ['pointerleave','pointercancel','visibilitychange'])document.addEventListener(name,resetPointer)
+  for(const name of ['blur','wave-power','wave-visibility'])window.addEventListener(name,resetPointer)
+  document.addEventListener('close',e=>{
+    if(!e.target.open&&(e.target.contains(mark)||e.target.contains(press)))resetPointer()
+  },true)
+  byId('customCursor')?.addEventListener('change',resetPointer)
 
   const editor=byId('cursorEditor')
   if(!editor)return
@@ -144,9 +268,9 @@
   function draw(){
     byId('cursorName').textContent=draft.name
     byId('cursorSize').value=draft.size
-    byId('cursorSize').style.setProperty('--progress',(draft.size-16)/56*100+'%')
+    byId('cursorSize').style.setProperty('--progress',(draft.size-16)/112*100+'%')
     byId('cursorTrail').checked=draft.trail
-    byId('cursorValue').textContent=draft.size+' px'
+    byId('cursorValue').textContent=Number((draft.size/64).toFixed(2))+'× · '+draft.size+' px'
     byId('cursorAnchor').value=draft.corner?'corner':draft.x===.5&&draft.y===.5?'center':'manual'
     point.querySelector('img').src=render(bitmap,96)
     target.style.left=draft.x*100+'%'

@@ -28,19 +28,19 @@
       display=capsuleView.read({...display,...next})
       localStorage.capsuleDisplay=JSON.stringify(display)
       player.capsuleDisplay(display)
-      if(dialog.open||!$('capsulePane').hidden)renderCapsule()
+      renderCapsule()
     }
     for(const button of sizes)button.onclick=()=>change({size:button.dataset.size})
     for(const button of themes)button.onclick=()=>change({theme:button.dataset.theme})
     for(const button of alignment)button.onclick=()=>{
       change({align:button.dataset.align})
-      if((dialog.open||!$('capsulePane').hidden)&&display.align==='free')slider.focus()
+      if(display.align==='free')slider.focus()
     }
     slider.oninput=()=>change({position:slider.valueAsNumber,align:'free'})
     $('capsuleColor').oninput=()=>change({color:$('capsuleColor').value})
     $('capsuleReset').onclick=()=>change(capsuleView.read())
-    $('capsuleDone').onclick=()=>(dialog.open?dialog:$('preferences')).close()
-    // Both entry points use the same live preview and the same controls.
+    $('capsuleDone').onclick=()=>$('capsuleControls').closest('dialog').close()
+    // Share one live preview, including its drag handler, across all three views.
     function showCapsule(panel){
       panel.append($('capsuleControls'))
       renderCapsule()
@@ -54,6 +54,20 @@
     }
     $('capsuleOpen').onclick=()=>showCapsule(dialog)
     $('capsuleTab').addEventListener('click',()=>showCapsule($('capsulePane')))
+    $('studioTabs').hidden=false
+    function studioTab(bar){
+      $('studioDesign').hidden=bar
+      $('studioCapsule').hidden=!bar
+      for(const b of [$('studioMini'),$('studioBar')]){
+        const selected=bar===(b===$('studioBar'))
+        b.classList.toggle('active',selected)
+        b.setAttribute('aria-pressed',String(selected))
+      }
+      if(bar)showCapsule($('studioCapsule'))
+    }
+    $('studioBar').onclick=()=>studioTab(true)
+    $('studioMini').onclick=()=>studioTab(false)
+    $('studio').addEventListener('close',()=>studioTab(false))
     capsuleView.drag(rail,()=>({travel:rail.clientWidth-$('pill').offsetWidth,position:display.position}),
       position=>change({position,align:'free'}))
     player.capsuleDisplay(display)

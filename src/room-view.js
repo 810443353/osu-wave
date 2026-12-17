@@ -6,6 +6,7 @@ roomSession=(()=>{
   let frame,received=0,local,lookup,library,sequence=0,cache,reading=false
   const hosting=()=>!!session&&host&&live
   const following=()=>!!session&&!host&&live
+  const guestPlaying=()=>following()&&guest&&!guest.paused
   const invited=()=>session&&host&&mode==='waiting'&&discordToggle.checked&&$('roomDiscord').checked
   const invitation=()=>invited()?code:undefined
   const message=s=>{status.textContent=s?tr(s):''}
@@ -36,6 +37,8 @@ roomSession=(()=>{
       guest.init({context:()=>outputs.effects(),changed:()=>{},unavailable:()=>message('Обработка звука недоступна'),
         pitch:()=>guestTone,level:surface.level,analyze:surface.analyze,next:()=>undefined,segment:()=>true})
       guest.addEventListener('loadedmetadata',align)
+      guest.addEventListener('play',updatePlayButton)
+      guest.addEventListener('pause',updatePlayButton)
       guest.addEventListener('error',()=>{if(following()&&guest.error)missing()})
     }
     guest.configure({...audio.prefs,fade:0})
@@ -81,6 +84,7 @@ roomSession=(()=>{
   function display(s,cover){
     const song=s?.song
     $('roomTitle').textContent=song?.title||tr('Ожидание локальной карты')
+    if(following())$('roomBadge').title=['Listen Together',song?.artist,$('roomTitle').textContent].filter(Boolean).join(' · ')
     $('roomArtist').textContent=song?.artist||''
     const next=$('roomNext')
     next.textContent=s?.next?tr('Следующий трек')+' · '+[s.next.artist,s.next.title].filter(Boolean).join(' — '):''
@@ -213,6 +217,9 @@ roomSession=(()=>{
     hide('roomPath',done)
     hide('roomBadge',done)
     $('roomBadge').classList.toggle('waiting',mode==='request')
+    $('roomBadge').classList.toggle('live',live)
+    $('roomCount').textContent=live?'2/2':mode==='waiting'?'1/2':'…'
+    $('roomBadge').title='Listen Together · '+tr(live?'Слушаете вместе':labels[next]||'В комнате')
     hide('roomInvite',!host||mode!=='waiting')
     hide('roomVerify',!['request','pending'].includes(mode))
     hide('roomDecision',!host)
@@ -221,9 +228,9 @@ roomSession=(()=>{
     hide('roomSound',host)
     hide('roomMap',true)
     hide('roomActions',done)
-    hide('roomHide',!host)
     $('roomLeave').textContent=tr(host?'Закрыть комнату':'Выйти из комнаты')
-    $('roomClose').title=tr(!done&&!host?'Выйти из комнаты':'Закрыть')
+    $('roomClose').title=tr(done?'Закрыть':'К плееру')
+    $('roomClose').setAttribute('aria-label',$('roomClose').title)
     message(live?(host?'Вы ведущий · 2 из 2':'Сверяем запись…'):labels[next])
     if(mode==='waiting'){
       $('roomCode').value=code
@@ -240,10 +247,11 @@ roomSession=(()=>{
         $('roomHold').textContent=tr(held?'Догнать':'Пауза')
       }
     }
+    updatePlayButton()
+    if(done&&!dialog.open&&next!=='left')toast(tr(labels[next]))
     if(wasHost){
       audio.reconcile()
       shareTrack()
-      if(done&&!dialog.open&&next!=='left')toast(tr(labels[next]))
     }
   }
   async function peerFactory(id,network){
@@ -304,7 +312,6 @@ roomSession=(()=>{
   // A queued close event can arrive after a Discord invitation reopens the dialog.
   function dismiss(){
     $('roomPassword').value=''
-    if(!host)stop()
     $('roomInput').value=''
     if(!session)message('')
   }
@@ -319,5 +326,5 @@ roomSession=(()=>{
     $('roomDiscordHint').textContent=hint
     if(!dialog.open)toast(hint)
   }
-  return {following,hosting,control,discordChanged,invitation,invite,stop,unsupported}
+  return {following,guestPlaying,hosting,control,discordChanged,invitation,invite,stop,unsupported}
 })()

@@ -14,9 +14,9 @@ class CursorSession {
 
     static int Run(bool check) {
         byte[] data = Convert.FromBase64String(Console.ReadLine());
-        if (data.Length < 44 || data.Length > 24000) return 2;
+        if (data.Length < 44 || data.Length > 67628) return 2;
         int n = BitConverter.ToInt32(data,8);
-        if (n < 16 || n > 72 || BitConverter.ToUInt16(data,0) >= n ||
+        if (n < 16 || n > 128 || BitConverter.ToUInt16(data,0) >= n ||
             BitConverter.ToUInt16(data,2) >= n || BitConverter.ToInt32(data,4) != 40 ||
             BitConverter.ToInt32(data,12) != 2*n || BitConverter.ToUInt16(data,16) != 1 ||
             BitConverter.ToUInt16(data,18) != 32 || BitConverter.ToInt32(data,20) != 0 ||

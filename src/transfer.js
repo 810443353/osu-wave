@@ -47,7 +47,7 @@ function createTransfer(music,shortcuts,sound,capsule){
     })
     return {
       ...fields(p,'design lang order speed customRate keepPitch ncDrums waveHits waveHitVolume waveLyricMode originalTitles originalArtists'),
-      appearance:fields(p.appearance,'customCursor spin grain dots powerSave animations'),
+      appearance:fields(p.appearance,'customCursor spin grain dots powerSave animations motionChosen'),
       miniDisplay:fields(p.miniDisplay,'auto delay text position opacity width alpha'),
       capsuleDisplay:capsule.read(p.capsuleDisplay),keys,
       waveCursor:cur?{...fields(cur,'size x y corner trail'),name:safe(cur.name,80),image:image(cur.image),tail:image(cur.tail)}:undefined,

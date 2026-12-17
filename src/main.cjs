@@ -66,7 +66,6 @@ ipcMain.handle('setup',(event,lang,bindings)=>{
   updateTray()
   return failed
 })
-let working=false
 let identity,libraryIndex=new Map()
 let lastfm
 ipcMain.handle('lastfm',(event,action,value)=>trusted(event)&&lastfm?lastfm.handle(action,value):null)
@@ -265,13 +264,9 @@ ipcMain.handle('artist-data',async(event,action,name,entry)=>{
     return true
   }catch{return false}
 })
-ipcMain.handle('catalogue',()=>{
-  const {rows,packs}=require('./owc.json')
-  return rows.map(t=>({...t,downloadable:!!packs[t.year+' '+t.stage]}))
-})
+ipcMain.handle('catalogue',()=>require('./owc.json').rows)
 ipcMain.handle('map',async(_,action,id)=>{
-  const {rows,packs}=require('./owc.json')
-  const t=rows.find(row=>row.mapId===id)
+  const t=require('./owc.json').rows.find(row=>row.mapId===id)
   if(action==='set'&&Number.isSafeInteger(id)&&id>0)
     return shell.openExternal('https://osu.ppy.sh/beatmapsets/'+id)
   if(action==='site' && t){
@@ -279,22 +274,7 @@ ipcMain.handle('map',async(_,action,id)=>{
     return true
   }
   if(action==='folder' && fs.existsSync(downloads))return shell.openPath(downloads)
-  if(working)return 'busy'
-  working=true
-  try{
-    const archive=require('./packs.cjs')
-    if(action==='import'){
-      const result=await dialog.showOpenDialog(win,{title:tr('Импорт карты'),properties:['openFile'],
-        filters:[{name:'osu! (.osz)',extensions:['osz']}]})
-      if(result.canceled)return
-      return await archive.importFile(result.filePaths[0],downloads)
-    }
-    const pack=t && packs[t.year+' '+t.stage]
-    if(action!=='download'||!pack)return 'unavailable'
-    const bytes=await archive.download(pack,t.setId)
-    return await archive.unpack(bytes,downloads,t)
-  }catch{return 'unavailable'}
-  finally{working=false}
+  return false
 })
 // Reassert the capsule's z-order while Explorer animates the main window.
 function keepCapsule(){
@@ -600,8 +580,8 @@ ipcMain.handle('library',async(event,action,imports=true,previous)=>{
     autoDiscover=false
   }
   const paths=sources()
-  const incremental=updated||['auto','install','hideImports','showImports'].includes(action)
-  const result=await library.refresh(paths,incremental,action==='install'?downloads:undefined)
+  const incremental=updated||['auto','hideImports','showImports'].includes(action)
+  const result=await library.refresh(paths,incremental)
   if(result && !result.errors.length)await library.save(paths,cache).catch(()=>{})
   return visibleLibrary(result)
 })

@@ -246,6 +246,9 @@ form{gap:12px}
 form input{min-width:0}
 #toast{position:fixed;top:76px;left:20px;background:#271c30e8;padding:8px 18px;border-radius:12px;z-index:6;max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 2px 8px #15091280}
 #studio{width:708px}
+#studioTabs{margin-top:8px;gap:24px}
+#studioTabs button{gap:9px;font-size:14px}
+#studioCapsule{margin-top:22px}
 .studio-layout{display:grid;grid-template-columns:1fr 420px;gap:22px;margin-top:22px}
 .theme-list{contain:size;min-width:0;display:flex;flex-direction:column;border-right:1px solid var(--line);padding-right:10px}
 #newTheme{justify-content:flex-start;color:var(--pink);padding:0 10px;margin-bottom:8px;gap:10px}
@@ -361,7 +364,6 @@ select{height:34px;padding:0 6px;background:var(--base);cursor:var(--aim)}
   #seek::-webkit-slider-thumb{width:0}
   #toast{left:5%;top:9px;bottom:auto;max-width:90%}
 }
-@media(prefers-reduced-motion:reduce){*:not(.label),*:before,*:after{animation:none!important;transition:none!important}}
 
 
 
@@ -558,19 +560,17 @@ select{height:34px;padding:0 6px;background:var(--base);cursor:var(--aim)}
 @keyframes waveFade{from{opacity:0}}
 @keyframes wavePageA{from{opacity:.3;translate:9px 0}}
 @keyframes wavePageB{from{opacity:.3;translate:9px 0}}
-@media(prefers-reduced-motion:no-preference){
-  [data-slide=a]{animation:wavePageA .21s cubic-bezier(.15,.83,.26,1)}
-  [data-slide=b]{animation:wavePageB .21s cubic-bezier(.15,.83,.26,1)}
-  /* Fixed cursor marks use viewport coordinates even during the first frame.
-     Translate inner panes only. Transforming a top layer changes their origin. */
-  dialog[open]::backdrop,dialog[open],[popover]:popover-open,#browsePane:not([hidden]){animation:waveFade .17s ease-out}
-  #queuePane,#artistPane,#preferences>[id$=Pane],#mixMenu .mixDials,
-  #lyricPanel,#lyricEditor,#artStage,#toast,#settingMatches,#roomEntry,#roomConnected{
-    animation:waveIn .19s cubic-bezier(.16,.76,.25,1)
-  }
-  #preferences input[type=checkbox]:before{transition:transform .16s ease-out}
-  #preferences input[type=checkbox]{transition:background .16s ease-out}
+[data-slide=a]{animation:wavePageA .21s cubic-bezier(.15,.83,.26,1)}
+[data-slide=b]{animation:wavePageB .21s cubic-bezier(.15,.83,.26,1)}
+/* Fixed cursor marks use viewport coordinates even during the first frame.
+   Translate inner panes only. Transforming a top layer changes their origin. */
+dialog[open]::backdrop,dialog[open],[popover]:popover-open,#browsePane:not([hidden]){animation:waveFade .17s ease-out}
+#queuePane,#artistPane,#preferences>[id$=Pane],#mixMenu .mixDials,
+#lyricPanel,#lyricEditor,#artStage,#toast,#settingMatches,#roomEntry,#roomConnected{
+  animation:waveIn .19s cubic-bezier(.16,.76,.25,1)
 }
+#preferences input[type=checkbox]:before{transition:transform .16s ease-out}
+#preferences input[type=checkbox]{transition:background .16s ease-out}
 :root.still *:not(.label),:root.still *:before,:root.still *:after,:root.still dialog::backdrop,
 :root.still #player *:not(.label),:root.saving #player *{
   animation:none!important;transition:none!important;scroll-behavior:auto!important
@@ -592,8 +592,7 @@ select{height:34px;padding:0 6px;background:var(--base);cursor:var(--aim)}
 #resetKeys{color:var(--pink);margin-top:10px;padding-left:0}
 
 option{background:#24232a;color:#eee}
-#importMap{gap:4px;font-size:12px;padding:0 4px}
-#importMap svg,#downloads svg{width:16px}
+#downloads svg{width:16px}
 #pool{display:flex;align-items:center;gap:7px;padding:9px 0;border-bottom:1px solid var(--line)}
 #pool select,#pool button{font-size:12px;font-weight:650;height:31px;padding:0 8px;white-space:nowrap}
 #pool select{min-width:0;background:#ffffff08}
@@ -612,7 +611,6 @@ option{background:#24232a;color:#eee}
 .poolRow button{min-width:24px;width:24px;padding:0}
 .poolRow button svg{width:16px}
 .poolRow button:has([data-shape=import]){color:var(--pink)}
-.poolRow .loading svg{animation:rotate .8s linear infinite}
 .poolRow .origin{font-size:11px;letter-spacing:0;text-transform:none}
 nav{gap:0;justify-content:space-between}
 nav button{white-space:nowrap;gap:5px}
@@ -641,9 +639,6 @@ nav button{white-space:nowrap;gap:5px}
 @media(max-width:1000px){
   #sort span{display:none}
   #sort{gap:0}
-}
-@media(max-width:880px){
-  #importMap{font-size:0;gap:0}
 }
 @media(max-height:700px){
   #preferences{padding-block:15px}

@@ -396,7 +396,6 @@ const shelf=(()=>{
     $('saveMix').hidden=!selected?.mix&&page!=='artist'
     $('localOnly').hidden=!selected||game||!!selected.mix
     $('localOnly').setAttribute('aria-pressed',String(localOnly))
-    $('importMap').hidden=game||!!selected
     $('refresh').hidden=!game&&!!selected
     $('downloads').hidden=game||!!selected||!hasDownloads
     let heading=tr('Библиотека')

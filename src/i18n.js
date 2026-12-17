@@ -321,6 +321,7 @@ Nightcore · ×1,5 с повышением тона|Nightcore · ×1.5 with high
 Отклонить|Decline|拒否
 Открыть карту|Open beatmap|マップを開く
 Выйти из комнаты|Leave room|退出
+В комнате|In room|入室中
 Закрыть комнату|End room|ルームを終了
 К плееру|Back to player|プレイヤーに戻る
 Догнать|Catch up|再同期
@@ -378,7 +379,7 @@ Discord не принял приглашение. Отправьте код др
 Для OAuth вход проходит в браузере. Локальный адрес 127.0.0.1 принимает одноразовый ответ. Плеер отправляет Client ID и Client Secret только на osu.ppy.sh, не сохраняет их и токены. Плеер запрашивает отзыв токена после проверки ID.|OAuth uses your browser and a one-time callback on 127.0.0.1. The player sends the Client ID and Client Secret only to osu.ppy.sh and does not save them or tokens. It requests token revocation after verifying your ID.|ブラウザーでログインし、127.0.0.1 で一度だけ応答を受け取ります。Client ID と Client Secret は osu.ppy.sh にのみ送信します。これらとトークンは保存せず、ID 確認後に失効を要求します。
 Поиск отправляет ник или ID на osu!. Плеер хранит на устройстве копию профиля и публичных подборок. Чтобы удалить её, откройте меню профиля и выйдите из osu!wave. При запуске данные старше суток обновляются автоматически.|Search sends a name or ID to osu!. The player keeps a copy of your profile and public lists on this device. To delete it, sign out of osu!wave from the profile menu. Data older than a day refreshes at startup.|検索時に名前か ID を osu! に送信します。プロフィールと公開リストは端末に保存されます。削除するにはプロフィールメニューから osu!wave をログアウトしてください。1日を過ぎたデータは起動時に更新します。
 Медиа и карты|Media and beatmaps|メディアとマップ
-a.ppy.sh и assets.ppy.sh отдают аватары и обложки, b.ppy.sh — превью, packs.ppy.sh — карты. Серверы видят ваш IP и запрошенные ресурсы. Изображения могут остаться в кэше.|a.ppy.sh and assets.ppy.sh serve images, b.ppy.sh serves previews and packs.ppy.sh serves maps. These servers receive your IP and resource requests. Images may be cached.|画像は a.ppy.sh と assets.ppy.sh、試聴は b.ppy.sh、マップは packs.ppy.sh を使用します。サーバーに IP とリクエストが送信され、画像がキャッシュされることがあります。
+a.ppy.sh и assets.ppy.sh отдают аватары и обложки, b.ppy.sh — превью. Серверы видят ваш IP и запрошенные ресурсы. Изображения могут остаться в кэше.|a.ppy.sh and assets.ppy.sh serve images, b.ppy.sh serves previews. These servers receive your IP and resource requests. Images may be cached.|画像は a.ppy.sh と assets.ppy.sh、試聴は b.ppy.sh を使用します。サーバーに IP とリクエストが送信され、画像がキャッシュされることがあります。
 Политика конфиденциальности osu!|osu! privacy policy|osu! プライバシーポリシー
 Сохранить оригинал|Save original|元の画像を保存
 Оригинал сохранён|Original saved|画像を保存しました
@@ -574,7 +575,6 @@ NC   ×1,5|NC   ×1.5|NC   1.5倍速
 1/8|Round of 16|ベスト16
 1/16|Round of 32|ベスト32
 Сменить сортировку|Change sort order|並び順を変更
-Импорт карты|Import a beatmap|ビートマップを読み込む
 Открыть загрузки|Open downloads|ダウンロード先を開く
 Обновить вручную|Refresh|更新
 Трек, исполнитель или маппер|Song, artist or mapper|曲名・アーティスト・マッパー
@@ -608,7 +608,7 @@ osu!wave — бесплатный независимый плеер для со�
 Файл .osuwave хранит название плейлиста, порядок песен, исполнителей, названия треков и доступные ID карт. В нём нет аудио и путей к файлам. У друга плеер ищет песни в его собственной библиотеке.|A .osuwave file stores the playlist name, track order, artists, song titles and available beatmap IDs. It contains no audio or file paths. Your friend’s player looks for songs in their own library.|.osuwave ファイルにはプレイリスト名、曲順、アーティスト名、曲名、利用可能な譜面 ID が入ります。音源やファイルのパスは含まれません。友達のプレイヤーは友達自身のライブラリから曲を探します。
 Плеер читает карты с этого компьютера. Коллекция автора в установку не входит. Для osu!stable выберите папку Songs, для osu!lazer — папку с client.realm и files. Запускать игру и входить в аккаунт не нужно.|The player reads beatmaps on this computer. The developer’s collection isn’t included. For osu!stable, select Songs. For osu!lazer, select the folder containing client.realm and files. You can listen without opening the game or signing in.|このパソコンのビートマップを読み込みます。開発者の曲は含まれません。osu!stable は Songs フォルダー、osu!lazer は client.realm と files があるフォルダーを選択してください。ゲームの起動やログインは不要です。
 Почему звучит только фрагмент?|Why do I hear only a preview?|曲の一部しか聴けないのはなぜですか？
-Превью — короткий отрывок с сайта osu!. Для полной версии установите карту в игре или импортируйте свой файл .osz. После сканирования трек появится в библиотеке.|A preview is a short clip from osu!. For the full track, install the beatmap in the game or import your .osz file. The track will appear in your library after the scan.|プレビューでは osu! サイトの短い音源を再生します。曲全体を聴くには、ゲームにマップを追加するか .osz ファイルをインポートしてください。スキャン後にライブラリに表示されます。
+Превью — короткий отрывок с сайта osu!. Для полной версии откройте файл .osz в osu!. После сканирования трек появится в библиотеке.|A preview is a short clip from osu!. For the full track, open the .osz file in osu!. The track will appear in your library after the scan.|プレビューでは osu! サイトの短い音源を再生します。曲全体を聴くには、osu! で .osz ファイルを開いてください。スキャン後にライブラリに表示されます。
 Где включить сториборд?|How do I turn on a storyboard?|ストーリーボードを表示するには？
 Если в карте есть поддерживаемое видео или сториборд с нужными файлами, над пластинкой появится переключатель. В мини-плеере нажмите на обложку. У онлайн-превью доступна только обложка.|A switch appears above the record when a beatmap contains a supported video or storyboard and its files. In the mini player, click the cover. Online previews show only the cover.|対応する動画やストーリーボードのファイルが揃っていると、レコードの上に切り替えボタンが表示されます。ミニプレイヤーではジャケットをクリックします。オンラインプレビューはジャケットのみです。
 Как показать трек в Discord?|How can I show a song on Discord?|Discord に再生中の曲を表示するには？
@@ -813,12 +813,8 @@ PNG, JPG или WebP до 8 МБ|PNG, JPG or WebP up to 8 MB|8 MB 以下の PNG�
 Групповой этап|Group stage|グループステージ
 Квалификация|Qualifiers|予選
 За 3-е место|Third place|3位決定戦
-Скачать карту|Download beatmap|マップをダウンロード
 Открыть на osu!|Open on osu!|osu! で開く
-Скачивание…|Downloading…|ダウンロード中…
-Карта добавлена|Beatmap added|マップを追加しました
-Уже идёт загрузка|A download is in progress|ダウンロード中です
-Не удалось загрузить. Откройте карту на osu! и импортируйте .osz|Download unavailable. Open the map on osu! and import its .osz file.|取得できません。osu! から .osz をダウンロードして読み込んでください。
+Не удалось открыть страницу карты на osu!|Could not open the beatmap page on osu!|osu! のマップページを開けませんでした
 Клавиши уже заняты|Already in use|使用中のキーです
 Нажмите сочетание|Press a shortcut|キーを押してください
 Нажмите кнопку и любую клавишу. Повторный клик отменяет ввод. × снимает назначение.|Click a binding and press a key. Click again to cancel. × clears the binding.|ボタンをクリックしてキーを押します。再クリックでキャンセル、×で解除します。

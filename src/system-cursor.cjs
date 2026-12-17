@@ -3,7 +3,7 @@ const {existsSync}=require('node:fs')
 const {spawn}=require('node:child_process')
 // Win32 RT_CURSOR = two hotspot words, BITMAPINFOHEADER, bottom-up BGRA and AND mask.
 function resource(bitmap,n,x,y){
-  if(!Buffer.isBuffer(bitmap)||!Number.isInteger(n)||n<16||n>72||bitmap.length!==n*n*4||
+  if(!Buffer.isBuffer(bitmap)||!Number.isInteger(n)||n<16||n>128||bitmap.length!==n*n*4||
      ![x,y].every(v=>Number.isInteger(v)&&v>=0&&v<n))throw Error('Invalid cursor')
   const stride=4*Math.ceil(n/32)
   const data=Buffer.alloc(44+bitmap.length+stride*n)
@@ -57,9 +57,9 @@ function create(nativeImage,checkOnly=false){
     }
     if(action!=='test'||child)return status
     try{
-      if(typeof v?.image!=='string'||v.image.length>50000||!/^data:image\/png;base64,[a-zA-Z0-9+/]+=*$/.test(v.image))return 'error'
+      if(typeof v?.image!=='string'||v.image.length>130000||!/^data:image\/png;base64,[a-zA-Z0-9+/]+=*$/.test(v.image))return 'error'
       const bytes=Buffer.from(v.image.slice(22),'base64')
-      if(bytes.length<33||bytes.readUInt32BE(16)!==v.size||bytes.readUInt32BE(20)!==v.size||v.size>72)return 'error'
+      if(bytes.length<33||bytes.readUInt32BE(16)!==v.size||bytes.readUInt32BE(20)!==v.size||v.size>128)return 'error'
       const image=nativeImage.createFromDataURL(v.image)
       const buffer=resource(image.toBitmap(),v.size,v.x,v.y)
       const proc=spawn(exe,[checkOnly?'--check':'--session'],{windowsHide:true,stdio:['pipe','pipe','ignore']})

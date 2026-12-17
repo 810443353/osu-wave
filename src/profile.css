@@ -167,11 +167,6 @@ nav{justify-content:flex-start;gap:clamp(12px,2vw,40px)}
   #art:has(#artModes[hidden]) .deck,#art:has(#artModes[hidden]) #sleeve{-webkit-app-region:drag}
   #art:has(#artModes:not([hidden])) :is(#sleeve,.deck){pointer-events:auto}
   #artModes svg{pointer-events:none}
-  @media(prefers-reduced-motion:reduce){
-    #player :is(#controls,#miniSpeed,#miniPin,#miniSettings,.miniGrip,#dismiss,#artModes,.time,#caption,.veil,.ornaments,#idleTitle){
-      transition-duration:.20s!important
-    }
-  }
   #artModes{top:min(41px,29vh);right:12px;border:none;padding:0;background:#10101899;backdrop-filter:blur(8px)}
   .miniGrip{
     position:absolute;display:grid;place-items:center;top:34px;bottom:57px;width:11px;
