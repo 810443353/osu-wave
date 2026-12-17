@@ -55,6 +55,133 @@ function prepare(tracks,temp){
 async function capture({win,wc,js,until,delay}){
   const dir=path.resolve('dist','release-screens')
   fs.mkdirSync(dir,{recursive:true})
+  if(process.argv.includes('--dialogs')){
+    win.setSize(820,550)
+    await until("innerWidth===820&&innerHeight===550")
+    await js("$('lang').value='en';$('lang').onchange();$('appearance').click();$('lookTab').click()")
+    await until("$('preferences').open")
+    for(const level of [80,0]){
+      await js("$('grain').value="+level+";$('grain').dispatchEvent(new Event('input'));$('preferences').scrollTop=9999")
+      await until("$('preferences').scrollTop>60")
+      await wc.capturePage()
+      await delay(1100)
+      const snap=await wc.capturePage()
+      const [x,y,width,height]=await js("(()=>{const b=$('preferences').getBoundingClientRect();return [b.x,b.y,b.width,b.height]})()")
+      const scale=snap.getSize().width/820
+      // Sample the empty padding on both sides of the old seam, away from text.
+      function colors(top){
+        const bytes=snap.crop({x:Math.round((x+8)*scale),y:Math.round((y+top)*scale),width:8,height:26}).toBitmap()
+        return new Set(bytes.filter((_,i)=>i%4===0)).size
+      }
+      const counts=[colors(30),colors(height-50)]
+      console.log('Dialog grain',level,counts)
+      if(level)fs.writeFileSync(path.join(dir,'settings-after.png'),snap.toPNG())
+      assert.ok(width<820&&counts.every(n=>level?n>3:n===1))
+    }
+    const captureDialog=async name=>{
+      await wc.capturePage()
+      await delay(800)
+      fs.writeFileSync(path.join(dir,name+'.png'),(await wc.capturePage()).toPNG())
+    }
+    await js("$('preferences').close();$('grain').value=38;$('grain').dispatchEvent(new Event('input'))")
+    for(const id of ['preferences','folders','cursorEditor','playerHelp','room','recordEditor']){
+      assert.ok(await js(`(()=>{
+        const dialog=$('${id}')
+        return getComputedStyle(dialog,'::before').content==='none'&&
+          getComputedStyle(dialog).backgroundImage.includes('data:image/png')
+      })()`),id)
+    }
+    await js("startList(all,all[0]);$('lang').value='ru';$('lang').onchange()")
+    await until("!audio.paused&&$('image').naturalWidth>0")
+    await js("audio.pause();$('recordToggle').dispatchEvent(new MouseEvent('mouseover'))")
+    assert.ok(await js("$('recordEdit').hidden&&!$('recordEditor').open"))
+    await js("$('recordToggle').click()")
+    await delay(450)
+    assert.ok(await js("!$('recordEdit').hidden&&!$('recordEditor').open&&$('recordEdit').getBoundingClientRect().left>$('sleeve').getBoundingClientRect().right"))
+    await js("$('recordEdit').click();$('recordChoices').children[1].click()")
+    await captureDialog('record-choices')
+    await js("$('recordColor').value='#53b7f1';$('recordColor').dispatchEvent(new Event('input'));$('recordSave').click()")
+    assert.ok(await js("JSON.parse(localStorage.waveRecordLabel).color==='#53b7f1'&&$('record').querySelector('.label').dataset.design==='ring'"))
+    await delay(100)
+    win.setSize(1160,760)
+    await until("innerWidth===1160")
+    await captureDialog('record-open')
+    await js("$('recordEdit').click();$('recordReset').click();$('recordEditor').close()")
+    assert.equal(await js("JSON.parse(localStorage.waveRecordLabel).design"),'ring')
+    await delay(100)
+    await js(`(async()=>{
+      $('recordEdit').click()
+      const upload=(file)=>{
+        const dt=new DataTransfer()
+        dt.items.add(file)
+        $('recordFile').files=dt.files
+        return $('recordFile').onchange()
+      }
+      await upload(new File(['bad'],'bad.png',{type:'image/png'}))
+      if($('recordError').hidden)throw Error('Bad image accepted')
+      const c=document.createElement('canvas')
+      c.width=640;c.height=380
+      c.getContext('2d').fillRect(0,0,640,380)
+      const blob=await new Promise(r=>c.toBlob(r))
+      await upload(new File([blob],'test.png',{type:'image/png'}))
+      $('recordSave').click()
+    })()`)
+    assert.ok(await js("JSON.parse(localStorage.waveRecordLabel).photo.startsWith('data:image/png;base64,')&&!$('recordEditor').open"))
+    await js("$('recordToggle').click();$('sleeve').click()")
+    await until("$('coverView').open&&$('recordEdit').hidden")
+    await js("$('coverView').close()")
+    for(const lang of ['en','ru','ja']){
+      for(const height of [550,760]){
+        win.setSize(height===550?820:1160,height)
+        await until('innerHeight==='+height)
+        await js("$('lang').value='"+lang+"';$('lang').onchange()")
+        for(const host of [false,true]){
+          await js(`(()=>{
+            const host=${host}
+            $('roomEntry').hidden=true
+            for(const id of ['roomMember','roomTrack','roomPath','roomQueue','roomActions'])$(id).hidden=false
+            for(const id of ['roomMap','roomSound'])$(id).hidden=host
+            $('roomQueueHint').hidden=!host
+            $('roomPath').textContent=tr('Реле osu!wave')
+            $('roomStatus').textContent=tr(host?'Вы ведущий · 2 из 2':'Нет этой записи. Ждём следующий трек.')
+            $('roomMember').textContent=tr(host?'Гость комнаты':'Ведущий комнаты')+' · Aster (#12345)'
+            $('roomTitle').textContent='After the Last Train'
+            $('roomArtist').textContent='Aster Lane'
+            $('roomHold').textContent=tr('Догнать')
+            $('roomLeave').textContent=tr(host?'Закрыть комнату':'Выйти из комнаты')
+            $('roomPosition').textContent='1:10 / 7:01'
+            $('roomSpeed').textContent='1× · '+tr('Сдвиг тона')+' 0'
+            $('roomProgress').value=.17
+            $('roomRange').textContent='1–4 / 8'
+            $('roomSongs').replaceChildren()
+            for(let i=0;i<4;i++){
+              const row=tag('li'),meta=tag('div')
+              meta.append(tag('b',i===2?'A very long song title for a recording with multiple versions':all[i+1].title),tag('small',all[i+1].artist))
+              row.append(tag('span',String(i+1)),meta)
+              if(!host)row.append(i===1?tag('span',tr('На диске')):tag('button',tr('Скачать на osu!')))
+              $('roomSongs').append(row)
+            }
+            if(!$('room').open)$('room').showModal()
+          })()`)
+          await delay(190)
+          const issues=await js(`(()=>{
+            const d=$('room'),box=d.getBoundingClientRect()
+            const problems=[...d.querySelectorAll('button')].filter(b=>b.offsetWidth&&
+              (b.scrollWidth>b.clientWidth+1||b.getBoundingClientRect().right>box.right-5)).map(b=>b.id||b.textContent)
+            if(d.scrollWidth>d.clientWidth+1||d.scrollHeight>d.clientHeight+1)problems.push([d.scrollWidth,d.clientWidth,d.scrollHeight,d.clientHeight])
+            if($('roomSongs').clientHeight%$('roomSongs').firstElementChild.offsetHeight)problems.push('cropped row')
+            if(!$('roomMap').hidden&&$('roomMap').getBoundingClientRect().bottom>$('roomProgress').getBoundingClientRect().top-6)problems.push('map')
+            return problems
+          })()`)
+          if(!host&&(lang==='en'||height===550))await captureDialog('room-'+lang+'-'+height)
+          assert.deepEqual(issues,[],JSON.stringify({lang,height,host,issues}))
+        }
+        await js("$('room').close()")
+      }
+    }
+    console.log('PASS · scrolled grain, vinyl, local artwork, room buttons for host and listener at both sizes in three languages')
+    return
+  }
   await js("startList(all,all[0]);$('like').click();$('queueToggle').click()")
   await until("!audio.paused&&audio.readyState>=2&&current.title==='After the Last Train'")
   await js("audio.pause();audio.currentTime=12")

@@ -275,7 +275,7 @@ test('find game folders in standard locations without reconnecting known sources
   assert.deepEqual(discover({...params,platform:'linux'},[lazer]),[{root:custom,type:'lazer'}])
   assert.deepEqual(discover({...params,platform:'linux',appData:data}),[{root:custom,type:'lazer'}])
   const imports=path.join(home,'OWC')
-  assert.deepEqual(distinctRoots([path.dirname(stable),stable,path.join(lazer,'files'),lazer,imports,null,'relative'],imports),[stable,lazer])
+  assert.deepEqual(distinctRoots([path.dirname(stable),stable,path.join(lazer,'files'),lazer,imports,path.join(imports,'123'),null,'relative'],imports),[stable,lazer])
 })
 
 test('Windows finds stable with redirected environment, moved installation and custom Songs preference',t=>{
@@ -865,11 +865,13 @@ test('portable backup omits local paths and account, restores the queue by id an
     waveHistory:JSON.stringify([{...song,when:123}]),waveHidden:JSON.stringify([later]),
     waveQueue:JSON.stringify({rows:[[716,91,song.audio,song.source,0,1]],cursor:0,activeAudio:song.audio}),
     wavePosition:JSON.stringify({audio:song.audio,time:22}),favorites:JSON.stringify(['set:716'])}
+  from.waveRecordLabel=JSON.stringify({design:'night',color:'#53b7f1',photo:'file:///private.jpg'})
   const data=transfer.pack(from,[song])
   const raw=JSON.stringify(data)
   assert.doesNotMatch(raw,/file:|identity|sensitive|secret|globalTyping|discordPresence/)
   const imported=transfer.read(raw)
   const first=transfer.plan(imported,{},[target],true)
+  assert.deepEqual(JSON.parse(first.values.waveRecordLabel),{design:'night',color:'#53b7f1'})
   assert.equal(first.missing,1)
   assert.equal(first.values.global,'false')
   assert.equal(JSON.parse(first.values.keys).prev,'PageDown')
@@ -1107,6 +1109,31 @@ test('system cursor retains hotspot, bottom-up pixel alpha mask and rejects invi
   assert.throws(()=>resource(pixels,33,33,0))
   assert.equal(resource(Buffer.alloc(128*128*4,255),128,64,64).length,67628)
   assert.throws(()=>resource(Buffer.alloc(129*129*4,255),129,64,64))
+})
+test('Windows cursor session shares skin, hotspot and optional texture without paths',()=>{
+  const {sessionInput}=require('../src/system-cursor.cjs')
+  const image=n=>{
+    const data=Buffer.alloc(33)
+    data.writeUInt32BE(n,16)
+    data.writeUInt32BE(n,20)
+    return 'data:image/png;base64,'+data.toString('base64')
+  }
+  const nativeImage={createFromDataURL:url=>{
+    const size=Buffer.from(url.slice(22),'base64').readUInt32BE(16)
+    return {toBitmap:()=>Buffer.alloc(4*size*size,255)}
+  }}
+  const base={size:128,image:image(128),x:55,y:67,trail:false}
+  const [owner,arrow,hand,tail,mode]=sessionInput(nativeImage,base).split('\n')
+  assert.equal(+owner,process.pid)
+  assert.equal(arrow,hand)
+  assert.equal(tail,'dot')
+  assert.equal(mode,'plain')
+  const payload=sessionInput(nativeImage,{...base,hand:image(26),tail:image(64),trail:true}).split('\n')
+  assert.equal(Buffer.from(payload[2],'base64').readUInt16LE(0),13)
+  assert.equal(Buffer.from(payload[3],'base64').length,64*64*4)
+  assert.equal(payload[4],'trail')
+  for(const other of [{tail:'file:///x'},{hand:image(33)},{tail:image(65)},{trail:'yes'},{image:image(16)}])
+    assert.throws(()=>sessionInput(nativeImage,{...base,...other}))
 })
 test('artist sleeve fallbacks use only known beatmap sets, even with no local songs',()=>{
   const artists=require('../src/artists.js')

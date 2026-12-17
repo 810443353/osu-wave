@@ -6,6 +6,8 @@
 
 **osu!wave is a free, independent project built for the osu! community** by [tohrumeow](https://osu.ppy.sh/users/12764986). It is unofficial and has no affiliation with the osu! team or ppy.
 
+**Questions, bug reports or ideas for the player?** Reach me directly on [Telegram](https://t.me/tohru1221), by email at [tihonpyzenkov@gmail.com](mailto:tihonpyzenkov@gmail.com) or on [X (Twitter)](https://x.com/tohrumeow).
+
 **[Official osu! website](https://osu.ppy.sh/) · [Download the game](https://osu.ppy.sh/home/download) · [Find beatmaps](https://osu.ppy.sh/beatmapsets)**
 
 [Dean Herbert (peppy)](https://osu.ppy.sh/wiki/en/People/peppy) created osu!. [The osu! developers](https://github.com/ppy/osu) and community contributors continue to develop the game. In the desktop preview, open **Profile → Official osu! website** or use the link in Help.
@@ -167,7 +169,9 @@ The regular slider and **Music** dial control the same volume. Hitsounds are ind
 
 Select **By language** under track titles, choose the source languages and a translation target. Optional [MyMemory](https://mymemory.translated.net/doc/spec.php) translation sends only the current local song title and language pair when a translation is missing. It starts disabled and pauses during power saving. Personal edits take priority. You can correct the result from the track menu.
 
-Open **Settings → General → osu!wave cursor** for skins, trails and sizing up to 2× (128 pixels). On Windows **Try for 15 s** temporarily replaces the standard system arrow. **Keep until quit** extends the trial until you quit from the tray or press **Restore**. Trails stay inside the app. Your saved Windows scheme is unchanged. If the recovery process itself is killed, reapply the pointer scheme in Mouse Properties.
+Click the exposed edge of the record, then its center to change the label. Choose a color, an osu! design or a local PNG, JPG or WebP of up to 8 MB. **Apply** saves a square copy on this device. Click the edge again to slide the record back.
+
+Open **Settings → General → osu!wave cursor** for skins, trails and sizing up to 2× (128 pixels). On Windows **Try for 15 s** changes the standard arrow and link pointer. The trail switch controls both the player and the desktop. Power saver pauses trails. Apps with their own cursors may look different. Click **Keep until quit** to keep the change until you exit from the tray or press **Restore**. Your saved Windows scheme is unchanged. If the recovery process itself is killed, reapply the pointer scheme in Mouse Properties.
 
 On Windows, open **Themes → Capsule** or **Settings → Capsule** to change the theme and position. **General → Interface animations** overrides the system motion preference. Power saver temporarily pauses transitions.
 
@@ -181,7 +185,7 @@ Both sharing options start disabled. **Now playing** sends the artist, title and
 
 ## Listen Together in the v2 preview
 
-[Android phone and tablet setup](mobile/android/README.md) uses Android Preview 37 and desktop RC2. Rooms are currently unavailable on iPhone and iPad.
+[Android phone and tablet setup](mobile/android/README.md) uses Android Preview 37 and desktop RC2 or RC3. On Android you can import a downloaded .osz directly without installing the game. Desktop playback uses the game library. Rooms are currently unavailable on iPhone and iPad.
 
 In v2.0 RC2 both participants sign in to osu! for rooms. Local playback still works without an account. Update both apps. The new client recognizes older code formats, but clients without profile exchange cannot connect. The osu!wave relay is the default. Type four groups of four characters, with or without hyphens, in either case. The `P-` prefix indicates direct PeerJS mode.
 

@@ -229,12 +229,32 @@
   const error=byId('cursorError'),open=byId('cursorImport'),save=byId('cursorApply')
   let revision=0
   let showSystem=()=>{}
+  let shapeChanged=()=>{},syncTrail=()=>{}
+  async function saveChoice(){
+    try{localStorage.setItem(key,JSON.stringify(draft))}
+    catch{error.textContent=tr('Не удалось сохранить курсор');error.hidden=false;return false}
+    await apply({...draft})
+    const enabled=byId('customCursor')
+    if(!enabled.checked)enabled.click()
+    return true
+  }
   if(player.platform==='win32'){
     const test=byId('cursorTest'),keep=byId('cursorKeep'),restore=byId('cursorRestore')
-    let status='off',timer,checking=false
+    let status='off',timer,checking=false,shape,restoreRequested=false
     byId('systemCursor').hidden=false
+    const hasTrail=()=>!!(editor.open?draft:saved).trail&&!root.classList.contains('saving')
+    syncTrail=()=>{
+      if(status==='trial'||status==='active')player.systemCursor('trail',hasTrail()).catch(()=>{})
+    }
+    // A changed image or hotspot needs its own 15 second confirmation.
+    shapeChanged=()=>{
+      if(shape&&['image','tail','size','x','y'].some(k=>shape[k]!==draft[k]))update('restore')
+    }
     async function update(action='status'){
-      if(checking)return
+      if(checking){
+        if(action==='restore')restoreRequested=true
+        return
+      }
       checking=true
       clearTimeout(timer)
       test.disabled=keep.disabled=restore.disabled=true
@@ -242,30 +262,41 @@
         let value
         if(action==='test'){
           const size=draft.size
-          value={size,x:Math.round(draft.x*(size-1)),y:Math.round(draft.y*(size-1)),image:render(bitmap,size)}
+          shape={...draft}
+          value={size,x:Math.round(draft.x*(size-1)),y:Math.round(draft.y*(size-1)),image:render(bitmap,size),
+            trail:hasTrail(),tail:draft.tail,hand:draft.image?null:render(await load('assets/target.svg'),26)}
         }
         status=await player.systemCursor(action,value)
+        if(status==='active'&&action==='keep'&&!restoreRequested&&!await saveChoice())restoreRequested=true
       }catch{status='error'}
       checking=false
       test.disabled=keep.disabled=restore.disabled=false
-      if(status==='trial'&&!editor.open)return update('restore')
+      if(status!=='trial'&&status!=='active')shape=null
+      if(restoreRequested||status==='trial'&&!editor.open){
+        restoreRequested=false
+        return update('restore')
+      }
+      syncTrail()
       test.hidden=status==='trial'||status==='active'
       restore.hidden=!test.hidden
       keep.hidden=status!=='trial'
-      byId('cursorState').textContent=tr(status==='trial'?'Без подтверждения прежняя стрелка вернётся через 15 секунд.':
-        status==='active'?'Стрелка Windows изменена до выхода из плеера. След виден только в плеере.':
+      byId('cursorState').textContent=tr(status==='trial'?'Без подтверждения указатели вернутся через 15 секунд.':
+        status==='active'?'Курсор включён до выхода из плеера. Смените скин или размер, чтобы начать новую пробу.':
         status==='error'?'Ошибка курсора. Проверьте схему указателей в настройках мыши Windows.':
-        'Проба заменит обычную стрелку во всей Windows. Остальные указатели и сохранённая схема останутся прежними.')
+        'В Windows изменятся стрелка и указатель ссылок. След зависит от галочки выше и отключается при энергосбережении.')
       if(status==='trial')timer=setTimeout(()=>update(),15100)
     }
     test.onclick=()=>update('test')
     keep.onclick=()=>update('keep')
     restore.onclick=()=>update('restore')
     showSystem=()=>update()
-    editor.addEventListener('close',()=>{if(status==='trial')update('restore')})
+    editor.addEventListener('close',()=>{if(status==='trial')update('restore');else syncTrail()})
+    window.addEventListener('wave-power',syncTrail)
+    byId('customCursor').addEventListener('change',e=>{if(!e.target.checked)update('restore')})
     byId('defaults').addEventListener('click',()=>update('restore'))
   }
   function draw(){
+    shapeChanged()
     byId('cursorName').textContent=draft.name
     byId('cursorSize').value=draft.size
     byId('cursorSize').style.setProperty('--progress',(draft.size-16)/112*100+'%')
@@ -330,7 +361,7 @@
     }finally{open.disabled=save.disabled=skins.disabled=false;skins.value=''}
   }
   byId('cursorSize').oninput=e=>{draft.size=e.target.valueAsNumber;draw()}
-  byId('cursorTrail').onchange=e=>{draft.trail=e.target.checked;clearTrail()}
+  byId('cursorTrail').onchange=e=>{draft.trail=e.target.checked;clearTrail();syncTrail()}
   byId('cursorAnchor').onchange=e=>{
     draft.corner=e.target.value==='corner'
     draft.x=draft.y=draft.corner?0:.5
@@ -346,12 +377,7 @@
   }
   byId('cursorReset').onclick=()=>change(defaults())
   save.onclick=async()=>{
-    try{localStorage.setItem(key,JSON.stringify(draft))}
-    catch{error.textContent=tr('Не удалось сохранить курсор');error.hidden=false;return}
-    await apply({...draft})
-    const enabled=byId('customCursor')
-    if(!enabled.checked)enabled.click()
-    editor.close()
+    if(await saveChoice())editor.close()
   }
   byId('defaults').addEventListener('click',()=>{
     localStorage.removeItem(key)

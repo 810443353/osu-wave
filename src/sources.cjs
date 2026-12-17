@@ -1,5 +1,5 @@
 const fs=require('node:fs')
-const {basename,dirname,join,normalize,resolve,isAbsolute}=require('node:path')
+const {basename,dirname,join,normalize,resolve,isAbsolute,sep}=require('node:path')
 
 function folder(p){
   try{return fs.statSync(p,{throwIfNoEntry:false})?.isDirectory()===true}
@@ -19,11 +19,12 @@ function key(root,platform=process.platform){
   return platform==='win32'?name.toLowerCase():name
 }
 function distinctRoots(paths,managed,platform=process.platform){
-  const seen=new Set([key(managed,platform)]),roots=[]
+  const legacy=key(managed,platform)
+  const seen=new Set([legacy]),roots=[]
   for(const input of paths){
     if(typeof input!=='string'||!isAbsolute(input))continue
     const root=selectedRoot(input),id=key(root,platform)
-    if(seen.has(id))continue
+    if(seen.has(id)||id.startsWith(legacy+sep))continue
     seen.add(id)
     roots.push(root)
   }

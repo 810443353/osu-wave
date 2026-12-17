@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="queue.css">
   <link rel="stylesheet" href="playback.css">
   <link rel="stylesheet" href="cursor.css">
+  <link rel="stylesheet" href="vinyl.css">
   <link rel="stylesheet" href="guide.css">
   <script defer src="capsule.js"></script>
   <script defer src="i18n.js"></script>
@@ -60,6 +61,7 @@
   <script defer src="transfer.js"></script>
   <script defer src="transfer-view.js"></script>
   <script defer src="cursor.js"></script>
+  <script defer src="vinyl.js"></script>
 </head>
 <body>
 <header>
@@ -147,12 +149,13 @@
     <div class="line" id="roomDecision"><button id="roomAdmit" class="pink">Принять</button><button id="roomReject">Отклонить</button></div>
   </div>
   <div id="roomTrack" hidden>
-    <div class="line"><div id="roomCover" data-icon="disc"></div>
-      <div><strong id="roomTitle"></strong><p id="roomArtist"></p></div></div>
+    <div class="line roomNow"><div id="roomCover" data-icon="disc"></div>
+      <div><strong id="roomTitle"></strong><p id="roomArtist"></p></div>
+      <button id="roomMap" data-icon="link" hidden>Открыть карту</button>
+    </div>
     <progress id="roomProgress" value="0" max="1"></progress>
     <div class="line roomTimes"><span id="roomPosition"></span><span id="roomSpeed"></span></div>
     <p id="roomNext"></p>
-    <button id="roomMap" data-icon="link" hidden>Открыть карту</button>
     <div id="roomQueue" hidden>
       <div class="line"><b>Очередь ведущего</b><span id="roomRange"></span>
         <button id="roomPrev" data-icon="chevron" title="Предыдущая страница"></button>
@@ -160,7 +163,7 @@
       </div>
       <ol id="roomSongs"></ol>
     </div>
-    <p class="roomNote" id="roomQueueHint">Добавляйте треки через меню «…» в библиотеке. Друг увидит их в комнате.</p>
+    <p class="roomNote" id="roomQueueHint">В библиотеке нажмите «…» у трека и выберите «Играть следующим» или «В конец очереди». Друг увидит очередь здесь.</p>
     <div class="line" id="roomSound">
       <label for="roomVolume">Громкость</label><input id="roomVolume" type="range" min="0" max="100">
       <button id="roomHold"></button>
@@ -174,7 +177,11 @@
     <div id="art">
       <canvas id="halftone" aria-hidden="true"></canvas>
       <div class="deck">
-        <div class="vinyl" aria-hidden="true"><div class="label"></div></div>
+        <div class="vinyl" id="record">
+          <div class="label" aria-hidden="true"></div>
+          <button id="recordToggle" aria-label="Выдвинуть пластинку" aria-expanded="false" aria-controls="recordEdit"></button>
+          <button id="recordEdit" aria-haspopup="dialog" aria-controls="recordEditor" data-icon="palette" title="Оформление пластинки" hidden></button>
+        </div>
         <button id="sleeve" title="Посмотреть обложку" aria-label="Посмотреть обложку">
           <img id="image" alt="">
         </button>
@@ -982,7 +989,6 @@
   <h2 id="detachHeading">Отключить папку?</h2>
   <p id="disconnectPath"></p>
   <p>Плеер перестанет читать эту папку. Все файлы останутся на диске.</p>
-  <p id="reconnectImports" hidden>Новый импорт снова подключит эту папку. Её также можно вернуть кнопкой «+».</p>
   <div class="line"><button id="cancelDisconnect" autofocus>Отмена</button><button id="doDisconnect" class="pink">Отключить папку</button></div>
 </dialog>
 <dialog id="web">
@@ -1035,6 +1041,22 @@
     </div>
   </div>
 </dialog>
+<dialog id="recordEditor" aria-labelledby="recordHeading">
+  <button class="exit" data-icon="close" title="Закрыть"></button>
+  <h2 id="recordHeading">Оформление пластинки</h2>
+  <div class="recordSample"><div class="vinyl" aria-hidden="true"><div class="label"></div></div></div>
+  <div id="recordChoices">
+    <button data-design="classic" title="Классика" aria-label="Классика"><i></i></button>
+    <button data-design="ring" aria-label="osu! Classic"><i></i></button>
+    <button data-design="night" aria-label="osu! Night"><i></i></button>
+    <button data-design="orbit" aria-label="osu! Orbit"><i></i></button>
+    <button data-design="photo" id="recordPick" data-icon="image" title="Своя картинка"></button>
+  </div>
+  <input id="recordFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+  <label for="recordColor">Цвет этикетки<input type="color" id="recordColor"></label>
+  <p id="recordError" role="status" hidden></p>
+  <div class="actions"><button id="recordReset">По умолчанию</button><button class="pink" id="recordSave">Применить</button></div>
+</dialog>
 <dialog id="cursorEditor">
   <button class="exit" data-icon="close" title="Закрыть"></button>
   <h2>Курсор osu!wave</h2>
@@ -1062,7 +1084,7 @@
   <label class="cursorRow">Размер<input type="range" id="cursorSize" min="16" max="128" step="1"><output id="cursorValue" for="cursorSize"></output></label>
   <label class="cursorRow">След за курсором<input type="checkbox" id="cursorTrail"></label>
   <div id="systemCursor" hidden>
-    <div class="cursorRow"><b>Стрелка Windows</b><button id="cursorTest">Проба на 15 с</button>
+    <div class="cursorRow"><b>Курсор Windows</b><button id="cursorTest">Проба на 15 с</button>
       <button id="cursorKeep" hidden>Оставить до выхода</button>
       <button id="cursorRestore" hidden>Вернуть</button>
     </div>

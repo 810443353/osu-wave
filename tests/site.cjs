@@ -37,6 +37,22 @@ test('v2 preview uses the same localized notes in the app, site and GitHub guide
   }
 })
 
+test('Windows 1.02 and 1.03 receive the localized 2.0 upgrade instructions only upon publication', async()=>{
+  const {compareRelease}=require('../src/updates.cjs')
+  const body=fs.readFileSync(path.join(__dirname,'../preview/v2/notes.md'),'utf8')
+  const release={tag_name:'v2.0',body,assets:[{name:'osu-wave.exe',state:'uploaded',id:123}]}
+  for(const version of ['1.2.0','1.3.0']){
+    const installed={platform:'win32',version}
+    for(const state of [{draft:true},{prerelease:true},{assets:[]}]){
+      assert.equal((await compareRelease({...release,...state},installed)).status,'unavailable')
+    }
+    const notice=await compareRelease(release,installed)
+    assert.equal(notice.status,'available')
+    assert.equal(notice.tag,'v2.0')
+    for(const lang of ['en','ru','ja'])assert.match(notice.notes[lang][0],/v2\.0.*GitHub.*osu-wave\.exe/)
+  }
+})
+
 test('release order, pagination, language, image and safe text', () => {
   const release = {
     published_at:'2026-12-15T00:00:00Z', tag_name:'v1.04', name:'osu!wave v1.04 — A & B',

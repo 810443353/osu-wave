@@ -118,21 +118,20 @@ async function run(){
   }
   const scannedAt=Date.now()
   const sourceInfo=[{root:'osu!/Songs',type:'stable',tracks:50,maps:182,scanned:scannedAt},
-    {root:'osu',type:'lazer',tracks:8450,maps:30000,scanned:scannedAt},
-    {root:'osu!wave/OWC',type:'osu!wave',tracks:1,maps:1,managed:true,scanned:scannedAt}]
+    {root:'osu',type:'lazer',tracks:8450,maps:30000,scanned:scannedAt}]
   const candidate={root:'Games/osu!/Songs',type:'stable'}
   let attached=false
   ipcMain.handle('find-sources',()=>attached?[]:[candidate])
   let empty=tour,unavailable
   ipcMain.handle('first-run',()=>tour||fresh)
-  ipcMain.handle('library',(event,action,imports,previous)=>{
+  ipcMain.handle('library',(event,action,previous)=>{
     const {transport}=require(path.join(source,'media-index.cjs'))
     const send=result=>transport?transport(result,previous):result
     if(fresh)return action==='cache'?undefined:send({...scanned,tracks})
     if(action==='add')empty=false
     if(action?.connect===candidate.root)attached=true
     if(action?.disconnect===candidate.root)attached=false
-    const info=sourceInfo.map(s=>s.managed&&!imports?{...s,disabled:true}:s)
+    const info=sourceInfo.slice()
     if(attached)info.unshift({...candidate,scanned:scannedAt,tracks:13,problem:'missing',details:['ENOENT']})
     const available=roomTest&&event.sender!==wc?tracks.filter(t=>t.setId!==2):unavailable?tracks.filter(t=>!t.audio.startsWith(unavailable)):tracks
     return send({tracks:empty?[]:available,offlineRoots:unavailable?[unavailable]:[],
@@ -1345,9 +1344,9 @@ async function run(){
   await js("$('repeat').click();$('nm').click()")
   assert.ok(await js('audio.playbackRate===1&&audio.preservesPitch&&!audio.loop'))
   await js("$('settings').click()")
-  assert.equal(await js("$('roots').querySelectorAll('button').length"),3)
+  assert.equal(await js("$('roots').querySelectorAll('button').length"),2)
   assert.ok(await js("!$('lastButton').hidden"))
-  assert.ok(await js("$('roots').innerText.includes('osu!stable')&&$('roots').innerText.includes('osu!lazer')&&$('roots').innerText.includes('osu!wave')"))
+  assert.ok(await js("$('roots').innerText.includes('osu!stable')&&$('roots').innerText.includes('osu!lazer')&&!$('roots').innerText.includes('osu!wave')"))
   if(!local){
     await js("$('findSources').click()")
     await until("!$('foundSources').hidden")
@@ -1360,12 +1359,9 @@ async function run(){
     await js("$('roots').querySelector('button').click();$('cancelDisconnect').click()")
     assert.ok(attached)
     await js("$('roots').querySelector('button').click();$('doDisconnect').click()")
-    await until("!busy&&$('roots').children.length===3")
+    await until("!busy&&$('roots').children.length===2")
     assert.ok(!attached)
-    await js("$('roots').lastElementChild.querySelector('button').click();$('doDisconnect').click()")
-    await until("!busy&&localStorage.waveImports==='off'&&$('roots').textContent.includes(tr('Импортированные карты скрыты'))")
-    await js("$('roots').lastElementChild.querySelector('button').click()")
-    await until("!busy&&!localStorage.waveImports")
+    assert.ok(await js("!$('roots').textContent.includes('osu!wave/OWC')"))
     assert.ok(await js("!audio.paused&&audio.currentTime>=16"))
   }
   await capture('sources')

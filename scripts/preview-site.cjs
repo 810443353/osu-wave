@@ -9,7 +9,7 @@ const source=path.join(root,'preview','v2')
 const notes=sections(fs.readFileSync(path.join(source,'notes.md'),'utf8'))
 const repo='https://github.com/tohrumeow/osu-wave'
 const branch=repo+'/tree/codex/osu-wave-v2'
-const build='v2.0 RC2'
+const build='v2.0 RC3'
 const platforms=[
   ['Windows x64',52,49999935858],
   ['Ubuntu 22.04 x64',52,49999935858],

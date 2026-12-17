@@ -131,11 +131,10 @@ function createSources(){
   function disconnect(info){
     if(busy)return
     $('disconnectPath').textContent=info.root
-    $('reconnectImports').hidden=!info.managed
     $('doDisconnect').onclick=()=>{
       if(busy)return
       confirm.close()
-      load(info.managed?'hideImports':{disconnect:info.root})
+      load({disconnect:info.root})
     }
     confirm.showModal()
   }
@@ -179,7 +178,7 @@ function createSources(){
     details.append(tag('span',info.root))
     const issues=[]
     if(info.problem)issues.push(tr(problems[info.problem]||problems.read))
-    else if(!info.tracks&&!info.managed)issues.push(tr('Нет доступных песен. Проверьте папку или установите карты в игре.'))
+    else if(!info.tracks)issues.push(tr('Нет доступных песен. Проверьте папку или установите карты в игре.'))
     if(info.skipped?.audio)issues.push(tr('Карты без доступного аудио')+' · '+number(info.skipped.audio))
     if(info.skipped?.folders)issues.push(tr(problems.denied)+' ('+number(info.skipped.folders)+')')
     if(issues.length)details.append(tag('small',issues.join(' '),'folderIssue'))
@@ -195,17 +194,10 @@ function createSources(){
     for(const info of rows){
       const row=tag('div'),details=tag('span'),button=tag('button')
       details.append(tag('b',name(info)))
-      if(info.disabled){
-        details.append(tag('small',tr('Импортированные карты скрыты')),tag('span',info.root))
-        button.innerHTML=icon('plus')
-        button.title=tr('Показать импортированные карты')
-        button.onclick=()=>load('showImports')
-      }else{
-        describe(info,details)
-        button.innerHTML=icon('close')
-        button.title=tr('Отключить папку')
-        button.onclick=()=>disconnect(info)
-      }
+      describe(info,details)
+      button.innerHTML=icon('close')
+      button.title=tr('Отключить папку')
+      button.onclick=()=>disconnect(info)
       button.setAttribute('aria-label',button.title+' · '+name(info))
       button.disabled=busy
       row.append(details,button)

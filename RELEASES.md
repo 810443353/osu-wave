@@ -8,6 +8,8 @@ To refresh artwork after a desktop build, run `npm run test:ui -- --packed --rel
 
 ## Publication
 
+For the v2.0 launch, use [the localized notes](preview/v2/notes.md) and attach the verified Windows file as `osu-wave.exe` before making `v2.0` the latest stable release. The v1.02 client checks GitHub after 12 seconds and every six hours when automatic checks are enabled. Its update button opens [the latest release](https://github.com/tohrumeow/osu-wave/releases/latest). Users replace the portable file themselves. Verify that link and the asset digest after publication. A draft, a prerelease or a missing Windows asset will keep the update out of the player.
+
 Each stable GitHub release has a version, localized notes and a screenshot on the [Updates page](https://tohrumeow.github.io/osu-wave/updates/).
 
 1. Use a public tag like `v1.03` for the next small update or `v2.0` for a major release. Give the release a short feature title after the version.

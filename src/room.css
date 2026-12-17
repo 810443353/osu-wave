@@ -1,12 +1,12 @@
 #room{width:min(464px,94vw);padding:24px}
-#room h2{margin:0;font-size:23px;letter-spacing:-.7px}
+#room h2{margin:0;padding-right:38px;font-size:23px;letter-spacing:-.7px}
 #room p{margin:5px 0;font-size:13px}
 #roomStatus{color:var(--pink);font-weight:680;min-height:20px}
 #roomStatus:empty{display:none}
 #room #roomMember{font-size:15px;font-weight:650;overflow-wrap:anywhere}
 #roomLogin p{line-height:1.55;color:#d7d1d6}
 #roomLogin button{width:100%;margin-top:16px}
-#room button:not(.exit){min-height:37px;justify-content:center;white-space:nowrap;gap:7px;padding:0 15px}
+#room button:not(.exit){min-height:37px;flex-shrink:0;justify-content:center;white-space:nowrap;gap:7px;padding:0 15px}
 #room .line{gap:10px}
 #room .roomLead{display:flex;align-items:center;gap:18px;margin:17px 0 14px;padding:16px 15px;
   background:linear-gradient(115deg,#ff80ab22,#ff80ab05);border:1px solid #ff80ab22;border-radius:10px}
@@ -32,12 +32,16 @@
 #roomShare{display:flex;align-items:center;gap:8px;margin-top:16px}
 #roomShare input{accent-color:var(--pink)}
 #roomDigits{display:block;letter-spacing:.18em;font:720 26px Consolas,monospace;margin:10px 0}
-#roomActions{justify-content:space-between;margin-top:18px}
+#roomActions,#roomDecision{flex-wrap:wrap}
+#roomActions{margin-top:16px}
+#roomActions button,#roomDecision button{flex:1 0 0;min-width:max-content}
 #roomCover{display:grid;place-items:center;flex:none;width:65px;height:65px;background:#ffffff0a center/cover;border-radius:7px;color:var(--pink)}
 #roomCover img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
-#roomTrack .line>div+div{min-width:0}
+#roomTrack .roomNow>div+div{min-width:0;flex:1}
+#room #roomMap{min-height:32px;height:32px;padding:0 10px;font-size:12px;color:var(--pink);background:#ff80ab0d}
+#roomMap svg{width:15px;height:15px}
 #roomTrack :is(strong,p){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#roomProgress{width:100%;height:5px;appearance:none;margin:17px 0 7px}
+#roomProgress{display:block;width:100%;height:5px;appearance:none;margin:14px 0 8px}
 #roomProgress::-webkit-progress-bar{background:#ffffff1f;border-radius:4px;overflow:hidden}
 #roomProgress::-webkit-progress-value{background:var(--pink)}
 .roomTimes{justify-content:space-between;color:var(--muted);font:12px Consolas,monospace}
@@ -46,21 +50,42 @@
 #roomQueue{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;font-size:13px}
 #roomQueue .line{gap:4px;min-height:26px}
 #roomRange{margin-left:auto;color:var(--muted);font-size:12px}
-#room #roomQueue button{min-width:28px;height:28px;min-height:28px;padding:0 6px;font-size:12px;color:var(--pink)}
+#room #roomQueue button{min-width:30px;height:30px;min-height:30px;padding:0 8px;font-size:12px;color:var(--pink)}
+#room #roomQueue .line button{padding:0}
+#room :is(#roomMap,#roomQueue button):is(:hover,:focus-visible){background:#ff80ab20;border-color:#ff80ab66}
 #roomQueue button svg{width:15px;height:15px}
 #roomPrev svg{transform:rotate(90deg)}
 #roomMore svg{transform:rotate(-90deg)}
-#roomSongs{margin:4px 0 0;padding:0;max-height:clamp(92px,25vh,192px);overflow:auto;overscroll-behavior:contain}
-#roomSongs li{display:flex;align-items:center;gap:9px;min-height:46px;padding-right:4px}
+#roomSongs{margin:4px 0 0;padding:0;max-height:192px;overflow:auto;overscroll-behavior:contain;scroll-snap-type:y proximity}
+#roomSongs li{display:flex;align-items:center;gap:10px;height:48px;padding-right:2px;scroll-snap-align:start}
+#roomSongs li+li{border-top:1px solid #ffffff0a}
+#roomSongs li>span:first-child{min-width:2ch;text-align:right;font-variant-numeric:tabular-nums}
+#roomSongs li>span:last-child{padding:0 8px;white-space:nowrap}
 #roomSongs li>div{flex:1;min-width:0}
 #roomSongs li>span,#roomSongs small{font-size:12px;color:var(--muted)}
 #roomSongs b,#roomSongs small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #room #roomQueueHint{margin-top:12px;white-space:normal}
-#roomSound{margin-top:18px}
-#roomSound input{flex:1}
+#roomSound{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+#roomSound input{flex:1;min-width:0}
+#room #roomHold{min-width:94px}
+@media(max-width:410px){
+  #room .roomNow{flex-wrap:wrap}
+  #room #roomMap{margin-left:75px}
+  #room .roomTimes{flex-wrap:wrap}
+}
 #roomBadge{align-self:center;flex:none;position:relative;z-index:1;margin:10px 0 0;padding:0 30px;height:31px;
   color:#ffe7f1;font-size:13px;font-weight:700;letter-spacing:.1px;border-radius:7px;
   background:linear-gradient(110deg,#3b2432,#2a212d);border:1px solid #ff80ab61}
 #roomBadge:is(:hover,:focus-visible,.waiting){background:#4b293a;border-color:var(--pink)}
 @media(max-width:600px){#roomBadge{display:none}}
 @media(max-height:630px){#room{padding:18px 22px}#room .roomLead{margin:12px 0;padding:10px}#roomJoin{margin:12px 0;padding-top:12px}}
+@media(max-height:680px){
+  #roomTrack,#roomQueue,#roomSound{margin:10px 0 0;padding-top:10px}
+  #roomCover{width:50px;height:50px}
+  #roomProgress{margin:9px 0 6px}
+  #roomSongs{max-height:176px}
+  #roomSongs li{height:44px}
+  #roomActions{margin-top:10px}
+}
+@media(max-height:621px){#roomSongs{max-height:132px}}
+@media(max-height:577px){#roomSongs{max-height:88px}}

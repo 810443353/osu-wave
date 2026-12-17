@@ -80,6 +80,9 @@ jobs:
       - name: Test Windows mini player and recovery controls
         if: runner.os == 'Windows'
         run: npm run test:mini -- --packed
+      - name: Check scrolling backgrounds, record labels and Listening Room layout
+        if: runner.os == 'Windows'
+        run: npm run test:ui -- --packed --release-screens --dialogs
       - name: Test lyrics, mixer, capsule, animations and Last.fm offline
         if: runner.os == 'Windows'
         run: |

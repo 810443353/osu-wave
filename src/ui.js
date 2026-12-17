@@ -374,8 +374,7 @@ async function load(action){
   if(!automatic&&!regroup)sourcesPanel.reset()
   sourcesPanel.lock(true)
   try{
-    const imports=action==='showImports'||(action!=='hideImports'&&localStorage.waveImports!=='off')
-    let result=regroup?lastResult:await player.library(action,imports,lastResult?.revision)
+    let result=regroup?lastResult:await player.library(action,lastResult?.revision)
     if(!result)return
     if(result.notice)return sourcesPanel.message(result.notice)
     const unchanged=!regroup&&result.revision&&result.revision===lastResult?.revision
@@ -384,8 +383,6 @@ async function load(action){
       const payload=unchanged?{tracks:lastResult.tracks,collections:lastResult.collections}:JSON.parse(data)
       result={...status,...payload}
     }
-    if(action==='hideImports')localStorage.waveImports='off'
-    if(action==='showImports')localStorage.removeItem('waveImports')
     if(action==='cache'&&result.tracks.length&&!result.tracks.some(t=>t.charts)){
       list.replaceChildren(tag('p',tr('Читаем карты…')))
       return

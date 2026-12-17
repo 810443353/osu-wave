@@ -27,6 +27,21 @@ function resource(bitmap,n,x,y){
   if(visible<3)throw Error('Empty cursor')
   return data
 }
+function sessionInput(nativeImage,v){
+  function pixels(url,size){
+    if(typeof url!=='string'||url.length>130000||!/^data:image\/png;base64,[a-zA-Z0-9+/]+=*$/.test(url))throw Error('Invalid PNG')
+    const bytes=Buffer.from(url.slice(22),'base64')
+    if(bytes.length<33||bytes.readUInt32BE(16)!==size||bytes.readUInt32BE(20)!==size)throw Error('Invalid dimensions')
+    const bitmap=nativeImage.createFromDataURL(url).toBitmap()
+    if(bitmap.length!==size*size*4)throw Error('Invalid bitmap')
+    return bitmap
+  }
+  if(!Number.isInteger(v?.size)||v.size<16||v.size>128||typeof v.trail!=='boolean')throw Error('Invalid cursor settings')
+  const arrow=resource(pixels(v.image,v.size),v.size,v.x,v.y)
+  const hand=v.hand==null?arrow:resource(pixels(v.hand,26),26,13,13)
+  const tail=v.tail==null?'dot':pixels(v.tail,64).toString('base64')
+  return [process.pid,arrow.toString('base64'),hand.toString('base64'),tail,v.trail?'trail':'plain',''].join('\n')
+}
 function create(nativeImage,checkOnly=false){
   let child,status='off',pending
   const path=join(__dirname,'..','cursor-session.exe')
@@ -40,10 +55,14 @@ function create(nativeImage,checkOnly=false){
     }
   }
   function stop(){
-    if(child&&!child.stdin.destroyed)child.stdin.end('restore\n')
+    if(child?.stdin.writable)child.stdin.end('restore\n')
   }
   async function handle(action,v){
     if(action==='status')return status
+    if(action==='trail'){
+      if(child?.stdin.writable&&typeof v==='boolean')child.stdin.write(v?'trail\n':'plain\n')
+      return status
+    }
     if(action==='restore'){
       if(!child)return status
       stop()
@@ -51,17 +70,13 @@ function create(nativeImage,checkOnly=false){
       return new Promise(resolve=>{pending=resolve})
     }
     if(pending)return status
-    if(action==='keep'&&child&&status==='trial'){
+    if(action==='keep'&&child?.stdin.writable&&status==='trial'){
       child.stdin.write('keep\n')
       return new Promise(resolve=>{pending=resolve})
     }
     if(action!=='test'||child)return status
     try{
-      if(typeof v?.image!=='string'||v.image.length>130000||!/^data:image\/png;base64,[a-zA-Z0-9+/]+=*$/.test(v.image))return 'error'
-      const bytes=Buffer.from(v.image.slice(22),'base64')
-      if(bytes.length<33||bytes.readUInt32BE(16)!==v.size||bytes.readUInt32BE(20)!==v.size||v.size>128)return 'error'
-      const image=nativeImage.createFromDataURL(v.image)
-      const buffer=resource(image.toBitmap(),v.size,v.x,v.y)
+      const payload=sessionInput(nativeImage,v)
       const proc=spawn(exe,[checkOnly?'--check':'--session'],{windowsHide:true,stdio:['pipe','pipe','ignore']})
       child=proc
       proc.stdin.on('error',()=>{})
@@ -80,10 +95,10 @@ function create(nativeImage,checkOnly=false){
       }
       proc.on('error',()=>close(1))
       proc.on('close',close)
-      proc.stdin.write(buffer.toString('base64')+'\n')
+      proc.stdin.write(payload)
       return new Promise(resolve=>{pending=resolve})
     }catch{stop();return 'error'}
   }
   return {handle,stop}
 }
-module.exports={resource,create}
+module.exports={resource,create,sessionInput}

@@ -7,7 +7,8 @@ const references=['UIAutomationClient','UIAutomationTypes','WindowsBase']
 fs.mkdirSync('dist',{recursive:true})
 execFileSync(path.join(framework,'csc.exe'),[
   '/nologo','/optimize','/target:exe','/out:dist/cursor-session.exe',
-  path.join(__dirname,'cursor-session.cs')
+  '/reference:System.Drawing.dll','/reference:System.Windows.Forms.dll',
+  path.join(__dirname,'cursor-session.cs'),path.join(__dirname,'cursor-trail.cs')
 ],{stdio:'inherit',windowsHide:true})
 execFileSync(path.join(framework,'csc.exe'),[
   '/nologo','/optimize','/target:exe','/out:dist/bar-metrics.exe',

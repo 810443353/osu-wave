@@ -11,11 +11,10 @@
   --scrub:url(assets/scrub.svg) 13 13,ew-resize
 }
 body{margin:0;background:var(--base);color:#f7f6f7;font:520 14px Manrope,"Segoe UI",sans-serif;user-select:none;overflow:hidden;cursor:var(--arrow)}
-body:after,dialog:before{
+body:after{
   content:'';position:fixed;inset:0;pointer-events:none;z-index:10;
   background:var(--paper);opacity:var(--grain)
 }
-dialog:before{position:absolute;border-radius:inherit}
 header,.system,.line,nav,.search,button,.row,.time,#controls,.volume,form,strong,#roots div,#caption,.tools,#mods,.fields,.backdrop,.actions,.save,.sample-controls{display:flex;align-items:center}
 [hidden]{display:none!important}
 button,input,select{font:inherit;color:inherit;background:none;border:none;-webkit-app-region:no-drag}
@@ -194,6 +193,11 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:11px;height:11px;m
 }
 /* Library settings and theme editor */
 dialog{background:var(--panel);border:1px solid #ffffff0f;border-radius:11px;width:480px;max-height:calc(100vh - 26px);padding:26px;color:white;box-shadow:0 20px 60px #08071180}
+/* A dialog scrolls its children. Keep the grain on the panel itself. */
+dialog{
+  --wash:rgb(from var(--panel) r g b / calc(1 - var(--grain,0)));
+  background-image:linear-gradient(var(--wash),var(--wash)),var(--paper,none)
+}
 dialog::backdrop{background:#090610ae;backdrop-filter:blur(8px)}
 .exit{position:absolute;top:21px;right:20px}
 p{color:var(--muted);line-height:1.55}

@@ -527,29 +527,24 @@ function updateTray(){
 const findSources=()=>findGameFolders({appData:app.getPath('appData'),home:app.getPath('home')},roots)
 ipcMain.handle('find-sources',event=>trusted(event)?findSources():[])
 ipcMain.handle('tempo-batch',(event,action)=>trusted(event)?library.tempoBatch(action,cache):undefined)
-ipcMain.handle('library',async(event,action,imports=true,previous)=>{
+ipcMain.handle('library',async(event,action,previous)=>{
   if(!trusted(event))return
-  const sources=()=>imports&&fs.existsSync(downloads)?[...roots,downloads]:roots
+  // Old OWC downloads can be opened in Explorer to install in osu!. They
+  // are no longer a desktop playback source, including after a cache restore.
   const visibleLibrary=result=>{
     if(!result)return
     const hasDownloads=fs.existsSync(downloads)
-    if(hasDownloads){
-      const base=pathToFileURL(downloads+path.sep).href
-      for(const track of result.tracks)if(track.audio.startsWith(base))track.source='osu!wave'
-    }
     const {visible,transport}=require('./media-index.cjs')
     libraryIndex=new Map()
     const tracks=result.tracks.map(t=>{
       libraryIndex.set(t.audio,t)
       return visible(t)
     })
-    const sourceInfo=result.sourceInfo.map(row=>row.root===downloads?{...row,type:'osu!wave',managed:true}:row)
-    if(hasDownloads&&!imports)sourceInfo.push({root:downloads,type:'osu!wave',managed:true,disabled:true})
-    return transport({...result,tracks,roots,hasDownloads,sourceInfo},previous)
+    return transport({...result,tracks,roots,hasDownloads},previous)
   }
   if(action==='cache'){
     if(autoDiscover)roots=(await findSources()).map(s=>s.root)
-    const saved=await library.restore(sources(),cache)
+    const saved=await library.restore(roots,cache)
     return visibleLibrary(saved)
   }
   let next=roots
@@ -579,8 +574,8 @@ ipcMain.handle('library',async(event,action,imports=true,previous)=>{
     roots=next
     autoDiscover=false
   }
-  const paths=sources()
-  const incremental=updated||['auto','hideImports','showImports'].includes(action)
+  const paths=roots
+  const incremental=updated||action==='auto'
   const result=await library.refresh(paths,incremental)
   if(result && !result.errors.length)await library.save(paths,cache).catch(()=>{})
   return visibleLibrary(result)

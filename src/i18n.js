@@ -329,7 +329,7 @@ Nightcore · ×1,5 с повышением тона|Nightcore · ×1.5 with high
 Очередь ведущего|Host’s queue|ホストのキュー
 Предыдущая страница|Previous page|前のページ
 Следующая страница|Next page|次のページ
-Добавляйте треки через меню «…» в библиотеке. Друг увидит их в комнате.|Use the … menu in your library to queue songs for your friend to see here.|ライブラリの「…」から曲をキューに追加すると、フレンドにもここに表示されます。
+В библиотеке нажмите «…» у трека и выберите «Играть следующим» или «В конец очереди». Друг увидит очередь здесь.|In Library, click … on a track and choose Play next or Add to end of queue. Your friend will see the queue here.|ライブラリで曲の「…」を開き、「次に再生する」または「キューの最後に追加」を選ぶと、ここにキューが表示されます。
 Скачать на osu!|Get on osu!|osu! で入手
 Закрыть комнату|End room|ルームを終了
 К плееру|Back to player|プレイヤーに戻る
@@ -490,14 +490,20 @@ Discord не принял статус. Если ошибка повторитс
 Автоперевод при прослушивании|Translate titles during playback|再生中に曲名を翻訳
 Если в словаре нет перевода, MyMemory получит только название текущей песни и языки. Результат можно исправить в меню трека.|If the dictionary has no match, MyMemory receives only the current title and languages. Edit the result from the track menu.|辞書にない場合は現在の曲名と言語のみを MyMemory に送ります。結果は曲のメニューで修正できます。
 Перевод недоступен. Сохранён оригинал.|No translation available. Keeping original title.|翻訳できないため元の曲名を表示します。
+Выдвинуть пластинку|Slide record out|レコードを引き出す
+Убрать пластинку|Slide record back|レコードを戻す
+Оформление пластинки|Record label|レコードのラベル
+Цвет этикетки|Label color|ラベルの色
+Своя картинка|Choose an image|画像を選択
+Не удалось сохранить оформление пластинки|Could not save the record label|レコードのラベルを保存できませんでした
 Вернуть|Restore|元に戻す
-Стрелка Windows|Windows pointer|Windows の矢印
+Курсор Windows|Windows cursor|Windows カーソル
 Проба на 15 с|Try for 15 s|15 秒間試す
 Оставить до выхода|Keep until quit|終了まで使用
-Без подтверждения прежняя стрелка вернётся через 15 секунд.|The old pointer returns in 15 seconds unless you confirm.|確定しない場合は 15 秒後に元の矢印に戻ります。
-Стрелка Windows изменена до выхода из плеера. След виден только в плеере.|Windows uses this pointer until you quit. Trails appear only inside the player.|終了まで Windows の矢印を変更します。軌跡はプレイヤー内のみです。
+Без подтверждения указатели вернутся через 15 секунд.|Your cursors return in 15 seconds unless you confirm.|確定しない場合は 15 秒後に元のカーソルに戻ります。
+Курсор включён до выхода из плеера. Смените скин или размер, чтобы начать новую пробу.|Active until you quit. Changing the skin or size requires another trial.|終了まで有効です。スキンやサイズを変更した場合はもう一度お試しください。
 Ошибка курсора. Проверьте схему указателей в настройках мыши Windows.|Pointer error. Check the pointer scheme in Windows mouse settings.|マウスの設定で Windows のポインターを確認してください。
-Проба заменит обычную стрелку во всей Windows. Остальные указатели и сохранённая схема останутся прежними.|Try replaces the standard Windows arrow. Other pointers and your saved scheme stay unchanged.|試用中は Windows 全体で通常の矢印を置き換えます。他のポインターと保存済みの設定は変更しません。
+В Windows изменятся стрелка и указатель ссылок. След зависит от галочки выше и отключается при энергосбережении.|Try changes the Windows arrow and link cursor. The switch above controls the trail. Power saver pauses it.|Windows の矢印とリンクカーソルを変更します。軌跡は上の設定に従い、省電力モードでは停止します。
 Найти текст|Find lyrics|歌詞を検索
 Если нет в LRCLIB, искать в Lyrics.ovh|If missing in LRCLIB, search Lyrics.ovh|LRCLIB にない場合は Lyrics.ovh で検索
 Для поиска выбранные сервисы получат название и исполнителя. Свой текст имеет приоритет.|Selected services receive the title and artist. Your lyrics take priority.|選択したサービスに曲名とアーティスト名を送信します。自分の歌詞を優先します。

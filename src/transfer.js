@@ -33,6 +33,7 @@ function createTransfer(music,shortcuts,sound,capsule){
     const theme=t=>({...fields(t,'id motif rightMotif tint accent shade iconSize iconOpacity'),name:safe(t.name,72),
       photo:image(t.photo),motifImage:image(t.motifImage),rightMotifImage:image(t.rightMotifImage)})
     const cur=p.waveCursor
+    const record=p.waveRecordLabel
     const names=p.waveNames||{}
     const edits=rows(names.edits||[]).flatMap(([raw,value])=>{
       let key
@@ -51,6 +52,8 @@ function createTransfer(music,shortcuts,sound,capsule){
       miniDisplay:fields(p.miniDisplay,'auto delay text position opacity width alpha'),
       capsuleDisplay:capsule.read(p.capsuleDisplay),keys,
       waveCursor:cur?{...fields(cur,'size x y corner trail'),name:safe(cur.name,80),image:image(cur.image),tail:image(cur.tail)}:undefined,
+      waveRecordLabel:record&&['classic','ring','night','orbit','photo'].includes(record.design)&&/^#[a-f0-9]{6}$/i.test(record.color)
+        ?{design:record.design,color:record.color,photo:record.design==='photo'?image(record.photo):undefined}:undefined,
       waveNames:{...fields(names,'mode alternate target'),languages:rows(names.languages||[],100).map(s=>safe(s,40)),edits},
       waveSound:sound.settings(JSON.stringify(p.waveSound)),
       wavePitch:pitch.clean(p.wavePitch,true),
@@ -87,7 +90,7 @@ function createTransfer(music,shortcuts,sound,capsule){
     const get=(k,fallback)=>storage[k]?JSON.parse(storage[k]):fallback
     const settings={}
     for(const k of 'design lang order speed customRate keepPitch ncDrums waveHits waveHitVolume waveLyricMode originalTitles originalArtists'.split(' '))settings[k]=storage[k]
-    for(const k of 'appearance miniDisplay capsuleDisplay keys waveCursor waveSound wavePitch designs waveNames'.split(' '))settings[k]=get(k,undefined)
+    for(const k of 'appearance miniDisplay capsuleDisplay keys waveCursor waveRecordLabel waveSound wavePitch designs waveNames'.split(' '))settings[k]=get(k,undefined)
     const byId=new Map(),previews=get('previewLikes',{})
     for(const t of library)for(const r of music.copies(t)){
       byId.set(r.audio,r)
@@ -180,6 +183,7 @@ function createTransfer(music,shortcuts,sound,capsule){
       result.global='false'
       result.globalTyping='false'
       result.waveCursor=data.settings.waveCursor||null
+      result.waveRecordLabel=data.settings.waveRecordLabel||null
     }
     const songs=unique([...data.lists.flatMap(p=>p.songs),...data.favorites,...data.queue],playlistKey)
     const missing=songs.filter(r=>!match(r)).length
