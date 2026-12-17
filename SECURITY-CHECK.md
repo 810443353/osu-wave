@@ -1,7 +1,20 @@
 # osu!wave · Windows file checks
-**16 December 2026** · [Русский](SECURITY-CHECK.ru.md) · [Project](README.md)
+**17 December 2026** · [Русский](SECURITY-CHECK.ru.md) · [Project](README.md)
 
 **Three engines flagged the public v1.02 file on VirusTotal.** The source comparison and a separate ClamAV scan did not confirm a Trojan. The detections remain unresolved. These checks cannot certify either file as safe.
+
+## v2.0 RC2 and Android Preview 37
+
+Local test packages from 17 December. Rebuilding can produce different hashes.
+
+| File | SHA-256 |
+| --- | --- |
+| osu-wave-v2-rc2.exe | `0e5c2450a33c007c391754325f7d146ff13f45111af948b2d239da5750909025` |
+| osu-wave-android-v2-37.apk | `bfb8846853c34c55985e0a48d36ad12bb7998e33fec5a28f5cebfaa32eac0280` |
+
+ClamAV 1.5.5 with database 28214 reported zero detections in two scans. The first covered 1,598 files including the EXE, unpacked build, source and tests. The second covered nine files including the APK and Android code. The Windows executable is unsigned. The APK uses a local test signing key. Neither package was uploaded to VirusTotal. A single scanner cannot guarantee safety.
+
+The [GitHub Actions package check](https://github.com/tohrumeow/osu-wave/actions/runs/50009687850/job/154160332749) covered separate Windows x64, Linux x64, macOS Intel and Apple Silicon builds. Each package passed checksum verification and comparison of 122 source files. ClamAV 1.5.5 with database 28210 reported zero detections across 6,249 files. The hashes in that job apply to the GitHub builds.
 
 ## [osu!wave v1.03 · build 2](https://github.com/tohrumeow/osu-wave/releases/tag/v1.03-r2)
 

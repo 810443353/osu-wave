@@ -1,6 +1,6 @@
 ![osu!wave · Music from your osu! beatmaps · Created by tohrumeow](docs/banner.svg)
 
-**English** · [Русский](README.ru.md)　 |　 **[Windows file checks](https://github.com/tohrumeow/osu-wave/blob/main/SECURITY-CHECK.md)** · [Website](https://tohrumeow.github.io/osu-wave/) · [All releases](https://github.com/tohrumeow/osu-wave/releases) · [By tohrumeow](https://osu.ppy.sh/users/12764986) · [Telegram](https://t.me/osuwave)
+**English** · [Русский](README.ru.md)　 |　 **[Windows file checks](SECURITY-CHECK.md)** · [Website](https://tohrumeow.github.io/osu-wave/) · [All releases](https://github.com/tohrumeow/osu-wave/releases) · [By tohrumeow](https://osu.ppy.sh/users/12764986) · [Telegram](https://t.me/osuwave)
 
 # osu!wave — a free osu! music player for Windows
 
@@ -16,7 +16,19 @@ If you have hundreds of beatmaps, finding one song among all those folders and d
 
 In v2.0 you can queue songs from stable and lazer together, close both games and use the mini player or the Windows taskbar capsule. Switch recordings, follow timed lyrics, control hitsound volume and share playlists without sending music files.
 
-[Explore the test build](preview/v2/README.md#en) · [Repeat the Windows CPU and memory test](scripts/measure-player.ps1)
+### Playback resource use
+
+One Windows 11 PC with a Core i7-10700F, playing Laur — Sound Chimera. Each measurement covered the process tree for three consecutive 20-second windows.
+
+| Client | Mean CPU | Private committed memory (MiB) |
+| --- | ---: | ---: |
+| osu!stable | 0.254% | 433.3 |
+| osu!lazer | 0.632% | 862.2 |
+| osu!wave v2.0 RC2 in the tray with the capsule | 0.219% | 663.0 |
+
+In this test osu!wave used less private memory than lazer and more than stable. The CPU difference from stable was small. The games ran interactively. RC2 used the packaged code in a muted test profile with the capsule visible. Window visibility and other applications differed. Private committed memory may include paged-out memory. Results will vary across machines.
+
+[Raw samples, previous build and method](benchmarks/windows-v2/) · [RC2 file checks](SECURITY-CHECK.md) · [Explore the test build](preview/v2/README.md#en)
 
 **[v1.03](https://github.com/tohrumeow/osu-wave/releases/tag/v1.03-r2) is a pre-release.** Three VirusTotal engines flagged v1.02. [Read the findings and compare hashes](SECURITY-CHECK.md).
 
@@ -168,6 +180,8 @@ Shared sign-in sends authorization and any listening updates you enable through 
 Both sharing options start disabled. **Now playing** sends the artist, title and duration. **Scrobbling** also sends the start time. Songs over 30 seconds qualify after half their duration or four minutes, whichever comes first. Pauses, skipped time and online previews do not count. [Last.fm rules](https://www.last.fm/ja/api/scrobbling) · [Test status](tests/LASTFM.md).
 
 ## Listen Together in the v2 preview
+
+[Android phone and tablet setup](mobile/android/README.md) uses Android Preview 37 and desktop RC2. Rooms are currently unavailable on iPhone and iPad.
 
 In v2.0 RC2 both participants sign in to osu! for rooms. Local playback still works without an account. Update both apps. The new client recognizes older code formats, but clients without profile exchange cannot connect. The osu!wave relay is the default. Type four groups of four characters, with or without hyphens, in either case. The `P-` prefix indicates direct PeerJS mode.
 
