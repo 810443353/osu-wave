@@ -46,11 +46,11 @@ async function run(){
     library.close()
     assert.equal(scanned.errors.length,0)
   }
-  const tracks=local?scanned.tracks.map(({assets,samples,...t})=>t):demo()
+  const tracks=local?scanned.tracks.map(require(path.join(source,'media-index.cjs')).visible):demo()
   if(local&&!fresh&&!recordingsOnly){
     const read=require(path.join(source,'hitsounds.cjs')).load
     for(const source of ['stable','lazer']){
-      const candidates=scanned.tracks.filter(t=>t.source===source&&(source!=='lazer'||t.samples?.length))
+      const candidates=scanned.tracks.filter(t=>t.source===source&&(source!=='lazer'||t.sampleIndex||t.samples?.length))
       let found=0
       for(const row of candidates.slice(0,40)){
         const result=await read(row,0).catch(()=>null)

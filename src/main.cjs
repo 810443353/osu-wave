@@ -526,7 +526,7 @@ ipcMain.handle('library',async(event,action,imports=true)=>{
       for(const track of result.tracks)if(track.audio.startsWith(base))track.source='osu!wave'
     }
     libraryIndex=new Map(result.tracks.map(t=>[t.audio,t]))
-    const tracks=result.tracks.map(({assets,samples,...t})=>assets?{...t,visuals:assets.find(([name])=>name.endsWith('.osb'))?.[1]||assets.length}:t)
+    const tracks=result.tracks.map(require('./media-index.cjs').visible)
     const sourceInfo=result.sourceInfo.map(row=>row.root===downloads?{...row,type:'osu!wave',managed:true}:row)
     if(hasDownloads&&!imports)sourceInfo.push({root:downloads,type:'osu!wave',managed:true,disabled:true})
     return {...result,tracks,roots,hasDownloads,sourceInfo}

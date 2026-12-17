@@ -95,7 +95,8 @@ async function load(track,index){
   const result=parse(await fs.readFile(selected,'utf8'))
   const assets=new Map()
   if(lazer){
-    for(const [name,h] of track.samples||[])if(sampleFile.test(name)&&hash.test(h))assets.set(name.toLowerCase(),resolve(h))
+    for(const [name,h] of require('./media-index.cjs').unpack(track.sampleIndex,track.samples))
+      if(sampleFile.test(name)&&hash.test(h))assets.set(name.toLowerCase(),resolve(h))
   }else{
     for(const entry of await fs.readdir(dir,{withFileTypes:true}))
       if(entry.isFile()&&sampleFile.test(entry.name))assets.set(entry.name.toLowerCase(),path.join(dir,entry.name))

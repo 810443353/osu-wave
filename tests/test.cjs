@@ -4,6 +4,23 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os')
 const scan=require('../src/scan.cjs')
 const {compareRelease,createChecker,notes,releaseTag}=require('../src/updates.cjs')
 
+test('compact lazer media lists preserve legacy visuals and only expand on demand',()=>{
+  const {media,visible,unpack}=require('../src/media-index.cjs')
+  const hash='fa'.repeat(32),other='00'.repeat(32)
+  const assets=[['背景/тест %0A\n.png',hash],['test.osb',other]],samples=[['clap.wav',other]]
+  const old={title:'Song',assets,samples}
+  const packed=JSON.parse(JSON.stringify({title:old.title,...media(assets,samples)}))
+  assert.deepEqual(visible(packed),{title:'Song',visuals:other})
+  assert.deepEqual(visible(old),visible(packed))
+  assert.deepEqual(unpack(packed.assetIndex),assets)
+  assert.deepEqual(unpack(packed.sampleIndex),samples)
+  assert.deepEqual(unpack(undefined,samples),samples)
+  assert.deepEqual(unpack('oops'),[])
+  assert.deepEqual(media([],[]),{})
+  assert.equal(media(assets.slice(0,1),[]).visuals,1)
+  assert.ok(JSON.stringify(packed).length<JSON.stringify({...old,visuals:other}).length)
+})
+
 test('Last.fm counts listened time only, separates Now Playing and ignores remote previews',()=>{
   const events=[],meter=require('../src/scrobble.js')((type,value)=>events.push({type,value}),()=>{},()=>1000)
   const song={artist:'Artist',title:'Title',audio:'file:///private',setId:1}

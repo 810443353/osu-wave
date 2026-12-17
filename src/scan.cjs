@@ -4,6 +4,7 @@ const {createHash}=require('node:crypto')
 const {collectionIndex}=require('./collections.cjs')
 const rates=require('./rates.cjs')
 const chartTags=require('./chart-tags.cjs')
+const {media}=require('./media-index.cjs')
 
 function names(artist,title,originalArtist,originalTitle){
   const out={artist:artist||originalArtist,title:title||originalTitle}
@@ -85,6 +86,7 @@ function lazer(root,add,warnings,skipped){
           image:m.BackgroundFile?.toLowerCase(),source:'lazer',added})
       }
       const files=new Map(),assets=[],samples=[]
+      const covers=new Set([...wanted.values()].map(item=>item.image))
       for(const item of set.Files){
         const name=item.Filename.toLowerCase()
         if(!wanted.has(name)&&/\.(wav|ogg|mp3)$/i.test(name)&&samples.length<1024){
@@ -95,17 +97,19 @@ function lazer(root,add,warnings,skipped){
         if(!wanted.has(name) && !/\.(jpe?g|png|webp|gif|osb|mp4|m4v|avi|mkv|webm|mov|mpg|wmv)$/i.test(name)) continue
         const h=item.File.Hash
         if(!/^[a-f0-9]{64}$/i.test(h))continue
-        files.set(name,join(root,'files',h[0],h.slice(0,2),h))
+        if(wanted.has(name)||covers.has(name))files.set(name,join(root,'files',h[0],h.slice(0,2),h))
         if(!wanted.has(name)&&assets.length<6000)assets.push([name,h])
       }
+      const resources=media(assets,samples)
       for(const [key,{image,hashes,difficulties,...track}] of wanted){
         const audio=files.get(key)
         const stat=audio&&fs.statSync(audio,{throwIfNoEntry:false})
         if(!stat?.isFile()){skipped.audio+=difficulties;continue}
         for(const [hash,original] of hashes)collections.match(hash,audio,original)
-        add({...track,audio,audioBytes:stat.size,cover:files.get(image),
-          ...(samples.length?{samples}:{}),
-          ...(assets.length>1||assets.some(([name])=>name!==image)?{assets}:{})},difficulties)
+        const onlyCover=assets.length===1&&assets[0][0]===image
+        const {sampleIndex}=resources
+        const extra=onlyCover?(sampleIndex?{sampleIndex}:{}):resources
+        add({...track,audio,audioBytes:stat.size,cover:files.get(image),...extra},difficulties)
       }
     }
     return collections.finish()

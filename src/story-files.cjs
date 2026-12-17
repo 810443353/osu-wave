@@ -24,7 +24,7 @@ async function sources(t,dir){
   const files=new Map()
   if(t.source==='lazer'){
     const root=path.dirname(path.dirname(dir))
-    for(const [name,h] of t.assets||[]){
+    for(const [name,h] of require('./media-index.cjs').unpack(t.assetIndex,t.assets)){
       if(/^[a-f0-9]{64}$/i.test(h))files.set(normalize(name),path.join(root,h[0],h.slice(0,2),h))
     }
   }else{
