@@ -125,7 +125,7 @@ module.exports=async({load,source,js,wc,delay,errors,presence})=>{
   console.log('Initial playback gap on one host, seconds',gap.toFixed(3))
   if(relay){
     for(const fn of [js,run]){
-      assert.equal(await fn("testSockets[0].url"),'wss://osu-wave-connect.vercel.app/api/room')
+      assert.equal(await fn("testSockets[0].url"),'wss://connect.osuwave.app/api/room')
       assert.ok(await fn("testPackets.length>1&&testPackets.every(p=>!p.includes('ow2-')&&!p.includes('file:')&&!p.includes('Song '))"))
     }
     await run("testSockets[0].close()")

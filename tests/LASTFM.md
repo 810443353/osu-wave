@@ -6,6 +6,8 @@ Run `npm test` and `npm run test:ui -- --lastfm-test` to test without credential
 
 ## Live checks before public distribution
 
+On 17 December 2026 both Preview 49 and the new client received real Last.fm request tokens through their respective service addresses. Each constructed the browser authorization link and correctly waited for consent (Last.fm error 14). No account was linked and no scrobble was sent in that check.
+
 1. Use a developer-owned desktop API registration and a consenting test account. Follow [desktop authentication](https://www.last.fm/de/api/desktopauth). Check the public service readiness flag. A configured server still needs a real authorization test.
 2. In Settings → General → Last.fm, enter credentials if the setup form appears. Approve access in the browser and switch back to the open Last.fm dialog. Verify that focus triggers one attempt to obtain the session. Also test returning early and using manual confirmation after approval. Both sharing options start disabled. Check each option separately on the test profile. The profile name is shown in settings.
 3. Check [scrobbling](https://www.last.fm/ja/api/scrobbling) with an ordinary song, a 30-second clip, repeats, manual seeks, pause, HT and DT. The implementation uses real listening time and the original duration. Previews never count. Verify the rule for altered speed with Last.fm before release.

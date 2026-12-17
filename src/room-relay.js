@@ -70,7 +70,7 @@ async function createRelayPeer(host,code,route,Socket=WebSocket){
   }
   function start(){
     if(closed)return
-    const ws=socket=new Socket('wss://osu-wave-connect.vercel.app/api/room')
+    const ws=socket=new Socket('wss://connect.osuwave.app/api/room')
     const timeout=setTimeout(()=>{if(!peer.open)ws.close()},9000)
     ws.onopen=()=>ws.send((host?'h:':'g:')+route)
     ws.onmessage=e=>{

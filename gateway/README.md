@@ -4,6 +4,8 @@ This directory is a separate Node.js project. The Windows, Linux and macOS packa
 
 ## Listen Together
 
+The public service is [connect.osuwave.app](https://connect.osuwave.app/). Keep `osu-wave-connect.vercel.app` on the same production project for Preview 49. Both hosts must serve the API and WebSocket upgrade directly. Do not redirect them to the website.
+
 The default `ow2-` invitation opens a [WebSocket](https://vercel.com/docs/functions/websockets) at `/api/room` for each participant. Each side derives a room identifier and separate send and receive keys from the invitation. The client encrypts commands with AES-GCM. Keep the invitation private. Anyone who obtains it could derive the same keys. Both participants should compare their verification code before approval.
 
 The server sees the connection IP, room identifier, direction, traffic sizes and timing. It accepts a single host and guest per process for a given room. Different function instances share recent encrypted packets through [Vercel Runtime Cache](https://vercel.com/docs/runtime-cache) with an eight-second TTL. Keep the function in one region. Cache eviction, deployment changes or connection timeouts can interrupt a session. The client reconnects after socket loss. Test a long session across two networks before public release.
@@ -14,7 +16,9 @@ For older clients, the host may choose an `ow1-` room through PeerJS instead. It
 
 ## Last.fm
 
-Register one desktop application with [Last.fm](https://www.last.fm/api/account/create). Store the API key as `OSUWAVE_LASTFM_KEY` and shared secret as `OSUWAVE_LASTFM_SECRET` in the hosting project's production environment and redeploy. Mark the secret sensitive. Avoid committing credentials or including them in screenshots. Rotating either value invalidates sealed sessions.
+Register one desktop application with [Last.fm](https://www.last.fm/api/account/create). For osu!wave, use `https://osuwave.app/` as the homepage and `https://connect.osuwave.app/` as the callback page. The desktop client finishes authentication with its request token. The page itself does not exchange tokens.
+
+Store the API key as `OSUWAVE_LASTFM_KEY` and shared secret as `OSUWAVE_LASTFM_SECRET` in the hosting project's production environment and redeploy. Use the Secret type. Avoid committing credentials or including them in screenshots. Rotating either value invalidates sealed sessions.
 
 `GET /api/wave` reports the service version and whether both settings have the expected format. No Last.fm request occurs during this check. A successful check alone cannot confirm authorization.
 

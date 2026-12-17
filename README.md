@@ -125,7 +125,7 @@ With **Use global shortcuts** on, Windows can still reserve a key. **Local only*
 
 **Sign in with osu!** opens osu.ppy.sh in an isolated window. Click the sign-in button again to restore the window. The player checks your session on the osu! homepage, reads your account ID and username, then clears temporary site data. Sign out to delete the encrypted profile snapshot. Personal OAuth credentials are only needed for the optional external-browser fallback.
 
-**Privacy and connections** lists network destinations. Public searches, artwork, previews and downloads contact osu! services. The player has no built-in analytics. If enabled, Listen Together and shared Last.fm authorization use the [osu!wave service](https://osu-wave-connect.vercel.app/) on Vercel. It reads stable files or a temporary copy of the lazer database. Local settings use the original `beatloop` data folder so updates keep your preferences.
+**Privacy and connections** lists network destinations. Public searches, artwork, previews and downloads contact osu! services. The player has no built-in analytics. If enabled, Listen Together and shared Last.fm authorization use the [osu!wave service](https://connect.osuwave.app/) on Vercel. Preview 49 uses the same service at `osu-wave-connect.vercel.app`. The player reads stable files or a temporary copy of the lazer database. Local settings use the original `beatloop` data folder so updates keep your preferences.
 
 ## Lyrics and sound in Preview 48
 
@@ -147,7 +147,7 @@ Windows users can open **Settings → Capsule** to change its theme and position
 
 ## Last.fm in Preview 49
 
-Open **Settings → General → Last.fm → Connect**. The project needs one active [API registration](https://www.last.fm/api/account/create) for shared sign-in. Each listener authorizes their own account in the browser. Enter your password only on Last.fm and switch back to the open player dialog. You can also confirm manually.
+Open **Settings → General → Last.fm → Connect**. The project provides the API registration. Leave **Use personal API keys** off to sign in with your own account in the browser. Enter your password only on Last.fm and switch back to the open player dialog. You can also confirm manually.
 
 Shared sign-in sends authorization and any listening updates you enable through the osu!wave service on Vercel. It signs requests for Last.fm and returns a sealed session to your device. The service processes these requests without maintaining a listening history. Network services see your IP. For direct access, enable **Use personal API keys** and supply your own credentials. When available, OS-protected storage encrypts the session and queue on your device. Otherwise they last until quit. Disconnecting removes local Last.fm data and pending entries.
 

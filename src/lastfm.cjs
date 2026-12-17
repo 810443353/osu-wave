@@ -5,7 +5,7 @@ const {createHash}=require('node:crypto')
 const path=require('node:path')
 const fs=require('node:fs')
 const api='https://ws.audioscrobbler.com/2.0/'
-const gateway='https://osu-wave-connect.vercel.app/api/wave'
+const gateway='https://connect.osuwave.app/api/wave'
 function parameters(key,secret,method,args){
   const values={api_key:key,method,...args}
   const text=Object.keys(values).sort().map(k=>k+values[k]).join('')
@@ -35,6 +35,8 @@ function create({dir,storage,open,notify=()=>{},env=process.env,request=fetch,sh
     persistent=storage.isEncryptionAvailable()&&(platform!=='linux'||['gnome_libsecret','kwallet','kwallet5','kwallet6'].includes(storage.getSelectedStorageBackend()))
     if(persistent&&fs.existsSync(file)){
       const data=JSON.parse(storage.decryptString(fs.readFileSync(file)))
+      // Preview 49 used a second hostname on this same signing service.
+      if(shared&&data.gateway==='https://osu-wave-connect.vercel.app/api/wave')data.gateway=gateway
       if(!managed&&!data.gateway&&valid(data.client)&&valid(data.secret)){
         shared=false
         key=data.client
@@ -175,7 +177,7 @@ function create({dir,storage,open,notify=()=>{},env=process.env,request=fetch,sh
         if(action==='connect'){
           const response=await call('auth.getToken',{})
           if(id!==epoch)return state()
-          if(!/^[a-z0-9_-]{8,128}$/i.test(response.token||''))throw 4
+          if(typeof response.token!=='string'||!/^[a-z0-9_-]{8,128}$/i.test(response.token))throw 4
           if(shared){
             if(!valid(response.client)||typeof response.grant!=='string'||!/^[a-zA-Z0-9_-]{40,1024}$/.test(response.grant))throw 4
             key=response.client

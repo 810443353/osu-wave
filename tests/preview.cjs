@@ -182,7 +182,7 @@ async function run(){
     env:{},sharedAccess:lastTest,
     dir:temp,storage:{isEncryptionAvailable:()=>false},open:()=>{},
     request:async(url,options)=>{
-      if(url==='https://osu-wave-connect.vercel.app/api/wave'){
+      if(url==='https://connect.osuwave.app/api/wave'){
         const {method}=JSON.parse(options.body)
         return Response.json(method==='auth.getToken'?{client:'a'.repeat(32),token:'c'.repeat(32),grant:'y'.repeat(75)}:
           {session:{name:'demo',key:'test-session'}})
