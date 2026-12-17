@@ -23,7 +23,10 @@ targets:
       properties:
         CFBundleDisplayName: osu!wave
         CFBundleShortVersionString: "2.0"
-        CFBundleVersion: "39"
+        CFBundleVersion: "42"
+        CFBundleURLTypes:
+          - CFBundleURLName: com.tohrumeow.osuwave.login
+            CFBundleURLSchemes: [osuwave]
         UIBackgroundModes: [audio]
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]

@@ -62,12 +62,12 @@ struct NowPlaying<Heart: View>: View {
             Text(player.current?.title ?? "").font(.title.bold()).lineLimit(2).minimumScaleFactor(0.65)
             Text(player.current?.artist ?? "").font(.title3).foregroundStyle(.secondary).lineLimit(2)
             HStack(spacing: 32) {
-                Button { player.skip(-1) } label: { Image(systemName: "backward.end.fill") }
+                Button { player.skip(-1) } label: { Image(systemName: "backward.end.fill") }.disabled(!player.canSkip)
                 Button { player.playing ? player.pause() : player.resume() } label: {
                     Image(systemName: player.playing ? "pause.fill" : "play.fill")
                         .foregroundStyle(.black).frame(width: 60, height: 60).background(.white, in: Circle())
                 }
-                Button { player.skip(1) } label: { Image(systemName: "forward.end.fill") }
+                Button { player.skip(1) } label: { Image(systemName: "forward.end.fill") }.disabled(!player.canSkip)
             }.font(.title2).foregroundStyle(.white).padding(.top, 12)
             TimelineView(.animation(minimumInterval: 0.5, paused: !player.playing)) { _ in
                 let pos = drag ?? player.elapsed
@@ -75,7 +75,7 @@ struct NowPlaying<Heart: View>: View {
                     Slider(value: Binding(get: { min(pos, player.length) }, set: { drag = $0 }),
                            in: 0...max(1, player.length), onEditingChanged: { editing in
                         if !editing, let value = drag { player.seek(value); drag = nil }
-                    })
+                    }).disabled(player.following)
                     HStack { Text(time(pos)); Spacer(); Text(time(player.length)) }
                         .font(.caption.monospacedDigit())
                 }

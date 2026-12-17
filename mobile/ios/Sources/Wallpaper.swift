@@ -89,12 +89,12 @@ struct WallpaperEditor: View {
                             if extra.width > 0 { crop.x = min(1,max(0,base.x - event.translation.width / extra.width)) }
                             if extra.height > 0 { crop.y = min(1,max(0,base.y - event.translation.height / extra.height)) }
                         }.onEnded { _ in start = nil })
-                } else { Text("Выбери картинку из «Файлов»").foregroundStyle(.secondary) }
+                } else { Text(L("Выбери картинку из «Файлов»", "Choose an image from Files")).foregroundStyle(.secondary) }
                 VStack {
                     HStack {
-                        Button("Отмена") { dismiss() }
+                        Button(L("Отмена", "Cancel")) { dismiss() }
                         Spacer()
-                        Button("Готово") {
+                        Button(L("Готово", "Done")) {
                             do { try model.save(bytes, crop, size); dismiss() } catch { failed = true }
                         }.disabled(loading || (draft ?? model.image) == nil)
                     }.padding().background(.black.opacity(0.78))
@@ -102,16 +102,16 @@ struct WallpaperEditor: View {
                     if loading { ProgressView() }
                     VStack {
                         if (draft ?? model.image) != nil {
-                            Text("Перетащи картинку пальцем").font(.caption)
+                            Text(L("Перетащи картинку пальцем", "Drag to reposition")).font(.caption)
                             Slider(value: $crop.zoom, in: 1...3)
                         }
                         HStack {
-                            Button("Выбрать") { picker = true }
+                            Button(L("Выбрать", "Choose")) { picker = true }
                             Spacer()
-                            Button("По центру") { crop = Crop() }
+                            Button(L("По центру", "Center")) { crop = Crop() }
                             if model.image != nil {
                                 Spacer()
-                                Button("Убрать") {
+                                Button(L("Убрать", "Remove")) {
                                     do { try model.remove(); dismiss() } catch { failed = true }
                                 }
                             }
@@ -123,6 +123,6 @@ struct WallpaperEditor: View {
         }
         .fileImporter(isPresented: $picker, allowedContentTypes: [.image]) { result in
             if let url = try? result.get() { read(url) }
-        }.alert("Не удалось открыть или сохранить обои. Выбери изображение до 16 МБ.", isPresented: $failed) { Button("OK") {} }
+        }.alert(L("Не удалось открыть или сохранить обои. Выбери изображение до 16 МБ.", "Could not open or save your wallpaper. Choose an image under 16 MB."), isPresented: $failed) { Button("OK") {} }
     }
 }

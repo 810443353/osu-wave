@@ -19,7 +19,7 @@ struct Favorites {
     }
 }
 
-struct Song: Codable, Equatable {
+struct Song: Codable, Hashable {
     var title: String
     var artist: String
     var setId: Int?
@@ -202,6 +202,11 @@ struct Catalog: Codable {
     }
 
     mutating func add(_ url: URL, folder: URL) throws {
+        var known = Set(music)
+        try add(url, folder: folder, known: &known)
+    }
+
+    mutating func add(_ url: URL, folder: URL, known: inout Set<Song>) throws {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? Int.max
@@ -212,7 +217,7 @@ struct Catalog: Codable {
             lists.append(try Self.playlist(Data(contentsOf: url)))
         case "osz","zip":
             let incoming = try Self.maps(url, folder: folder)
-            for row in incoming where !music.contains(row) { music.append(row) }
+            for row in incoming where known.insert(row).inserted { music.append(row) }
         default: throw Problem.unsupported
         }
     }

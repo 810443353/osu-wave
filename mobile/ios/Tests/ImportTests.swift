@@ -5,6 +5,63 @@ import UIKit
 @testable import Wave
 
 final class ImportTests: XCTestCase {
+    func testRoomProtocol() throws {
+        let code = try XCTUnwrap(RoomCode.parse("2345-6789-ABCD-EFGH"))
+        XCTAssertEqual(code, "ow2-32333435363738394142434445464748")
+        XCTAssertEqual(RoomCode.parse("2345 6789 abcd efgh"), code)
+        XCTAssertNotNil(RoomCode.parse(RoomCode.generate()))
+        XCTAssertNil(RoomCode.parse("P-2345-6789-ABCD-EFGH"))
+        XCTAssertNil(RoomCode.parse("AAAA-BBBB-CCCC-DDD0"))
+        let host = RoomCipher(code: code, host: true)
+        let guest = RoomCipher(code: code, host: false)
+        let packet = try host.seal(["a","b",1,"data",["type":"bye"]])
+        XCTAssertEqual(try guest.read(packet)[3] as? String, "data")
+        XCTAssertThrowsError(try host.read(packet))
+        XCTAssertThrowsError(try guest.read("!" + packet.dropFirst()))
+        XCTAssertEqual(RoomTrack.label("file:///private/song.mp3"), "")
+        XCTAssertEqual(RoomTrack.label("C:\\Users\\Me"), "")
+        let song = RoomTrack(setId: 7, mapId: 3, title: "雪", artist: "Wave")
+        var frame = RoomFrame(song: song, hash: String(repeating: "a", count: 64), duration: 40, time: 4, playing: true, rate: 1.5)
+        XCTAssertTrue(frame.valid)
+        XCTAssertEqual(frame.position(after: 0.2), 4.3, accuracy: 0.001)
+        XCTAssertEqual(frame.position(after: 90), 40)
+        frame.playing = false
+        XCTAssertEqual(frame.position(after: 2), 4)
+        frame.upcoming = RoomPage(start: 4, total: 5, items: [song])
+        XCTAssertTrue(frame.valid)
+        frame.upcoming = RoomPage(start: Int.max, total: 1, items: [song])
+        XCTAssertFalse(frame.valid)
+    }
+
+    func testLoginBoundToInitiatingDevice() throws {
+        let check = RoomLogin.challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
+        XCTAssertEqual(check, "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM")
+        let pending = RoomLogin.Pending(state: "expected", verifier: "local", expires: Date().addingTimeInterval(60))
+        let url = URL(string: "osuwave://oauth/callback?state=expected&code=ok")!
+        XCTAssertEqual(try RoomLogin.callback(url, pending: pending), "ok")
+        for value in ["osuwave://oauth/callback?state=wrong&code=test", "osuwave://other/callback?state=expected&code=test",
+                      "osuwave://oauth/callback?state=expected&state=expected&code=test"] {
+            XCTAssertNil(try RoomLogin.callback(URL(string: value)!, pending: pending))
+        }
+        XCTAssertThrowsError(try RoomLogin.callback(url, pending: .init(state: "expected", verifier: "x", expires: .distantPast)))
+        XCTAssertThrowsError(try RoomLogin.callback(URL(string: url.absoluteString + "&code=second")!, pending: pending))
+    }
+
+    func testRoomLibraryPerformance() {
+        let songs = (1...10000).map { Song(title: "Nightcore Jump Practice", artist: "Various Artists",
+                                          setId: $0, file: String(format: "%064x.wav", $0)) }
+        let hash = songs.last!.fingerprint!
+        let start = ProcessInfo.processInfo.systemUptime
+        let index = RoomLibrary(songs)
+        let built = ProcessInfo.processInfo.systemUptime
+        XCTAssertNil(index.match(String(repeating:"0",count:64)))
+        var hits = 0
+        for _ in 0..<10000 { if index.match(hash)?.setId == 10000 { hits += 1 } }
+        XCTAssertEqual(hits, 10000)
+        let end = ProcessInfo.processInfo.systemUptime
+        print("ROOM_INDEX_MS \(Int((built-start)*1000)) LOOKUP_10K_MS \(Int((end-built)*1000))")
+    }
+
     func testFavoritesFollowAudio() throws {
         let suite = UUID().uuidString
         let prefs = try XCTUnwrap(UserDefaults(suiteName: suite))
@@ -68,5 +125,24 @@ final class ImportTests: XCTestCase {
         let player = try AVAudioPlayer(contentsOf: root.appendingPathComponent(file))
         XCTAssertEqual(player.duration,1,accuracy: 0.02)
         XCTAssertTrue(player.prepareToPlay())
+        let recording = try XCTUnwrap(library.music.first)
+        let hash = try XCTUnwrap(recording.fingerprint)
+        XCTAssertEqual(RoomLibrary(library.music).match(hash), recording)
+        let deck = try GuestDeck(root.appendingPathComponent(file), duration: 1)
+        var frame = RoomFrame(song: try XCTUnwrap(recording.sharedTrack), hash: hash, duration: 1, time: 0.1, playing: false)
+        XCTAssertTrue(try deck.sync(frame, position: 0.1, held: false))
+        XCTAssertFalse(try deck.sync(frame, position: 0.1, held: false))
+        XCTAssertFalse(deck.playing)
+        frame.playing = true
+        XCTAssertTrue(try deck.sync(frame, position: 0.2, held: false))
+        XCTAssertTrue(deck.playing)
+        XCTAssertTrue(try deck.sync(frame, position: 0.6, held: true))
+        XCTAssertFalse(deck.playing)
+        XCTAssertEqual(deck.elapsed, 0.6, accuracy: 0.01)
+        frame.rate = 1.5
+        frame.tone = 2
+        XCTAssertTrue(try deck.sync(frame, position: 0.3, held: false))
+        XCTAssertEqual(deck.rate, 1.5)
+        XCTAssertThrowsError(try GuestDeck(root.appendingPathComponent(file), duration: 10))
     }
 }

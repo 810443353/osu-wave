@@ -10,9 +10,65 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published var artwork: UIImage?
     private var systemArt: MPMediaItemArtwork?
     private var artID = UUID()
-    var elapsed: Double { audio?.currentTime ?? 0 }
-    var length: Double { audio?.duration ?? 0 }
+    weak var room: ListeningRoom?
+    @Published private(set) var following = false
+    @Published private(set) var canSkip = true
+    private var saved: Song?
+    private var deck: GuestDeck?
+    var elapsed: Double { following ? (deck?.elapsed ?? 0) : (audio?.currentTime ?? 0) }
+    var length: Double { following ? (deck?.length ?? 0) : (audio?.duration ?? 0) }
+
+    func allowSkip(_ value: Bool) {
+        canSkip = value
+        let commands = MPRemoteCommandCenter.shared()
+        commands.nextTrackCommand.isEnabled = value
+        commands.previousTrackCommand.isEnabled = value
+    }
+    func beginFollowing() {
+        guard !following else { return }
+        pause()
+        saved = current
+        following = true
+        allowSkip(false)
+        clearGuest()
+    }
+    func clearGuest() {
+        guard following, deck != nil || current != nil else { return }
+        deck = nil
+        current = nil
+        playing = false
+        refreshArt()
+        publish()
+    }
+    func endFollowing() {
+        guard following else { return }
+        clearGuest()
+        following = false
+        allowSkip(true)
+        current = saved
+        saved = nil
+        refreshArt()
+        publish()
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+    func sync(_ song: Song, _ frame: RoomFrame, position: Double, held: Bool) throws {
+        guard following, let file = song.file else { return }
+        let changed = current?.file != file || deck == nil
+        if changed {
+            clearGuest()
+            deck = try GuestDeck(Self.folder.appendingPathComponent(file), duration: frame.duration)
+            current = song
+            refreshArt()
+        }
+        guard let deck else { return }
+        if held && !changed && !playing { return }
+        if try deck.sync(frame, position: held ? deck.elapsed : position, held: held) || changed {
+            playing = deck.playing
+            publish()
+        }
+    }
     func seek(_ seconds: Double) {
+        guard !following else { return }
         audio?.currentTime = min(length, max(0, seconds))
         publish()
     }
@@ -20,6 +76,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     func refreshArt() {
         let token = UUID()
         artID = token
+        systemArt = nil
         artwork = nil
         guard let file = current?.file else { return }
         let url = Self.folder.appendingPathComponent(file + ".jpg")
@@ -76,6 +133,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
 
     func start(_ rows: [Song], at offset: Int) {
+        guard !following else { room?.open = true; return }
         queue = rows.filter { $0.file != nil }
         index = rows.prefix(offset).filter { $0.file != nil }.count
         load()
@@ -95,42 +153,46 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             current = queue[index]
             refreshArt()
             resume()
-        } catch { self.error = "Не удалось открыть аудио" }
+        } catch { self.error = L("Не удалось открыть аудио", "Could not open audio"); publish() }
     }
     func skip(_ by: Int) {
+        if following { _ = room?.wire?.skip(by); return }
         guard !queue.isEmpty else { return }
         index = (index + by + queue.count) % queue.count
         load()
     }
     func pause() {
+        if following { room?.setHeld(true); return }
         audio?.pause()
         playing = false
         publish()
     }
     func resume() {
+        if following { room?.setHeld(false); return }
         guard let audio else { return }
         do {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.playback)
             try session.setActive(true)
             playing = audio.play()
-            if !playing { error = "Не удалось запустить трек" }
+            if !playing { error = L("Не удалось запустить трек", "Could not play this track") }
             publish()
-        } catch { self.error = "Аудиовыход недоступен" }
+        } catch { self.error = L("Аудиовыход недоступен", "Audio output unavailable") }
     }
     private func publish() {
-        guard let song = current, let audio else { return }
+        room?.wire?.pulse()
+        guard let song = current else { MPNowPlayingInfoCenter.default().nowPlayingInfo = nil; return }
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: song.title, MPMediaItemPropertyArtist: song.artist,
-            MPMediaItemPropertyPlaybackDuration: audio.duration,
-            MPNowPlayingInfoPropertyElapsedPlaybackTime: audio.currentTime,
-            MPNowPlayingInfoPropertyPlaybackRate: playing ? 1.0 : 0.0
+            MPMediaItemPropertyPlaybackDuration: length,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: elapsed,
+            MPNowPlayingInfoPropertyPlaybackRate: playing ? (deck?.rate ?? 1.0) : 0.0
         ]
         if let systemArt { info[MPMediaItemPropertyArtwork] = systemArt }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
     func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
-        guard player === audio else { return }
+        guard !following, player === audio else { return }
         if flag && index + 1 < queue.count { skip(1) }
         else {
             playing = false
@@ -138,7 +200,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             systemArt = nil
             refreshArt()
             audio = nil
-            MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+            publish()
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
     }
@@ -153,6 +215,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
 struct LibraryView: View {
     @ObservedObject var player: Player
+    @StateObject private var room = ListeningRoom()
+    @AppStorage("waveLanguage") private var language = WaveLanguage.initial
     @State private var catalog = Catalog()
     @State private var rows: [Song] = []
     @State private var list = -1
@@ -190,22 +254,24 @@ struct LibraryView: View {
         DispatchQueue.global(qos: .userInitiated).async {
             var updated = original
             var skipped = 0
+            var known = Set(original.music)
             for url in urls {
-                do { try updated.add(url, folder: Player.folder) }
+                do { try updated.add(url, folder: Player.folder, known: &known) }
                 catch { skipped += 1 }
             }
             do {
                 try JSONEncoder().encode(updated).write(to: dest, options: .atomic)
-                let value = updated, count = skipped
+                let value = updated, count = skipped, index = RoomLibrary(updated.music)
                 DispatchQueue.main.async {
                     catalog = value
+                    room.library = index
                     player.refreshArt()
                     show(value.lists.count > original.lists.count ? value.lists.count-1 : list)
                     busy = false
-                    if count > 0 { player.error = "Пропущено файлов · \(count). Проверь формат карты и аудио." }
+                    if count > 0 { player.error = L("Пропущено файлов · \(count). Проверь формат карты и аудио.", "Files skipped · \(count). Check the beatmap and audio formats.") }
                 }
             } catch {
-                DispatchQueue.main.async { player.error = "Ошибка сохранения библиотеки"; busy = false }
+                DispatchQueue.main.async { player.error = L("Ошибка сохранения библиотеки", "Could not save your library"); busy = false }
             }
         }
     }
@@ -225,7 +291,7 @@ struct LibraryView: View {
                     .foregroundStyle(liked ? pink : Color.secondary)
                     .frame(width: compact ? 35 : 44, height: 44).contentShape(Rectangle())
             }.buttonStyle(.borderless)
-            .accessibilityLabel(liked ? "Убрать из избранного" : "В избранное")
+            .accessibilityLabel(liked ? L("Убрать из избранного", "Remove from favorites") : L("В избранное", "Add to favorites"))
         }
     }
 
@@ -236,10 +302,10 @@ struct LibraryView: View {
                     Text(player.current?.title ?? "").font(.system(size: 13, weight: .semibold))
                     Text(player.current?.artist ?? "").font(.system(size: 11)).foregroundStyle(.secondary)
                 }.lineLimit(1).frame(width: 44, height: 44).padding(.leading, 12).contentShape(Rectangle())
-            }.accessibilityHint("Открыть плеер")
+            }.accessibilityHint(L("Открыть плеер", "Open player"))
             Button { player.skip(-1) } label: {
                 Image(systemName: "backward.end.fill").frame(width: 35, height: 44).contentShape(Rectangle())
-            }
+            }.disabled(!player.canSkip)
             Button { player.playing ? player.pause() : player.resume() } label: {
                 Image(systemName: player.playing ? "pause.fill" : "play.fill")
                     .foregroundStyle(.black).frame(width: 32, height: 32).background(pink, in: Circle())
@@ -247,7 +313,7 @@ struct LibraryView: View {
             }
             Button { player.skip(1) } label: {
                 Image(systemName: "forward.end.fill").frame(width: 35, height: 44).contentShape(Rectangle())
-            }
+            }.disabled(!player.canSkip)
             heart(player.current, compact: true).font(.system(size: 16))
                 .frame(width: 44).padding(.trailing, 12)
         }.buttonStyle(.plain).font(.system(size: 13, weight: .semibold))
@@ -262,15 +328,36 @@ struct LibraryView: View {
             HStack {
                 Label("osu!wave", systemImage: "opticaldisc").font(.title2.bold())
                 Spacer()
-                Button("＋ Импорт") { picker = true }.buttonStyle(.borderedProminent)
+                Button(L("＋ Импорт", "＋ Import")) { picker = true }.buttonStyle(.borderedProminent)
                     .foregroundStyle(.black).disabled(busy || failed)
             }
             HStack {
                 Button { guide = true } label: {
-                    Label("Гайд", systemImage: "questionmark.circle")
+                    Label(L("Гайд", "Guide"), systemImage: "questionmark.circle")
                 }.font(.subheadline)
                 Spacer()
-                Button { themes = true } label: { Label("Обои", systemImage: "photo") }.font(.subheadline)
+                if room.wire == nil {
+                    Button(L("Комната", "Room")) { room.open = true }
+                    Spacer()
+                }
+                Button { themes = true } label: { Label(L("Обои", "Wallpaper"), systemImage: "photo") }.font(.subheadline)
+                Spacer()
+                Button(language == "ru" ? "EN" : "РУ") { language = language == "ru" ? "en" : "ru" }
+                    .font(.subheadline.bold()).accessibilityLabel(L("Switch to English", "Переключить на русский"))
+            }.font(.subheadline).lineLimit(1).minimumScaleFactor(0.8)
+            if let wire = room.wire {
+                Button { room.open = true } label: {
+                    HStack(spacing: 8) {
+                        Circle().fill(room.phase == .live ? pink : Color.secondary).frame(width: 7, height: 7)
+                        Text("Listening Room").bold()
+                        if room.phase == .request { Text(L("Впустить?", "Admit?")) }
+                        else if room.missing { Text(L("Нет карты", "Missing map")) }
+                        else if let other = wire.other { Text(verbatim: other.username).foregroundStyle(.secondary) }
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.caption)
+                    }.font(.subheadline).lineLimit(1).padding(.horizontal, 12).frame(height: 40)
+                        .background(.black.opacity(0.42), in: RoundedRectangle(cornerRadius: 12))
+                }
             }
         }
     }
@@ -278,20 +365,20 @@ struct LibraryView: View {
         let visible = query.isEmpty ? rows : rows.filter { ($0.artist + " " + $0.title).localizedCaseInsensitiveContains(query) }
         return VStack(spacing: 10) {
             Menu {
-                Button("Вся музыка") { show(-1) }
-                Button("Избранное") { show(-2) }
+                Button(L("Вся музыка", "All music")) { show(-1) }
+                Button(L("Избранное", "Favorites")) { show(-2) }
                 ForEach(catalog.lists.indices, id: \.self) { i in
                     Button(catalog.lists[i].name) { show(i) }
                 }
             } label: {
-                Label(list == -2 ? "Избранное" : list < 0 ? "Вся музыка" : catalog.lists[list].name, systemImage: "chevron.down")
+                Label(list == -2 ? L("Избранное", "Favorites") : list < 0 ? L("Вся музыка", "All music") : catalog.lists[list].name, systemImage: "chevron.down")
                     .font(.headline).frame(maxWidth: .infinity, alignment: .leading)
             }
-            TextField("Название или артист", text: $query).textFieldStyle(.roundedBorder)
+            TextField(L("Название или артист", "Song or artist"), text: $query).textFieldStyle(.roundedBorder)
             if busy { ProgressView() }
             if visible.isEmpty {
                 Spacer()
-                Text(!rows.isEmpty ? "Нет совпадений" : list == -2 ? "Нажми ♡ рядом с треком или в капсуле" : "Нажми «＋ Импорт» и выбери карту .osz в «Файлах»")
+                Text(!rows.isEmpty ? L("Нет совпадений", "No results") : list == -2 ? L("Нажми ♡ рядом с треком или в плеере", "Tap ♡ next to a track or in the player") : L("Нажми «＋ Импорт» и выбери карту .osz в «Файлах»", "Tap ＋ Import and choose an .osz beatmap in Files"))
                     .multilineTextAlignment(.center).foregroundStyle(.secondary)
                 Spacer()
             } else {
@@ -304,7 +391,7 @@ struct LibraryView: View {
                         } label: {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(song.title).font(.headline).foregroundStyle(.white)
-                                Text((song.file == nil ? "Нет карты · " : "") + song.artist)
+                                Text((song.file == nil ? L("Нет карты · ", "Missing map · ") : "") + song.artist)
                                     .font(.subheadline).foregroundStyle(.secondary)
                             }.lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                         }.buttonStyle(.plain)
@@ -331,7 +418,7 @@ struct LibraryView: View {
     private func sleeve(_ size: CGFloat) -> some View {
         Button { expanded = true } label: {
             Sleeve(image: player.artwork, edge: size)
-        }.buttonStyle(.plain).accessibilityLabel("Открыть плеер")
+        }.buttonStyle(.plain).accessibilityLabel(L("Открыть плеер", "Open player"))
     }
 
     var body: some View {
@@ -364,6 +451,9 @@ struct LibraryView: View {
                 }
             }
         }.tint(pink)
+        .environment(\.locale, Locale(identifier: language))
+        .sheet(isPresented: $room.open) { RoomView(room: room, player: player).tint(pink) }
+        .onOpenURL { url in Task { await room.callback(url) } }
         .fullScreenCover(isPresented: $themes) { WallpaperEditor(model: wallpaper).tint(pink) }
         .fullScreenCover(isPresented: $expanded) {
             NowPlaying(player: player) { heart(player.current) }.tint(pink)
@@ -374,29 +464,43 @@ struct LibraryView: View {
         }
         .onAppear {
             wallpaper.load()
+            room.player = player
+            player.room = room
             guard busy, catalog.music.isEmpty else { return }
-            do {
-                try FileManager.default.createDirectory(at: Player.folder, withIntermediateDirectories: true)
-                if FileManager.default.fileExists(atPath: indexURL.path) {
-                    catalog = try JSONDecoder().decode(Catalog.self, from: Data(contentsOf: indexURL))
+            let url = indexURL
+            DispatchQueue.global(qos: .userInitiated).async {
+                do {
+                    try FileManager.default.createDirectory(at: Player.folder, withIntermediateDirectories: true)
+                    let data = FileManager.default.fileExists(atPath: url.path)
+                        ? try JSONDecoder().decode(Catalog.self, from: Data(contentsOf: url)) : Catalog()
+                    let index = RoomLibrary(data.music)
+                    DispatchQueue.main.async {
+                        catalog = data
+                        room.library = index
+                        show(-1)
+                        busy = false
+                        #if DEBUG && targetEnvironment(simulator)
+                        let args = ProcessInfo.processInfo.arguments
+                        if args.contains("--preview-play"), !rows.isEmpty, player.current == nil {
+                            player.start(rows, at: 0)
+                            expanded = args.contains("--preview-expanded")
+                            room.open = args.contains("--preview-room")
+                        }
+                        #endif
+                    }
+                } catch {
+                    DispatchQueue.main.async {
+                        failed = true
+                        player.error = L("Ошибка чтения библиотеки. Импорт приостановлен для сохранности данных.", "Could not read the library. Imports are paused to protect your data.")
+                        busy = false
+                    }
                 }
-                show(-1)
-                #if DEBUG && targetEnvironment(simulator)
-                if ProcessInfo.processInfo.arguments.contains("--preview-play"), !rows.isEmpty, player.current == nil {
-                    player.start(rows, at: 0)
-                    expanded = ProcessInfo.processInfo.arguments.contains("--preview-expanded")
-                }
-                #endif
-            } catch {
-                failed = true
-                player.error = "Ошибка чтения библиотеки. Импорт приостановлен для сохранности данных."
             }
-            busy = false
         }
         .sheet(isPresented: $guide) { Guide().tint(pink) }
         .fileImporter(isPresented: $picker, allowedContentTypes: [.data], allowsMultipleSelection: true) { result in
             do { receive(try result.get()) }
-            catch { player.error = "Нет доступа к выбранному файлу" }
+            catch { player.error = L("Нет доступа к выбранному файлу", "Could not access the selected file") }
         }
         .alert(player.error, isPresented: Binding(get: { !player.error.isEmpty }, set: { if !$0 { player.error = "" } })) {
             Button("OK") { player.error = "" }
