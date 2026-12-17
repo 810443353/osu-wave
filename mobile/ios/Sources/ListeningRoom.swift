@@ -146,7 +146,8 @@ final class ListeningRoom: ObservableObject {
         let length = player.length
         return RoomFrame(song: ref, hash: hash, duration: length, time: min(length, max(0,player.elapsed)), playing: player.playing)
     }
-    private func follow(_ frame: RoomFrame?, _ latency: Double, _ allowed: Bool) {
+    func follow(_ frame: RoomFrame?, _ latency: Double, _ allowed: Bool) {
+        guard player?.following == true else { return }
         if permit != allowed { permit = allowed; player?.allowSkip(allowed) }
         if track != frame?.song { track = frame?.song }
         if page != frame?.upcoming { page = frame?.upcoming }

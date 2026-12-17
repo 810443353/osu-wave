@@ -1,6 +1,7 @@
 import XCTest
 import ZIPFoundation
 import AVFoundation
+import CryptoKit
 import UIKit
 @testable import Wave
 
@@ -94,6 +95,65 @@ final class ImportTests: XCTestCase {
         XCTAssertThrowsError(try Catalog.playlist(Data("{}".utf8)))
     }
 
+    @MainActor func testGuestPlaybackAndReturnToQueue() throws {
+        let player = Player()
+        let room = ListeningRoom()
+        player.room = room
+        room.player = player
+        // A unique silent WAV in the simulator's test container only.
+        var wav = silentWav()
+        wav.replaceSubrange(44..<60, with: RoomCode.nonce().utf8.prefix(16))
+        let hash = RoomCode.encode(SHA256.hash(data: wav))
+        let file = hash + ".wav"
+        let url = Player.folder.appendingPathComponent(file)
+        try FileManager.default.createDirectory(at: Player.folder, withIntermediateDirectories: true)
+        try wav.write(to: url, options: .withoutOverwriting)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let song = Song(title: "Snow", artist: "Wave", setId: 7, file: file)
+        let ref = try XCTUnwrap(song.sharedTrack)
+        let local = Song(title: "My queue", artist: "Wave", setId: 8, file: file)
+        room.library = RoomLibrary([song])
+        player.start([local, song], at: 0)
+        player.pause()
+        player.seek(0.2)
+        player.beginFollowing()
+        defer { player.endFollowing() }
+        XCTAssertFalse(player.canSkip)
+        var frame = RoomFrame(song: ref, hash: String(repeating:"0",count:64), duration: 1, time: 0.4, playing: true)
+        room.follow(frame, 0, false)
+        XCTAssertTrue(room.missing)
+        XCTAssertNil(player.current)
+        frame.hash = hash
+        frame.playing = false
+        room.follow(frame, 0, true)
+        XCTAssertFalse(room.missing)
+        XCTAssertEqual(player.current, song)
+        XCTAssertTrue(player.canSkip)
+        player.seek(0.75)
+        XCTAssertEqual(player.elapsed, 0.4, accuracy: 0.02)
+        frame.playing = true
+        room.follow(frame, 0, false)
+        XCTAssertTrue(player.playing)
+        XCTAssertFalse(player.canSkip)
+        player.pause()
+        XCTAssertTrue(room.held)
+        XCTAssertFalse(player.playing)
+        room.follow(nil, 0, false)
+        XCTAssertNil(player.current)
+        player.endFollowing()
+        XCTAssertEqual(player.current, local)
+        XCTAssertFalse(player.playing)
+        XCTAssertEqual(player.elapsed, 0.2, accuracy: 0.05)
+        XCTAssertTrue(player.canSkip)
+    }
+
+    private func silentWav() -> Data {
+        var wav = Data([82,73,70,70,164,62,0,0,87,65,86,69,102,109,116,32,16,0,0,0,1,0,1,0,
+                        64,31,0,0,128,62,0,0,2,0,16,0,100,97,116,97,128,62,0,0])
+        wav.append(Data(count: 16000))
+        return wav
+    }
+
     func testMapAndAudio() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -104,9 +164,7 @@ final class ImportTests: XCTestCase {
             context.cgContext.setFillColor(UIColor.systemPink.cgColor)
             context.fill(CGRect(x: 0, y: 0, width: 50, height: 30))
         }
-        var wav = Data([82,73,70,70,164,62,0,0,87,65,86,69,102,109,116,32,16,0,0,0,1,0,1,0,
-                        64,31,0,0,128,62,0,0,2,0,16,0,100,97,116,97,128,62,0,0])
-        wav.append(Data(count: 16000))
+        let wav = silentWav()
         do {
             let zip = try Archive(url: url, accessMode: .create)
             for (name, data) in [("map.osu",chart),("TEST.wav",wav),("art.png",art)] {
