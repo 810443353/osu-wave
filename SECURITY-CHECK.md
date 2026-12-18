@@ -10,9 +10,11 @@
 | Windows x64 | `osu-wave.exe` | `5d5f96bce179940a16795c99bffa63eca1d26b602774ca77122dc5f314e1d6b3` |
 | Android | `osu-wave-android-v2-43.apk` | `17a79fbcf35adaa68714d81ab2ff2636a5cd5a5c75de867534bc2ffc738444ce` |
 | iPhone & iPad · iOS 16+ | `osu-wave-ios-v2-42-unsigned.ipa` | `04a8ebcf13aee1dd2b4ca91e7099adf2be8eeb69fca9e5a48a18141b4c02bba5` |
-| Linux x64 | `osu-wave-linux-x64.AppImage` | `132e587e18f4cbeae4bdb206f6ba6ef59a1c42104724fca13a6cda0c4613a27b` |
+| Linux x64 | `osu-wave-linux-x64.AppImage` | `10ce4d776c7d291d22b3ddb89679e7b6cff25403e9aabd7c3bd2b6ccb2509a52` |
 | macOS · Apple silicon | `osu-wave-macos-arm64.dmg` | `ab14efdbf3c2cf94ce88f2c094c203b81b43683a7e79753f7dc2c94d706babd9` |
 | macOS · Intel | `osu-wave-macos-x64.dmg` | `0092518b1d506595af108e93855b4db22924d6a49430cd372035aa167792b5b0` |
+
+On 18 December we added AppStream metadata for the [catalog screenshot](https://raw.githubusercontent.com/tohrumeow/osu-wave/v2.0/docs/release-v2.0-en.png) to the Linux AppImage. The [Linux check](https://github.com/tohrumeow/osu-wave/actions/runs/50230174698) verified that every original file, permission and symlink stayed the same. The 17 December Linux download has SHA-256 `132e587e18f4cbeae4bdb206f6ba6ef59a1c42104724fca13a6cda0c4613a27b`. If you already have that copy, you can keep using it.
 
 ## Mobile builds for v2.0
 
