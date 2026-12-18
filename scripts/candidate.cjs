@@ -57,12 +57,16 @@ async function build(){
       '[Desktop Entry]','Name=osu!wave','Exec=osu-wave','Icon=osu-wave','Type=Application',
       'Categories=AudioVideo;Audio;Player;','Terminal=false',''].join('\n'))
     fs.copyFileSync('dist/wave.png',join(root,'osu-wave.png'))
+    const metadata='io.github.tohrumeow.osuwave.metainfo.xml'
+    const metainfo=join('usr','share','metainfo',metadata)
+    fs.mkdirSync(dirname(join(root,metainfo)),{recursive:true})
+    fs.copyFileSync(join('packaging','linux',metadata),join(root,metainfo))
     run(tool,['--appimage-extract-and-run','--runtime-file',runtime,root,target],{env:{...process.env,ARCH:'x86_64'}})
     fs.chmodSync(target,0o755)
     const check=fs.mkdtempSync(resolve('dist/verify-'))
     run(target,['--appimage-extract'],{cwd:check,stdio:'ignore'})
     const extracted=join(check,'squashfs-root')
-    for(const f of ['AppRun','osu-wave','resources/app/src/main.cjs','resources/app/package.json'])
+    for(const f of ['AppRun','osu-wave','osu-wave.desktop',metainfo,'resources/app/src/main.cjs','resources/app/package.json'])
       assert.equal(await digest(join(root,f)),await digest(join(extracted,f)),f)
   }
   const sha=await digest(target)
