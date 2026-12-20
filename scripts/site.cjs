@@ -133,6 +133,7 @@ const contents = {
 }
 
 const icons = {
+  heart:'M12 21 3.8 13A5.6 5.6 0 0 1 12 5.4 5.6 5.6 0 0 1 20.2 13Z',
   telegram:'M3 11.1 20.6 4Q22 3.5 21.7 5L18.6 20Q18.4 21.3 17.2 20.5L9 14.4 3 12.5Q1.5 11.9 3 11.1ZM9 14.4 16.3 8.6M9 14.4 10 19.5 12.7 17.2',
   globe:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2C6 8 6 16 12 22C18 16 18 8 12 2Z',
   down:'M6 9L12 15L18 9', external:'M6 18 18 6M7 6H18V17',plus:'M4 12H20M12 4V20',
@@ -194,6 +195,12 @@ for(const [lang,t] of Object.entries(contents)) for(const route of routes){
     offers:{'@type':'Offer',price:'0',priceCurrency:'USD'},
     author:{'@type':'Person',name:'tohrumeow',url:author}
   }
+  const supportLabel={ru:'Поддержать',en:'Support',ja:'応援する'}[lang]
+  const [support,soon,hint]={
+    ru:['Поддержать osu!wave','Скоро','Когда откроется сбор, для участия нужно будет войти через osu!. За взнос от 3 долларов США ты автоматически получишь статус Supporter в osu!wave.'],
+    en:['Support osu!wave','Coming soon','Once donations open, you’ll need to sign in with osu!. Donate US$3 or more to automatically get Supporter status in osu!wave.'],
+    ja:['osu!wave を応援','近日公開','受付開始後は osu! アカウントでのログインが必要です。3米ドル以上のご支援で、osu!wave の Supporter ステータスが自動的に付与されます。']
+  }[lang]
   const html = `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -231,6 +238,7 @@ ${localeLinks}
       <a class="updates-link" href="${updateLink}"${route?' aria-current="page"':''}>${words[lang].heading}</a>
       <a href="${home}#faq">${t.faq}</a>
     </nav>
+    <button class="support-link" aria-label="${support}" aria-haspopup="dialog" aria-controls="support">${icon('heart')}<span>${supportLabel}</span></button>
     <a class="tg" href="${telegram}" aria-label="Telegram">${icon('telegram')}<span>Telegram</span></a>
     <details class="lang">
       <summary aria-label="${t.language}">${icon('globe')}${lang.toUpperCase()}${icon('down')}</summary>
@@ -331,9 +339,15 @@ ${gallery ? v2.gallery({lang,root,repo,ios,zoom:t.zoom,icon,escape,published:v2P
 <footer>
   <div class="wrap bottom">
     <div><p>${t.footer} <a href="${author}">tohrumeow</a></p><p>${t.credits}</p></div>
-    <div class="links"><a href="${privacy}">${t.privacy}</a><a href="${telegram}">Telegram</a><a href="${repo}">GitHub</a></div>
+    <div class="links"><button aria-haspopup="dialog" aria-controls="support">${support}</button><a href="${privacy}">${t.privacy}</a><a href="${telegram}">Telegram</a><a href="${repo}">GitHub</a></div>
   </div>
 </footer>
+<dialog id="support" aria-labelledby="support-title">
+  <form method="dialog"><button aria-label="${t.close}">${icon('close')}</button></form>
+  <strong id="support-title">${support}</strong>
+  <span class="soon">${soon}</span>
+  <p>${hint}</p>
+</dialog>
 <dialog id="lightbox" aria-label="${t.zoom}"><button aria-label="${t.close}">${icon('close')}</button><div></div></dialog>
 </body>
 </html>

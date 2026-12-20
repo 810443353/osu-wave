@@ -1,5 +1,16 @@
 // Shared by the demo and update history. The screenshot links also work without JS.
 const box = document.querySelector('#lightbox')
+const supportDialog = document.querySelector('#support')
+for (const trigger of document.querySelectorAll('[aria-controls="support"]')) trigger.addEventListener('click', event => {
+  if (!supportDialog?.showModal || event.ctrlKey || event.metaKey || event.shiftKey) return
+  event.preventDefault()
+  supportDialog.showModal()
+})
+supportDialog?.addEventListener('click', event => {
+  if (event.target !== supportDialog) return
+  const rect = supportDialog.getBoundingClientRect()
+  if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) supportDialog.close()
+})
 for (const trigger of document.querySelectorAll('.screen, .release-image')) {
   trigger.addEventListener('click', event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || !box.showModal) return

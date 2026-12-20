@@ -27,6 +27,10 @@ nav a,.mast .tg{gap:5px;color:#dedce0}
 nav [aria-current]{color:var(--pink)}
 nav .external{color:var(--muted)}
 .mast .tg{gap:8px}
+.mast .support-link{display:flex;align-items:center;gap:6px;color:var(--pink);font:inherit;white-space:nowrap}
+.support-link:hover .heart{fill:currentColor}
+@media(max-width:1050px){.support-link span{display:none}}
+@media(max-width:440px){header .wrap.mast{width:96%;gap:8px}header .mast .lang{padding-left:6px}}
 .lang{position:relative;padding-left:28px;border-left:1px solid var(--line)}
 .lang summary{gap:8px}
 .lang .globe{width:18px}
@@ -142,7 +146,13 @@ h2{font-size:clamp(34px,3.55vw,49px);letter-spacing:-.052em;line-height:1.16;fon
 footer{border-top:1px solid var(--line)}
 .bottom a{color:var(--ink)}
 .bottom a:hover{color:var(--pink)}
-.links{gap:26px}
+.links{gap:18px;flex-wrap:wrap}
+.links [aria-controls="support"]{color:var(--pink);font-weight:700}
+#support{width:min(380px,92vw);padding:30px 24px 24px;background:#19171c;color:var(--ink);border:1px solid var(--line);border-radius:22px;text-align:center;overflow:auto}
+#support button{position:absolute;background:transparent;color:var(--ink)}
+#support strong{display:block;font-size:21px;padding-inline:20px}
+#support p{color:var(--sub);margin:12px auto;font-size:15px;line-height:1.5}
+#support .soon{display:inline-block;margin-top:16px;background:#ff80ab1a;color:var(--pink);border-radius:20px;padding:4px 14px;font-size:14px;font-weight:750}
 dialog{background:transparent;padding:0;border:0;max-width:96vw;max-height:96vh;overflow:visible;margin:auto}
 dialog::backdrop{background:#070609e8}
 dialog .shot{max-width:95vw;max-height:86vh;width:auto;display:block;border-radius:8px}

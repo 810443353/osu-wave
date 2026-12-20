@@ -24,9 +24,9 @@
 <link rel="icon" type="image/svg+xml" sizes="any" href="../../site/wave.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
 <link rel="preload" href="../../site/manrope.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../site/style.css?v=5b702c93fd07">
+<link rel="stylesheet" href="../../site/style.css?v=8b2ec72a21cd">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"Обновления · osu!wave","description":"Что изменилось в каждой версии плеера osu!wave. Скриншоты и ссылки на релизы.","url":"https://tohrumeow.github.io/osu-wave/ru/updates/","inLanguage":"ru"}</script>
-<script defer src="../../site/shared.js?v=86db027aaf3d"></script>
+<script defer src="../../site/shared.js?v=5db969ff972b"></script>
 </head>
 <body>
 <header>
@@ -37,6 +37,7 @@
       <a class="updates-link" href="./" aria-current="page">Обновления</a>
       <a href="../#faq">Вопросы</a>
     </nav>
+    <button class="support-link" aria-label="Поддержать osu!wave" aria-haspopup="dialog" aria-controls="support"><svg class="icon heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.8 13A5.6 5.6 0 0 1 12 5.4 5.6 5.6 0 0 1 20.2 13Z"/></svg><span>Поддержать</span></button>
     <a class="tg" href="https://t.me/osuwave" aria-label="Telegram"><svg class="icon telegram" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.1 20.6 4Q22 3.5 21.7 5L18.6 20Q18.4 21.3 17.2 20.5L9 14.4 3 12.5Q1.5 11.9 3 11.1ZM9 14.4 16.3 8.6M9 14.4 10 19.5 12.7 17.2"/></svg><span>Telegram</span></a>
     <details class="lang">
       <summary aria-label="Язык"><svg class="icon globe" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2C6 8 6 16 12 22C18 16 18 8 12 2Z"/></svg>RU<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></summary>
@@ -97,9 +98,15 @@
 <footer>
   <div class="wrap bottom">
     <div><p>Неофициальный плеер для osu! от <a href="https://osu.ppy.sh/users/12764986">tohrumeow</a></p><p>Права на музыку и иллюстрации принадлежат их авторам.</p></div>
-    <div class="links"><a href="https://github.com/tohrumeow/osu-wave/blob/main/README.ru.md#данные-и-подключения">Конфиденциальность</a><a href="https://t.me/osuwave">Telegram</a><a href="https://github.com/tohrumeow/osu-wave">GitHub</a></div>
+    <div class="links"><button aria-haspopup="dialog" aria-controls="support">Поддержать osu!wave</button><a href="https://github.com/tohrumeow/osu-wave/blob/main/README.ru.md#данные-и-подключения">Конфиденциальность</a><a href="https://t.me/osuwave">Telegram</a><a href="https://github.com/tohrumeow/osu-wave">GitHub</a></div>
   </div>
 </footer>
+<dialog id="support" aria-labelledby="support-title">
+  <form method="dialog"><button aria-label="Закрыть"><svg class="icon close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M6 18L18 6"/></svg></button></form>
+  <strong id="support-title">Поддержать osu!wave</strong>
+  <span class="soon">Скоро</span>
+  <p>Когда откроется сбор, для участия нужно будет войти через osu!. За взнос от 3 долларов США ты автоматически получишь статус Supporter в osu!wave.</p>
+</dialog>
 <dialog id="lightbox" aria-label="Увеличить скриншот"><button aria-label="Закрыть"><svg class="icon close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M6 18L18 6"/></svg></button><div></div></dialog>
 </body>
 </html>
