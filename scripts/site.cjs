@@ -269,7 +269,7 @@ ${supportPage ? giving.page(lang,icon,telegram,repo) : gallery ? v2.gallery({lan
         <details class="platform-files">
           <summary>Android · iOS · Linux · macOS${icon('down')}</summary>
           <div>
-            <a href="${files}${current21?'osu-wave-android-v2.1.0-93.apk':'osu-wave-android-v2-43.apk'}">Android <b>.apk</b></a>
+            <a href="${files}${current21?'osu-wave-android-v2.1.0-94.apk':'osu-wave-android-v2-43.apk'}">Android <b>.apk</b></a>
             <a href="${ios.file}">iPhone &amp; iPad · 16+ <b>.ipa</b></a>
             <a href="${files}osu-wave-linux-x64.AppImage">Linux x64 <b>.AppImage</b></a>
             <a href="${files}osu-wave-macos-arm64.dmg">macOS · Apple silicon <b>.dmg</b></a>

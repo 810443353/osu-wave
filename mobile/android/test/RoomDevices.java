@@ -111,8 +111,34 @@ public final class RoomDevices extends Instrumentation {
             waitFor(()->RoomDevices.<TextView>get(home.room,"copy").getText().length()>0);
             return RoomDevices.<TextView>get(home.room,"copy").getText().toString();
         case "join":
-            runOnMainSync(()->{home.openRoom();RoomDevices.<EditText>get(home.room,"code").setText(arg);});
+            runOnMainSync(()->{
+                home.openRoom();
+                EditText code=get(home.room,"code");
+                code.requestFocus();
+                code.setText(arg);
+                code.postDelayed(()->home.getSystemService(android.view.inputmethod.InputMethodManager.class).showSoftInput(code,0),150);
+            });
+            SystemClock.sleep(650);
             button("join");break;
+        case "backTest":{
+            Room current=app.activeRoom;
+            if(current==null)throw new AssertionError("Missing guest");
+            Dialog roomDialog=get(current,"dialog");
+            button("leave");
+            waitFor(()->RoomDevices.<Dialog>get(current,"confirmLeave")!=null);
+            sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+            waitFor(()->RoomDevices.<Dialog>get(current,"confirmLeave")==null);
+            sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+            waitFor(()->!roomDialog.isShowing());
+            runOnMainSync(()->home.openRoom());
+            waitFor(()->roomDialog.isShowing());
+            runOnMainSync(roomDialog::cancel);
+            waitFor(()->!roomDialog.isShowing());
+            runOnMainSync(()->home.openRoom());
+            waitFor(()->roomDialog.isShowing());
+            if(current!=app.activeRoom||!current.connected())throw new AssertionError("Guest disconnected");
+            break;
+        }
         case "accept":
             button("accept");button("permit");break;
         case "hide":button("hide");break;

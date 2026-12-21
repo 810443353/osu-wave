@@ -122,6 +122,9 @@ public final class MapsTest {
         folder.add(0,true);
         assert folder.estimate()==0;
         assert MobileUpdate.newer("osu-wave-android-v2.1-preview7-50.apk","v2.1-preview7",49).build==50;
+        MobileUpdate hotfix=MobileUpdate.newer("osu-wave-android-v2.1.0-94.apk","v2.1",93);
+        assert hotfix!=null && hotfix.build==94 && hotfix.tag.equals("v2.1") && hotfix.version.equals("2.1.0");
+        assert MobileUpdate.newer("osu-wave-android-v2.1.0-94.apk","v2.1",94)==null;
         assert MobileUpdate.newer("osu-wave-android-v2-43.apk","v2.0",43)==null;
         assert MobileUpdate.newer("osu-wave-android-v2.1-50.apk","../bad",49)==null;
         assert MobileUpdate.newer("osu-wave-ios-v2.1-51-unsigned.ipa","v2.1",49)==null;

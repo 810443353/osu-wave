@@ -118,6 +118,10 @@ async function pc(win){
   await js("$('roomAdmit').click()")
   await check('roomSession.hosting()')
   await phone('playing 73')
+  await phone('backTest')
+  await phone('playing 73')
+  await check('roomSession.hosting()&&!audio.paused')
+  console.log('PASS guest input, cancelled exit, Back and dialog reopen during playback')
   await phone('hide')
   await phone('missing 74')
   if(!await js("$('roomAllowSkip').checked")){

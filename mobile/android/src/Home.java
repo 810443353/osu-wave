@@ -86,7 +86,11 @@ public final class Home extends Activity {
         WaveUI.options(this,t(R.string.wave_order),Arrays.asList(t(R.string.wave_all),"A → Z","Z → A",t(R.string.cloud_top)),i->{order=i;filter();},0,order,
             new int[]{R.drawable.glyph_library,R.drawable.glyph_sort,R.drawable.glyph_sort,R.drawable.glyph_bars});
     }
-    @Override public void onBackPressed(){if(!design.skip())super.onBackPressed();}
+    @Override public void onBackPressed(){
+        if(design.skip())return;
+        if(room!=null&&room.connected()&&moveTaskToBack(true))return;
+        super.onBackPressed();
+    }
     void resetFilters(){mode=0;modesOpen=false;order=0;frequent=downloaded=false;missingList=0;search.setText("");}
     private void library(int tab){
         frequent=tab==3;downloaded=tab==2;

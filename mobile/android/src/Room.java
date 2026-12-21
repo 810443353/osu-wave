@@ -26,6 +26,7 @@ final class Room {
     private final AudioManager audio;
     private final AudioFocusRequest focus;
     private AlertDialog dialog;
+    private AlertDialog confirmLeave;
     private WebView engine;
     private boolean loaded,reading;
     private final Runnable nextPoll=this::poll;
@@ -106,6 +107,7 @@ final class Room {
         else background();
     }
     void detach(){
+        dismissLeave();
         if(dialog!=null)dialog.dismiss();
         dialog=null;
         home=null;
@@ -115,7 +117,7 @@ final class Room {
     void attach(Home h){
         home=h;
         show();
-        dialog.hide();
+        dialog.dismiss();
         if(lastFrame!=null)try{render(lastFrame);}catch(Exception e){stop();entry(t(R.string.sync_failed));}
     }
     private MediaPlayer deck;
@@ -141,6 +143,22 @@ final class Room {
     }
     private void visible(View v,boolean yes){v.setVisibility(yes?View.VISIBLE:View.GONE);}
     boolean connected(){return engine!=null;}
+    private void dismissLeave(){
+        if(confirmLeave!=null)confirmLeave.dismiss();
+        confirmLeave=null;
+    }
+    private void askLeave(){
+        if(engine==null||confirmLeave!=null)return;
+        WebView session=engine;
+        confirmLeave=new AlertDialog.Builder(home)
+            .setTitle(t(R.string.room))
+            .setNegativeButton(t(R.string.cancel),null)
+            .setPositiveButton(t(R.string.room_exit_short),(d,i)->{
+                if(engine==session){stop();entry("");}
+            }).create();
+        confirmLeave.setOnDismissListener(d->{if(d==confirmLeave)confirmLeave=null;});
+        confirmLeave.show();
+    }
     void show(){
         if(dialog!=null){dialog.show();return;}
         LinearLayout body=line(home,true);
@@ -231,7 +249,7 @@ final class Room {
         reject=action(body,t(R.string.decline),()->send("mobileRoom.reject()"));
         recovery=line(home,false);body.addView(recovery,-1,-2);
         retry=home.button(t(R.string.wave_refresh),()->{fetch.reset();rejected="";autoDownload.setChecked(true);poll();});
-        bring=home.button(t(R.string.import_action),()->{dialog.hide();home.imports();});
+        bring=home.button(t(R.string.import_action),()->{dialog.dismiss();home.imports();});
         roomButton(recovery,retry,0x11ffffff);roomButton(recovery,bring,0x11ffffff);
         map=action(body,t(R.string.open_map),()->openMap(set));
         list=line(home,true);
@@ -239,8 +257,8 @@ final class Room {
         LinearLayout footer=line(home,false);
         footer.setPadding(pad-dp(home,3),dp(home,9),pad-dp(home,3),pad-dp(home,3));
         hold=home.button(t(R.string.pause),this::togglePause);
-        hide=home.button(t(R.string.to_player),()->dialog.hide());hide.setTag("toPlayer");
-        leave=home.button(t(R.string.room_exit_short),()->{stop();entry("");});
+        hide=home.button(t(R.string.to_player),()->dialog.dismiss());hide.setTag("toPlayer");
+        leave=home.button(t(R.string.room_exit_short),this::askLeave);
         leave.setContentDescription(t(R.string.leave));
         roomButton(footer,hold,0x0dffffff);roomButton(footer,hide,0x20ff80ab);roomButton(footer,leave,0x0dffffff);
         hide.setTextColor(0xff25141c);hide.setBackground(bg(home,PINK,12));leave.setTextColor(WHITE);
@@ -253,12 +271,13 @@ final class Room {
         dialog=new AlertDialog.Builder(home).setView(content).create();
         dialog.setOnKeyListener((d,key,event)->{
             if(key!=KeyEvent.KEYCODE_BACK||engine==null)return false;
-            if(event.getAction()==KeyEvent.ACTION_UP)dialog.hide();
+            if(event.getAction()==KeyEvent.ACTION_UP&&!event.isCanceled()&&d==dialog)dialog.dismiss();
             return true;
         });
         dialog.setOnCancelListener(d->{
-            dialog=null;
-            if(connected()&&home!=null)attach(home);
+            // Gesture back may cancel the native dialog without sending KEYCODE_BACK.
+            // Keep the bound views for reopening. Reattaching can replay a stale frame.
+            if(d==dialog&&!connected())dialog=null;
         });
         dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
         dialog.getWindow().setDimAmount(.65f);
@@ -316,6 +335,9 @@ final class Room {
         host=owner;
         if(host&&local()==null){entry(t(R.string.play_first));return;}
         final String input=owner?"null":JSONObject.quote(code.getText().toString().trim());
+        android.view.inputmethod.InputMethodManager ime=home.getSystemService(android.view.inputmethod.InputMethodManager.class);
+        if(ime!=null)ime.hideSoftInputFromWindow(code.getWindowToken(),0);
+        code.clearFocus();
         code.setText("");
         final WebView v;
         try { v=web(); }
@@ -580,6 +602,7 @@ final class Room {
     int position(){return ready?deck.getCurrentPosition():-1;}
     boolean playing(){return ready&&deck.isPlaying();}
     private long lastSeek=-1,seekPoint,seekBias;
+    private long previousTarget=-1,previousTick;
     private double seekRate;
     private void follow(JSONObject data,Maps.Track track)throws JSONException,IOException{
         String hash=track.file;
@@ -611,6 +634,13 @@ final class Room {
         long clock=SystemClock.elapsedRealtime();
         long actual=deck.getCurrentPosition(),drift=Math.abs(actual-target);
         double rate=play?data.getDouble("rate"):0;
+        // A late relay sample can briefly move the host clock backwards.
+        // Wait one tick before seeking an already playing decoder on such a sample.
+        // Large jumps, pauses and initial playback must still apply immediately.
+        boolean late=play&&deck.isPlaying()&&previousTarget>=0&&drift<1400
+            &&previousTarget+(clock-previousTick)*rate-target>250;
+        previousTarget=play?target:-1;
+        previousTick=clock;
         // Some Android AAC decoders land consistently ahead of the requested
         // timestamp. Measure the landing after the seek settles, per recording.
         // Never learn an offset from a host jump, pause or rate change.
@@ -628,7 +658,7 @@ final class Room {
                 lastSeek=-1;
             }
         }
-        if(!paused&&drift>(play?160:60)&&lastSeek<0){
+        if(!paused&&!late&&drift>(play?160:60)&&lastSeek<0){
             deck.seekTo(Math.max(0,target-(play?seekBias:0)),MediaPlayer.SEEK_CLOSEST);
             if(play){lastSeek=clock;seekPoint=target;seekRate=rate;}
         }
@@ -650,13 +680,14 @@ final class Room {
     private void release(){
         if(deck!=null&&app.player!=null&&app.player.guest==this)app.player.tone.release();
         if(deck!=null){deck.release();audio.abandonAudioFocusRequest(focus);}
-        deck=null;ready=false;current="";lastSeek=-1;seekBias=0;
+        deck=null;ready=false;current="";lastSeek=-1;seekBias=0;previousTarget=-1;
     }
     void end(){
         stop();
         if(dialog!=null)entry("");
     }
     private void stop(){
+        dismissLeave();
         lastFrame=null;fetch.reset();expected=rejected="";
         fullList=allowGuest=allowed=false;
         if(shareList!=null)shareList.setChecked(false);
