@@ -275,7 +275,7 @@ ${supportPage ? giving.page(lang,icon,telegram,repo) : gallery ? v2.gallery({lan
             <a href="${files}osu-wave-macos-arm64.dmg">macOS · Apple silicon <b>.dmg</b></a>
             <a href="${files}osu-wave-macos-x64.dmg">macOS · Intel <b>.dmg</b></a>
           </div>
-          <a href="${current21?files+'SHA256SUMS.txt':report(lang)}">SHA-256</a> · <a href="${ios.guide}">${({en:'Sign the IPA before installing',ru:'Как подписать IPA перед установкой',ja:'IPA の署名とインストール'})[lang]}</a>
+          <a href="${current21?repo+'/releases/tag/v2.1#sha256':report(lang)}">SHA-256</a> · <a href="${ios.guide}">${({en:'Sign the IPA before installing',ru:'Как подписать IPA перед установкой',ja:'IPA の署名とインストール'})[lang]}</a>
         </details>`:''}
       </div>
       <div class="player" aria-label="${t.demo}" role="group">
