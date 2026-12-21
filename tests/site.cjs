@@ -61,9 +61,28 @@ test('GitHub guides link to original screenshots with matching file name case',(
   }
 })
 
+test('English and Russian overviews keep the banner and desktop gallery above the mobile screenshots',()=>{
+  for(const suffix of ['','.ru']){
+    const body=fs.readFileSync(path.resolve(__dirname,'../README'+suffix+'.md'),'utf8')
+    assert.match(body,/^!\[osu!wave[^\n]+\]\(docs\/banner\.svg\)/)
+    const mobile=body.indexOf(suffix?'## На телефоне и планшете':'## Phones and tablets')
+    const desktop=body.indexOf('docs/release-v2.0-'+(suffix?'ru':'en')+'.png')
+    assert.ok(desktop>0&&desktop<mobile)
+    assert.ok(body.includes('](INSTALL'+suffix+'.md#install)'))
+    assert.ok(body.includes('](INSTALL'+suffix+'.md#screens)'))
+    const section=body.slice(mobile).split(/\r?\n## /)[0]
+    for(const shot of ['phone-room.jpg','iphone.png','tablet-player.jpg','ipad.png']){
+      const file='guide/screens/'+shot
+      assert.ok(section.includes(file)&&!body.slice(0,mobile).includes(file),file)
+      assert.ok(fs.statSync(path.resolve(__dirname,'..',file)).size>50000)
+    }
+    assert.doesNotMatch(body,/\/releases\/download\/v2\.0\/|-93\.apk/)
+  }
+})
+
 test('Each player language has a v2.1 installation guide and current screenshots',()=>{
   const root=path.resolve(__dirname,'..')
-  const guides=['','.ru','.ja','.zh','.de','.fr','.pt','.es'].map(code=>'README'+code+'.md')
+  const guides=['INSTALL.md','INSTALL.ru.md','README.ja.md','README.zh.md','README.de.md','README.fr.md','README.pt.md','README.es.md']
   const iosDetails=fs.readFileSync(path.join(root,'guide/iPhone.ru.md'),'utf8')
   assert.match(iosDetails,/^# osu!wave V2\.1 /)
   assert.doesNotMatch(iosDetails,/preview|превью|v2\.0/i)
@@ -72,7 +91,10 @@ test('Each player language has a v2.1 installation guide and current screenshots
   }
   for(const name of guides){
     const body=fs.readFileSync(path.join(root,name),'utf8')
-    for(const entry of guides)if(name!==entry)assert.ok(body.includes(']('+entry+')'),name+' → '+entry)
+    for(const entry of guides)if(name!==entry){
+      const target=name.startsWith('INSTALL')?entry:entry.replace(/^INSTALL/,'README')
+      assert.ok(body.includes(']('+target+')'),name+' → '+target)
+    }
     for(const word of ['Android 8+','APK','iOS / iPadOS 16+','IPA','SideStore','Sideloadly','wavecopy','Connect','AppImage','DMG','osu-wave.exe'])
       assert.ok(body.includes(word),name+' → '+word)
     for(const shot of ['desktop.png','iphone.png','ipad.png','android.jpg','android-tablet.jpg']){
@@ -84,7 +106,7 @@ test('Each player language has a v2.1 installation guide and current screenshots
     for(const platform of ['android','ios']){
       const route='mobile/'+platform+'/README.md'
       const guide=fs.readFileSync(path.join(root,route),'utf8').replaceAll('\r\n','\n')
-      const anchor=name==='README.md'?'english':name.split('.')[1]
+      const anchor=name==='INSTALL.md'?'english':name.split('.')[1]
       assert.ok(body.includes(route+'#'+anchor)&&guide.includes('## '+(anchor==='english'?'English':anchor.toUpperCase())+'\n'))
       assert.match(guide,/^# osu!wave V2\.1 /)
       assert.doesNotMatch(guide,/preview|превью|v2\.0/i)
