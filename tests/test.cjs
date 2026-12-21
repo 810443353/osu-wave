@@ -4,6 +4,20 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os')
 const scan=require('../src/scan.cjs')
 const {compareRelease,createChecker,notes,releaseTag}=require('../src/updates.cjs')
 
+test('Launch panel is claimed once on a clean profile and skipped on updates',t=>{
+  const {claimLaunch}=require('../src/startup.cjs')
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'wave-first-'))
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}))
+  assert.equal(claimLaunch(dir,true),true)
+  assert.equal(claimLaunch(dir,true),false)
+  const existing=path.join(dir,'existing')
+  assert.equal(claimLaunch(existing,false),false)
+  const legacy=path.join(existing,'Local Storage','leveldb')
+  fs.mkdirSync(legacy,{recursive:true})
+  fs.writeFileSync(path.join(legacy,'CURRENT'),'')
+  assert.equal(claimLaunch(existing,true),false)
+})
+
 test('Nightcore Jump Practice hearts stay on one recording, including legacy likes and backup',()=>{
   const music=require('../src/music.js')
   const songs=Array.from({length:19},(_,i)=>({source:'lazer',setId:2282323,mapId:4866533+i,
@@ -212,7 +226,7 @@ test('only a verified release can trigger one silent update notification with a 
     tray.displayBalloon=options=>{
       assert.equal(options.noSound,true)
       assert.equal(options.respectQuietTime,true)
-      assert.ok(options.title.includes('v2.01'))
+      assert.ok(options.title.includes('v2.1'))
       assert.ok(!options.content.includes('evil'))
       click=()=>tray.emit('balloon-click')
       shown++
@@ -221,14 +235,14 @@ test('only a verified release can trigger one silent update notification with a 
       static isSupported(){return true}
       constructor(options){
         super()
-        assert.ok(options.silent&&options.title.includes('v2.01'))
+        assert.ok(options.silent&&options.title.includes('v2.1'))
         assert.ok(!options.body.includes('evil'))
       }
       show(){click=()=>this.emit('click');shown++}
       close(){this.emit('close')}
     }
     const alerts=createUpdateAlerts({platform,tray,Notification,tr:k=>k,open:()=>{opened++}})
-    const release={status:'available',revision:'right',tag:'v2.01',notes:{en:['evil']}}
+    const release={status:'available',revision:'right',tag:'v2.1',notes:{en:['evil']}}
     assert.equal(alerts.notify('right'),false)
     alerts.remember(release)
     assert.equal(alerts.notify('wrong'),false)
@@ -248,8 +262,8 @@ test('only a verified release can trigger one silent update notification with a 
 })
 test('public version numbers progress from v1.01 to v1.10 before a major v2.0',async()=>{
   assert.deepEqual(['1.0.0','1.1.0','1.2.0','1.9.0','1.10.0','2.0.0','2.1.0'].map(releaseTag),
-    ['v1.0','v1.01','v1.02','v1.09','v1.10','v2.0','v2.01'])
-  for(const [installed,tag_name] of [['1.0.0','v1.01'],['1.1.0','v1.02'],['1.9.0','v1.10'],['1.10.0','v2.0']]){
+    ['v1.0','v1.01','v1.02','v1.09','v1.10','v2.0','v2.1'])
+  for(const [installed,tag_name] of [['1.0.0','v1.01'],['1.1.0','v1.02'],['1.9.0','v1.10'],['1.10.0','v2.0'],['2.0.0','v2.1']]){
     const result=await compareRelease({...published,tag_name},{version:installed})
     assert.equal(result.status,'available')
     assert.equal(result.tag,tag_name)
@@ -591,25 +605,32 @@ test('lazer: import from a live synthetic Realm while it stays open',{timeout:20
 const {placement,contentBox}=require('../src/taskbar.cjs')
 const {parseTiming,nextHit}=require('../src/nightcore.js')
 
-test('Windows icon frames have a transparent surround, dark disc, white play symbol and pink rim',()=>{
+test('Desktop frames show the mobile record with a transparent surround and no pink outer rim',()=>{
   const bitmap=require('../scripts/mark.cjs')
   for(const size of [16,20,24,32,40,48,64,128,256]){
     const bytes=bitmap(size)
     assert.equal(bytes.length,size*size*4)
-    assert.equal(bytes[3],0)
-    let pink=0,disc=0,white=0
+    for(const i of [0,size-1,size*(size-1),size*size-1])assert.equal(bytes[i*4+3],0)
+    let pink=0,disc=0,white=0,partial=0
     for(let i=0;i<bytes.length;i+=4){
       const [b,g,r,a]=bytes.subarray(i,i+4)
       if(a>180 && r>b && b>g && r-g>40)pink++
       if(a===255 && Math.max(r,g,b)<90)disc++
       if(a===255 && Math.min(r,g,b)>240)white++
+      if(a>0 && a<255)partial++
+      // Any strong pink outside the label would indicate the old surround.
+      if(a>180 && r-g>70){
+        const x=i/4%size+.5,y=Math.floor(i/4/size)+.5
+        assert.ok(Math.hypot(x-size/2,y-size/2)<size*.25)
+      }
     }
-    // Snow has a small white play mark inside a pink record label.
+    // The white play mark sits inside the bright pink record label.
     const center=size*size*2
     const label=center+Math.floor(size*.37)*4
-    assert.ok(Math.min(...bytes.subarray(center+size*2,center+size*2+3))>240)
+    assert.ok(Math.min(...bytes.subarray(center+size*2,center+size*2+3))>(size===16?215:240))
     assert.ok(bytes[label+2]-bytes[label+1]>60 && bytes[label]>bytes[label+1])
-    assert.ok(pink>size*size*.15 && disc>size*size*.4 && white>size*size*.01)
+    assert.ok(pink>size*size*.1 && disc>size*size*.4 && white>size*size*.006)
+    assert.ok(partial>size*2)
   }
 })
 
@@ -920,6 +941,10 @@ test('skin sounds fill gaps in all four modes while mapped samples keep preceden
     assert.deepEqual(hits.sounds.map(s=>s.skin),[true,true,undefined])
     assert.ok(hits.sounds[0].url.endsWith('soft-hitnormal.WAV'))
     assert.ok(hits.sounds[2].url.endsWith('drum-hitclap2.wav'))
+    const only=await load(song,0,choice,true)
+    assert.deepEqual(only.events,hits.events)
+    assert.ok(only.sounds[2].skin&&only.sounds[2].url.endsWith('drum-hitclap.ogg'))
+    assert.equal((await load(song,0,new Map(),true)).sounds.some(s=>s.url),false)
     assert.equal((await load(song,0)).sounds.filter(s=>s.url).length,1)
   }
   fs.rmSync(skin,{recursive:true})
@@ -943,6 +968,9 @@ test('only the selected indexed difficulty and its safe sample files are playabl
   const hits=await load(song,song.charts.findIndex(c=>c.file==='a.osu'))
   assert.equal(hits.events[0][0],10)
   assert.equal(hits.sounds.filter(s=>s.url).length,2)
+  const builtIn=await load(song,song.charts.findIndex(c=>c.file==='a.osu'),undefined,true)
+  assert.deepEqual(builtIn.events,hits.events)
+  assert.equal(builtIn.sounds.some(s=>s.url),false)
   const other=await load(song,song.charts.findIndex(c=>c.file==='b.osu'))
   assert.equal(other.events[0][0],20)
   assert.equal(other.sounds[0].url,undefined)

@@ -7,6 +7,47 @@ const path=require('node:path')
 const {pathToFileURL}=require('node:url')
 const rules=require('../src/room.js')
 const createLink=require('../src/room-link.js')
+test('a playlist shares all pages and keeps its order after guest choices, ordinary libraries remain private',()=>{
+  const queue=require('../src/play-order.js')()
+  const list=Array.from({length:11},(_,i)=>({audio:'file:///'+i,setId:i+1}))
+  assert.equal(queue.choose(list[0]),list[0])
+  queue.start(list,list[6])
+  assert.deepEqual(queue.roomTracks(),[])
+  assert.deepEqual(queue.roomTracks(true),list)
+  queue.start(list,list[6],{kind:'playlist',name:'test'})
+  assert.equal(queue.choose(list[1]),list[1])
+  assert.deepEqual(queue.roomTracks(),list)
+  assert.deepEqual(rules.page(queue.roomTracks(),2).items,list.slice(8))
+  const extra={audio:'file:///extra',setId:12}
+  assert.equal(queue.choose(extra),extra)
+  assert.equal(queue.nextTrack(),list[2])
+})
+test('room downloads reject mismatched recordings, validate host charts and reuse verified audio',async t=>{
+  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'room-mirror-'))
+  t.after(()=>fs.rm(dir,{recursive:true,force:true}))
+  const archive=path.join(dir,'fixture.osz'),data=Buffer.from('test music')
+  require('../mobile/export-audio.cjs').writeZip(archive,[
+    ['track.ogg',data],['map.osu',Buffer.from('AudioFilename: track.ogg\nBeatmapSetID:5\nBeatmapID:10\nTitle:Demo')]])
+  const hash=require('node:crypto').createHash('sha256').update(data).digest('hex')
+  let requests=0
+  const mirror=require('../src/room-mirror.cjs').create(dir,async url=>{
+    requests++
+    assert.ok(url.endsWith('/5n'))
+    return new Response(await fs.readFile(archive))
+  })
+  const ref={setId:5,mapId:10}
+  assert.equal(await mirror.fetch({setId:'bad'}),undefined)
+  assert.equal(requests,0)
+  assert.equal(await mirror.fetch(ref,'0'.repeat(64)),undefined)
+  assert.equal(await mirror.fetch({...ref,mapId:20}),undefined)
+  assert.deepEqual(await fs.readdir(dir),['fixture.osz'])
+  const result=await mirror.fetch(ref)
+  assert.equal(result.title,'Demo')
+  const before=requests
+  assert.equal((await mirror.fetch(ref,hash)).audio,result.audio)
+  assert.equal(requests,before)
+  assert.deepEqual(await fs.readFile(new URL(result.audio)),data)
+})
 test('TURN overrides are local to a single room and relay-only excludes direct candidates',()=>{
   const config={iceServers:[{urls:'stun:example.org'},{urls:['turn:relay.example.org:3478']}]}
   const custom={url:'turns:my.example.org:443?transport=tcp',user:'sample',password:'private'}
@@ -42,6 +83,15 @@ test('compact room codes round trip through clipboard, old invitations and both 
   }
 })
 const song={setId:1,mapId:13,artist:'Test',title:'Song',audio:'file:///C:/private',cover:'/private'}
+test('room picks resolve only local recordings, including grouped charts and unambiguous sets',()=>{
+  const alt={...song,audio:'file:///other',mapId:8,charts:[{mapId:14},{setId:2,mapId:21}]}
+  const list=[{...song,audio:'https://example.com'},{...song,source:'превью'},song,alt]
+  for(const [setId,mapId,expected] of [[1,13,song],[1,14,alt],[2,21,alt],[2,0,alt],
+    [1,0],[1,77],[0,13],[1,-1],[1,'13'],[1,'file:///other'],[3,21]]){
+    assert.equal(rules.pickTrack(list,{setId,mapId}),expected)
+  }
+  assert.equal(rules.pickTrack(list.slice(0,2),song),undefined)
+})
 const state={seq:0,song,next:{...song,setId:2},time:20,duration:50,rate:1.5,preserve:true,
   tone:2,playing:true,hash:'9'.repeat(64),volume:.4,queue:[song],user:'private'}
 const wait=n=>new Promise(r=>setTimeout(r,n))
@@ -87,6 +137,23 @@ test('latency compensation follows the host clock, rate, pause and song limits',
   assert.equal(rules.position(state,-50),20)
   assert.equal(rules.position({...state,playing:false},5000),20)
   assert.equal(rules.position(state,90000),50)
+})
+test('one delayed relay reply cannot undo a seek or distort the next clock estimate',()=>{
+  const clock=createLink.roomClock()
+  const pulse={...state,rate:1,time:41,seq:0}
+  const tick={...pulse,seq:1}
+  clock({...tick,time:10},1000,90)
+  clock({...tick,time:11},2000,90)
+  assert.equal(clock(pulse,3000).frame.time,41)
+  const late=clock({...tick,time:41.2},4000,850)
+  assert.equal(late.latency,90)
+  assert.equal(late.frame.time,42)
+  assert.equal(clock({...tick,time:43},5000,90).frame.time,43)
+  assert.equal(clock({...tick,time:43.4},6000,90).frame.time,44)
+  assert.equal(clock({...tick,time:44.4},7000,90).frame.time,44.4)
+  assert.equal(clock({...pulse,time:44.8},8000).frame.time,44.8)
+  assert.equal(clock({...tick,time:45.1,playing:false},8800,90).frame.time,45.1)
+  assert.equal(clock({...tick,time:45.1,playing:true},9800,90).frame.time,45.1)
 })
 test('matching prefers exact map and alternate sets, never previews or remote URLs',()=>{
   const list=[{...song,mapId:4,setId:7},{...song,mapId:5},song,{...song,source:'превью'},

@@ -1,0 +1,121 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>osu!wave Connect</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;background:#17151b;color:#faf7fc;font:16px/1.45 "Segoe UI",sans-serif;max-width:760px;padding:4vh 5vw}header,section{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}b{font-size:21px}small,p{color:#c1b6c7}h1{font-size:clamp(23px,5vw,36px);line-height:1.15;overflow-wrap:anywhere;margin:32px 0 0}button,input,select{background:#332c39;color:inherit;font:inherit;border:0;border-radius:12px;padding:11px 16px;cursor:pointer}button:disabled{opacity:.5;cursor:default}#toggle{background:#ff8eb9;color:#220e1a;font-weight:600;min-width:106px}#seek,select{width:100%;margin:16px 0;accent-color:#ff8eb9}select{padding:10px;height:40vh}option{padding:9px}#clock{font-variant-numeric:tabular-nums;margin-left:auto}input[type=search]{width:100%;margin-top:24px;cursor:text}small{display:block;margin:10px 0}audio{display:none}
+details{margin-top:16px;border-block:1px solid #423844;padding:12px 0}summary{cursor:pointer;color:#ffafcf}canvas{display:block;max-width:100%;margin:12px auto;image-rendering:pixelated}[hidden]{display:none}#code{width:8em}#pair{margin:12px 0}
+</style>
+<header><b>◎ osu!wave Connect</b><span id="output">Звук на ПК</span></header>
+<details id="setup" open><summary id="state">Подключить телефон</summary>
+<canvas id="qr" hidden></canvas>
+<section id="pair" hidden><label id="peer" for="code"></label><input id="code" maxlength="6" inputmode="numeric" placeholder="Код"><button id="allow">Разрешить</button><button id="deny">Отклонить</button></section>
+<section><button id="copy" hidden>Скопировать приглашение</button><button id="renew">Новый QR</button><button id="revoke">Отключить</button></section>
+<small>Открой QR камерой или вставь приглашение в Connect. Введи здесь код с телефона. Новый QR отключит предыдущее устройство.</small></details>
+<h1 id="track">Подключение…</h1><p id="artist"></p>
+<input id="seek" type="range" min="0" max="0" value="0" aria-label="Перемотка">
+<section><button id="prev" aria-label="Назад">⏮</button><button id="toggle">Играть</button><button id="next" aria-label="Вперёд">⏭</button><button id="swap" disabled>На телефон</button><span id="clock"></span></section>
+<small id="hint">Открой Connect на телефоне и включи управление с ПК.</small>
+<input id="filter" type="search" placeholder="Поиск по названию или исполнителю"><select id="queue" size="9" aria-label="Очередь"></select>
+<audio id="audio" preload="metadata"></audio>
+<script>
+const $=id=>document.getElementById(id), audio=$('audio'), queue=$('queue')
+const root='/'+location.hash.slice(1)+'/'
+const get=async path=>{const r=await fetch(root+path,{headers:{'X-Wave':'local'}});if(!r.ok)throw Error();return r.json()}
+let songs=[],index=0,phone=false,playing=false,ms=0,rev=0,waiting=false
+function render(){
+  $('toggle').textContent=playing?'Пауза':'Играть'
+  $('swap').textContent=phone?'На ПК':'На телефон'
+  $('output').textContent=phone?'Звук на телефоне':'Звук на ПК'
+  $('clock').textContent=Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')
+  if(!$('seek').matches(':active'))$('seek').value=ms
+}
+function send(){
+  waiting=true
+  return get('set/'+songs[index].id+'/'+Math.round(ms)+'/'+Number(playing)).then(c=>{rev=c.rev}).finally(()=>waiting=false)
+}
+function update(){
+  render()
+  if(phone)return send()
+  audio.currentTime=ms/1000
+  if(playing)audio.play().catch(()=>{playing=false;render()})
+  else audio.pause()
+}
+function choose(n,play=true){
+  index=(n+songs.length)%songs.length
+  const s=songs[index]
+  $('track').textContent=s.title;$('artist').textContent=s.artist
+  queue.value=index
+  ms=0;playing=play
+  audio.src=root+'audio/'+s.id
+  update()
+}
+function filter(){
+  const q=$('filter').value.toLowerCase(),rows=[]
+  songs.forEach((s,i)=>{const label=s.artist+' — '+s.title;if(label.toLowerCase().includes(q))rows.push(new Option(label,i))})
+  queue.replaceChildren(...rows);queue.value=index
+}
+$('filter').oninput=filter
+queue.onchange=()=>choose(+queue.value)
+$('prev').onclick=()=>choose(index-1)
+$('next').onclick=audio.onended=()=>choose(index+1)
+$('toggle').onclick=()=>{playing=!playing;update()}
+$('seek').onchange=e=>{ms=+e.target.value;update()}
+audio.ondurationchange=()=>{if(Number.isFinite(audio.duration))$('seek').max=Math.ceil(audio.duration*1000)}
+audio.ontimeupdate=()=>{if(!phone){ms=audio.currentTime*1000;render()}}
+$('swap').onclick=async()=>{
+  if(!phone){audio.pause();phone=true;update();return}
+  const resume=playing
+  playing=false
+  await send()
+  for(let n=0;n<12;n++){
+    const check=await get('status')
+    if(check.acknowledged===rev||!check.online)break
+    await new Promise(resolve=>setTimeout(resolve,200))
+  }
+  phone=false
+  render()
+  // Require a click to resume after the phone has paused.
+  if(resume)$('hint').textContent='Нажми «Играть», чтобы продолжить на ПК.'
+}
+let invitation='',connected=false
+async function setup(){
+  try{
+    const s=await get('invite')
+    $('pair').hidden=!s.peer
+    $('peer').textContent='Код с телефона '+s.peer
+    $('state').textContent=s.connected?'Телефон подключён':s.peer?'Подтверди подключение':s.link?'Подключить телефон':'Создай новый QR'
+    if(connected!==s.connected){connected=s.connected;$('setup').open=!connected}
+    if(s.link!==invitation){
+      invitation=s.link
+      $('copy').hidden=!invitation
+      $('qr').hidden=!s.qr
+      if(s.qr){
+        const canvas=$('qr'),ctx=canvas.getContext('2d')
+        canvas.width=canvas.height=(s.qr.length+8)*5
+        ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height)
+        ctx.fillStyle='black'
+        s.qr.forEach((row,y)=>row.forEach((v,x)=>{if(v)ctx.fillRect((x+4)*5,(y+4)*5,5,5)}))
+      }
+    }
+  }finally{setTimeout(setup,1000)}
+}
+$('copy').onclick=()=>navigator.clipboard.writeText(invitation)
+$('renew').onclick=()=>get('new')
+$('revoke').onclick=()=>get('revoke')
+$('allow').onclick=()=>{if(/^[0-9]{6}$/.test($('code').value)){get($('code').value);$('code').value=''}}
+$('deny').onclick=()=>get('no')
+setup()
+async function poll(){
+  try{
+    const s=await get('status')
+    $('swap').disabled=!s.online&&!phone
+    if(!phone)$('hint').textContent=s.online?'Телефон подключён':'Открой Connect на телефоне и включи управление с ПК.'
+    if(phone&&!waiting&&s.rev===rev){
+      $('hint').textContent=s.online?'Управление с ПК':'Телефон не отвечает'
+      ms=s.position;render()
+      if(s.online&&s.acknowledged===rev&&playing&&audio.duration&&ms>=audio.duration*1000-100)choose(index+1)
+    }
+  }catch{$('hint').textContent='Связь с Connect потеряна'}
+  setTimeout(poll,700)
+}
+get('list').then(data=>{songs=data.songs;filter();choose(0,false);poll()}).catch(()=>{$('track').textContent='Открой ссылку из окна Connect'})
+</script></html>

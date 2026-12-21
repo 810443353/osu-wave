@@ -26,11 +26,15 @@ Store the API key as `OSUWAVE_LASTFM_KEY` and shared secret as `OSUWAVE_LASTFM_S
 
 `POST /api/wave` allows only the two desktop authentication methods, now playing and scrobbling. The service signs fixed requests to Last.fm. It processes the selected metadata and returns a sealed session for the player to store. The password stays in the Last.fm browser page. Avoid recording request bodies, authorization URLs or upstream responses. See [account verification](../tests/LASTFM.md).
 
+## Connect library sync
+
+See [private catalog storage, rollout and load tests](CATALOG.md) for database setup and recovery. The deployed library handler requires the catalog migration before the first request.
+
 ## Local checks
 
 ### Browser sign-in for osu!
 
-Register the exact callback `https://connect.osuwave.app/api/osu` in the osu! account settings. Store OSUWAVE_OSU_CLIENT_ID and OSUWAVE_OSU_CLIENT_SECRET only in this project's production environment. The browser uses the official authorization page with the identify scope. The service signs a five-minute state bound to the platform and device challenge. It only returns to the fixed desktop loopback or Android app link. It exchanges the authorization code, reads the authenticated ID and username and requests token revocation. Never log the callback query, codes, authorization headers or verifier.
+Register the exact callback `https://connect.osuwave.app/api/osu` in the osu! account settings. Store OSUWAVE_OSU_CLIENT_ID and OSUWAVE_OSU_CLIENT_SECRET only in this project's production environment. The browser uses the official authorization page with the identify scope. The service signs a five-minute state bound to the platform and device challenge. It returns to a fixed desktop loopback, the app link, or the GitHub Pages [Supporter page](SUPPORT.md) for a support-only login. It exchanges the authorization code, reads the authenticated ID and username and requests token revocation. Never log the callback query, codes, authorization headers or verifier.
 
 From the repository root, install the separate server dependencies with `npm ci --prefix gateway` and run `node --test gateway/check.cjs`. The latter test uses two loopback WebSocket listeners and an in-memory cache to exercise two separate instances. The root `npm test` includes the shared-login client and HTTP gateway with synthetic responses.
 

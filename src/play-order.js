@@ -36,8 +36,18 @@ function createPlayOrder(random=Math.random){
     }
     return active()
   }
-  // A fixed position may also come from dragging a library row. Only songs
-  // added through the queue commands are intended for the other listener.
+  // Share an active playlist in playback order, including earlier songs.
+  // An ordinary library view stays private unless the host opts in.
+  function roomTracks(includeLibrary=false){
+    return includeLibrary||origin?.kind==='playlist'?entries.map(e=>e.track):requested()
+  }
+  function choose(track){
+    const index=entries.findIndex(e=>same(e.track,track))
+    const target=index<0?cursor+1:index
+    if(index<0)enqueue(track,true,true)
+    cursor=target
+    return active()
+  }
   function requested(){
     const result=[]
     for(let i=cursor+1;i<entries.length;i++)if(entries[i].requested)result.push(entries[i].track)
@@ -177,7 +187,7 @@ function createPlayOrder(random=Math.random){
     stopAtEnd=saved.stopAtEnd===true
     return collapseVersions()
   }
-  return {start,active,remaining,at,nextTrack,enqueue,requested,move,remove,clear,step,jump,refresh,exclude,snapshot,restore,origin:()=>origin,
+  return {start,active,remaining,at,nextTrack,enqueue,requested,roomTracks,choose,move,remove,clear,step,jump,refresh,exclude,snapshot,restore,origin:()=>origin,
     shuffle(on){mixed=on;arrange()},shuffled:()=>mixed}
 }
 if(typeof module!=='undefined')module.exports=createPlayOrder

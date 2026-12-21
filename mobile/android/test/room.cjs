@@ -24,9 +24,11 @@ async function run(Socket,phoneHosts){
   const playing={song,time:4,duration:20,rate:1,preserve:true,playing:false,tone:0,hash:'a'.repeat(64)}
   let state,other,desktop,frame,mobile
   let allowed=false,permission=false
-  const steps=[]
+  const steps=[],picks=[]
   const beat=setInterval(()=>{
-    mobile=phone.tick(phoneHosts?playing:null)
+    const entries=Array.from({length:6},(_,i)=>({...song,setId:i+10}))
+    mobile=phone.tick(phoneHosts?{...playing,upcoming:wire.page(entries,mobile?.requestedPage||0)}:null)
+    if(mobile.pick)picks.push([mobile.pick.setId,mobile.pick.mapId])
     if(mobile.delta)steps.push(mobile.delta)
   },100)
   try{
@@ -40,7 +42,7 @@ async function run(Socket,phoneHosts){
       peerFactory:(_,id)=>createRelay(!phoneHosts,code,id,Socket),
       change:(next,digits,member)=>{state=next;other=member},
       snapshot:()=>({...playing,upcoming:wire.page([{...song,setId:2}],0)}),
-      canSkip:()=>permission,onSkip:d=>steps.push(d),
+      canSkip:()=>permission,onSkip:d=>steps.push(d),onPick:(set,map)=>picks.push([set,map]),
       onFrame:(data,delay,canSkip)=>{frame=data;allowed=canSkip}})
     await desktop.start()
     if(!phoneHosts){
@@ -56,10 +58,17 @@ async function run(Socket,phoneHosts){
     const received=()=>phoneHosts?frame:mobile.now
     await until(()=>received()?.song?.setId===1)
     if(!phoneHosts)assert.equal(mobile.now.upcoming.items[0].setId,2)
+    else {
+      assert.equal(frame.upcoming.items[0].setId,10)
+      desktop.requestPage(1)
+      await until(()=>frame?.upcoming?.start===4)
+      assert.equal(frame.upcoming.items[0].setId,14)
+    }
     const guest=phoneHosts?desktop:phone
     const permit=on=>{if(phoneHosts)phone.permit(on);else{permission=on;desktop.pulse()}}
     const enabled=()=>phoneHosts?allowed:mobile.allowed
     assert.equal(guest.skip(1),false)
+    assert.equal(guest.pick(123,456),false)
     permit(true)
     await until(enabled)
     assert.equal(guest.skip(4),false)
@@ -68,9 +77,15 @@ async function run(Socket,phoneHosts){
     await wait(550)
     assert.equal(guest.skip(-1),true)
     await until(()=>steps.length===2)
+    await wait(550)
+    assert.equal(guest.pick('file:///track.mp3',456),false)
+    assert.equal(guest.pick(123,456),true)
+    await until(()=>picks.length===1)
+    assert.deepEqual(picks,[[123,456]])
     permit(false)
     await until(()=>!enabled())
     assert.equal(guest.skip(1),false)
+    assert.equal(guest.pick(123,456),false)
     assert.deepEqual(steps,[1,-1])
     playing.time=8
     playing.playing=true

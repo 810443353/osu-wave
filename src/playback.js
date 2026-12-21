@@ -173,8 +173,8 @@ function bindMixer(){
   }
   $('mixReset').onclick=()=>{
     music.value=40
-    hits.value=35
     music.oninput()
+    hits.value=$('hitSync').value==='linked'?40:35
     hits.oninput()
   }
   for(const input of [music,hits]){
@@ -202,6 +202,7 @@ function bindMixer(){
     dial.onwheel=e=>{e.preventDefault();set(input.valueAsNumber-2*Math.sign(e.deltaY))}
   }
   level.addEventListener('input',refresh)
+  level.addEventListener('wave-hit-level',refresh)
   enabled.addEventListener('change',refresh)
   refresh()
   return refresh

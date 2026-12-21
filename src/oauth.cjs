@@ -78,7 +78,7 @@ async function identify(client,open,signal,request=fetch){
   }
 }
 const gateway='https://connect.osuwave.app/api/osu'
-async function sharedLogin(open,signal,ready,request=fetch){
+async function sharedLogin(open,signal,ready,request=fetch,preview=false){
   async function post(data){
     const r=await request(gateway,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},
       signal:AbortSignal.any([signal,AbortSignal.timeout(16000)]),body:JSON.stringify(data)})
@@ -93,6 +93,6 @@ async function sharedLogin(open,signal,ready,request=fetch){
     ready?.(()=>open(url).catch(()=>{}))
     return open(url)
   },signal,{state,verifier})
-  return post({action:'finish',code,state,verifier})
+  return post({action:'finish',code,state,verifier,...(preview?{library:'preview19'}:{})})
 }
 module.exports={identify,redirect,sharedLogin}

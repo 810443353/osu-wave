@@ -1,0 +1,115 @@
+/* Connect remains labelled even when the other title-bar actions collapse. */
+#phoneConnect {
+  color:var(--pink);flex:none;font-weight:780;white-space:nowrap;position:relative;
+  border:1px solid #ff80ab40;background:#ff80ab12
+}
+#phoneConnect:is(:hover,:focus-visible){background:#ff80ab24;border-color:var(--pink)}
+#phoneConnect[data-state]:after {
+  content:"";width:7px;height:7px;border-radius:50%;background:var(--pink);
+  position:absolute;right:-2px;top:-2px;box-shadow:0 0 0 2px #0e0e10
+}
+#phoneConnect:is([data-state=connected],[data-state=remote]):after{background:#80e3b2}
+#phoneConnect[data-state=remote]{border-color:#80e3b2;color:#80e3b2}
+header:has(#phoneConnect:not([hidden])) .spacer{min-width:24px}
+@media(max-width:1440px){
+  header:has(#phoneConnect:not([hidden])) :is(#online,#settings){font-size:0;gap:0}
+}
+@media(max-width:1130px){header #themes{font-size:0;gap:0}}
+@media(max-width:1180px){
+  header:has(#phoneConnect:not([hidden])) #profileName,
+  header:has(#phoneConnect:not([hidden])) #profileMenu span:last-child{display:none}
+}
+@media(max-width:1070px){
+  header:has(#phoneConnect:not([hidden])) #bar{font-size:0;gap:0}
+}
+@media(max-width:990px){
+  header:has(#phoneConnect:not([hidden])) #mini{font-size:0;gap:0}
+}
+@media(max-width:800px){
+  header:has(#phoneConnect:not([hidden])) #home{font-size:0;gap:0}
+}
+header #openRoom{flex:none;color:#fff4f8;white-space:nowrap;gap:6px;border:1px solid var(--line);background:#ffffff07}
+header #openRoom svg,header #openRoom:hover,#playerScreen[aria-pressed=true]{color:var(--pink)}
+header #openRoom:hover{background:#ff80ab14;border-color:#ff80ab58}
+@media(max-width:1620px){header :is(#online,#settings){font-size:0;gap:0}}
+@media(max-width:1440px){header button{padding-inline:7px}}
+@media(max-width:1210px){header #bar{font-size:0;gap:0}}
+@media(max-width:1110px){header #mini{font-size:0;gap:0}}
+@media(max-width:1020px){header #appearance{font-size:0;gap:0}}
+@media(max-width:945px){header #home{font-size:0;gap:0}}
+@media(max-width:850px){header #openRoom{font-size:0;gap:0}}
+#phoneDialog {
+  width:min(716px,calc(100vw - 32px));padding:0;max-height:calc(100dvh - 32px);
+  border-radius:20px;overflow:hidden;border:1px solid #ffffff1c;
+  box-shadow:0 24px 80px #06050899;--sub:#c0bbc8
+}
+#phoneDialog[open]{display:flex;flex-direction:column}
+#phoneDialog>.exit{top:16px;right:17px}
+#phoneTitle{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:800;letter-spacing:-.8px;padding:20px 60px 18px 24px}
+#phoneTitle span{color:var(--pink);display:flex}
+#phoneTitle svg{width:24px;height:24px}
+.connectBody{overflow:auto;overscroll-behavior:contain;min-height:0;padding:0 24px 13px}
+.connectMain{display:grid;grid-template-columns:258px minmax(0,1fr);align-items:center;gap:26px;margin:2px 0 20px}
+#qrPanel {
+  min-height:284px;position:relative;display:grid;place-items:center;grid-template-rows:1fr auto;
+  background:#19161e url(../mobile/android/res/drawable-nodpi/classic_hero.png) center 18%/cover;
+  border-radius:15px;box-shadow:inset 0 0 0 1px #ffffff12;overflow:hidden;padding:15px 0
+}
+.connectArt{width:100%;height:100%;display:grid;place-items:center;background:url(../mobile/android/res/drawable-nodpi/sky_stars.png) center/100% auto no-repeat}
+.connectArt div{width:79%;aspect-ratio:348/246;position:relative;transform:rotate(-9deg)}
+.connectArt div:before,.connectArt div:after{content:'';position:absolute}
+.connectArt div:before{inset:-16.26% -11.495%;background:url(../mobile/android/res/drawable-nodpi/record_base.png) center/100% 100%}
+.connectArt div:after{inset:0 auto 0 0;aspect-ratio:1;border-radius:4px;background:url(../mobile/android/res/drawable-nodpi/jacket_gloss.png) center/cover,url(../mobile/android/res/drawable-nodpi/jacket0.png) center/cover}
+#phoneQR{display:block;max-width:96%;height:auto;aspect-ratio:1;image-rendering:pixelated;border-radius:9px}
+#phoneInfo{display:block;min-height:20px;line-height:20px;margin-top:9px;text-align:center;color:#f8e9f4;font-size:13px;font-weight:720;font-variant-numeric:tabular-nums}
+.connectActions{min-width:0;overflow-wrap:anywhere}
+#phoneHeading{font-size:24px;font-weight:800;line-height:1.2;letter-spacing:-.8px;margin:0;text-wrap:balance}
+#phoneDialog p{color:var(--sub);font-size:13.5px;line-height:1.55;margin:10px 0 16px;white-space:pre-line}
+#phoneDialog label{display:flex;align-items:center;gap:9px;font-size:13px;line-height:1.48;color:#e3dee7;margin:12px 0}
+#phoneDialog input[type=checkbox]{width:17px;height:17px;flex:none;accent-color:var(--pink);margin:0}
+#phoneDialog label:has(input:disabled){opacity:.6}
+#phoneDialog .connectBody button,#phoneDialog :is(input:not([type=checkbox]),select){
+  height:auto;min-height:39px;border-radius:9px;padding:9px 13px;line-height:1.35;
+  border:1px solid #ffffff12;background:#ffffff09;color:#f9f8fa;font-size:13px;max-width:100%;
+}
+#phoneDialog .connectBody button{font-weight:730}
+#phoneDialog .connectBody button:hover{background:#ffffff17}
+#phoneDialog .connectBody button.connectPrimary{background:var(--pink);color:#25151e;border-color:transparent}
+#phoneDialog .connectBody button.connectPrimary:enabled:hover{filter:brightness(1.09)}
+#phoneDialog .connectBody button.connectPrimary:focus-visible{outline-color:white}
+#phoneDialog #phoneStart{width:100%;min-height:47px;font-size:14px;margin-top:17px}
+#phoneDialog #phoneCopy{width:100%}
+#phoneDialog #phoneMissing,#phoneSaved,.connectRow{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+#phoneDialog .connectRow button{flex:1 1 auto}
+#phoneDialog #phoneManage{margin-top:11px}
+#phoneDialog #phonePeer{font:13px/1.5 Consolas,monospace;letter-spacing:.6px;color:var(--pink);user-select:text;margin:10px 0}
+#phoneDialog #phoneCode{width:100%;text-align:center;letter-spacing:.38em;font-size:20px;font-variant-numeric:tabular-nums;margin:0 0 10px}
+#phoneCode::placeholder{font-size:14px;letter-spacing:0}
+#phoneDialog #phoneStatus{font-size:13px;color:var(--pink);margin:11px 0 0}
+#phoneDialog #phoneStatus:empty{display:none}
+#phoneDialog #phoneConfirmYes{color:var(--pink)}
+#phoneDialog details{border-top:1px solid var(--line);font-size:13px}
+#phoneDialog details[open]{padding-bottom:10px}
+#phoneDialog summary{cursor:var(--aim);padding:13px 0;color:#e6e3ec;font-weight:700}
+#phoneDialog summary::marker{color:var(--pink)}
+#phoneDialog summary:hover{color:var(--pink)}
+#phoneDialog details p{margin:0 0 10px}
+#phoneDialog .connectFields{display:grid;grid-template-columns:minmax(0,2fr) minmax(112px,1fr);gap:12px}
+#phoneDialog .connectFields label{flex-direction:column;align-items:stretch;margin:0 0 6px;min-width:0;gap:6px;color:var(--sub)}
+#phoneDialog .connectFields :is(input,select){min-width:0;width:100%}
+#phoneDialog #qrInfo{width:100%;justify-content:flex-start;padding:12px 0;background:none;color:var(--sub);border:0;border-top:1px solid var(--line);border-radius:0}
+#phoneDialog #qrInfo:hover,#phoneDialog #qrInfo svg{color:var(--pink)}
+#phoneDialog #qrRules p{font-size:13px;margin:0 0 10px}
+@media(max-height:610px){
+  #phoneTitle{padding-block:15px}
+  #phoneDialog>.exit{top:10px}
+  .connectMain{margin-bottom:13px}
+}
+@media(max-width:680px){
+  .connectMain{grid-template-columns:minmax(0,1fr);gap:18px}
+  #qrPanel{min-height:175px}
+  .connectArt{max-width:190px}
+  #phoneDialog .connectFields{grid-template-columns:1fr}
+  .connectBody{padding-inline:16px}
+  #phoneTitle{font-size:18px;padding-left:16px}
+}

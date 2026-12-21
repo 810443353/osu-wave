@@ -13,6 +13,32 @@ const songs=[1,2,3,4,5].map(i=>({title:'t'+i,artist:'art',audio:'file:///'+i,sou
 const [a,b,c,d,e]=songs
 const tail=q=>Array.from({length:q.remaining()},(_,i)=>q.at(i))
 const clone=x=>JSON.parse(JSON.stringify(x))
+test('stable metadata does not retain the full text of every difficulty',t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'wave-scan-'))
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
+  const dir=path.join(root,'set')
+  fs.mkdirSync(dir)
+  fs.writeFileSync(path.join(dir,'audio.mp3'),'')
+  const objects='256,192,1000,1,0,0:0:0:0:\n'.repeat(5000)
+  for(let i=0;i<128;i++)fs.writeFileSync(path.join(dir,i+'.osu'),
+    'AudioFilename:audio.mp3\nTitle:Длинное название песни\nVersion:Long difficulty '+i+'\n[HitObjects]\n'+objects)
+  // Measure retained heap in isolation, without depending on the test runner's GC.
+  const result=require('node:child_process').spawnSync(process.execPath,['--expose-gc','-e',`
+    const scan=require(process.argv[1])
+    global.gc()
+    const before=process.memoryUsage().heapUsed
+    const data=scan([process.argv[2]])
+    global.gc()
+    console.log(JSON.stringify({growth:process.memoryUsage().heapUsed-before,tracks:data.tracks}))
+  `,require.resolve('../src/scan.cjs'),root],{encoding:'utf8'})
+  assert.equal(result.status,0,result.stderr)
+  const {growth,tracks}=JSON.parse(result.stdout)
+  assert.equal(tracks.length,1)
+  assert.equal(tracks[0].title,'Длинное название песни')
+  assert.equal(tracks[0].charts.length,128)
+  assert.ok(tracks[0].charts.some(c=>c.name==='Long difficulty 127'))
+  assert.ok(growth<8*1024*1024,'Retained '+growth+' bytes of heap')
+})
 test('Fn media reports, bare paging keys and programmable layer keys stay distinct',()=>{
   assert.equal(keys.accelerator({key:'Fn',code:'Fn'}),'')
   assert.equal(keys.accelerator({key:'PageUp',code:'PageUp'}),'PageUp')

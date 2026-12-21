@@ -7,6 +7,21 @@ struct RoomView: View {
     @Environment(\.openURL) private var browser
     @State private var invitation = ""
     @State private var copied = false
+    @State private var hostPage = 0
+    private func member(_ person: RoomMember, host: Bool) -> some View {
+        HStack(spacing: 12) {
+            AsyncImage(url: URL(string: "https://a.ppy.sh/\(person.id)")) { image in
+                image.resizable().scaledToFill()
+            } placeholder: { Image(systemName: "person.crop.circle.fill").font(.title) }
+            .frame(width: 38, height: 38).clipShape(Circle())
+            VStack(alignment: .leading) {
+                Text(verbatim: person.username).font(.headline)
+                Text("#\(person.id)").font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Image(systemName: host ? "crown.fill" : "headphones").foregroundStyle(WaveDesign.accent)
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -60,9 +75,8 @@ struct RoomView: View {
 
     @ViewBuilder private func connected(_ wire: RoomWire) -> some View {
         Section {
-            if let other = wire.other {
-                Text(verbatim: "\(other.username)  ·  #\(other.id)").font(.headline)
-            }
+            if let me = room.profile { member(me, host: wire.host) }
+            if let other = wire.other { member(other, host: !wire.host) }
             switch wire.phase {
             case .connecting: Label(L("Подключение…", "Connecting…"), systemImage: "network")
             case .waiting:
@@ -89,7 +103,10 @@ struct RoomView: View {
             case .live:
                 Text(wire.host ? L("Ты ведущий · 2 из 2", "You’re the host · 2 of 2") : L("Ты слушатель · 2 из 2", "You’re listening · 2 of 2"))
                 if wire.host {
-                    Toggle(L("Разрешить переключение треков", "Let guest skip tracks"), isOn: Binding(get: { room.permit }, set: room.setPermit))
+                    Toggle(L("Разрешить гостю выбирать треки", "Let guest choose tracks"), isOn: Binding(get: { room.permit }, set: room.setPermit))
+                    Toggle(L("Показать гостю всю очередь", "Share the entire playback queue"), isOn: Binding(get: { room.shareList }, set: { room.shareList = $0; hostPage = 0; wire.pulse() }))
+                } else {
+                    Toggle(L("Загружать недостающие треки с ПК или зеркала", "Download missing tracks from PC or mirror"), isOn: $room.automatic)
                 }
             default: EmptyView()
             }
@@ -97,10 +114,14 @@ struct RoomView: View {
         if wire.phase == .live {
             Section(L("Сейчас играет", "Now playing")) {
                 if let track = wire.host ? player.current?.sharedTrack : room.track {
-                    trackRow(track, link: room.missing)
+                    trackRow(track, link: room.missing, current: true)
                     if room.missing {
-                        Text(L("Нужна та же запись. Скачай карту на osu! и добавь её через «Импорт». Пока ждём следующий трек.", "Recording missing. Download the map on osu! and use Import. We’ll wait for the next track."))
-                            .font(.footnote).foregroundStyle(.secondary)
+                        if room.fetching != nil {
+                            ProgressView(PCText.save)
+                        } else {
+                            Text(L("Нет записи. Скачай карту с osu! и открой её в osu!wave.", "Missing recording. Download the map from osu! and open it in osu!wave."))
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
                     }
                 } else {
                     Text(wire.host ? L("Выбери карту с ID osu! в библиотеке.", "Choose a map with an osu! set ID in the library.") : L("Ждём трек ведущего", "Waiting for the host to play a map"))
@@ -115,21 +136,34 @@ struct RoomView: View {
                     }.buttonStyle(.borderless)
                 }
             }
-            if let page = room.page {
+            if let page = wire.host ? player.roomPage(hostPage, full: room.shareList) : room.page {
                 Section(L("Очередь ведущего", "Host’s queue")) {
                     ForEach(page.items.indices, id: \.self) { i in
                         let song = page.items[i]
-                        trackRow(song, link: !room.library.containsSet(song.setId))
+                        if !wire.host && room.permit {
+                            Button { room.pick(song) } label: {
+                                HStack {
+                                    trackRow(song, link: false)
+                                    Image(systemName: "play.fill").foregroundStyle(WaveDesign.accent)
+                                }
+                            }.buttonStyle(.plain)
+                        } else {
+                            trackRow(song, link: !room.library.containsSet(song.setId))
+                        }
                     }
                     if page.total > 4 {
                         HStack {
-                            Button { wire.requestPage(page.start / 4 - 1) } label: { Image(systemName: "chevron.left") }.disabled(page.start == 0)
+                            Button { if wire.host { hostPage = page.start / 4 - 1 } else { wire.requestPage(page.start / 4 - 1) } } label: { Image(systemName: "chevron.left") }.disabled(page.start == 0)
                             Spacer()
                             Text(verbatim: "\(page.start+1)–\(page.start+page.items.count) / \(page.total)")
                             Spacer()
-                            Button { wire.requestPage(page.start / 4 + 1) } label: { Image(systemName: "chevron.right") }.disabled(page.start+4 >= page.total)
+                            Button { if wire.host { hostPage = page.start / 4 + 1 } else { wire.requestPage(page.start / 4 + 1) } } label: { Image(systemName: "chevron.right") }.disabled(page.start+4 >= page.total)
                         }.buttonStyle(.borderless)
                     }
+                }
+            } else {
+                Section(L("Очередь ведущего", "Host’s queue")) {
+                    Text(L("Нет запланированных треков", "No tracks scheduled")).foregroundStyle(.secondary)
                 }
             }
         }
@@ -138,8 +172,9 @@ struct RoomView: View {
         }
     }
 
-    private func trackRow(_ song: RoomTrack, link: Bool) -> some View {
-        HStack {
+    private func trackRow(_ song: RoomTrack, link: Bool, current: Bool = false) -> some View {
+        HStack(spacing: 12) {
+            RoomJacket(file: room.library.file(song.setId), live: current && !link ? player.artwork : nil, edge: current ? 74 : 46)
             VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: song.title.isEmpty ? "#\(song.setId)" : song.title).font(.headline)
                 Text(verbatim: song.artist).font(.subheadline).foregroundStyle(.secondary)
@@ -149,5 +184,22 @@ struct RoomView: View {
                 Link(L("На osu!", "Get on osu!"), destination: url).font(.subheadline.bold()).fixedSize()
             }
         }
+    }
+}
+
+private struct RoomJacket: View {
+    let file: String?
+    let live: UIImage?
+    let edge: CGFloat
+    @State private var art: UIImage?
+    var body: some View {
+        Jacket(image: live ?? art, edge: edge)
+            .task(id: file) {
+                art = nil
+                guard let file else { return }
+                let url = Player.folder.appendingPathComponent(file)
+                let picture = await Task.detached(priority: .utility) { Art.cover(for: url) }.value
+                if !Task.isCancelled { art = picture }
+            }
     }
 }

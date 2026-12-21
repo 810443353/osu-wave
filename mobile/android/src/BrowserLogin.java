@@ -29,7 +29,28 @@ final class BrowserLogin {
             return id>0?new JSONObject().put("id",id).put("username",prefs.getString("name","")):null;
         }catch(JSONException e){return null;}
     }
-    void logout(){prefs.edit().clear().apply();}
+    private static String seal(String token)throws Exception{
+        if(!token.startsWith("android."))return "";
+        javax.crypto.Cipher c=javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+        c.init(javax.crypto.Cipher.ENCRYPT_MODE,PairedPC.key(true));
+        return base(c.getIV())+"."+base(c.doFinal(token.getBytes(StandardCharsets.US_ASCII)));
+    }
+    String cloud(){
+        try{
+            String[] parts=prefs.getString("cloud","").split("[.]");
+            javax.crypto.Cipher c=javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(javax.crypto.Cipher.DECRYPT_MODE,PairedPC.key(false),
+                new javax.crypto.spec.GCMParameterSpec(128,Base64.decode(parts[0],Base64.URL_SAFE)));
+            return new String(c.doFinal(Base64.decode(parts[1],Base64.URL_SAFE)),StandardCharsets.US_ASCII);
+        }catch(Exception e){return "";}
+    }
+    void logout(){
+        prefs.edit().clear().apply();
+        RestorePC.clearCloud(app);
+        JSONObject saved=PairedPC.read(app);
+        if(saved!=null&&saved.optInt("owner")!=0)PairedPC.forget(app);
+        if(app.home!=null&&app.home.connect!=null)app.home.connect.close();
+    }
     static boolean callback(Uri uri){
         return uri!=null&&"osuwave".equals(uri.getScheme())&&"oauth".equals(uri.getEncodedAuthority())
             &&"/callback".equals(uri.getEncodedPath())&&uri.getFragment()==null;
@@ -99,13 +120,14 @@ final class BrowserLogin {
         busy=true;
         new Thread(()->{
             try{
-                JSONObject result=post(new JSONObject().put("action","finish").put("state",state)
+                JSONObject result=post(new JSONObject().put("action","finish").put("library","preview19").put("state",state)
                     .put("code",code).put("verifier",verifier));
                 int id=result.getInt("id");
                 String name=result.getString("username");
+                String sealed=seal(result.optString("library"));
                 if(id<=0||!name.matches("[a-zA-Z0-9_ \\[\\]-]{1,32}"))throw new IOException();
                 main.post(()->{
-                    prefs.edit().putInt("id",id).putString("name",name).apply();
+                    prefs.edit().putString("cloud",sealed).putInt("id",id).putString("name",name).apply();
                     update("");
                 });
             }catch(Exception e){failed();}

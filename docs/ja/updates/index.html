@@ -17,16 +17,17 @@
 <meta property="og:url" content="https://tohrumeow.github.io/osu-wave/ja/updates/">
 <meta property="og:title" content="アップデート · osu!wave">
 <meta property="og:description" content="osu!wave の新機能、スクリーンショットとバージョンごとの変更点。">
-<meta property="og:image" content="https://tohrumeow.github.io/osu-wave/release-v2.0-ja.png">
+<meta property="og:image" content="https://tohrumeow.github.io/osu-wave/site/tablet-player.jpg">
 <meta property="og:image:alt" content="osu!wave の再生キューに並ぶ nuphory の absolute と OWC 2026 のタイブレーカー2曲">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" sizes="96x96" href="../../favicon.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="../../site/wave.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
 <link rel="preload" href="../../site/manrope.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../site/style.css?v=8b2ec72a21cd">
+<link rel="stylesheet" href="../../site/style.css?v=7b25640af73c">
+
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"アップデート · osu!wave","description":"osu!wave の新機能、スクリーンショットとバージョンごとの変更点。","url":"https://tohrumeow.github.io/osu-wave/ja/updates/","inLanguage":"ja"}</script>
-<script defer src="../../site/shared.js?v=5db969ff972b"></script>
+<script defer src="../../site/shared.js?v=86db027aaf3d"></script>
 </head>
 <body>
 <header>
@@ -37,7 +38,7 @@
       <a class="updates-link" href="./" aria-current="page">アップデート</a>
       <a href="../#faq">よくある質問</a>
     </nav>
-    <button class="support-link" aria-label="osu!wave を応援" aria-haspopup="dialog" aria-controls="support"><svg class="icon heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.8 13A5.6 5.6 0 0 1 12 5.4 5.6 5.6 0 0 1 20.2 13Z"/></svg><span>応援する</span></button>
+    <a class="support-link" href="../support/" aria-label="osu!wave を応援"><svg class="icon heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.8 13A5.6 5.6 0 0 1 12 5.4 5.6 5.6 0 0 1 20.2 13Z"/></svg><span>応援する</span></a>
     <a class="tg" href="https://t.me/osuwave" aria-label="Telegram"><svg class="icon telegram" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.1 20.6 4Q22 3.5 21.7 5L18.6 20Q18.4 21.3 17.2 20.5L9 14.4 3 12.5Q1.5 11.9 3 11.1ZM9 14.4 16.3 8.6M9 14.4 10 19.5 12.7 17.2"/></svg><span>Telegram</span></a>
     <details class="lang">
       <summary aria-label="言語"><svg class="icon globe" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2C6 8 6 16 12 22C18 16 18 8 12 2Z"/></svg>JA<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></summary>
@@ -48,15 +49,24 @@
 <main id="top" class="updates wrap">
     <div class="section-top"><h1>アップデート<span>.</span></h1>
       <a href="https://github.com/tohrumeow/osu-wave/releases">すべてのリリース<svg class="icon external" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6H18V17"/></svg></a></div>
+    <article id="v2.1" class="release">
+      <div>
+        <div class="stamp"><a href="#v2.1">v2.1</a><time datetime="2026-12-21">2026年12月21日</time><strong>最新版</strong></div>
+        <h2>Connect と共有キュー</h2>
+        <ul><li>スマートフォンやタブレットを PC に接続して、好きな曲をオフライン用に保存できます。</li><li>ルームで再生キュー全体を確認できます。ホストが許可するとゲストも選曲でき、入手可能な未所持のマップは自動でダウンロードされます。</li><li>Nightcore、Daycore、低音ブーストを試したり、好みに合わせて音を調整したりできます。</li><li>大規模な osu!stable ライブラリのスキャン時に発生するエラー 134 を修正し、マップの読み込み時のメモリ使用量を大幅に削減しました。</li></ul>
+        <a class="source" href="https://github.com/tohrumeow/osu-wave/releases/tag/v2.1">GitHub で見る<svg class="icon external" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6H18V17"/></svg></a>
+      </div>
+      <a class="release-image" href="../../site/tablet-player.jpg" aria-label="画像を拡大 · v2.1"><img class="shot" src="../../site/tablet-player.jpg" alt="osu!wave v2.1 · Connect と共有キュー"></a>
+    </article>
     <article id="v2.0" class="release">
       <div>
-        <div class="stamp"><a href="#v2.0">v2.0</a><time datetime="2026-12-17">2026年12月17日</time><strong>最新版</strong></div>
+        <div class="stamp"><a href="#v2.0">v2.0</a><time datetime="2026-12-17">2026年12月17日</time></div>
         <h2>Listen Together、Last.fm、新しいミキサー</h2>
         <ul><li>Windows 版 v2.0 の自動起動を修正しました。すでに v2.0 をお使いの方も GitHub から osu!wave V2.0.exe をダウンロードし、古い osu-wave.exe を置き換えてください。</li><li>Listen Together で二人の再生をインターネット経由で同期できます。各自の音源を使い、音声を含めずにプレイリストを共有できます。</li><li>全画面でのシーク、カラオケ、7バンドのイコライザーに対応しました。ヒットサウンドと音楽の音量を別々に調整できます。</li><li>レコードのラベル、ミニプレイヤー、Windows のカプセルやカーソルを変更できます。Last.fm で再生履歴を保存できます。</li></ul>
         <a class="source" href="../v2/">変更点とスクリーンショットを見る<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></a>
         <a class="source" href="https://github.com/tohrumeow/osu-wave/releases/tag/v2.0">GitHub で見る<svg class="icon external" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6H18V17"/></svg></a>
       </div>
-      <a class="release-image" href="../../release-v2.0-ja.png" aria-label="画像を拡大 · v2.0"><img class="shot" src="../../release-v2.0-ja.png" alt="osu!wave v2.0 · Listen Together、Last.fm、新しいミキサー"></a>
+      <a class="release-image" href="../../release-v2.0-ja.png" aria-label="画像を拡大 · v2.0"><img class="shot" loading="lazy" src="../../release-v2.0-ja.png" alt="osu!wave v2.0 · Listen Together、Last.fm、新しいミキサー"></a>
     </article>
     <article id="v1.03" class="release">
       <div>
@@ -98,15 +108,9 @@
 <footer>
   <div class="wrap bottom">
     <div><p>非公式 osu! 音楽プレイヤー　制作 <a href="https://osu.ppy.sh/users/12764986">tohrumeow</a></p><p>楽曲とイラストの権利は各制作者に帰属します。</p></div>
-    <div class="links"><button aria-haspopup="dialog" aria-controls="support">osu!wave を応援</button><a href="https://github.com/tohrumeow/osu-wave#profile-and-privacy">プライバシー（英語）</a><a href="https://t.me/osuwave">Telegram</a><a href="https://github.com/tohrumeow/osu-wave">GitHub</a></div>
+    <div class="links"><a class="support-link" href="../support/">osu!wave を応援</a><a href="https://github.com/tohrumeow/osu-wave#profile-and-privacy">プライバシー（英語）</a><a href="https://t.me/osuwave">Telegram</a><a href="https://github.com/tohrumeow/osu-wave">GitHub</a></div>
   </div>
 </footer>
-<dialog id="support" aria-labelledby="support-title">
-  <form method="dialog"><button aria-label="閉じる"><svg class="icon close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M6 18L18 6"/></svg></button></form>
-  <strong id="support-title">osu!wave を応援</strong>
-  <span class="soon">近日公開</span>
-  <p>受付開始後は osu! アカウントでのログインが必要です。3米ドル以上のご支援で、osu!wave の Supporter ステータスが自動的に付与されます。</p>
-</dialog>
 <dialog id="lightbox" aria-label="画像を拡大"><button aria-label="閉じる"><svg class="icon close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M6 18L18 6"/></svg></button><div></div></dialog>
 </body>
 </html>

@@ -13,24 +13,140 @@ targets:
   Wave:
     type: application
     platform: iOS
-    sources: [Sources, Assets.xcassets]
+    sources:
+      - Sources
+      - Assets.xcassets
+      - {path: ../android/res/drawable-nodpi/absolute.jpg, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/classic_hero.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/classic_paper.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_back.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_bars.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_check.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_chevron.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_collections.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_dots.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_drive.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_folder.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_gear.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_telegram.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_tiktok.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_globe.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_headphones.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_heart.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_help.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_import.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_info.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_left.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_library.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_liked.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_lyrics.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_next.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_palette.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_pause.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_pc.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_phone.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_play.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_playlists.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_qr.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_queue.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_refresh.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_repeat.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_right.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_search.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_shuffle.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_sliders.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_sort.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/glyph_user.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/jacket0.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/jacket1.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/jacket2.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/jacket3.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/jacket4.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/jacket5.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/jacket6.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/jacket7.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/jacket8.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/jacket9.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/jacket_gloss.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/pc_stage.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/pc_mobile.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/pc_paper.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/pc_record.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/pc_gloss.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/player_dots.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/record_base.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/scan_texture.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/sky_stars.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/vinyl_hero.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/vinyl_paper.png, buildPhase: resources}
+      - {path: ../android/res/drawable-nodpi/wave_logo.png, buildPhase: resources}
+      - {path: ../android/res/raw/manrope.ttf, buildPhase: resources}
+      - {path: ../android/res/raw/manrope_license.txt, buildPhase: resources}
+      - {path: ../../src/connect-peer.html, buildPhase: resources}
+      - {path: ../../src/connect-peer.js, buildPhase: resources}
+      - {path: ../../src/room-relay.js, buildPhase: resources}
     dependencies:
       - package: ZIPFoundation
+      - sdk: WebKit.framework
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.tohrumeow.osuwave.preview
       ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      SWIFT_OBJC_BRIDGING_HEADER: Sources/ProfileAudio.h
     info:
       path: out/Info.plist
       properties:
         CFBundleDisplayName: osu!wave
-        CFBundleShortVersionString: "2.0"
-        CFBundleVersion: "42"
+        CFBundleLocalizations: [en, ru, ja, zh-Hans, es, fr, pt-BR, de]
+        CFBundleShortVersionString: "2.1.93"
+        CFBundleVersion: "93"
+        UIAppFonts: [manrope.ttf]
+        NSCameraUsageDescription: "Scan the osu!wave Connect QR code on your computer."
+        NSBonjourServices: ["_osuwave._tcp"]
+        NSLocalNetworkUsageDescription: "Connect to your PC to play and download your osu!wave library."
+        LSSupportsOpeningDocumentsInPlace: false
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: osu!wave local library
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes: [com.tohrumeow.osuwave.library]
+          - CFBundleTypeName: Beatmap archive
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.tohrumeow.osuwave.osz, public.zip-archive]
+          - CFBundleTypeName: osu!wave playlist
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes: [com.tohrumeow.osuwave.playlist]
+          - CFBundleTypeName: osu!wave desktop backup
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.tohrumeow.osuwave.backup]
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.tohrumeow.osuwave.osz
+            UTTypeConformsTo: [public.zip-archive]
+            UTTypeTagSpecification:
+              public.filename-extension: [osz]
+              public.mime-type: [application/x-osu-beatmap-archive]
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.tohrumeow.osuwave.library
+            UTTypeConformsTo: [public.zip-archive]
+            UTTypeTagSpecification:
+              public.filename-extension: [wavecopy]
+          - UTTypeIdentifier: com.tohrumeow.osuwave.backup
+            UTTypeConformsTo: [public.json]
+            UTTypeTagSpecification:
+              public.filename-extension: [wavebackup]
+          - UTTypeIdentifier: com.tohrumeow.osuwave.playlist
+            UTTypeConformsTo: [public.json]
+            UTTypeTagSpecification:
+              public.filename-extension: [osuwave]
         CFBundleURLTypes:
           - CFBundleURLName: com.tohrumeow.osuwave.login
             CFBundleURLSchemes: [osuwave]
         UIBackgroundModes: [audio]
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
   WaveTests:
     type: bundle.unit-test
     platform: iOS
@@ -41,7 +157,24 @@ targets:
     dependencies:
       - target: Wave
       - package: ZIPFoundation
+  TabletUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests/TabletUITests.swift]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.tohrumeow.osuwave.preview.tablettests
+      GENERATE_INFOPLIST_FILE: YES
+      TEST_TARGET_NAME: Wave
+    dependencies:
+      - target: Wave
 schemes:
+  TabletChecks:
+    build:
+      targets:
+        Wave: all
+    test:
+      targets:
+        - TabletUITests
   Wave:
     build:
       targets:

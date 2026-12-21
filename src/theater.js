@@ -1,6 +1,6 @@
 // A larger view of the existing transport. Never start another audio element.
 const theater=(()=>{
-  let mode='cover',frame,idle,meter,stamp=0,source=''
+  let mode='cover',frame,idle,meter,stamp=0,source='',artwork=''
   const view=()=>document.getElementById('sceneView')
   const visible=()=>view().open
   const local=()=>current?.audio?.startsWith('file:')&&!surface.saving()
@@ -11,24 +11,22 @@ const theater=(()=>{
     meter=null
   }
   function draw(now){
-    if(!meter||!visible()||surface.hidden()||audio.paused){frame=0;return}
-    frame=requestAnimationFrame(draw)
-    if(now-stamp<30)return
+    if(!meter||!visible()||surface.hidden()){frame=0;return}
+    frame=audio.paused?0:requestAnimationFrame(draw)
+    if(!audio.paused&&now-stamp<30)return
     stamp=now
     const canvas=$('spectrum'),c=canvas.getContext('2d')
-    const data=meter.read()
+    const dpr=window.devicePixelRatio||1
+    const width=Math.round(canvas.clientWidth*dpr),height=Math.round(canvas.clientHeight*dpr)
+    if(!width||!height)return
+    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
+    const levels=meter.levels(now,audio.paused),step=width/levels.length
     c.clearRect(0,0,canvas.width,canvas.height)
-    // Space bins logarithmically so bass and vocals both get room.
-    const count=120,scale=data.length*2/meter.rate
-    for(let i=0;i<count;i++){
-      const lo=Math.floor(scale*40*Math.pow(400,i/count))
-      const hi=Math.max(lo+1,Math.floor(scale*40*Math.pow(400,(i+1)/count)))
-      let level=0
-      for(let j=lo;j<Math.min(hi,data.length);j++)level=Math.max(level,data[j])
-      const h=7+level*level/465
-      c.fillStyle=i/120<=audio.currentTime/audio.duration?'#ff8fb7':'#fff4fc'
-      c.globalAlpha=.46+level*.002
-      c.fillRect(12*i+2,76-h/2,7,h)
+    for(let i=0;i<levels.length;i++){
+      const level=levels[i],h=Math.max(3*dpr,height*.97*level)
+      c.fillStyle=i/levels.length<=audio.currentTime/audio.duration?'#ff8fb7':'#fff4fc'
+      c.globalAlpha=(117+level*130)/255
+      c.fillRect(step*i,(height-h)/2,step*.57,h)
     }
   }
   function available(){
@@ -68,6 +66,7 @@ const theater=(()=>{
   const stampAt=seconds=>clock(seconds/audio.playbackRate)
   function progress(){
     if(!visible()||surface.hidden())return
+    if(meter&&audio.paused&&!frame)frame=requestAnimationFrame(draw)
     const seek=$('theaterSeek'),end=duration()
     seek.disabled=!end||!!roomSession?.following()
     seek.max=end||1
@@ -132,7 +131,9 @@ const theater=(()=>{
     if(!visible())return
     clearTimeout(idle)
     $('theaterRoot').classList.remove('idle')
-    if(!audio.paused)idle=setTimeout(()=>$('theaterRoot').classList.add('idle'),2350)
+    if(!audio.paused&&!drag)idle=setTimeout(()=>{
+      if(!drag&&!audio.paused)$('theaterRoot').classList.add('idle')
+    },3500)
   }
   function state(){
     if(!visible())return
@@ -148,13 +149,18 @@ const theater=(()=>{
     $('theaterTitle').textContent=music.title(t)
     $('theaterArtist').textContent=music.artist(t)
     lyricView.track(t)
+    const cover=t.cover||'../dist/wave.png'
+    if(artwork!==cover){
+      artwork=cover
+      // Local tracks already point at the map's original image. Only upgrade CDN previews.
+      const full=cover.replace(/^(https:\/\/assets\.ppy\.sh\/beatmaps\/\d+\/covers\/)(cover|list)\.jpg$/,'$1$2@2x.jpg')
+      $('theaterCover').src=full
+      $('theaterBackdrop').src=full
+    }
     if(source!==t.audio){
       $('theaterHint').hidden=true
       source=t.audio
-      const cover=t.cover||'assets/wave.svg'
-      $('theaterCover').src=cover
-      $('theaterBackdrop').src=cover
-      if(mode==='meter'&&!local())select('cover')
+      if(mode==='meter')select(local()?'meter':'cover')
       state()
     }
     available()
@@ -168,6 +174,24 @@ const theater=(()=>{
   }
   function init(){
     lyricView.init()
+    // The title-bar control belongs to the whole workspace. Cover expansion
+    // stays in its own dialog and never changes the library or playlist.
+    const page=document.documentElement, windowScreen=$('playerScreen')
+    windowScreen.hidden=!document.fullscreenEnabled
+    windowScreen.onclick=async()=>{
+      try{
+        if(document.fullscreenElement===page)await document.exitFullscreen()
+        else await page.requestFullscreen()
+      }catch{toast(tr('Не удалось открыть на весь экран'))}
+    }
+    function syncWindowScreen(){
+      const on=document.fullscreenElement===page
+      windowScreen.title=tr(on?'Выйти из полноэкранного режима':'На весь экран')
+      windowScreen.setAttribute('aria-label',windowScreen.title)
+      windowScreen.setAttribute('aria-pressed',String(on))
+    }
+    document.addEventListener('fullscreenchange',syncWindowScreen)
+    syncWindowScreen()
     bindTimeline()
     const root=$('theaterRoot')
     $('theaterOpen').onclick=open
@@ -184,8 +208,23 @@ const theater=(()=>{
       if(document.fullscreenElement)document.exitFullscreen().then(()=>$('artLive').click()).catch(()=>{})
       else $('artLive').click()
     }
-    $('theaterCover').onerror=()=>{
-      if($('theaterCover').getAttribute('src')!=='assets/wave.svg')$('theaterCover').src='assets/wave.svg'
+    const cover=$('theaterCover')
+    function fitOriginal(){
+      if(!visible()||!cover.naturalWidth||artwork==='../dist/wave.png'){
+        cover.style.removeProperty('--native-edge')
+        return
+      }
+      // Never enlarge a small square crop beyond the normal deck size or native resolution.
+      const edge=Math.min(cover.naturalWidth,cover.naturalHeight)/devicePixelRatio
+      cover.style.setProperty('--native-edge',Math.max(edge,$('image').clientWidth||320)+'px')
+    }
+    cover.onload=fitOriginal
+    window.addEventListener('resize',fitOriginal)
+    cover.onerror=()=>{
+      const src=cover.getAttribute('src')
+      if(!src||!artwork||src==='../dist/wave.png')return
+      cover.src=src===artwork?'../dist/wave.png':artwork
+      $('theaterBackdrop').src=cover.src
     }
     $('theaterPrev').onclick=()=>$('prev').click()
     $('theaterNext').onclick=()=>$('next').click()
@@ -203,7 +242,7 @@ const theater=(()=>{
       $('theaterScreen').setAttribute('aria-label',title)
       wake()
     })
-    for(const ev of ['pointermove','pointerdown','focusin','wheel','change'])root.addEventListener(ev,wake)
+    for(const ev of ['pointermove','pointerdown','pointerup','pointercancel','focusin','wheel','change'])root.addEventListener(ev,wake)
     root.onkeydown=e=>{
       wake()
       if(e.target.closest('#lyricPanel'))return
@@ -224,7 +263,8 @@ const theater=(()=>{
       $('stageView').append($('scene'))
       $('theaterBackdrop').removeAttribute('src')
       $('theaterCover').removeAttribute('src')
-      source=''
+      source=artwork=''
+      fitOriginal()
       mode='cover'
     }
     window.addEventListener('wave-power',()=>{
@@ -234,6 +274,7 @@ const theater=(()=>{
     for(const ev of ['timeupdate','durationchange','emptied','seeked','ratechange'])audio.addEventListener(ev,progress)
     for(const ev of ['pause','playing'])audio.addEventListener(ev,state)
     window.addEventListener('wave-visibility',state)
+    window.addEventListener('resize',progress)
   }
   return {init,open,story,track,available}
 })()

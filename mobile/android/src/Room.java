@@ -30,12 +30,65 @@ final class Room {
     private boolean loaded,reading;
     private final Runnable nextPoll=this::poll;
     private JSONObject account;
+    private TextView artist,elapsed,retry,bring;
+    private ProgressBar timeline;
+    private LinearLayout recovery;
     private TextView status,song,copy,join,create,enter,accept,reject,leave,hold,hide,map;
-    private LinearLayout list;
+    private LinearLayout list,members,playingCard;
+    private void roomButton(LinearLayout bar,TextView button,int fill){
+        button.setSingleLine(true);button.setBackground(bg(home,fill,10));
+        button.setAutoSizeTextTypeUniformWithConfiguration(9,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        button.setPadding(dp(home,5),0,dp(home,5),0);
+        LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,dp(home,44),1);
+        slot.setMargins(dp(home,3),dp(home,3),dp(home,3),dp(home,3));
+        bar.addView(button,slot);
+    }
+    private ImageView artwork;
+    private int hostPage,guestPage;
+    private String people="",picture="";
+    private void participants(JSONObject peer){
+        String key=host+"/"+(account==null?0:account.optInt("id"))+"/"+peer;
+        if(people.equals(key))return;
+        members.removeAllViews();people=key;
+        for(JSONObject person:new JSONObject[]{account,peer}){
+            if(person==null)continue;
+            LinearLayout chip=line(home,false);
+            chip.setPadding(dp(home,8),dp(home,8),dp(home,8),dp(home,8));
+            chip.setBackground(bg(home,0x10ffffff,13));
+            ImageView image=new ImageView(home);MapArt.avatar(image,person);
+            chip.addView(image,dp(home,34),dp(home,34));
+            String role=peer==null?"#"+person.optInt("id"):t((person==account)==host?R.string.room_host:R.string.room_guest);
+            if(peer!=null&&home.getResources().getConfiguration().screenWidthDp>=600)role+=" · #"+person.optInt("id");
+            LinearLayout identity=labels(home,person.optString("username"),role);
+            identity.setPadding(dp(home,7),0,0,0);
+            for(int j=0;j<2;j++)((TextView)identity.getChildAt(j)).setAutoSizeTextTypeUniformWithConfiguration(9,j==0?15:13,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+            chip.addView(identity,stretch());
+            LinearLayout.LayoutParams slot=stretch();slot.setMargins(0,0,dp(home,6),dp(home,10));
+            members.addView(chip,slot);
+        }
+    }
     private EditText code;
-    private boolean host,paused,ready;
-    private Switch permit;
+    private boolean host,paused,ready,startingGuest;
+    private Switch permit,autoDownload,shareList;
+    private boolean fullList;
+    private TextView controlsHint;
     private boolean allowGuest,allowed;
+    private final RoomFetch fetch=new RoomFetch();
+    private String expected="",rejected="";
+    private Maps.Index lastIndex;
+    void pick(Maps.Track row){
+        pick(MapArt.set(row),MapArt.map(row));
+    }
+    private void pick(int setId,int mapId){
+        if(!allowed||engine==null){home.toast(t(R.string.skip_locked));return;}
+        if(setId<=0){home.toast(t(R.string.room_no_song));return;}
+        WebView view=engine;
+        view.evaluateJavascript("mobileRoom.pick("+setId+","+mapId+")",ok->{
+            if(view!=engine||home==null)return;
+            if(!"true".equals(ok))home.toast(t(R.string.skip_locked));
+            else paused=false;
+        });
+    }
     void skip(int direction){
         if(!allowed){
             Toast.makeText(app,t(R.string.skip_locked),Toast.LENGTH_SHORT).show();
@@ -57,7 +110,7 @@ final class Room {
         dialog=null;
         home=null;
         status=song=copy=join=create=enter=accept=reject=leave=hold=hide=map=null;
-        list=null;code=null;permit=null;lastList="";
+        members=playingCard=list=null;artwork=null;code=null;permit=null;lastList=people=picture="";
     }
     void attach(Home h){
         home=h;
@@ -92,20 +145,40 @@ final class Room {
         if(dialog!=null){dialog.show();return;}
         LinearLayout body=line(home,true);
         int pad=dp(home,16);
-        body.setPadding(pad,pad,pad,pad);
-        body.setBackgroundColor(0xff1e1b21);
+        body.setPadding(pad,pad,pad,0);
         ScrollView scroll=new ScrollView(home);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setVerticalFadingEdgeEnabled(true);scroll.setFadingEdgeLength(dp(home,12));
         scroll.addView(body);
         TextView title=label(body,21);
-        title.setText("Listening Room");
-        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        title.setText(t(R.string.room));
+        title.setTypeface(face(home,true));
         status=label(body,15);
         status.setTextColor(0xffcbc7ce);
         status.setPadding(0,pad/2,0,pad);
-        song=label(body,16);
-        song.setPadding(pad,pad,pad,pad);
-        song.setBackground(bg(home,0xff33262e,10));
-        song.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        members=line(home,false);people=picture=lastList="";body.addView(members,-1,-2);
+        playingCard=line(home,false);
+        android.graphics.drawable.GradientDrawable panel=new android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{0xff412935,0xff29232d});
+        panel.setCornerRadius(dp(home,16));panel.setStroke(dp(home,1),0x25ff80ab);
+        playingCard.setBackground(panel);
+        playingCard.setPadding(pad,pad,pad,pad);
+        artwork=new ImageView(home);artwork.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        artwork.setBackground(bg(home,PANEL,8));artwork.setClipToOutline(true);
+        int side=dp(home,home.getResources().getConfiguration().screenWidthDp>=600?102:80);
+        playingCard.addView(artwork,side,side);
+        LinearLayout info=line(home,true);info.setPadding(pad,0,0,0);
+        TextView now=label(info,12);now.setText(t(R.string.wave_now));now.setTextColor(PINK);
+        song=label(info,16);song.setTypeface(face(home,true));song.setMaxLines(2);
+        song.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        artist=label(info,13);artist.setTextColor(MUTED);artist.setMaxLines(1);
+        artist.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        timeline=new ProgressBar(home,null,android.R.attr.progressBarStyleHorizontal);
+        timeline.setMax(1000);timeline.setProgressTintList(android.content.res.ColorStateList.valueOf(PINK));
+        timeline.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0x35ffffff));
+        info.addView(timeline,-1,dp(home,12));
+        elapsed=label(info,11);elapsed.setTextColor(0xffddd5dd);
+        playingCard.addView(info,stretch());body.addView(playingCard,-1,-2);
         permit=new Switch(home);
         permit.setText(t(R.string.share_controls));
         permit.setTextColor(0xfff7f6f7);
@@ -116,6 +189,29 @@ final class Room {
             send("mobileRoom.permit("+on+")");
         });
         body.addView(permit,-1,-2);
+        shareList=new Switch(home);
+        shareList.setText(t(R.string.room_full_list));
+        shareList.setTextColor(WHITE);shareList.setMinHeight(dp(home,46));
+        shareList.setChecked(fullList);
+        shareList.setOnCheckedChangeListener((b,on)->{fullList=on;hostPage=0;});
+        body.addView(shareList,-1,-2);
+        controlsHint=label(body,13);controlsHint.setText(t(R.string.room_hint));
+        controlsHint.setTextColor(MUTED);controlsHint.setPadding(0,pad/2,0,0);
+        autoDownload=new Switch(home);
+        autoDownload.setText(t(R.string.room_auto));autoDownload.setTextSize(13);
+        autoDownload.setTextColor(WHITE);autoDownload.setMinHeight(dp(home,46));
+        autoDownload.setChecked(app.getSharedPreferences("wave",0).getBoolean("roomAuto",true));
+        autoDownload.setOnCheckedChangeListener((b,on)->{
+            app.getSharedPreferences("wave",0).edit().putBoolean("roomAuto",on).apply();
+            fetch.reset();poll();
+        });
+        body.addView(autoDownload,-1,-2);
+        for(Switch s:new Switch[]{permit,shareList,autoDownload}){
+            s.setSwitchPadding(dp(home,8));
+            s.setThumbTintList(new android.content.res.ColorStateList(
+                new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{PINK,MUTED}));
+            s.setTrackTintList(android.content.res.ColorStateList.valueOf(0x40ff80ab));
+        }
         enter=action(body,t(R.string.sign_in),()->{
             if(account==null)app.login.start();
             else{account=null;app.login.logout();entry(t(R.string.signed_out));}
@@ -133,14 +229,28 @@ final class Room {
         copy.setTextSize(17);
         accept=action(body,t(R.string.accept),()->send("mobileRoom.accept()"));
         reject=action(body,t(R.string.decline),()->send("mobileRoom.reject()"));
+        recovery=line(home,false);body.addView(recovery,-1,-2);
+        retry=home.button(t(R.string.wave_refresh),()->{fetch.reset();rejected="";autoDownload.setChecked(true);poll();});
+        bring=home.button(t(R.string.import_action),()->{dialog.hide();home.imports();});
+        roomButton(recovery,retry,0x11ffffff);roomButton(recovery,bring,0x11ffffff);
         map=action(body,t(R.string.open_map),()->openMap(set));
         list=line(home,true);
         body.addView(list,-1,-2);
-        hold=action(body,t(R.string.pause),this::togglePause);
-        hide=action(body,t(R.string.to_player),()->dialog.hide());
-        hide.setTag("toPlayer");
-        leave=action(body,t(R.string.leave),()->{stop();entry("");});
-        dialog=new AlertDialog.Builder(home).setView(scroll).create();
+        LinearLayout footer=line(home,false);
+        footer.setPadding(pad-dp(home,3),dp(home,9),pad-dp(home,3),pad-dp(home,3));
+        hold=home.button(t(R.string.pause),this::togglePause);
+        hide=home.button(t(R.string.to_player),()->dialog.hide());hide.setTag("toPlayer");
+        leave=home.button(t(R.string.room_exit_short),()->{stop();entry("");});
+        leave.setContentDescription(t(R.string.leave));
+        roomButton(footer,hold,0x0dffffff);roomButton(footer,hide,0x20ff80ab);roomButton(footer,leave,0x0dffffff);
+        hide.setTextColor(0xff25141c);hide.setBackground(bg(home,PINK,12));leave.setTextColor(WHITE);
+        LinearLayout content=line(home,true);
+        android.graphics.drawable.GradientDrawable shell=bg(home,0xff1d1b22,22);
+        shell.setStroke(dp(home,1),0x23ffffff);
+        content.setBackground(shell);content.setClipToOutline(true);
+        content.addView(scroll,new LinearLayout.LayoutParams(-1,-2,1));
+        content.addView(footer,-1,-2);
+        dialog=new AlertDialog.Builder(home).setView(content).create();
         dialog.setOnKeyListener((d,key,event)->{
             if(key!=KeyEvent.KEYCODE_BACK||engine==null)return false;
             if(event.getAction()==KeyEvent.ACTION_UP)dialog.hide();
@@ -150,19 +260,25 @@ final class Room {
             dialog=null;
             if(connected()&&home!=null)attach(home);
         });
+        dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+        dialog.getWindow().setDimAmount(.65f);
         dialog.setCanceledOnTouchOutside(false);
         entry("");
         dialog.show();
+        int width=home.getResources().getDisplayMetrics().widthPixels;
+        dialog.getWindow().setLayout(Math.min(width-dp(home,32),dp(home,560)),-2);
     }
     private void entry(String note){
+        participants(null);hostPage=guestPage=0;
         status.setText((note.isEmpty()?"":note+"\n")+(account==null?
             t(R.string.account_help):
-            account.optString("username")+t(R.string.relay_help)));
+            t(R.string.relay_help).replaceFirst("^\\s*·\\s*","")));
         visible(enter,true);
         visible(permit,false);
+        visible(shareList,false);
         enter.setText(account==null?t(R.string.sign_in):t(R.string.sign_out));
         for(View v:new View[]{code,join,create})visible(v,account!=null);
-        for(View v:new View[]{song,copy,accept,reject,map,list,hold,hide,leave})visible(v,false);
+        for(View v:new View[]{playingCard,copy,accept,reject,map,list,hold,hide,leave,recovery,autoDownload,controlsHint})visible(v,false);
     }
     private void openMap(int id){
         if(id<=0)return;
@@ -186,13 +302,13 @@ final class Room {
     }
     private JSONObject local(){
         Player p=app.player;
-        if(!host||p==null||!p.ready||p.track==null||p.track.ids.isEmpty()||p.duration()<=0)return null;
+        if(!host||p==null||!p.ready||p.track==null||p.track.remote||p.track.ids.isEmpty()||p.duration()<=0)return null;
         try{
             int id=p.track.ids.keySet().iterator().next();
-            JSONObject ref=new JSONObject().put("setId",id).put("title",p.track.title).put("artist",p.track.artist);
+            JSONObject ref=new JSONObject().put("setId",id).put("mapId",MapArt.map(p.track)).put("title",p.track.title).put("artist",p.track.artist);
             return new JSONObject().put("song",ref).put("hash",p.track.file).put("duration",p.duration()/1000.0)
-                .put("time",Math.min(p.position(),p.duration())/1000.0).put("rate",1).put("tone",0)
-                .put("preserve",true).put("playing",p.playing);
+                .put("time",Math.min(p.position(),p.duration())/1000.0).put("rate",p.speed).put("tone",0)
+                .put("preserve",p.preserve).put("playing",p.playing).put("upcoming",p.upcoming(guestPage,fullList));
         }catch(JSONException e){return null;}
     }
     private void connect(boolean owner){
@@ -201,34 +317,46 @@ final class Room {
         if(host&&local()==null){entry(t(R.string.play_first));return;}
         final String input=owner?"null":JSONObject.quote(code.getText().toString().trim());
         code.setText("");
-        final WebView v=web();
+        final WebView v;
+        try { v=web(); }
+        catch(RuntimeException | LinkageError unavailable){entry(t(R.string.update_web));return;}
         register(v);
         started=SystemClock.elapsedRealtime();
         for(View b:new View[]{enter,code,join,create})visible(b,false);
         visible(leave,true);
         status.setText(t(R.string.connecting));
         v.setWebViewClient(new WebViewClient(){
+            @Override public boolean onRenderProcessGone(WebView view,RenderProcessGoneDetail detail){
+                if(view==engine){
+                    engine=null;
+                    stop();
+                    if(home!=null&&dialog!=null)entry(t(R.string.update_web));
+                }
+                view.destroy();
+                return true;
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return true;}
             @Override public void onPageFinished(WebView w,String url){
                 if(v!=engine||!ASSET.equals(url))return;
-                v.evaluateJavascript("(()=>{if(!window.isSecureContext||!crypto.subtle||!crypto.randomUUID)return false;"+
+                v.evaluateJavascript("(()=>{if(!window.isSecureContext||!crypto.subtle||!crypto.getRandomValues)return false;"+
                     "mobileRoom.begin("+account+","+input+");return true})()",ok->{
                     if(engine!=v)return;
-                    if(!"true".equals(ok)){stop();entry(t(R.string.update_web));return;}
+                    if(!"true".equals(ok)){stop();if(home!=null)entry(t(R.string.update_web));return;}
                     startSync();
                 });
             }
         });
         v.loadUrl(ASSET);
         timer.postDelayed(()->{if(v==engine&&!loaded&&SystemClock.elapsedRealtime()-started>=15000){
-            stop();entry(t(R.string.room_failed));
+            stop();if(home!=null)entry(t(R.string.room_failed));
         }},16000);
     }
     void register(WebView v){
         engine=v; paused=false;
         app.activeRoom=this;
-        if(!host)app.startForegroundService(new Intent(app,Player.class).setAction("room"));
-        else if(app.player!=null)app.player.roomChanged();
+        // A code starts a handshake, not a media session. Keep the existing
+        // player intact until the host accepts and we have a local recording.
+        if(host&&app.player!=null)app.player.roomChanged();
         if(app.home!=null)app.home.now();
     }
     void startSync(){loaded=true;poll();}
@@ -268,6 +396,7 @@ final class Room {
                 stop();entry("invalid".equals(state)?t(R.string.relay_code):
                     "failed".equals(state)?t(R.string.offline):t(R.string.room_closed));return;
         }
+        home.roomCaption(live,waiting||request);
         JSONObject other=value.optJSONObject("member");
         if(request&&!dialog.isShowing()&&app.visible)dialog.show();
         for(View b:new View[]{enter,code,join,create})visible(b,false);
@@ -277,86 +406,232 @@ final class Room {
         if(!invitation.contentEquals(copy.getText()))copy.setText(invitation);
         visible(accept,request);visible(reject,request);
         visible(hide,live||waiting);
-        visible(song,live);
+        visible(playingCard,live);
+        if(host)guestPage=value.optInt("requestedPage",0);
         visible(permit,live&&host);
+        visible(shareList,live&&host);
         allowed=live&&!host&&value.optBoolean("allowed");
         int delta=value.optInt("delta");
         value.remove("delta");
         if(live&&host&&allowGuest&&(delta==1||delta==-1)&&app.player!=null){
             app.player.move(delta);
         }
+        JSONObject picked=value.optJSONObject("pick");
+        value.remove("pick");
+        if(live&&host&&allowGuest&&picked!=null){
+            Maps.Track chosen=app.index.roomSong("",picked.optInt("setId"),picked.optInt("mapId"));
+            if(chosen!=null){
+                ArrayList<Maps.Track> songs=app.queue==null?new ArrayList<>():new ArrayList<>(app.queue);
+                if(!songs.contains(chosen))songs.add(chosen);
+                home.playTracks(songs,songs.indexOf(chosen));
+            }
+        }
+        if(live&&!host&&value.optBoolean("pickFailed"))home.toast(t(R.string.room_no_song));
+        value.remove("pickFailed");
         boolean missing=false;
         JSONObject frame=host?local():value.optJSONObject("now");
         if(!live||frame==null){
-            release();
+            release();fetch.reset();expected=rejected="";timeline.setProgress(0);elapsed.setText("");artist.setText("");
+            picture="";artwork.setTag(null);artwork.setImageDrawable(null);
             if(live)label=t(R.string.waiting);
             if(!t(R.string.waiting).contentEquals(song.getText()))song.setText(t(R.string.waiting));
         }else{
             JSONObject ref=frame.getJSONObject("song");
             set=ref.getInt("setId");
-            String track=ref.optString("artist")+" — "+ref.optString("title");
+            String track=ref.optString("title");
+            String hash=frame.optString("hash");
+            int mapId=ref.optInt("mapId");
+            if(!expected.equals(hash)){
+                fetch.reset();expected=hash;rejected="";
+            }
+            if(lastIndex!=app.index){lastIndex=app.index;rejected="";}
+            Maps.Track match=app.index.roomSong(hash,set,mapId);
+            if(match!=null&&(match.remote||match.file==null||match.file.equals(rejected)||
+                !new File(app.getDir("music",0),match.file).isFile()))match=null;
+            String key=hash+"/"+set+"/"+(match==null?"":match.file);
+            if(!picture.equals(key)){
+                picture=key;
+                art(artwork,match,set);
+            }
             if(!track.contentEquals(song.getText()))song.setText(track);
+            artist.setText(ref.optString("artist"));
+            double time=frame.optDouble("time",0),duration=frame.optDouble("duration",0);
+            timeline.setProgress((int)(1000*time/Math.max(.001,duration)));
+            elapsed.setText(clock(time)+"  /  "+clock(duration));
             if(!frame.getBoolean("playing"))label=t(R.string.host_paused);
             if(!host){
                 if(app.player!=null&&app.player.guest==null&&app.player.playing)app.player.pause();
-                if(!app.tracks.containsKey(frame.getString("hash"))){
+                if(match==null){
                     release();missing=true;
+                    if(engine!=null&&app.activeRoom==this&&app.getSharedPreferences("wave",0).getBoolean("roomAuto",true)){
+                        Maps.Track wanted=new Maps.Track(track,ref.optString("artist"),null);
+                        wanted.add(set,mapId);
+                        fetch.request(this,app,wanted,hash,duration);
+                    }
+                }else if(engine!=null&&(app.player==null||app.player.guest!=this)){
+                    if(!startingGuest&&app.visible){
+                        app.startForegroundService(new Intent(app,Player.class).setAction("room"));
+                        startingGuest=true;
+                    }
+                    label=t(R.string.connecting);
                 }else{
-                    follow(frame);
-                    missing=ready&&Math.abs(deck.getDuration()-frame.getDouble("duration")*1000)>250;
+                    startingGuest=false;
+                    if(fetch.loading)fetch.reset();
+                    try{follow(frame,match);}
+                    catch(IOException|IllegalArgumentException|IllegalStateException unavailable){
+                        rejected=match.file;release();
+                    }
+                    missing=!rejected.isEmpty()&&current.isEmpty();
                 }
             }
         }
         if(!host&&live&&paused)label=t(R.string.paused);
-        if(missing)label=t(R.string.missing);
-        if(other!=null&&(request||live||"pending".equals(state)))
-            label=other.getString("username")+" (#"+other.getInt("id")+")\n"+label;
-        visible(map,missing);
+        boolean loading=missing&&(fetch.loading||app.busy);
+        if(missing)label=loading?(app.busy?t(R.string.loading):"↓ "+t(fetch.fromPC?R.string.from_pc:R.string.mirror_download)+"…"):t(R.string.room_import);
+        status.setTextColor(live&&!missing?0xff8adbb6:missing?PINK:MUTED);
+        participants(request||live||"pending".equals(state)?other:null);
+        if(other!=null&&(request||"pending".equals(state)))label=other.optString("username")+" (#"+other.optInt("id")+")\n"+label;
+        visible(map,missing&&!loading);
+        visible(recovery,missing&&!loading);
+        visible(autoDownload,live&&!host);
+        visible(controlsHint,live&&!host&&allowed);
         visible(hold,!host&&live&&frame!=null&&!missing);
         String toggle=paused?t(R.string.catch_up):t(R.string.pause);
         if(!toggle.contentEquals(hold.getText()))hold.setText(toggle);
         if(!label.contentEquals(status.getText()))status.setText(label);
         if(!host&&app.player!=null)app.player.guestState(this);
-        queue(live&&frame!=null?frame.optJSONObject("upcoming"):null);
+        if(!live){lastList="";visible(list,false);}
+        else queue(frame==null?null:host&&app.player!=null?app.player.upcoming(hostPage,fullList):frame.optJSONObject("upcoming"));
+    }
+    private static String clock(double seconds){
+        int n=(int)Math.max(0,seconds);
+        return String.format(Locale.ROOT,"%d:%02d",n/60,n%60);
+    }
+    private void art(ImageView view,Maps.Track song,int setId){
+        if(song==null)song=app.index.lookup.get("s"+setId);
+        if(song==null){
+            Maps.Track ref=new Maps.Track("","",null);ref.add(setId,0);
+            song=app.connectedPC==null?null:app.connectedPC.match(ref);
+            if(song==null)song=ref;
+            else{
+                WaveConnect.Audio source=app.connectedPC.source(song);
+                if(source!=null&&source.item.hasCover){
+                    Maps.Track pc=song;
+                    MapArt.loadPC(app,source,()->{if(pc.file.equals(view.getTag()))MapArt.bind(view,pc);});
+                }
+            }
+        }
+        MapArt.bind(view,song);
+        if(view.getDrawable()==null)view.setImageResource(R.drawable.wave_logo);
+    }
+    private void page(int page){
+        if(!host){send("mobileRoom.page("+page+")");return;}
+        hostPage=page;
+        if(app.player!=null)try{queue(app.player.upcoming(page,fullList));}catch(JSONException ignored){}
     }
     private void queue(JSONObject q)throws JSONException{
-        String key=String.valueOf(q);
+        String key=allowed+":"+String.valueOf(q);
         if(key.equals(lastList))return;
-        lastList=key;list.removeAllViews();visible(list,q!=null);
-        if(q==null)return;
+        lastList=key;list.removeAllViews();visible(list,true);
+        int gap=dp(home,home.getResources().getConfiguration().screenHeightDp<850?6:10);
+        list.setPadding(0,gap,0,0);
+        if(q==null){
+            TextView empty=label(list,14);empty.setText(t(R.string.queue_empty));empty.setTextColor(MUTED);
+            empty.setPadding(gap,gap,gap,gap);
+            return;
+        }
         int offset=q.getInt("start"),total=q.getInt("total");
         JSONArray items=q.getJSONArray("items");
-        label(list,14).setText(t(R.string.queue)+(offset+1)+"–"+(offset+items.length())+" / "+total);
+        LinearLayout paging=line(home,false);list.addView(paging,-1,dp(home,40));
+        TextView header=text(home,t(R.string.queue)+(offset+1)+"–"+(offset+items.length())+" / "+total,13,MUTED);
+        paging.addView(header,stretch());
+        if(total>4){
+            TextView prev=home.button("‹",()->page(offset/4-1)),next=home.button("›",()->page(offset/4+1));
+            prev.setContentDescription(t(R.string.back));next.setContentDescription(t(R.string.next));
+            prev.setEnabled(offset>0);next.setEnabled(offset+items.length()<total);
+            for(TextView button:new TextView[]{prev,next}){
+                button.setTextSize(25);button.setAlpha(button.isEnabled()?1f:.3f);button.setMinHeight(0);
+                paging.addView(button,dp(home,42),dp(home,40));
+            }
+        }
         for(int i=0;i<items.length();i++){
             JSONObject row=items.getJSONObject(i);
             int id=row.getInt("setId");
-            action(list,row.optString("title")+"  ↗",()->openMap(id));
+            LinearLayout item=line(home,false);item.setPadding(gap,gap,gap,gap);
+            item.setBackground(bg(home,0x0affffff,12));
+            ImageView jacket=new ImageView(home);jacket.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            jacket.setBackground(bg(home,PANEL,7));jacket.setClipToOutline(true);
+            art(jacket,null,id);item.addView(jacket,dp(home,42),dp(home,42));
+            String artist=row.optString("artist");
+            LinearLayout text=labels(home,row.optString("title"),artist);
+            item.addView(text,stretch());
+            if(allowed){
+                item.addView(text(home,"▶",17,PINK));
+                item.setOnClickListener(v->pick(id,row.optInt("mapId")));
+            }else{
+                item.addView(text(home,"↗",17,MUTED));
+                item.setOnClickListener(v->openMap(id));
+            }
+            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);
+            params.bottomMargin=dp(home,6);list.addView(item,params);
         }
-        if(offset>0)action(list,t(R.string.back),()->send("mobileRoom.page("+(offset/4-1)+")"));
-        if(offset+items.length()<total)action(list,t(R.string.next),()->send("mobileRoom.page("+(offset/4+1)+")"));
+
     }
     int position(){return ready?deck.getCurrentPosition():-1;}
     boolean playing(){return ready&&deck.isPlaying();}
-    private void follow(JSONObject data)throws JSONException,IOException{
-        String hash=data.getString("hash");
+    private long lastSeek=-1,seekPoint,seekBias;
+    private double seekRate;
+    private void follow(JSONObject data,Maps.Track track)throws JSONException,IOException{
+        String hash=track.file;
         if(!hash.equals(current)){
             release();
             current=hash;
             deck=new MediaPlayer();
             deck.setWakeMode(app,PowerManager.PARTIAL_WAKE_LOCK);
             deck.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build());
-            deck.setOnPreparedListener(p->{if(deck==p)ready=true;});
-            deck.setOnErrorListener((p,a,b)->{if(deck==p){release();paused=true;}return true;});
+            deck.setOnPreparedListener(p->{
+                if(deck!=p)return;
+                if(app.player!=null&&app.player.guest==this)app.player.tone.attach(p,app.player.gain);
+                ready=true;
+            });
+            deck.setOnErrorListener((p,a,b)->{if(deck==p){rejected=hash;release();}return true;});
             deck.setDataSource(new File(app.getDir("music",0),app.tracks.get(hash).file).getPath());
             deck.prepareAsync();
         }
         if(!ready)return;
         double duration=data.getDouble("duration");
-        if(Math.abs(deck.getDuration()-duration*1000)>250){if(deck.isPlaying())deck.pause();return;}
+        // Identical files may report different lengths on Android (VBR metadata).
+        // A re-tagged map still needs both a unique ID match and a matching duration.
+        if(!hash.equals(expected)&&Math.abs(deck.getDuration()-duration*1000)>350){
+            rejected=hash;release();return;
+        }
         boolean play=!paused&&data.getBoolean("playing")&&data.getDouble("time")<duration;
         if(!play&&deck.isPlaying())deck.pause();
         long target=(long)(data.getDouble("time")*1000);
-        if(!paused&&Math.abs(deck.getCurrentPosition()-target)>(play?230:60))deck.seekTo(target,MediaPlayer.SEEK_CLOSEST);
+        long clock=SystemClock.elapsedRealtime();
+        long actual=deck.getCurrentPosition(),drift=Math.abs(actual-target);
+        double rate=play?data.getDouble("rate"):0;
+        // Some Android AAC decoders land consistently ahead of the requested
+        // timestamp. Measure the landing after the seek settles, per recording.
+        // Never learn an offset from a host jump, pause or rate change.
+        if(lastSeek>=0){
+            long age=clock-lastSeek;
+            double projected=seekPoint+age*seekRate;
+            if(!play||seekRate!=rate||Math.abs(projected-target)>250)lastSeek=-1;
+            else if(age>=320){
+                // A delayed network sample can disagree with the actual seek landing.
+                // Only compensate when both clocks agree on the direction.
+                long landing=Math.round(actual-projected);
+                if(age<1300&&drift>150&&drift<1400&&Math.abs(landing)>100
+                        &&Long.signum(landing)==Long.signum(actual-target))
+                    seekBias=Math.max(-1200,Math.min(1200,seekBias+landing));
+                lastSeek=-1;
+            }
+        }
+        if(!paused&&drift>(play?160:60)&&lastSeek<0){
+            deck.seekTo(Math.max(0,target-(play?seekBias:0)),MediaPlayer.SEEK_CLOSEST);
+            if(play){lastSeek=clock;seekPoint=target;seekRate=rate;}
+        }
         if(!play)return;
         if(!deck.isPlaying()&&audio.requestAudioFocus(focus)!=AudioManager.AUDIOFOCUS_REQUEST_GRANTED){background();return;}
         float speed=(float)data.getDouble("rate");
@@ -373,19 +648,21 @@ final class Room {
         if(!host&&app.player!=null)app.player.guestState(this);
     }
     private void release(){
+        if(deck!=null&&app.player!=null&&app.player.guest==this)app.player.tone.release();
         if(deck!=null){deck.release();audio.abandonAudioFocusRequest(focus);}
-        deck=null;ready=false;current="";
+        deck=null;ready=false;current="";lastSeek=-1;seekBias=0;
     }
     void end(){
         stop();
         if(dialog!=null)entry("");
     }
     private void stop(){
-        lastFrame=null;
-        allowGuest=allowed=false;
+        lastFrame=null;fetch.reset();expected=rejected="";
+        fullList=allowGuest=allowed=false;
+        if(shareList!=null)shareList.setChecked(false);
         if(permit!=null)permit.setChecked(false);
         timer.removeCallbacksAndMessages(null);
-        loaded=reading=false;
+        startingGuest=loaded=reading=false;
         release();
         lastList="";
         if(engine!=null){

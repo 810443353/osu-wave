@@ -120,13 +120,21 @@ final class RoomWire {
     private(set) var other: RoomMember?
     var digits: String { String(candidate.prefix(6)).uppercased() }
     var changed: () -> Void = {}
+    private(set) var guestPage = 0
     var snapshot: () -> RoomFrame? = { nil }
     var follow: (RoomFrame?,Double,Bool) -> Void = { _,_,_ in }
     var step: (Int) -> Void = { _ in }
+    var selectTrack: ((RoomTrack) -> Bool)?
+    var declined: () -> Void = {}
+    private var selectable = false
     var permit = false
     private var allowed = false
     private var pingTimes = [Int:Double]()
     private var latency = 0.0, lastSkip = -1.0, lastSync = 0.0, lastPacket = 0.0, deadline = 0.0
+    private var latencySamples = [Double]()
+    private var previousFrame: RoomFrame?
+    private var sentAt = 0.0
+    private var confirmShift = false
     private var lastConnect = 0.0, attached = 0.0, expiry = 0.0, lastPush = 0.0
     private var attempts = 0, ready = false, closed = false, everReady = false
     private var timer: Timer?
@@ -145,7 +153,7 @@ final class RoomWire {
     deinit { timer?.invalidate(); session.invalidateAndCancel() }
     private func state(_ next: Phase) {
         phase = next
-        if next != .live { allowed = false }
+        if next != .live { allowed = false; selectable = false }
         changed()
     }
     func start() {
@@ -268,6 +276,9 @@ final class RoomWire {
         lastSync = now
         pingTimes.removeAll()
         latency = 0
+        latencySamples.removeAll()
+        previousFrame = nil
+        confirmShift = false
         state(.live)
         if host { pulse() } else { ping() }
     }
@@ -291,7 +302,12 @@ final class RoomWire {
             if let bytes = try? JSONEncoder().encode(frame),
                let json = try? JSONSerialization.jsonObject(with: bytes) as? [String:Any] { data = json }
         }
-        send(["type":"sync","frame":data,"skip":permit])
+        send(["type":"sync","frame":data,"skip":permit,"pick":selectTrack != nil])
+    }
+    @discardableResult func pick(_ track: RoomTrack) -> Bool {
+        guard !host, phase == .live, allowed, selectable, track.valid else { return false }
+        send(["type":"pick","setId":track.setId,"mapId":track.mapId])
+        return true
     }
     @discardableResult func skip(_ delta: Int) -> Bool {
         guard allowed, !host, phase == .live, delta == -1 || delta == 1 else { return false }
@@ -358,18 +374,31 @@ final class RoomWire {
     private func control(_ type: String,_ msg: [String:Any]) {
         if host, type == "ping", let seq = msg["seq"] as? Int, seq > 0 {
             lastSync = now
+            let requested = msg["page"] as? Int ?? 0
+            guestPage = (0...536870911).contains(requested) ? requested : 0
             if now-lastPush >= 0.04 { pulse(seq) }
         } else if host, type == "skip", permit, let delta = msg["delta"] as? Int,
                   delta == 1 || delta == -1, now-lastSkip >= 0.5 {
             lastSkip = now
             step(delta)
+        } else if host, type == "pick", permit, let selectTrack {
+            guard let set = msg["setId"] as? Int, let map = msg["mapId"] as? Int,
+                  now-lastSkip >= 0.5 else { send(["type":"pickFailed"]); return }
+            let ref = RoomTrack(setId: set, mapId: map, title: "", artist: "")
+            guard ref.valid else { send(["type":"pickFailed"]); return }
+            lastSkip = now
+            if !selectTrack(ref) { send(["type":"pickFailed"]) }
+        } else if !host, type == "pickFailed" {
+            declined()
         } else if !host, type == "sync", let data = msg["frame"] as? [String:Any],
                   let seq = data["seq"] as? Int, seq >= 0 {
             if seq > 0 {
                 guard let start = pingTimes.removeValue(forKey: seq) else { return }
                 let sample = (now-start)/2
                 guard sample < 2 else { return }
-                latency = latency == 0 ? sample : latency*0.7 + sample*0.3
+                latencySamples.append(sample)
+                if latencySamples.count > 5 { latencySamples.removeFirst() }
+                latency = latencySamples.sorted()[(latencySamples.count-1)/2]
             }
             var frame: RoomFrame?
             if !(data["song"] is NSNull) {
@@ -378,7 +407,25 @@ final class RoomWire {
                 frame = parsed
                 if frame?.upcoming == nil { page = 0 }
             }
+            // Same clock filter as the desktop and Android listeners. An
+            // explicit change from the host always takes effect immediately.
             lastSync = now
+            let sent = lastSync - latency
+            var suspect = false
+            if seq > 0, var current = frame, current.playing, let old = previousFrame, old.playing,
+               old.hash == current.hash, old.rate == current.rate, lastSync-sentAt < 3.5, !confirmShift {
+                let expected = old.time + (sent-sentAt)*current.rate
+                let offset = abs(current.time-expected)/current.rate
+                if offset > 0.16, offset < 1.25, expected >= 0, expected < current.duration {
+                    current.time = expected
+                    frame = current
+                    suspect = true
+                }
+            }
+            confirmShift = suspect
+            previousFrame = frame
+            sentAt = sent
+            selectable = msg["pick"] as? Bool == true
             allowed = msg["skip"] as? Bool == true
             follow(frame,latency,allowed)
         }

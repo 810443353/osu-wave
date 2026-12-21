@@ -77,7 +77,7 @@ const sound=(()=>{
     return ctx.currentTime+(audio.pitchLatency||0)+Math.max(0,(at-position)/(1000*audio.playbackRate))
   }
   function createGraph(ctx){
-    const input=ctx.createGain(),master=ctx.createGain()
+    const input=ctx.createGain(),master=ctx.createGain(),visual=ctx.createGain()
     const bands=frequencies.map((frequency,i)=>{
       const filter=ctx.createBiquadFilter()
       filter.type=i===0?'lowshelf':i===frequencies.length-1?'highshelf':'peaking'
@@ -105,26 +105,60 @@ const sound=(()=>{
       const trim=ctx.createGain(),music=ctx.createGain(),fader=ctx.createGain()
       // Hits enter at the fader so they follow crossfades but bypass music gain.
       trim.connect(music).connect(fader).connect(input)
+      // Follow both decks through a crossfade, before the listening volume and hits.
+      // This branch only feeds analysers. It never connects to the speakers.
+      const display=ctx.createGain()
+      trim.connect(display).connect(visual)
       source.connect(trim)
       return {
         fader,source,trim,
         musicLevel:(v,instant)=>instant?music.gain.setValueAtTime(v,ctx.currentTime):smooth(music.gain,v,.01),
-        level:(v,instant)=>{if(instant)fader.gain.setValueAtTime(v,ctx.currentTime)
-          else smooth(fader.gain,v,.009)},
+        level:(v,instant)=>{
+          for(const node of [fader,display]){
+            if(instant)node.gain.setValueAtTime(v,ctx.currentTime)
+            else smooth(node.gain,v,.009)
+          }
+        },
         volume:db=>smooth(trim.gain,gain(db),.09)
       }
     }
     function spectrum(){
       // Tap the mix before the volume slider, never connect a second speaker path.
       const meter=ctx.createAnalyser()
-      meter.fftSize=2048
-      meter.smoothingTimeConstant=.78
+      meter.fftSize=4096
+      meter.smoothingTimeConstant=0
       meter.minDecibels=-87
       meter.maxDecibels=-16
       const bins=new Uint8Array(meter.frequencyBinCount)
-      limiter.connect(meter)
+      // Interpolate linear power before applying the dB floor, just like
+      // Android's 4096-sample Blackman analyser (including sub-bin bass).
+      const power=new Float32Array(bins.length)
+      // Continuous band positions prevent the first bars from jumping as one.
+      const edges=Array.from({length:121},(_,i)=>Math.min(bins.length-1,Math.max(1,
+        40*meter.fftSize/ctx.sampleRate*Math.pow(400,i/120))))
+      const levels=new Float32Array(120)
+      let last=0
+      visual.connect(meter)
       return {rate:ctx.sampleRate,read(){meter.getByteFrequencyData(bins);return bins},
-        close(){limiter.disconnect(meter)}}
+        levels(now,paused=false){
+          if(paused){last=0;return levels.fill(0)}
+          meter.getFloatFrequencyData(power)
+          for(let k=0;k<power.length;k++)power[k]=10**(power[k]/10)
+          const dt=Math.max(0,Math.min(last?100:32,now-last))
+          last=now
+          for(let i=0;i<levels.length;i++){
+            const start=edges[i],end=edges[i+1],center=(start+end)/2,k=Math.min(bins.length-2,Math.floor(center))
+            let peak=power[k]+(power[k+1]-power[k])*(center-k)
+            if(end-start>1)for(let j=Math.ceil(start);j<end;j++)peak=Math.max(peak,power[j])
+            const bass=Math.max(0,1-i/44)
+            const db=peak<=2e-9?-87:10*Math.log10(peak)
+            const target=Math.min(1,Math.max(0,(db+87-6*bass)/71))**2
+            const tau=target>levels[i]?35+55*bass:170+140*bass
+            levels[i]+=(target-levels[i])*(1-Math.exp(-dt/tau))
+          }
+          return levels
+        },
+        close(){visual.disconnect(meter)}}
     }
     return {attach,adjust,master,ctx,spectrum}
   }

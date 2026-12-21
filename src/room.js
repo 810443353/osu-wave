@@ -28,7 +28,7 @@ const waveRoom=(()=>{
   }
   const id=n=>Number.isSafeInteger(n)&&n>0&&n<=2147483647?n:0
   function member(profile){
-    if(!id(profile?.id)||typeof profile.username!=='string'||!/^[a-zA-Z0-9_ \[\]-]{1,32}$/.test(profile.username)||!profile.username.trim())return
+    if(!id(profile&&profile.id)||typeof profile.username!=='string'||!/^[a-zA-Z0-9_ \[\]-]{1,32}$/.test(profile.username)||!profile.username.trim())return
     return {id:profile.id,username:profile.username.trim()}
   }
   const hash=s=>typeof s==='string'&&/^[0-9a-f]{64}$/.test(s)
@@ -68,6 +68,22 @@ const waveRoom=(()=>{
   function position(s,elapsed){
     return Math.max(0,Math.min(s.duration,s.time+(s.playing?s.rate*Math.max(0,elapsed)/1000:0)))
   }
+  // Guests may select a public beatmap, never a path, URL or arbitrary title.
+  function pickTrack(tracks,ref){
+    if(!id(ref&&ref.setId))return
+    const map=id(ref.mapId)
+    if(ref.mapId!=null&&ref.mapId!==0&&!map)return
+    let only,ambiguous=false
+    for(const t of tracks){
+      if(!t.audio||!t.audio.startsWith('file:')||t.source==='превью'||!id(t.setId))continue
+      const matches=c=>(c.setId||t.setId)===ref.setId&&(!map||c.mapId===map)
+      if(map&&(matches(t)||t.charts&&t.charts.some(matches)))return t
+      if(t.setId!==ref.setId&&!(t.charts&&t.charts.some(c=>c.setId===ref.setId)))continue
+      if(only&&only.audio!==t.audio)ambiguous=true
+      only=t
+    }
+    return ambiguous?undefined:only
+  }
   function candidates(tracks,song){
     // A name alone is never sufficient. Even within a mapset require identical bytes.
     const rank=t=>t.mapId&&t.mapId===song.mapId?0:t.setId===song.setId?1:2
@@ -75,8 +91,8 @@ const waveRoom=(()=>{
     const title=norm(song.title),artist=norm(song.artist)
     const result=[]
     for(const t of tracks){
-      if(!t.audio?.startsWith('file:')||t.source==='превью')continue
-      if(rank(t)<2||t.charts?.some(c=>c.setId===song.setId)||
+      if(!t.audio||!t.audio.startsWith('file:')||t.source==='превью')continue
+      if(rank(t)<2||t.charts&&t.charts.some(c=>c.setId===song.setId)||
         title&&artist&&norm(t.title)===title&&norm(t.artist)===artist)result.push(t)
     }
     return result.sort((a,b)=>rank(a)-rank(b)).slice(0,12)
@@ -98,6 +114,6 @@ const waveRoom=(()=>{
     }
     return {...defaults,iceServers:servers,iceTransportPolicy:only?'relay':'all'}
   }
-  return {validCode,parseCode,newCode,displayCode,member,ref,frame,hash,position,candidates,ice,page,pageSize}
+  return {validCode,parseCode,newCode,displayCode,member,ref,frame,hash,position,candidates,pickTrack,ice,page,pageSize}
 })()
 if(typeof module!=='undefined')module.exports=waveRoom

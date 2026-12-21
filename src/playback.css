@@ -6,8 +6,9 @@
 #fadeValue{color:var(--pink);font-variant-numeric:tabular-nums}
 .fadeScale{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:2px 0 18px}
 #hitOptions{border-radius:8px;padding:8px 14px 14px;background:#ffffff06}
-#hitChart,#hitSkin,#hitVolume{max-width:55%;min-width:120px}
-#preferences #hitOptions label{margin:8px 0}
+#hitChart,#hitSkin,#hitVolume,#hitSync{max-width:55%;min-width:120px}
+#preferences #hitOptions label{margin:10px 0;gap:12px}
+#hitOptions select{overflow:hidden;text-overflow:ellipsis}
 #audioPane #hitInfo{margin:8px 0 0}
 #audioPane .eqLabel{border-top:1px solid var(--line);padding-top:16px}
 #audioPane p{margin:16px 0 0;font-size:12px;line-height:1.55;color:var(--muted)}
@@ -139,14 +140,18 @@ body:has(#speedMenu:popover-open) #mods #speedToggle{color:var(--pink)}
 }
 @media(max-width:600px){
   #abControls,#abRegion{display:none}
+  #controls #miniLike{display:flex;position:absolute;right:92px;bottom:12px;width:34px}
+  #controls #miniLike svg{width:19px;height:19px}
+  #controls #barFromMini{right:50px}
   #miniSpeed{font-size:11px;left:45px;padding:0 4px;max-width:45px}
 }
 @media(max-width:397px){
   #controls{gap:4px;padding-inline:8px}
   #controls #miniSound{left:84px;min-width:32px;width:32px}
-  #controls #barFromMini{right:52px}
+  #controls #barFromMini{right:46px;width:32px;min-width:32px}
+  #controls #miniLike{right:82px;width:32px;min-width:32px}
   #miniVolume{width:70px}
-  #miniSpeed{left:40px;padding-inline:2px;max-width:42px}
+  #miniSpeed{left:42px;padding-inline:2px;max-width:38px}
   #caption{top:10px}
   #title{font-size:20px}
   #artist{font-size:13px}

@@ -5,7 +5,8 @@ import Foundation
     static func main() {
         let host = CommandLine.arguments[1] == "host"
         let endpoint = URL(string:CommandLine.arguments[2])!
-        precondition(endpoint.host == "127.0.0.1")
+        precondition(endpoint.host == "127.0.0.1" ||
+            (CommandLine.arguments.contains("--live-room") && endpoint.absoluteString == "wss://connect.osuwave.app/api/room"))
         let me = RoomMember(id:11,username:"Phone Test")
         let room = RoomWire(host:host,invitation:CommandLine.arguments[3],profile:me,endpoint:endpoint)!
         var playing = false, started = false, second = false, done = false
@@ -30,8 +31,16 @@ import Foundation
             default: break
             }
         }
+        var picked = false
+        room.selectTrack = { ref in
+            precondition(host && !picked && ref.setId == 3 && ref.mapId == 4)
+            picked = true
+            print("picked")
+            fflush(stdout)
+            return true
+        }
         room.step = { delta in
-            precondition(host && !done && delta == 1)
+            precondition(host && picked && !done && delta == 1)
             playing = true
             room.permit = false
             room.pulse()
@@ -41,12 +50,13 @@ import Foundation
             guard let f else { return }
             precondition(!host && f.song == track && f.hash == sha)
             if !started {
-                precondition(!allowed && !room.skip(1) && f.time == 4 && !f.playing)
+                precondition(!allowed && !room.skip(1) && !room.pick(track) && f.time == 4 && !f.playing)
                 started = true
                 print("received")
                 fflush(stdout)
             } else if allowed && !second {
-                precondition(room.skip(-1))
+                precondition(room.pick(RoomTrack(setId:3,mapId:4,title:"",artist:"")))
+                DispatchQueue.main.asyncAfter(deadline:.now()+0.85) { precondition(room.skip(-1)) }
                 second = true
             } else if second && !allowed {
                 precondition(!room.skip(-1) && f.playing && f.time >= 10)

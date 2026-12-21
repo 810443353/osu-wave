@@ -1,17 +1,35 @@
-// Use the very same SVG for the header, notification area and Windows EXE.
+// The mobile artwork includes a square backdrop. Desktop surfaces show only
+// the record, with its original grooves and label inside a circular viewport.
 const fs=require('node:fs')
 const {Resvg}=require('@resvg/resvg-js')
-const source=fs.readFileSync('src/assets/wave.svg')
+const mobile=fs.readFileSync('mobile/ios/Assets.xcassets/AppIcon.appiconset/AppIcon.png')
+const source=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+  width="852" height="852" viewBox="82 66 852 852">
+  <defs><clipPath id="disc"><circle cx="508" cy="492" r="426"/></clipPath></defs>
+  <image width="1024" height="1024" clip-path="url(#disc)" xlink:href="data:image/png;base64,${mobile.toString('base64')}"/>
+</svg>`
 function render(width){
   return new Resvg(source,{fitTo:{mode:'width',value:width},font:{loadSystemFonts:false}}).render()
 }
 function bitmap(size){
-  const pixels=render(size).pixels
-  // Windows DIB icons store BGRA instead of RGBA.
-  for(let i=0;i<pixels.length;i+=4){
-    const red=pixels[i]
-    pixels[i]=pixels[i+2]
-    pixels[i+2]=red
+  // Average subpixels before writing tiny taskbar frames. Sample in
+  // premultiplied alpha so the grooves stay smooth around the cutout.
+  const scale=4,stride=size*scale,source=render(stride).pixels
+  const pixels=Buffer.alloc(size*size*4)
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    let r=0,g=0,b=0,a=0
+    for(let v=0;v<scale;v++)for(let u=0;u<scale;u++){
+      const i=((y*scale+v)*stride+x*scale+u)*4
+      const alpha=source[i+3]
+      r+=source[i]*alpha;g+=source[i+1]*alpha;b+=source[i+2]*alpha;a+=alpha
+    }
+    if(!a)continue
+    // Windows DIB icons store BGRA instead of RGBA.
+    const j=(y*size+x)*4
+    pixels[j]=Math.round(b/a)
+    pixels[j+1]=Math.round(g/a)
+    pixels[j+2]=Math.round(r/a)
+    pixels[j+3]=Math.round(a/(scale*scale))
   }
   return pixels
 }
@@ -19,7 +37,7 @@ function bitmap(size){
 module.exports=bitmap
 if(require.main===module){
   fs.mkdirSync('dist',{recursive:true})
-  fs.writeFileSync('dist/wave.png',render(64).asPng())
+  fs.writeFileSync('dist/wave.png',render(512).asPng())
   if(process.platform==='darwin'){
     fs.mkdirSync('dist/wave.iconset',{recursive:true})
     for(const n of [16,32,128,256,512])for(const scale of [1,2]){

@@ -243,7 +243,71 @@ const themes=(()=>{
     activate(theme)
     get('studio').close()
   }
+  // The main player has independent settings from the mini player and capsule.
+  const looks=['Desktop','Classic','Vinyl']
+  const normalize=value=>({
+    look:looks.includes(value?.look)?value.look:'Desktop',
+    photo:typeof value?.photo==='string'&&/^file:\/\/\//i.test(value.photo)?value.photo:'',
+    dim:Number.isFinite(value?.dim)?Math.max(35,Math.min(90,value.dim)):65
+  })
+  let main=normalize(),editing
+  try{main=normalize(JSON.parse(localStorage.playerLook))}catch{}
+  const artUrl=photo=>photo?'url('+JSON.stringify(photo)+')':'none'
+  function paintMain(theme){
+    const root=document.documentElement
+    root.dataset.look=theme.look
+    root.classList.toggle('ownWall',!!theme.photo)
+    root.style.setProperty('--wallpaper',artUrl(theme.photo))
+    root.style.setProperty('--wallDim',theme.dim/100)
+  }
+  paintMain(main)
+  for(const name of looks){
+    const card=document.createElement('button')
+    card.dataset.look=name
+    card.innerHTML='<span class="lookScene"><i></i><img alt=""><b></b></span><strong></strong>'
+    card.lastChild.textContent=name
+    card.onclick=()=>{editing.look=name;refreshMain()}
+    get('playerLooks').append(card)
+  }
+  function refreshMain(){
+    const cards=get('playerLooks')
+    for(const card of cards.children){
+      const on=card.dataset.look===editing.look
+      card.setAttribute('aria-pressed',String(on))
+      card.style.setProperty('--samplePhoto',artUrl(on&&editing.photo))
+      card.style.setProperty('--sampleDim',on&&editing.photo?editing.dim/100:0)
+      const img=card.querySelector('img')
+      const fallback='../mobile/android/res/drawable-nodpi/jacket0.png'
+      img.onerror=()=>{img.onerror=null;img.src=fallback}
+      img.src=track?.cover||fallback
+    }
+    get('wallDim').disabled=get('clearWall').disabled=!editing.photo
+    get('wallDim').value=editing.dim
+    get('wallLevel').textContent=editing.dim+'%'
+    get('wallStatus').textContent=''
+    paintMain(editing)
+  }
+  get('wallDim').oninput=e=>{editing.dim=e.target.valueAsNumber;refreshMain()}
+  get('clearWall').onclick=()=>{editing.photo='';editing.dim=65;refreshMain()}
+  get('chooseWall').onclick=async()=>{
+    const draft=editing
+    const src=await player.wallpaper('player')
+    if(!src||draft!==editing)return
+    const image=new Image()
+    image.src=src
+    try{await image.decode()}catch{get('wallStatus').textContent=tr('Не удалось открыть фон');return}
+    if(draft===editing){editing.photo=src;refreshMain()}
+  }
+  get('applyPlayerTheme').onclick=()=>{
+    try{localStorage.playerLook=JSON.stringify(editing)}
+    catch{get('wallStatus').textContent=tr('Недостаточно места');return}
+    main=normalize(editing)
+    get('studio').close()
+  }
+  get('studio').addEventListener('close',()=>{editing=null;paintMain(main)})
   get('themes').onclick=()=>{
+    editing={...main}
+    refreshMain()
     choose(active)
     get('studio').showModal()
     get('choices').querySelector('.selected').scrollIntoView({block:'nearest'})

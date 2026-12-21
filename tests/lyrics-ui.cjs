@@ -245,7 +245,9 @@ async function check({js,until,delay,capture,lyricsFixture,wc,win}){
   await js("$('powerSave').click();$('preferences').close()")
   assert.ok(await js("!$('animations').disabled&&$('animations').checked"))
   await js("$('themes').click()")
-  assert.equal(await js("$('studioTabs').hidden"),process.platform!=='win32')
+  assert.equal(await js("$('studioTabs').hidden"),false)
+  assert.equal(await js("$('studioBar').hidden"),process.platform!=='win32')
+  await js("$('studioMini').click()")
   if(process.platform==='win32'){
     await js("$('themeName').value='Keep draft';$('studioBar').click()")
     assert.ok(await js("$('studioCapsule').contains($('pill'))&&$('pill').offsetWidth>0&&$('pill').dataset.theme==='blossom'"))

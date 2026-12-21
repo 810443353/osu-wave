@@ -2,7 +2,9 @@
   const names={play:'Играть / пауза',prev:'Предыдущий',next:'Следующий',ht:'HT · Half Time',
     nm:'1×',dt:'DT · Double Time',nc:'NC · Nightcore',mini:'Мини-плеер',bar:'Капсула на панели задач',full:'Библиотека'}
   let bindings={...shortcuts.defaults,...JSON.parse(localStorage.keys||'{}')}
+  let openStudioCapsule
   if(player.platform!=='win32'){
+    $('studioBar').hidden=true
     delete names.bar
     $('bar').hidden=$('barFromMini').hidden=$('taskbarRow').hidden=$('capsuleTab').hidden=true
   }else{
@@ -54,24 +56,24 @@
     }
     $('capsuleOpen').onclick=()=>showCapsule(dialog)
     $('capsuleTab').addEventListener('click',()=>showCapsule($('capsulePane')))
-    $('studioTabs').hidden=false
-    function studioTab(bar){
-      $('studioDesign').hidden=bar
-      $('studioCapsule').hidden=!bar
-      for(const b of [$('studioMini'),$('studioBar')]){
-        const selected=bar===(b===$('studioBar'))
-        b.classList.toggle('active',selected)
-        b.setAttribute('aria-pressed',String(selected))
-      }
-      if(bar)showCapsule($('studioCapsule'))
-    }
-    $('studioBar').onclick=()=>studioTab(true)
-    $('studioMini').onclick=()=>studioTab(false)
-    $('studio').addEventListener('close',()=>studioTab(false))
+    openStudioCapsule=()=>showCapsule($('studioCapsule'))
     capsuleView.drag(rail,()=>({travel:rail.clientWidth-$('pill').offsetWidth,position:display.position}),
       position=>change({position,align:'free'}))
     player.capsuleDisplay(display)
   }
+  const studioTabs=['studioPlayer','studioMini','studioBar']
+  function studioTab(id){
+    for(const key of studioTabs){
+      const b=$(key),selected=key===id
+      b.classList.toggle('active',selected)
+      b.setAttribute('aria-pressed',String(selected))
+      $(b.getAttribute('aria-controls')).hidden=!selected
+    }
+    if(id==='studioBar')openStudioCapsule?.()
+  }
+  for(const key of studioTabs)$(key).onclick=()=>studioTab(key)
+  $('studio').addEventListener('close',()=>studioTab('studioPlayer'))
+  studioTab('studioPlayer')
   let editing=null,failed=[],revision=0
   $('lang').value=language()
   $('global').checked=localStorage.global!=='false'
@@ -370,12 +372,14 @@
   }
   // Use the same names as the visible controls, and accept searches in all
   // three languages even when the interface uses a different one.
+  $('supportAuthor').onclick=()=>player.window('support-'+language())
   const places={
     look:[
       ['lang','Язык','english русский 日本語'],
       ['helpOpen','Справка','обучение подсказки помощь guide tour help getting started 使い方 チュートリアル'],
       ['librarySettings','Папки и названия треков','stable lazer maps songs источники карты библиотека метаданные оригинал sources metadata library ライブラリ'],
       ['discord','Показывать трек в Discord','presence activity активность дискорд подключения connections 連携'],
+      ['supportAuthor','Поддержать автора','supporter donate поддержка донат'],
       ['lastButton','Last.fm','lastfm scrobble scrobbling скробблинг подключения 連携'],
       ['capsuleOpen','Плеер на панели задач','капсула цвет размер темы положение capsule taskbar color position size themes'],
       ['cursorOpen','Курсор osu!wave','skin trail скин след マウス'],
@@ -383,11 +387,12 @@
       ['transferOpen','Перенос данных','экспорт импорт копия восстановление backup data restore transfer import export バックアップ'],
       ['powerSave','Энергосбережение','экономия батареи анимации power saver battery energy animations 省電力'],
       ['animations','Анимации интерфейса','анимация переходы плавность motion transition animations'],
+      ['liveWave','Живая волна','визуализатор спектр эквалайзер visualizer spectrum waveform ビジュアライザー'],
       ['spin','Вращение пластинки'],['grain','Зернистость'],['dots','Пиксельный фон']
     ],
     audio:[
       ['fadeTime','Плавный переход','cross fade кроссфейд'],['normalize','Выравнивать громкость треков','нормализация normalization'],
-      ['hits','Хитсаунды карты','hit sounds hitsounds hitsample сложность громкость 音 ヒットサウンド'],
+      ['hits','Хитсаунды карты','hit sounds hitsounds hitsample сложность громкость скин синхронизация только скин разница 1:1 volume sync difficulty skin 音 ヒットサウンド'],
       ['toneShift','Сдвиг тона','полутоны высота звука тональность semitones pitch shift transpose 半音'],
       ['drums','Ударные в Nightcore','nc найткор'],['eqEnabled','Эквалайзер','eq bass пресет бас']
     ],
@@ -452,7 +457,7 @@
         const node=target(id)
         if(!node||node.closest('[hidden]:not(#'+pane+'Pane)'))continue
         const own=clean(words(key)+' '+extra)
-        const appearance=pane==='look'&&['capsuleOpen','cursorOpen','powerSave','animations','spin','grain','dots'].includes(id)
+        const appearance=pane==='look'&&['capsuleOpen','cursorOpen','powerSave','animations','liveWave','spin','grain','dots'].includes(id)
         const full=own+' '+clean(context+(appearance?' '+words('Оформление'):''))
         if(!terms.every(term=>full.includes(term)))continue
         const button=tag('button')

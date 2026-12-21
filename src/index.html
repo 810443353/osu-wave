@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="gallery.css">
   <link rel="stylesheet" href="room.css">
   <link rel="stylesheet" href="filters.css">
+  <link rel="stylesheet" href="library-modes.css">
   <link rel="stylesheet" href="profile.css">
   <link rel="stylesheet" href="theater.css">
   <link rel="stylesheet" href="queue.css">
@@ -17,6 +18,7 @@
   <link rel="stylesheet" href="cursor.css">
   <link rel="stylesheet" href="vinyl.css">
   <link rel="stylesheet" href="guide.css">
+  <link rel="stylesheet" href="connect.css">
   <script defer src="capsule.js"></script>
   <script defer src="i18n.js"></script>
   <script defer src="shortcuts.js"></script>
@@ -33,6 +35,8 @@
   <script defer src="music.js"></script>
   <script defer src="recordings.js"></script>
   <script defer src="filters.js"></script>
+  <script defer src="mode-scenes.js"></script>
+  <script defer src="library-modes.js"></script>
   <script defer src="listening.js"></script>
   <script defer src="play-order.js"></script>
   <script defer src="queue.js"></script>
@@ -55,31 +59,39 @@
   <script defer src="room.js"></script>
   <script defer src="room-link.js"></script>
   <script defer src="room-relay.js"></script>
+  <script defer src="connect-peer.js"></script>
   <script defer src="room-view.js"></script>
   <script defer src="scrobble.js"></script>
   <script defer src="settings.js"></script>
   <script defer src="transfer.js"></script>
   <script defer src="transfer-view.js"></script>
+  <script defer src="connect-view.js"></script>
   <script defer src="cursor.js"></script>
   <script defer src="vinyl.js"></script>
+  <link rel="stylesheet" href="phone-export.css">
+  <script defer src="phone-export.js"></script>
 </head>
 <body>
 <header>
-  <button id="home" title="Библиотека"><img class="logo" src="assets/wave.svg" alt="">osu!wave</button>
+  <button id="home" title="Библиотека"><img class="logo" src="../dist/wave.png" alt="">osu!wave</button>
   <button id="telegram" data-win="telegram" data-icon="telegram" title="Telegram · @osuwave"></button>
+  <button id="tiktok" data-win="tiktok" data-icon="tiktok" title="TikTok · @osuwaveuwu"></button>
   <button id="online" data-icon="link" title="Открыть превью по ссылке на osu!">Превью</button>
   <button id="settings" data-icon="folder" title="Управление папками">Папки</button>
+  <button id="phoneConnect" hidden data-icon="phone" aria-haspopup="dialog" aria-controls="phoneDialog" title="Подключить телефон">Connect</button>
   <div class="spacer"></div>
-  <button id="profileMenu" title="Профиль" popovertarget="profileActions">
-    <span id="smallAvatar" data-icon="user"></span><span id="profileName">Профиль</span><span data-icon="chevron"></span>
-  </button>
+  <button id="openRoom" data-icon="headphones" aria-haspopup="dialog" aria-controls="room" title="Listen Together">Комната</button>
   <button id="appearance" data-icon="gear" title="Настройки и горячие клавиши" aria-haspopup="dialog" aria-controls="preferences">Настройки</button>
   <button id="themes" data-icon="palette" title="Темы">Темы</button>
   <div class="modes">
     <button id="mini" data-win="mini" title="Открыть мини-плеер"><span class="mini-shape" aria-hidden="true"></span>Мини-плеер</button>
     <button id="bar" data-win="toggleBar" aria-pressed="false" title="Показать на панели задач"><span class="bar-shape" aria-hidden="true"></span>Капсула</button>
   </div>
+  <button id="profileMenu" title="Профиль" popovertarget="profileActions">
+    <span id="smallAvatar" data-icon="user"></span><span id="profileName">Профиль</span><span id="supportBadge" title="osu!wave Supporter" aria-label="osu!wave Supporter" hidden>♥</span><span data-icon="chevron"></span>
+  </button>
   <div class="system">
+    <button id="playerScreen" data-icon="theater" title="На весь экран" aria-pressed="false" hidden></button>
     <button data-win="min" data-icon="min" title="Свернуть"></button>
     <button data-win="hide" data-icon="down" title="Скрыть в трей"></button>
     <button data-win="quit" data-icon="close" title="Выход"></button>
@@ -97,7 +109,6 @@
 <div id="profileActions" popover>
   <button id="goHome" data-icon="user">Мой профиль</button>
   <button id="goHistory" data-icon="history">История</button>
-  <button id="openRoom" data-icon="headphones">Listen Together</button>
   <button id="openGallery" data-icon="image">Галерея osu!</button>
   <button id="findUser" data-icon="search">Поиск игроков</button>
   <button id="osuHome" data-icon="site">Официальный сайт osu!</button>
@@ -112,6 +123,9 @@
   <p id="roomStatus" role="status"></p>
   <p id="roomMember" hidden></p>
   <label id="roomShareControl" hidden><input type="checkbox" id="roomAllowSkip"> Разрешить гостю переключать треки</label>
+  <label id="roomListControl" hidden><input type="checkbox" id="roomShareList"> Показывать всю очередь, включая треки из библиотеки</label>
+  <label id="roomAutoControl"><input type="checkbox" id="roomAuto" checked> Загружать недостающие треки с зеркала</label>
+  <p id="roomGuide" class="roomNote">Гость видит активный плейлист и добавленные в очередь треки. Зеркало получает ID карты и ваш IP.</p>
   <div id="roomLogin" hidden>
     <p>Чтобы создать комнату или войти, подключите аккаунт osu!. Друг увидит ваш ник и ID.</p>
     <button id="roomSignIn" class="pink">Войти через osu!</button>
@@ -119,7 +133,7 @@
   <div id="roomEntry">
     <div class="roomLead">
       <div class="roomDiscs" aria-hidden="true"><i></i><i></i></div>
-      <div><strong>Слушайте вдвоём</strong><p>Ведущий выбирает музыку. У каждого играет своя копия из osu!.</p></div>
+      <div><strong>Слушайте вдвоём</strong><p>Ведущий может разрешить гостю выбирать музыку.</p></div>
     </div>
     <details id="roomNetwork">
       <summary>Реле osu!wave и прямое соединение</summary>
@@ -158,13 +172,13 @@
     <div class="line roomTimes"><span id="roomPosition"></span><span id="roomSpeed"></span></div>
     <p id="roomNext"></p>
     <div id="roomQueue" hidden>
-      <div class="line"><b>Очередь ведущего</b><span id="roomRange"></span>
+      <div class="line"><b>Плейлист комнаты</b><span id="roomRange"></span>
         <button id="roomPrev" data-icon="chevron" title="Предыдущая страница"></button>
         <button id="roomMore" data-icon="chevron" title="Следующая страница"></button>
       </div>
       <ol id="roomSongs"></ol>
     </div>
-    <p class="roomNote" id="roomQueueHint">В библиотеке нажмите «…» у трека и выберите «Играть следующим» или «В конец очереди». Друг увидит очередь здесь.</p>
+    <p class="roomNote" id="roomQueueHint">Запустите плейлист, чтобы показать его гостю целиком. В библиотеке добавляйте треки через «…» или откройте всю очередь.</p>
     <div class="line" id="roomSound">
       <label for="roomVolume">Громкость</label><input id="roomVolume" type="range" min="0" max="100">
       <button id="roomHold"></button>
@@ -240,6 +254,7 @@
       <button id="play" data-icon="play" title="Играть / пауза"></button>
       <button id="next" data-icon="next" title="Следующий"></button>
       <button id="repeat" data-icon="repeat" title="Повтор трека"></button>
+      <button id="miniLike" data-icon="heart" title="В любимые" aria-pressed="false"></button>
       <button id="expand" data-win="mini" data-icon="list" title="Библиотека"></button>
       <button id="barFromMini" data-win="bar" data-icon="bar" title="На панель задач"></button>
     </div>
@@ -275,6 +290,7 @@
       <button data-page="collections" data-icon="collections">Коллекции</button>
       <button data-page="playlists" data-icon="playlists">Плейлисты</button>
       <button data-page="owc" data-icon="cup">OWC</button>
+      <button id="phoneExport" data-icon="exportPhone" title="Экспорт на телефон" aria-controls="exportDialog" aria-haspopup="dialog"><span>Экспорт</span></button>
     </nav>
     <div id="artistPane" hidden>
       <div id="artistBanner">
@@ -317,11 +333,18 @@
     <div id="collectionInfo" hidden></div>
     <button id="reviewMissing" hidden></button>
     <div id="sources">
-      <button class="active" data-filter="Все">Все</button>
+      <div class="allModes"><button class="active" data-filter="Все" aria-controls="modePicker">Все</button><button id="modeOpen" aria-controls="modePicker">⌄</button></div>
       <button data-filter="stable">stable</button>
       <button data-filter="lazer">lazer</button>
       <button data-filter="fav" data-icon="heart">Любимые</button>
       <button data-filter="hidden" data-icon="hide" title="Скрытые треки"><span>Скрытые</span></button>
+    </div>
+    <div id="libraryStatus" hidden role="status" aria-live="polite">
+      <i aria-hidden="true"></i><div><strong></strong><small></small></div><button hidden></button>
+    </div>
+    <div id="modePicker" role="group" hidden>
+      <div class="modeHead"><strong></strong><button type="button" id="modeMotion"></button><button data-mode=""></button><button id="modeClose" data-icon="close"></button></div>
+      <div class="modeGrid"></div>
     </div>
     <button id="artistResult" hidden></button>
     <div id="pool" hidden>
@@ -360,6 +383,7 @@
 <div id="outputMenu" class="soundMenu" popover>
   <div class="soundRow"><b>Аудиовыход</b><button id="outputRefresh" title="Обновить список" data-icon="refresh"></button></div>
   <div id="outputs" role="group" aria-label="Аудиовыход"></div>
+  <button id="phoneOutput" hidden>osu!wave Connect</button>
   <p id="outputWarning" role="status" hidden></p>
   <button id="testOutput" data-icon="volume">Проверить звук</button>
   <p id="outputHint">Сначала подключите наушники или колонку по Bluetooth в настройках системы.</p>
@@ -645,7 +669,8 @@
   <p>Избранное, плейлисты, история и пути к файлам хранятся на устройстве. При общем входе в Last.fm авторизация и выбранные вами данные прослушивания проходят через сервер osu!wave на Vercel. Встроенной аналитики и рекламных трекеров нет.</p>
   <h3>osu.ppy.sh</h3>
   <p>Галерея загружает изображения с osu! при просмотре. Поиск по художникам работает на устройстве. Ссылки на архив сообщества открывают Google Drive в браузере.</p>
-  <p>Вход открывает osu.ppy.sh в браузере. Сервис osu!wave проверяет профиль через OAuth и возвращает в плеер только ID и ник. Вводите пароль только на osu.ppy.sh.</p>
+  <p>Вход открывает osu.ppy.sh в браузере. Сервис osu!wave проверяет профиль через OAuth и возвращает в плеер ID и ник. Вводите пароль только на osu.ppy.sh.</p>
+  <p id="cloudPrivacy" hidden>В Preview после входа через osu! сервер выдаёт ключ синхронизации. В Supabase сохраняются ID карт, названия, исполнители, размеры, контрольные суммы и отметки частых прослушиваний. Аудио и пути остаются на ПК. Удалить список можно в Connect.</p>
     <button id="oauthAlternative" data-icon="link">Другой способ входа (OAuth)</button>
     <p>Для OAuth вход проходит в браузере. Локальный адрес 127.0.0.1 принимает одноразовый ответ. Плеер отправляет Client ID и Client Secret только на osu.ppy.sh, не сохраняет их и токены. Плеер запрашивает отзыв токена после проверки ID.</p>
   <p>Поиск отправляет ник или ID на osu!. Плеер хранит на устройстве копию профиля и публичных подборок. Чтобы удалить её, откройте меню профиля и выйдите из osu!wave. При запуске данные старше суток обновляются автоматически.</p>
@@ -655,7 +680,7 @@
   <h3>Discord Rich Presence</h3>
   <p>Если включить статус, Discord получит название трека, исполнителя, мод и время воспроизведения. Для карт с публичным ID также передаются ссылки на обложку и карту osu!. Локальные файлы, пути и данные профиля osu! не передаются.</p>
   <h3>Listen Together</h3>
-  <p>Для комнат ow2 сервер osu!wave на Vercel получает IP и передаёт зашифрованные команды. В комнатах ow1 используются PeerJS, Google STUN и по выбору ваш TURN. В этом режиме собеседник может видеть ваш IP. До подтверждения собеседники видят ник и ID друг друга. После подтверждения друг видит текущую карту и добавленные вручную треки. Также передаются контрольная сумма записи и команды воспроизведения. Discord получает код только при включённом приглашении.</p>
+  <p>Для комнат ow2 сервер osu!wave на Vercel получает IP и передаёт зашифрованные команды. В комнатах ow1 используются PeerJS, Google STUN и по выбору ваш TURN. В этом режиме собеседник может видеть ваш IP. До подтверждения собеседники видят ник и ID друг друга. После подтверждения друг видит текущую карту, активный плейлист и добавленные вручную треки. Всю очередь библиотеки можно открыть отдельно. При автозагрузке зеркало видит IP и ID набора карт. Также передаются контрольная сумма записи и команды воспроизведения. Discord получает код только при включённом приглашении.</p>
   <h3>Медиа и карты</h3>
   <p>Поиск текста отправляет название и исполнителя в LRCLIB и, по выбору, Lyrics.ovh. MyMemory получает только название и языки при включённом переводе. Сервисы видят ваш IP. Аудио, пути и вставленный текст остаются на устройстве.</p>
   <p>a.ppy.sh и assets.ppy.sh отдают аватары и обложки, b.ppy.sh — превью. Серверы видят ваш IP и запрошенные ресурсы. Изображения могут остаться в кэше.</p>
@@ -761,6 +786,8 @@
     <input id="discord" type="checkbox" aria-label="Показывать трек в Discord" aria-describedby="discordStatus">
   </label>
   <button id="lastButton" data-icon="headphones" hidden>Last.fm</button>
+  <button id="phoneSettings" data-icon="phone" hidden>osu!wave Connect</button>
+  <button id="supportAuthor" data-icon="heart">Поддержать автора</button>
   <div id="startupBlock" hidden>
     <label for="startup">Запускать при входе в систему<input id="startup" type="checkbox" aria-describedby="startupInfo"></label>
     <label id="startupLayout" hidden>Окно при входе
@@ -788,6 +815,10 @@
     <button id="cursorOpen" data-icon="sliders">Настроить</button>
     <input id="customCursor" type="checkbox" checked>
   </div>
+  <label id="waveRow">
+    <span>Живая волна<small id="waveHint">Реагирует на музыку с ПК. Нужны включённые анимации.</small></span>
+    <input id="liveWave" type="checkbox" aria-describedby="waveHint">
+  </label>
   <label>Вращение пластинки<input id="spin" type="checkbox" checked></label>
   <label>Зернистость<input type="range" min="0" max="100" id="grain" value="48"></label>
   <label>Пиксельный фон<input type="range" min="0" max="100" id="dots" value="55"></label>
@@ -802,7 +833,13 @@
     <label>Хитсаунды карты<input id="hits" type="checkbox" aria-controls="hitOptions"></label>
     <div id="hitOptions" hidden>
       <label>Сложность карты<select id="hitChart"></select></label>
-      <label>Если нет звука карты<select id="hitSkin"><option value="">Встроенные звуки</option></select></label>
+      <label>Скин хитсаундов<select id="hitSkin"><option value="">Встроенные звуки</option></select></label>
+      <label>Использовать только хитсаунды скина<input id="hitSkinOnly" type="checkbox"></label>
+      <label>Связь с музыкой<select id="hitSync">
+        <option value="off">Независимо</option>
+        <option value="linked">1:1</option>
+        <option value="relative">Сохранять разницу</option>
+      </select></label>
       <label>Громкость хитсаундов<input id="hitVolume" type="range" min="0" max="100" step="1" value="35"></label>
       <p id="hitInfo" role="status"></p>
     </div>
@@ -883,6 +920,120 @@
 </dialog>
 <dialog id="coverView"><button class="exit" data-icon="close" title="Закрыть"></button><img id="wideCover" alt="Фон карты">
   <button id="saveCover" data-icon="down" hidden>Сохранить оригинал</button><span id="coverStatus" role="status" hidden></span></dialog>
+<dialog id="exportDialog" aria-labelledby="exportTitle">
+  <div class="line"><h2 id="exportTitle">Экспорт на телефон</h2><button id="exportClose" data-icon="close" title="Закрыть"></button></div>
+  <p>Перенесите ZIP на телефон и выберите его в импорте osu!wave. Распаковывать не нужно. Если архивов несколько, импортируйте все части вместе.</p>
+  <div id="exportPick">
+    <div class="line" id="exportTabs">
+      <button id="exportSongs" data-icon="library">Все треки</button>
+      <button id="exportLists" data-icon="playlists">Плейлисты</button>
+    </div>
+    <input id="exportSearch" type="search" placeholder="Поиск по названию или исполнителю" aria-label="Поиск по названию или исполнителю">
+    <label class="line" id="exportMaster"><input type="checkbox" id="exportAll"><span></span></label>
+    <div id="exportRows"></div>
+  </div>
+  <progress id="exportProgress" hidden></progress>
+  <div id="exportBottom" class="line">
+    <div id="exportSummary" role="status"></div>
+    <button id="exportCancel" hidden>Отмена</button>
+    <button id="exportSave">Сохранить ZIP</button>
+    <button class="pink" id="exportSend" data-icon="phone">Отправить на телефон</button>
+    <button class="pink" id="exportShow" hidden>Показать в папке</button>
+  </div>
+</dialog>
+<dialog id="phoneDialog" aria-labelledby="phoneTitle">
+  <button class="exit" data-icon="close" title="Закрыть"></button>
+  <h2 id="phoneTitle"><span data-icon="phone"></span>osu!wave Connect</h2>
+  <div class="connectBody">
+    <div class="connectMain">
+      <div id="qrPanel">
+        <div class="connectArt" aria-hidden="true"><div></div></div>
+        <canvas id="phoneQR" role="img" aria-label="QR-код для подключения телефона" hidden></canvas>
+        <span id="phoneInfo"></span>
+      </div>
+      <div class="connectActions">
+        <h3 id="phoneHeading"></h3>
+        <p id="phoneIntro"></p>
+        <div id="phoneSetup" hidden>
+          <label><input id="phoneRemember" type="checkbox" checked>Запомнить телефон на этом ПК</label>
+          <p id="phoneTemporary" hidden>На этом ПК доступен только один сеанс.</p>
+          <button id="phoneStart" class="connectPrimary" data-icon="qr" disabled>Подключить телефон</button>
+        </div>
+        <div id="phoneMissing" hidden>
+          <button id="phoneFolders" data-icon="folder">Управление папками</button>
+          <button id="phoneRetry" data-icon="refresh">Проверить снова</button>
+        </div>
+        <div id="phoneSaved" hidden>
+          <button id="phoneRestore" class="connectPrimary" data-icon="refresh">Подключить снова</button>
+          <button id="phoneForget">Забыть телефон</button>
+        </div>
+        <div id="phoneSession" hidden>
+          <div id="phoneInvite" hidden>
+            <p id="phoneNearbyHint" hidden>Ещё можно выбрать поиск ПК по профилю osu! на телефоне.</p>
+            <button id="phoneCopy" data-icon="link" hidden>Скопировать приглашение</button>
+          </div>
+          <div id="phoneApprove" hidden>
+            <p id="phonePeer"></p>
+            <input id="phoneCode" inputmode="numeric" maxlength="6" placeholder="Код с телефона" aria-label="Код с телефона" autocomplete="off" spellcheck="false">
+            <div class="connectRow">
+              <button id="phoneAllow" class="connectPrimary" disabled>Разрешить</button>
+              <button id="phoneDeny">Отклонить</button>
+            </div>
+          </div>
+          <div id="phoneLinked" hidden>
+            <div class="connectRow">
+              <button id="phoneRoute" class="connectPrimary" hidden></button>
+              <button id="phoneSync" data-icon="refresh" hidden>Обновить каталог</button>
+            </div>
+            <label id="phoneSharing" hidden><input id="phoneShare" type="checkbox">Разрешить доступ вне дома</label>
+          </div>
+          <div class="connectRow" id="phoneManage">
+            <button id="phoneNew" data-icon="qr">Новый QR</button>
+            <button id="phoneOff"></button>
+          </div>
+        </div>
+        <div id="phoneConfirm" hidden>
+          <p>Текущий телефон потеряет доступ. Скачанная музыка останется на нём.</p>
+          <div class="connectRow">
+            <button id="phoneConfirmYes">Забыть телефон</button>
+            <button id="phoneCancel">Отмена</button>
+          </div>
+        </div>
+        <p id="phoneStatus" role="status"></p>
+      </div>
+    </div>
+    <details id="phoneInternet">
+      <summary>Настройки подключения</summary>
+      <div class="connectFields">
+        <label>Сеть ПК<select id="phoneNetwork"></select></label>
+        <label>Качество AAC<select id="phoneRate"><option value="64">64 kbps</option><option value="96" selected>96 kbps</option><option value="128">128 kbps</option></select></label>
+      </div>
+      <label><input id="phoneNearby" type="checkbox">Поиск по профилю osu! в этой сети</label>
+      <label><input id="phoneP2P" type="checkbox">Разрешить доступ вне дома</label>
+      <p id="phoneNotice">Для доступа вне дома запомните телефон и оставьте плеер открытым. Возможен расход мобильного трафика.</p>
+      <details id="phoneDirect">
+        <summary>Свой адрес или VPN</summary>
+        <p>Для VPN выберите её адрес в списке сетей. Для прямого доступа укажите внешний адрес и уже настроенный TCP-порт.</p>
+        <div class="connectFields">
+          <label>IPv4 / DNS<input id="phoneHost" placeholder="music.example.org" maxlength="253" autocomplete="off"></label>
+          <label>TCP<input id="phonePort" type="number" min="1024" max="65535" value="42727"></label>
+        </div>
+      </details>
+    </details>
+    <details id="phoneCloud" hidden>
+      <summary>Библиотека через аккаунт osu!</summary>
+      <p>Войдите на обоих устройствах. Синхронизируется список карт без аудио. На телефоне откройте «Моя библиотека с ПК» и выберите треки.</p>
+      <p id="cloudState" role="status"></p>
+      <button id="cloudDelete" hidden>Удалить облачный список</button>
+    </details>
+    <button id="qrInfo" data-icon="help" aria-controls="qrRules" aria-expanded="false">Как работает перенос музыки</button>
+    <div id="qrRules" hidden>
+      <p>При первом подключении нужен общий роутер. На ПК можно использовать кабель. QR-код одноразовый, не пересылайте его и ссылку другим людям.</p>
+      <p>Пока плеер на ПК открыт, слушайте музыку с компьютера или скачивайте её на телефон. Для прослушивания без сети заранее сохраните нужные треки.</p>
+      <p>При восстановлении без ПК телефон скачивает карты с hinai или Mino и сохраняет совпавшее аудио. Это расходует интернет. Копируйте только музыку, которую вправе сохранять.</p>
+    </div>
+  </div>
+</dialog>
 <dialog id="transferView" aria-labelledby="transferTitle">
   <button class="exit" data-icon="close" title="Закрыть"></button>
   <h2 id="transferTitle">Перенос данных</h2>
@@ -1006,9 +1157,24 @@
 <dialog id="studio">
   <button class="exit" data-icon="close" title="Закрыть"></button>
   <h2>Темы</h2>
-  <div class="tabs" id="studioTabs" hidden>
+  <div class="tabs" id="studioTabs">
+    <button id="studioPlayer" aria-pressed="true" aria-controls="studioMain" data-icon="palette">Плеер</button>
     <button id="studioMini" class="active" aria-pressed="true" aria-controls="studioDesign"><span class="mini-shape" aria-hidden="true"></span>Мини-плеер</button>
     <button id="studioBar" aria-pressed="false" aria-controls="studioCapsule"><span class="bar-shape" aria-hidden="true"></span>Капсула</button>
+  </div>
+  <div id="studioMain">
+    <div id="playerLooks" role="group" aria-label="Темы"></div>
+    <div id="wallTools">
+      <button id="chooseWall" data-icon="image">Свой фон</button>
+      <button id="clearWall">Сбросить</button>
+      <label for="wallDim">Затемнение</label>
+      <input id="wallDim" type="range" min="35" max="90" value="65">
+      <output for="wallDim" id="wallLevel"></output>
+    </div>
+    <div class="actions">
+      <span id="wallStatus" role="status"></span>
+      <button id="applyPlayerTheme" class="pink">Применить</button>
+    </div>
   </div>
   <div id="studioCapsule" hidden></div>
   <div id="studioDesign" class="studio-layout">
@@ -1091,7 +1257,7 @@
   <label class="cursorRow">След за курсором<input type="checkbox" id="cursorTrail"></label>
   <div id="systemCursor" hidden>
     <div class="cursorRow"><b>Курсор Windows</b><button id="cursorTest" aria-describedby="cursorState">Включить в Windows</button>
-      <button id="cursorKeep" aria-describedby="cursorState" hidden>Оставить до выхода</button>
+      <button id="cursorKeep" aria-describedby="cursorState" hidden>Запомнить</button>
       <button id="cursorRestore" hidden>Вернуть</button>
     </div>
     <p id="cursorState" role="status"></p>

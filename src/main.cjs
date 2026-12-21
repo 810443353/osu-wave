@@ -66,11 +66,71 @@ ipcMain.handle('setup',(event,lang,bindings)=>{
   updateTray()
   return failed
 })
-let identity,libraryIndex=new Map()
+let cloud,cloudTicket,indexedLibrary,verifiedLibrary,identity,libraryIndex=new Map(),connectCollections=[],phoneBridge
 let lastfm
 ipcMain.handle('lastfm',(event,action,value)=>trusted(event)&&lastfm?lastfm.handle(action,value):null)
 const trusted=event=>win&&!win.isDestroyed()&&event.sender===win.webContents&&event.senderFrame===win.webContents.mainFrame
-const roomHash=require('./room-file.cjs').create(()=>libraryIndex)
+const phoneExport=require('./phone-export.cjs').controller()
+ipcMain.handle('phone-export',async(event,action,data)=>{
+  if(!trusted(event))return
+  if(action==='status')return phoneExport.status()
+  if(action==='cancel')return phoneExport.cancel()
+  if(action==='send'){
+    const deliver=phoneBridge?.receiver()
+    if(!deliver)return {error:'offline'}
+    return phoneExport.save(indexedLibrary,data,()=>app.getPath('temp'),deliver)
+  }
+  if(action==='show'){
+    if(phoneExport.result())shell.showItemInFolder(phoneExport.result())
+    return
+  }
+  if(action==='save')return phoneExport.save(indexedLibrary,data,async()=>{
+    const result=await dialog.showOpenDialog(win,{title:tr('Экспорт на телефон'),properties:['openDirectory','createDirectory']})
+    if(!result.canceled&&trusted(event))return result.filePaths[0]
+  })
+})
+app.on('before-quit',()=>phoneExport.cancel())
+const buildOptions=require('../package.json')
+const cloudEnabled=!!(buildOptions.cloudLibrary||buildOptions.connectPreview)||(!app.isPackaged&&process.argv.includes('--connect-preview'))
+ipcMain.handle('wave-connect',async(event,action,payload)=>{
+  if(!trusted(event))return null
+  if(action==='enabled')return true
+  if(action==='features')return {cloud:cloudEnabled}
+  if(action==='supporter')return cloud?.supporter()
+  if(action==='cloud')return cloud?.state()
+  if(action==='cloud-remove'){try{await cloud.remove();return true}catch{return false}}
+  if(action==='cloud-sync'){cloud?.schedule(payload);return true}
+  // Don't rescan files on startup in a local-only build. Only a fresh game
+  // index can back Connect, never the serialized UI cache or a preview URL.
+  if(['library','start','restore','refresh'].includes(action)&&indexedLibrary&&!verifiedLibrary)
+    verifiedLibrary=require('./cloud-library.cjs').installed(indexedLibrary)
+  if(action==='library')return {ready:!!verifiedLibrary,count:verifiedLibrary?.size||0}
+  if((action==='start'||action==='restore')&&!verifiedLibrary?.size)return {error:'library'}
+  if(!phoneBridge)phoneBridge=require('./connect.cjs').desktop(
+    ()=>({tracks:verifiedLibrary||new Map(),collections:connectCollections}),
+    on=>{if(win&&!win.isDestroyed())win.webContents.setAudioMuted(on)},
+    require('./connect.cjs').vault(app.getPath('userData'),safeStorage),
+    async()=> (await identity('info')).account?.id||0,phonePresence)
+  try{
+    if(action==='copy'){
+      const {link}=await phoneBridge.handle('state')
+      if(link)clipboard.writeText(link)
+      return !!link
+    }
+    return await phoneBridge.handle(action,payload)
+  }
+  catch(err){
+    const reason={'Invalid address':'address','Invalid remote host':'endpoint','Invalid port':'endpoint',
+      'Different account':'account','Certificate expired':'expired','Secure storage unavailable':'storage'}
+    return {error:reason[err.message]||'connection'}
+  }
+})
+app.on('before-quit',()=>phoneBridge?.stop())
+const roomMirror=require('./room-mirror.cjs').create(join(app.getPath('userData'),'RoomAudio'))
+const roomHash=require('./room-file.cjs').create(()=>({has:url=>libraryIndex.has(url)||roomMirror.saved.has(url)}))
+ipcMain.handle('room-fetch',(event,song,hash)=>trusted(event)?roomMirror.fetch(song,hash):undefined)
+ipcMain.on('room-cancel',event=>{if(trusted(event))roomMirror.cancel()})
+app.on('before-quit',()=>roomMirror.cancel())
 ipcMain.handle('room-hash',(event,url)=>trusted(event)?roomHash(url):undefined)
 ipcMain.handle('room-copy',(event,code)=>{
   if(!trusted(event)||!require('./room.js').validCode(code))return false
@@ -81,8 +141,20 @@ ipcMain.handle('first-run',event=>trusted(event)&&freshProfile)
 const discord=require('./discord.cjs').createPresence('1582377552784261264',state=>send('discordState',state),{
   onJoin:code=>{mode('full');send('roomJoin',code)}
 })
+let desktopActivity,discordAllowed=false,phoneTimer
+function phonePresence(track){
+  if(!cloudEnabled||!discordAllowed||desktopActivity)return false
+  clearTimeout(phoneTimer)
+  if(track)phoneTimer=setTimeout(()=>phonePresence(null),32000)
+  discord.update(track,true)
+  return true
+}
 ipcMain.on('discord', (event,track,receive)=>{
-  if(trusted(event))discord.update(track,receive)
+  if(!trusted(event))return
+  clearTimeout(phoneTimer)
+  desktopActivity=track
+  discordAllowed=!!receive
+  discord.update(track,receive)
 })
 ipcMain.handle('backup-v2',(event,data)=>{
   if(!trusted(event))return false
@@ -111,7 +183,12 @@ ipcMain.handle('updates',async(event,action,revision)=>{
 ipcMain.handle('identity',async(event,action,value)=>{
   if(!trusted(event))return
   try{
+    if(action==='logout'){cloud?.logout();await phoneBridge?.handle('logout').catch(()=>{})}
     const result=await identity(action,value)
+    if(action==='site'&&result?.account&&cloud){
+      try{cloud.login(result.account.id,cloudTicket)}catch{cloud.logout()}
+      cloudTicket=undefined
+    }
     if((action==='site'||action==='login')&&result?.account&&!win.isDestroyed()){
       mode('full')
       win.focus()
@@ -234,9 +311,12 @@ ipcMain.handle('hit-skins',async event=>{
   hitSkins=found
   return Array.from(hitSkins.keys()).sort((a,b)=>a.localeCompare(b))
 })
-ipcMain.handle('hit-objects',async(event,audio,index,skin)=>{
+ipcMain.handle('hit-objects',async(event,audio,index,skin,skinOnly,file)=>{
   if(!trusted(event)||!libraryIndex.has(audio))return
-  try{return await require('./hitsounds.cjs').load(libraryIndex.get(audio),index,hitSkins.get(skin))}catch{}
+  const track=libraryIndex.get(audio)
+  // The scan may have reordered difficulties while the settings were open.
+  if(file&&track.charts?.[index]?.file!==file)index=track.charts?.findIndex(c=>c.file===file)
+  try{return await require('./hitsounds.cjs').load(track,index,hitSkins.get(skin),skinOnly===true)}catch{}
 })
 ipcMain.handle('story',async(event,audio,load)=>{
   if(!trusted(event)||!libraryIndex.has(audio))return
@@ -295,9 +375,43 @@ function guardTransition(){
   keepCapsule()
   for(const ms of [35,110,220,350,520])setTimeout(keepCapsule,ms)
 }
+// The player remains the first window. Keep login, mini and capsule starts unobtrusive.
+function showLaunchPanel(player,icon){
+  const panel=new BrowserWindow({width:372,height:192,show:false,frame:false,resizable:false,
+    minimizable:false,maximizable:false,fullscreenable:false,skipTaskbar:true,icon,
+    backgroundColor:'#1c1b20',webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}})
+  panel.webContents.setWindowOpenHandler(()=>({action:'deny'}))
+  panel.webContents.on('will-navigate',event=>event.preventDefault())
+  let timer,shownAt=0,loaded=false,done=false
+  const finish=()=>{
+    if(done)return
+    done=true
+    clearTimeout(timer)
+    if(!panel.isDestroyed())panel.destroy()
+    if(!player.isDestroyed()&&!player.isVisible()&&!player.isMinimized()&&view==='full')player.show()
+  }
+  const reveal=()=>{
+    if(!done&&loaded&&shownAt){
+      clearTimeout(timer)
+      timer=setTimeout(finish,Math.max(0,shownAt+800-Date.now()))
+    }
+  }
+  panel.once('ready-to-show',()=>{
+    if(done)return
+    panel.showInactive()
+    shownAt=Date.now()
+    reveal()
+  })
+  player.once('ready-to-show',()=>{loaded=true;reveal()})
+  player.once('closed',finish)
+  player.once('show',finish)
+  player.webContents.once('did-fail-load',finish)
+  panel.once('closed',()=>{if(!done&&!player.isDestroyed())player.close()})
+  timer=setTimeout(finish,8000)
+  panel.loadFile(join(__dirname,'launch.html')).catch(finish)
+}
 function logo(){
-  const file=join(__dirname,'..','wave.png')
-  return nativeImage.createFromPath(fs.existsSync(file)?file:join(__dirname,'..','dist','wave.png'))
+  return nativeImage.createFromPath(join(__dirname,'..','dist','wave.png'))
 }
 // The draggable area of the mini window does not receive DOM mouse events.
 let hoverTimer,miniDelay=1600,miniPinned=true,miniLayout,fullMaximized=false
@@ -505,6 +619,7 @@ function status(_,state){
   updateTray()
 }
 function updateTray(){
+  if(!win||win.isDestroyed()||!tray||tray.isDestroyed())return
   const {label,playing,speed}=media
   const key=JSON.stringify([label,playing,speed,barMode,media.rate,passing,capsuleDisplay.align])
   if(key===menuKey)return
@@ -546,10 +661,16 @@ ipcMain.handle('library',async(event,action,previous)=>{
     const hasDownloads=fs.existsSync(downloads)
     const {visible,transport}=require('./media-index.cjs')
     libraryIndex=new Map()
+    connectCollections=result.collections||[]
     const tracks=result.tracks.map(t=>{
       libraryIndex.set(t.audio,t)
       return visible(t)
     })
+    if(action!=='cache'){
+      indexedLibrary=libraryIndex
+      verifiedLibrary=cloudEnabled?require('./cloud-library.cjs').installed(indexedLibrary):undefined
+      cloud?.schedule()
+    }
     return transport({...result,tracks,roots,hasDownloads},previous)
   }
   if(action==='cache'){
@@ -586,7 +707,7 @@ ipcMain.handle('library',async(event,action,previous)=>{
   }
   const paths=roots
   const incremental=updated||action==='auto'
-  const result=await library.refresh(paths,incremental)
+  const result=await library.refresh(paths,incremental,undefined,progress=>send('libraryProgress',progress))
   if(result && !result.errors.length)await library.save(paths,cache).catch(()=>{})
   return visibleLibrary(result)
 })
@@ -625,11 +746,39 @@ ipcMain.handle('pick-cursor',async(event,index)=>{
   try{return await require('./skin-cursor.cjs').readCursor(result.filePaths[0])}
   catch{return {error:true}}
 })
-ipcMain.handle('wallpaper',async()=>{
-  const result=await dialog.showOpenDialog(win,{title:tr('Фон мини-плеера'),properties:['openFile'],
+ipcMain.handle('wallpaper',async(event,target)=>{
+  if(!trusted(event))return
+  const result=await dialog.showOpenDialog(win,{title:tr(target==='player'?'Фон плеера':'Фон мини-плеера'),properties:['openFile'],
     filters:[{name:tr('Изображения'),extensions:['png','jpg','jpeg','webp']}]})
   if(result.canceled)return
   return pathToFileURL(result.filePaths[0]).href
+})
+// The media element can play remote clips, but their samples aren't readable
+// from the file-origin renderer. Only request a numbered osu! beatmap preview.
+let previewWaveRequest
+ipcMain.handle('preview-wave',async(event,id)=>{
+  if(!trusted(event)||!Number.isSafeInteger(id)||id<1||id>9999999999)return
+  previewWaveRequest?.abort()
+  const request=previewWaveRequest=new AbortController()
+  const timeout=setTimeout(()=>request.abort(),9000)
+  try{
+    const response=await fetch('https://b.ppy.sh/preview/'+id+'.mp3',{signal:request.signal,redirect:'error'})
+    const limit=2*1024*1024
+    if(!response.ok||Number(response.headers.get('content-length'))>limit)return
+    const chunks=[]
+    let size=0
+    for await(const part of response.body){
+      size+=part.length
+      if(size>limit)return
+      chunks.push(part)
+    }
+    if(size)return Buffer.concat(chunks,size)
+  }catch{ /* Playback does not depend on the waveform. */ }
+  finally{
+    clearTimeout(timeout)
+    request.abort()
+    if(previewWaveRequest===request)previewWaveRequest=null
+  }
 })
 ipcMain.handle('preview',async(_,id)=>{
   if(!/^\d{1,10}$/.test(id))return
@@ -648,14 +797,21 @@ ipcMain.handle('preview',async(_,id)=>{
 })
 ipcMain.on('status',status)
 ipcMain.on('window',(event,cmd)=>{
+  if(['support-en','support-ru','support-ja'].includes(cmd)&&trusted(event)){
+    const locale=cmd.slice(8)
+    const url='https://tohrumeow.github.io/osu-wave/'+(locale==='en'?'':locale+'/')+'support/'
+    shell.openExternal(url).catch(()=>dialog.showErrorBox('osu!wave',url))
+    return
+  }
   if((cmd==='website'||cmd==='repository'||cmd==='osu')&&trusted(event)){
     const url=cmd==='osu'?'https://osu.ppy.sh/':cmd==='website'?'https://tohrumeow.github.io/osu-wave/':'https://github.com/tohrumeow/osu-wave'
     shell.openExternal(url).catch(()=>dialog.showErrorBox('osu!wave',url))
     return
   }
-  if(cmd==='telegram' && event.sender===win?.webContents){
-    const url='https://t.me/osuwave'
-    shell.openExternal(url).catch(()=>dialog.showErrorBox('Telegram · @osuwave',url))
+  if((cmd==='telegram'||cmd==='tiktok')&&trusted(event)){
+    const url=cmd==='telegram'?'https://t.me/osuwave':'https://www.tiktok.com/@osuwaveuwu'
+    shell.openExternal(url).catch(()=>dialog.showErrorBox('osu!wave',url))
+    return
   }
   if(cmd==='mini')mode(view==='mini'?'full':'mini')
   if(cmd==='bar'||cmd==='full')mode(cmd)
@@ -666,12 +822,19 @@ ipcMain.on('window',(event,cmd)=>{
 })
 if(!app.requestSingleInstanceLock())app.quit()
 else app.whenReady().then(()=>{
+  const firstOpen=require('./startup.cjs').claimLaunch(app.getPath('userData'),freshProfile)
   lastfm=require('./lastfm.cjs').create({dir:app.getPath('userData'),storage:safeStorage,sharedAccess:true,
     open:url=>shell.openExternal(url),notify:state=>send('lastfm',state)})
   app.on('before-quit',()=>lastfm?.stop())
   const openBrowser=url=>shell.openExternal(url)
+  if(cloudEnabled)cloud=require('./cloud-library.cjs').create(app.getPath('userData'),safeStorage,()=>verifiedLibrary)
   identity=require('./identity.cjs')(app.getPath('userData'),safeStorage,openBrowser,undefined,undefined,
-    (signal,ready)=>require('./oauth.cjs').sharedLogin(openBrowser,signal,ready))
+    async(signal,ready)=>{
+      const user=await require('./oauth.cjs').sharedLogin(openBrowser,signal,ready,fetch,cloudEnabled)
+      if(!signal.aborted&&cloud)cloudTicket=user.library
+      return user
+    })
+  if(cloud)identity('info').then(({account})=>cloud.resume(account?.id))
   const ses=session.defaultSession
   const playerPage=pathToFileURL(join(__dirname,'index.html')).href
   const localPlayer=wc=>!!wc&&wc===win?.webContents&&wc.getURL()===playerPage
@@ -695,7 +858,7 @@ else app.whenReady().then(()=>{
     roots=distinctRoots(saved,downloads)
   }catch{roots=[];autoDiscover=true}
   const initialView=startup.atLogin()
-  win=new BrowserWindow({width:1160,height:760,minWidth:820,minHeight:550,frame:false,icon,show:!initialView,
+  win=new BrowserWindow({width:1160,height:760,minWidth:820,minHeight:550,frame:false,icon,show:!initialView&&!firstOpen,
     backgroundColor:'#141416',webPreferences:{preload:join(__dirname,'preload.cjs'),sandbox:true,backgroundThrottling:false}})
   miniLayout=miniWindow.layout(win,screen,join(app.getPath('userData'),'mini-position.json'),wayland)
   if(hasTaskbar){
@@ -726,7 +889,7 @@ else app.whenReady().then(()=>{
   win.on('minimize',()=>{fullscreenMonitor?.stop();restoreClicks()})
   win.on('closed',()=>fullscreenMonitor?.stop())
   for(const name of ['did-start-loading','render-process-gone'])win.webContents.on(name,restoreClicks)
-  for(const name of ['did-start-loading','render-process-gone','destroyed'])win.webContents.on(name,()=>systemCursor?.stop())
+  for(const name of ['did-start-loading','render-process-gone','destroyed'])win.webContents.on(name,()=>{systemCursor?.stop();phoneBridge?.stop()})
   for(const name of ['show','restore','hide','minimize'])win.on(name,watchMini)
   // Audio scheduling stays live in the tray. Notify only the visual layers.
   const visibility=()=>send('windowVisible',win.isVisible()&&!win.isMinimized())
@@ -759,5 +922,6 @@ else app.whenReady().then(()=>{
     }else if(!freshProfile&&initialView==='mini')mode('mini')
     else win.showInactive()
   })
+  if(!initialView&&firstOpen)showLaunchPanel(win,icon)
   win.loadFile(join(__dirname,'index.html'))
 })

@@ -6,10 +6,10 @@ function version(tag){
   const m=/^v?(\d{1,6})\.(\d{1,6})(?:\.(\d{1,6}))?$/i.exec(tag)
   return m&&[+m[1],+m[2],+(m[3]||0)]
 }
-// npm requires unpadded numbers. Our public minor releases use two digits.
+// v1 used padded minor numbers. Starting with v2 use the public v2.1 format.
 function releaseTag(input){
   const [major,minor,patch]=version(input)
-  return 'v'+major+'.'+(minor?String(minor).padStart(2,'0'):'0')+(patch?'.'+patch:'')
+  return 'v'+major+'.'+(major===1&&minor?String(minor).padStart(2,'0'):minor)+(patch?'.'+patch:'')
 }
 
 function buildLabel({version,preview}){

@@ -1,4 +1,58 @@
-const translations=new Map(`Неофициальный плеер для osu!|Unofficial player for osu!|osu! 非公式プレイヤー
+const translations=new Map(`Отправить на телефон|Send to phone|スマホに送信
+Подготовка музыки|Preparing music|音楽を準備中
+Подтвердите приём на телефоне|Accept the transfer on your phone|スマホで転送を承認してください
+Передача на телефон|Sending to phone|スマホに送信中
+Музыка передана на телефон|Music sent to phone|スマホに送信しました
+Откройте osu!wave на телефоне и подключитесь через Connect|Open osu!wave on your phone and pair via Connect|スマホでosu!waveを開きConnectで接続してください
+Телефон отклонил передачу|Transfer declined on phone|スマホで拒否されました
+Время ожидания истекло|Transfer timed out|転送時間切れ
+Телефон не смог импортировать музыку|Import failed on phone|スマホでの読み込みに失敗しました
+Экспорт на телефон|Export to phone|スマホに書き出す
+Перенесите ZIP на телефон и выберите его в импорте osu!wave. Распаковывать не нужно. Если архивов несколько, импортируйте все части вместе.|Copy the ZIP to your phone and select it in osu!wave’s import screen. No need to unzip it. If there are multiple parts, import them all together.|ZIPをスマホに転送し、osu!waveのインポート画面で選んでください。解凍は不要です。複数ある場合はすべて一緒に選択してください。
+Поиск по названию или исполнителю|Search by title or artist|曲名またはアーティストで検索
+Поиск плейлиста|Search playlists|プレイリストを検索
+Все плейлисты|All playlists|すべてのプレイリスト
+Вся локальная библиотека|Entire local library|ローカルライブラリ全体
+Выбрано треков|Selected tracks|選択した曲
+Треки в архиве|Tracks to export|書き出す曲
+Недоступно|Unavailable|利用不可
+Нет совпадений|No matches|一致なし
+Нет локальных плейлистов|No playlists with local tracks|ローカル曲のあるリストはありません
+Нет локальных треков|No local tracks|ローカル曲はありません
+Сохранить ZIP|Save ZIP|ZIPを保存
+Показать в папке|Show in folder|フォルダで表示
+Выберите папку для архива|Choose a destination folder|保存先フォルダを選択
+Готово. Архивов|ZIP files saved|保存したZIP数
+Обновите библиотеку или выберите меньше треков|Refresh the library or select fewer tracks|ライブラリを更新するか、曲数を減らしてください
+Не удалось сохранить ZIP|Could not save ZIP|ZIPを保存できませんでした
+Живая волна|Live waveform|ライブ波形
+Реагирует на музыку с ПК. Нужны включённые анимации.|Reacts to local music. Requires interface animations.|ローカルの音楽に反応します。画面アニメーションをオンにしてください。
+Комната|Room|ルーム
+Убрать из любимых|Remove from favorites|お気に入りから削除
+Скин хитсаундов|Hitsound skin|ヒットサウンドのスキン
+Использовать только хитсаунды скина|Use skin hitsounds only|スキンのヒットサウンドのみ使用
+Связь с музыкой|Link to music volume|音楽の音量と連動
+Независимо|Independent|個別
+Сохранять разницу|Keep volume difference|音量差を維持
+Удары по таймингам карты. Звуки карты отключены. Недостающие звуки заменяются встроенными.|Beatmap timing with map samples off. Missing skin sounds use built-in sounds.|マップのタイミングで再生し、マップ音は使いません。スキンにない音は内蔵音で補います。
+Подключите телефон к одной сети с компьютером. Доступ к музыке откроется после подтверждения.|Connect your phone to the same network as your PC. Confirm access before sharing your music.|同じネットワークに接続し、確認後に音楽を共有します。
+Создать QR-код|Create QR code|QRコードを作成
+Скопировать приглашение|Copy invitation|招待をコピー
+Код с телефона|Phone code|スマホのコード
+Обновить каталог|Sync library|ライブラリを同期
+Новый QR|New QR|新しいQR
+Не удалось подключиться. Проверьте сеть и библиотеку.|Could not connect. Check your network and library.|接続できません。ネットワークとライブラリを確認してください。
+Вернуть звук на ПК|Play on PC|PCで再生
+Звук на телефоне|Play on phone|スマホで再生
+Телефон готов|Phone ready|スマホ接続済み
+Включите управление с ПК в Connect на телефоне.|Enable PC controls in Connect on your phone.|スマホのConnectでPC操作を有効にしてください。
+Проверьте адрес и введите код с вашего телефона.|Check the address and enter the code from your phone.|アドレスを確認してスマホのコードを入力してください。
+Откройте QR камерой телефона. Код действует две минуты.|Scan with your camera within two minutes.|2分以内にカメラで読み取ってください。
+Создайте новый QR-код.|Create a new QR code.|新しいQRコードを作成してください。
+Выберите локальный трек и скорость 1×.|Choose a local song and 1× speed.|ローカル曲と等速を選択してください。
+Звук возвращён на ПК|Audio switched back to PC|PCでの再生に戻りました
+Нет адреса локальной сети.|No local network address.|ローカルアドレスがありません。
+Неофициальный плеер для osu!|Unofficial player for osu!|osu! 非公式プレイヤー
 Галерея osu!|osu! gallery|osu! ギャラリー
 После подключения Last.fm можно отдельно разрешить передачу текущего трека и истории. Уходят только данные прослушивания — исполнитель, название, длительность и время начала. Превью и пути к файлам не передаются.|After linking Last.fm, choose whether to share now playing or save listens. Only the artist, title, duration and start time are shared. Previews and file paths stay private.|Last.fm との連携後、再生中の曲の表示と履歴の記録を個別に選べます。送信するのはアーティスト名、曲名、長さ、再生開始時刻のみです。試聴とファイルパスは送信しません。
 Сейчас играет в Last.fm|Show now playing on Last.fm|Last.fm に再生中の曲を表示
@@ -310,7 +364,7 @@ Nightcore · ×1,5 с повышением тона|Nightcore · ×1.5 with high
 Приглашение друга|Invitation from a friend|友達からの招待
 Код комнаты|Room code|ルームコード
 Войти|Join|参加
-Для комнат ow2 сервер osu!wave на Vercel получает IP и передаёт зашифрованные команды. В комнатах ow1 используются PeerJS, Google STUN и по выбору ваш TURN. В этом режиме собеседник может видеть ваш IP. До подтверждения собеседники видят ник и ID друг друга. После подтверждения друг видит текущую карту и добавленные вручную треки. Также передаются контрольная сумма записи и команды воспроизведения. Discord получает код только при включённом приглашении.|For ow2 rooms, the osu!wave server on Vercel sees your IP and relays encrypted commands. In ow1 rooms, PeerJS, Google STUN and optionally your TURN server are used. The other listener may see your IP in this mode. Listeners exchange osu! names and IDs before approval. After approval, your friend sees the current beatmap and manually queued tracks. The app also shares a recording checksum and playback controls. Discord receives the code only if invites are enabled.|ow2 では Vercel の osu!wave サーバーが IP を取得し暗号化した操作を中継します。ow1 では PeerJS、Google STUN、任意の TURN を使用し、相手に IP が見える場合があります。承認前に osu! の名前と ID を交換します。承認後は再生中のマップ、手動でキューに追加した曲、音源のチェックサムと再生操作を共有します。招待時のみ Discord にコードが送られます。
+Для комнат ow2 сервер osu!wave на Vercel получает IP и передаёт зашифрованные команды. В комнатах ow1 используются PeerJS, Google STUN и по выбору ваш TURN. В этом режиме собеседник может видеть ваш IP. До подтверждения собеседники видят ник и ID друг друга. После подтверждения друг видит текущую карту, активный плейлист и добавленные вручную треки. Всю очередь библиотеки можно открыть отдельно. При автозагрузке зеркало видит IP и ID набора карт. Также передаются контрольная сумма записи и команды воспроизведения. Discord получает код только при включённом приглашении.|For ow2 rooms, the osu!wave server on Vercel sees your IP and relays encrypted commands. In ow1 rooms, PeerJS, Google STUN and optionally your TURN server are used. The other listener may see your IP in this mode. Listeners exchange osu! names and IDs before approval. After approval, your friend sees the current beatmap, active playlist and manually queued tracks. Sharing the full library queue is optional. Automatic downloads reveal your IP and beatmap set ID to the mirror. The app also shares a recording checksum and playback controls. Discord receives the code only if invites are enabled.|ow2 では Vercel の osu!wave サーバーが IP を取得し暗号化した操作を中継します。ow1 では PeerJS、Google STUN、任意の TURN を使用し、相手に IP が見える場合があります。承認前に osu! の名前と ID を交換します。自動ダウンロード時、ミラーに IP とマップセット ID が送られます。ライブラリの全キューは任意で共有できます。承認後は再生中のマップ、プレイリスト、手動でキューに追加した曲、音源のチェックサムと再生操作を共有します。招待時のみ Discord にコードが送られます。
 По умолчанию команды идут через реле osu!wave (ow2). Для кодов с префиксом P- или ow1- используются PeerJS и Google STUN, собеседник может видеть ваш IP. Музыка остаётся на устройстве.|By default, osu!wave relays commands (ow2). Codes starting with P- or ow1- use PeerJS and Google STUN and may reveal your IP to the other listener. Music stays on your device.|通常は osu!wave リレー（ow2）を使用します。P- または ow1- は PeerJS と Google STUN を使用し、相手に IP が見えることがあります。音楽は端末に残ります。
 Плавные переходы у ведущего временно отключаются. Если карты нет, плеер дождётся следующей.|Crossfade pauses during the session. If a map is missing, the player waits for the next one.|参加中はクロスフェードが無効になります。マップがない場合は次の曲を待ちます。
 Код на 10 минут|Code valid for 10 minutes|10 分間有効なコード
@@ -318,6 +372,93 @@ Nightcore · ×1,5 с повышением тона|Nightcore · ×1.5 with high
 Разрешить вход через активность Discord|Allow joining from Discord activity|Discord のアクティビティからの参加を許可
 Сверьте эти символы с другом|Check that your codes match|友達とコードが一致するか確認してください
 Принять|Accept|承認
+P2P · Доступ через интернет без VPN|P2P · Internet access without VPN|P2P · VPN不要のインターネット接続
+Для облачной библиотеки войдите через osu! заново на обоих устройствах.|Sign in with osu! again on both devices for cloud sync.|クラウド同期には両方の端末でosu!に再ログインしてください。
+Синхронизация недоступна. Можно использовать QR.|Sync unavailable. You can use QR.|同期できません。QRを利用できます。
+Лимит запросов. Синхронизация продолжится автоматически.|Request limit reached. Sync will resume automatically.|リクエスト上限に達しました。同期は自動的に再開します。
+Список слишком большой. Используйте QR.|Library too large. Use QR.|リストが大きすぎます。QRを使ってください。
+Библиотека телефона|Phone library|スマホのライブラリ
+Удалить облачный список|Delete cloud list|クラウドリストを削除
+Удалить облачный список и остановить синхронизацию до следующего входа?|Delete the cloud list and stop syncing until you sign in again?|クラウドリストを削除し次のログインまで同期を停止しますか？
+Как работает перенос музыки|How music transfer works|音楽の転送について
+Это похоже на перенос своего MP3 на телефон. По QR вы получаете аудио с вашего ПК из карт, установленных в osu!stable или osu!lazer. Вход в игру сам по себе не открывает доступ ко всем песням.|Like copying your own MP3, QR transfers audio from maps installed in osu!stable or osu!lazer on your PC. Signing in alone does not unlock songs.|自分のMP3を移すように、QRでPCのosu!stableまたはosu!lazerにある曲を転送します。ログインだけで曲は増えません。
+Чтобы не создавать лишний трафик, дома выбирайте прямой перенос. Вне дома можно восстановить выбранные песни из последнего списка. Телефон скачает карту с hinai или Mino, сверит аудио и удалит архив. Это расходует интернет.|Use direct transfer at home to save data. Away from home, your phone can download selected maps from hinai or Mino using the last synced list, verify audio and discard the archive. This uses data.|通信量を抑えるには自宅で直接転送してください。外出先では最後のリストから選んだマップをhinai / Minoから取得し、音声を確認してアーカイブを削除します。通信量が発生します。
+Уважайте права авторов. Копируйте только разрешённую музыку для личного прослушивания. Наличие карты не даёт разрешения на распространение записи.|Respect creators. Only copy music you have permission to use for personal listening. Installing a map grants no permission to redistribute its audio.|作者の権利を尊重し、許可された音楽だけを個人で利用してください。マップの所持は再配布の許可ではありません。
+В Preview после входа через osu! сервер выдаёт ключ синхронизации. В Supabase сохраняются ID карт, названия, исполнители, размеры, контрольные суммы и отметки частых прослушиваний. Аудио и пути остаются на ПК. Удалить список можно в Connect.|In Preview, signing in with osu! issues a sync key. Supabase stores map IDs, titles, artists, sizes, checksums and frequently played flags. Audio and paths stay on your PC. Delete the list in Connect.|プレビューではosu!ログイン時に同期キーが発行され、SupabaseにマップID、曲名、アーティスト、サイズ、チェックサム、よく聴く曲の印を保存します。音声とパスはPCに残ります。Connectでリストを削除できます。
+QR-код для подключения телефона|Phone pairing QR code|スマホ接続用QRコード
+Запомнить телефон на этом ПК|Remember this phone on this PC|このPCにスマホを登録する
+На этом ПК доступен только один сеанс.|This PC can only connect for one session.|このPCでは今回のみ接続できます。
+Ещё можно выбрать поиск ПК по профилю osu! на телефоне.|You can also find this PC by osu! profile on your phone.|スマホのosu!プロフィールからPCを探すこともできます。
+Текущий телефон потеряет доступ. Скачанная музыка останется на нём.|This phone will lose access. Downloaded music will stay on it.|今のスマホは接続できなくなります。保存済みの曲は残ります。
+Настройки подключения|Connection settings|接続設定
+Сеть ПК|PC network|PCのネットワーク
+Качество AAC|AAC quality|AAC音質
+Поиск по профилю osu! в этой сети|Find this PC by osu! profile on this network|同じネットワークでosu!プロフィールから探す
+Для доступа вне дома запомните телефон и оставьте плеер открытым. Возможен расход мобильного трафика.|To listen away from home, remember your phone and leave the player running. Mobile data may be used.|外出先で聴くにはスマホを登録し、プレーヤーを起動しておいてください。モバイル通信量が発生する場合があります。
+Свой адрес или VPN|Custom address or VPN|独自アドレスまたはVPN
+Для VPN выберите её адрес в списке сетей. Для прямого доступа укажите внешний адрес и уже настроенный TCP-порт.|For VPN, choose its address in the network list. For direct access, enter your external address and a configured TCP port.|VPNのアドレスはネットワーク一覧から選択してください。直接接続する場合は外部アドレスと設定済みのTCPポートを入力します。
+Библиотека через аккаунт osu!|Library via osu! account|osu!アカウントで同期
+Войдите на обоих устройствах. Синхронизируется список карт без аудио. На телефоне откройте «Моя библиотека с ПК» и выберите треки.|Sign in on both devices to sync the beatmap list without audio. Open My PC library on your phone to choose tracks.|両方の端末でログインしてマップ一覧のみを同期します。スマホで「PCのライブラリ」を開いて曲を選択してください。
+При первом подключении нужен общий роутер. На ПК можно использовать кабель. QR-код одноразовый, не пересылайте его и ссылку другим людям.|Use the same router for the first connection. Your PC can use Ethernet. Keep the single-use QR code and invitation link private.|初回は同じルーターに接続してください。PCは有線でも使えます。使い捨てのQRコードとリンクは他人に渡さないでください。
+Пока плеер на ПК открыт, слушайте музыку с компьютера или скачивайте её на телефон. Для прослушивания без сети заранее сохраните нужные треки.|Keep the desktop player open to stream or download music on your phone. Save tracks in advance for offline listening.|PCプレーヤーを開いている間はスマホで再生やダウンロードができます。オフラインで聴くには事前に曲を保存してください。
+При восстановлении без ПК телефон скачивает карты с hinai или Mino и сохраняет совпавшее аудио. Это расходует интернет. Копируйте только музыку, которую вправе сохранять.|Restoring without your PC downloads beatmaps from hinai or Mino and keeps matching audio. This uses data. Only save music you have permission to copy.|PCなしで復元する場合はhinaiまたはMinoからマップを取得し、一致した音声だけを保存します。通信量が発生します。許可された音楽だけを保存してください。
+Заменить телефон|Replace phone|スマホを変更
+Телефон подключён|Phone connected|スマホに接続しました
+Введите код с телефона|Enter the code on your phone|スマホのコードを入力
+Проверяем библиотеку|Checking your library|ライブラリを確認中
+Дождитесь окончания поиска карт.|Wait for the beatmap scan to finish.|マップの読み込みが終わるまでお待ちください。
+Добавьте музыку на ПК|Add music on your PC|PCに音楽を追加
+Откройте папку osu!stable или osu!lazer с установленными картами. Превью по ссылке передать нельзя.|Open the osu!stable or osu!lazer folder containing installed beatmaps. Link previews cannot be transferred.|マップがインストールされたosu!stableまたはosu!lazerのフォルダーを開いてください。リンクの試聴曲は転送できません。
+Нет локальной сети|No local network|ネットワーク未接続
+Подключите компьютер и телефон к одному роутеру и повторите проверку.|Connect your computer and phone to the same router and check again.|PCとスマホを同じルーターに接続して再確認してください。
+Телефон сохранён|Phone saved|登録済みのスマホ
+Вернитесь в сеть, где вы связывали устройства. Затем откройте «С ПК» на телефоне.|Reconnect to the network you paired on. Then open From PC on your phone.|登録時のネットワークに再接続し、スマホで「PCから」を開いてください。
+Музыка с ПК на телефоне|Your PC music on your phone|PCの音楽をスマホで
+Слушайте треки с компьютера или скачивайте их для офлайна. Для первого подключения нужна общая сеть Wi-Fi. Вход в osu! не требуется.|Stream from your PC or download tracks for offline listening. Use the same Wi-Fi for the first connection. No osu! login needed.|PCから再生したり、オフライン用に曲を保存したりできます。初回は同じWi-Fiを使用します。osu!へのログインは不要です。
+Отсканируйте QR-код|Scan the QR code|QRコードをスキャン
+В osu!wave на телефоне нажмите «Сканировать QR-код» или откройте «С ПК» → «Подключиться по QR». Затем введите здесь шесть цифр с телефона.|In osu!wave on your phone, tap Scan QR code or choose From PC → Use QR code. Enter the six digits shown on your phone here.|スマホのosu!waveで「QRコードをスキャン」または「PCから」→「QRコードで接続」を選び、スマホに表示される6桁の数字をここに入力してください。
+Сверьте отпечаток на обоих экранах. Если он совпадает, введите шесть цифр с телефона.|Compare the fingerprint on both screens. If it matches, enter the six digits shown on your phone.|両方の画面のフィンガープリントが一致したら、スマホに表示された6桁の数字を入力してください。
+Нужен новый QR-код|New QR code needed|新しいQRコードが必要です
+Приглашение истекло или запрос отклонён. Создайте новый код и отсканируйте его ещё раз.|The invitation expired or the request was declined. Create and scan a new code.|招待が失効したか拒否されました。新しいコードを作成して読み取ってください。
+Нет ответа от телефона|Phone not responding|スマホからの応答がありません
+Откройте «С ПК» на телефоне. Если соединение прервалось, отключите сеанс на телефоне и подключитесь снова.|Open From PC on your phone. If the connection dropped, disconnect there and reconnect.|スマホで「PCから」を開きます。接続が切れた場合はスマホでセッションを終了し、再接続してください。
+Телефон привязан|Phone paired|ペアリング済み
+Откройте «С ПК» на телефоне и выберите свой компьютер. Для доступа к библиотеке оставьте плеер открытым.|Open From PC on your phone and connect to this PC. Leave the player open to access your library.|スマホで「PCから」を開き、このPCに接続してください。ライブラリを利用するにはプレーヤーを開いたままにします。
+Выбирайте треки на телефоне. Чтобы передать звук с компьютера, включите «Управление с ПК» на телефоне.|Choose music on your phone. To send audio from your computer, enable Control playback from PC on your phone.|スマホで曲を選べます。PCの音声を転送するにはスマホで「PCから操作」をオンにしてください。
+Включите локальный трек на скорости 1×. Очередь и управление останутся на компьютере.|Play a local track at 1× speed. Your queue and controls stay on the PC.|ローカル曲を等速で再生してください。キューと操作はPCに残ります。
+Управляйте музыкой на компьютере. При потере связи звук вернётся на ПК.|Control playback from your computer. If the connection drops, audio will return to the PC.|PCで再生を操作します。接続が切れると音声はPCに戻ります。
+Осталось|Time left|残り
+Доступно треков|Available tracks|利用可能な曲
+Скопируйте приглашение и вставьте его в Connect на телефоне.|Copy the invitation and paste it into Connect on your phone.|招待をコピーしてスマホのConnectに貼り付けてください。
+Проверьте папки osu! и дождитесь окончания поиска карт.|Check your osu! folders and wait for the scan to finish.|osu!のフォルダーを確認し、読み込み完了までお待ちください。
+Сеть изменилась. Выберите доступную сеть в настройках подключения.|Network changed. Choose an available network in connection settings.|ネットワークが変わりました。接続設定でネットワークを選択してください。
+Проверьте внешний адрес и TCP-порт.|Check the external address and TCP port.|外部アドレスとTCPポートを確認してください。
+Войдите в тот же аккаунт osu!, что и при привязке.|Sign in to the osu! account used when pairing.|ペアリング時のosu!アカウントにログインしてください。
+Срок привязки истёк. Забудьте телефон и подключите его заново.|Pairing expired. Forget the phone and pair it again.|登録の有効期限が切れました。スマホを削除して再登録してください。
+Код не подошёл или время истекло.|The code was incorrect or expired.|コードが正しくないか期限切れです。
+Каталог обновлён|Library updated|ライブラリを更新しました
+Создаём QR-код…|Creating QR code…|QRコードを作成中…
+Приглашение скопировано|Invitation copied|招待をコピーしました
+Подключить телефон|Connect phone|スマホを接続
+Телефон сможет слушать и скачивать музыку, пока плеер открыт, в том числе вне дома.|Your phone can play and download music while the player is open, including away from home.|プレーヤーの起動中は外出先でもスマホで音楽を再生・保存できます。
+Разрешить доступ вне дома|Allow access away from home|外出先からの接続を許可
+Дополнительные настройки|Advanced settings|詳細設定
+Сначала добавьте карты в библиотеку ПК или откройте «Мои карты osu!» на телефоне.|Add maps to the PC library or open My osu! maps on your phone.|PCにマップを追加するか、スマホで自分のosu!マップを開いてください。
+На телефоне откройте Connect → Найти ПК по профилю osu! или отсканируйте QR. Приглашение действует две минуты.|On your phone, open Connect → Find PC by osu! profile or scan the QR code within two minutes.|2分以内にスマホでConnect → osu!プロフィールでPCを検索を選ぶかQRコードを読み取ってください。
+Телефон подключён. Выбирайте песни на телефоне.|Phone connected. Choose songs on your phone.|接続済みです。スマホで曲を選択してください。
+Включить поиск и QR|Enable discovery and QR|検索とQRを有効にする
+Нажмите «Найти ПК по профилю osu!» на телефоне. Поиск активен две минуты.|Tap “Find PC by osu! profile” on your phone within two minutes.|2分以内にスマホで「osu!プロフィールでPCを検索」をタップしてください。
+Сверьте отпечаток на обоих экранах, затем введите код с телефона.|Match the fingerprint on both screens, then enter the phone code.|両方の画面で指紋を確認し、スマホのコードを入力してください。
+Запомнить телефон и запускать Connect вместе с плеером|Remember phone and start Connect with the player|スマホを記憶して起動時にConnectを開始
+Найти по профилю osu! без QR в этой сети|Find by osu! profile on this network without QR|このネットワークでosu!プロフィールから探す
+Доступ вне дома|Remote access|外出先からの接続
+Для личной VPN выберите её адрес выше. Для прямого соединения укажите свой внешний IPv4 или DNS и доступный TCP-порт. Роутер автоматически не настраивается.|For a private VPN, select its address above. For direct access enter your public IPv4 or DNS name and reachable TCP port. Router settings stay unchanged.|VPNのアドレスを上で選択。直接接続には公開IPv4またはDNSとTCPポートを指定してください。ルーター設定は変更しません。
+Подключить снова|Reconnect|再接続
+Забыть телефон|Forget phone|スマホを削除
+Отключить и забыть|Disconnect and forget|切断して削除
+Телефон привязан. Откройте Connect на телефоне.|Phone paired. Open Connect on your phone.|スマホのConnectを開いてください。
+Для поиска по профилю войдите в osu! на ПК.|Sign in to osu! on this PC to enable discovery.|このPCでosu!にログインしてください。
+Разрешить|Allow|許可
 Отклонить|Decline|拒否
 Открыть карту|Open beatmap|マップを開く
 Выйти из комнаты|Leave room|退出
@@ -326,11 +467,21 @@ Nightcore · ×1,5 с повышением тона|Nightcore · ×1.5 with high
 Чтобы создать комнату или войти, подключите аккаунт osu!. Друг увидит ваш ник и ID.|Sign in to osu! to create or join a room. Your friend will see your username and ID.|ルームの作成・参加には osu! へのログインが必要です。相手にユーザー名と ID が表示されます。
 Ведущий комнаты|Room host|ホスト
 Гость комнаты|Listener|リスナー
+Можно выбирать треки|You can choose tracks|曲を選択できます
 Разрешить гостю переключать треки|Allow the listener to change tracks|リスナーに曲の切り替えを許可
+Плейлист комнаты|Room playlist|ルームのプレイリスト
+Показывать всю очередь, включая треки из библиотеки|Share the full queue, including library tracks|ライブラリの曲を含むキュー全体を共有
+Загружать недостающие треки с зеркала|Download missing songs from a mirror|不足している曲をミラーからダウンロード
+Гость видит активный плейлист и добавленные в очередь треки. Зеркало получает ID карты и ваш IP.|The listener sees the active playlist and manually queued tracks. The mirror receives the map ID and your IP address.|リスナーには再生中のプレイリストとキューに追加した曲が表示されます。ミラーにはマップIDとIPアドレスが送信されます。
+Ведущий может разрешить гостю выбирать музыку.|The host can let the listener choose songs.|ホストはリスナーに選曲を許可できます。
+Выбор трека недоступен. Проверьте разрешение ведущего и версию плеера.|Song selection unavailable. Check the host’s permission and player version.|選曲できません。ホストの許可とアプリのバージョンを確認してください。
+Запрос отправлен ведущему|Sent your request to the host|ホストにリクエストを送信しました
+Загружаем трек с зеркала…|Downloading from a mirror…|ミラーからダウンロード中…
+Трек недоступен у ведущего|Track unavailable on the host’s device|ホストの端末で再生できません
 Очередь ведущего|Host’s queue|ホストのキュー
 Предыдущая страница|Previous page|前のページ
 Следующая страница|Next page|次のページ
-В библиотеке нажмите «…» у трека и выберите «Играть следующим» или «В конец очереди». Друг увидит очередь здесь.|In Library, click … on a track and choose Play next or Add to end of queue. Your friend will see the queue here.|ライブラリで曲の「…」を開き、「次に再生する」または「キューの最後に追加」を選ぶと、ここにキューが表示されます。
+Запустите плейлист, чтобы показать его гостю целиком. В библиотеке добавляйте треки через «…» или откройте всю очередь.|Play a playlist to share it in full. In Library, use … to queue tracks or share the whole queue.|プレイリストを再生すると全曲を共有します。ライブラリでは「…」で曲を追加するか、キュー全体を共有できます。
 Скачать на osu!|Get on osu!|osu! で入手
 Закрыть комнату|End room|ルームを終了
 К плееру|Back to player|プレイヤーに戻る
@@ -384,7 +535,7 @@ Discord не принял приглашение. Отправьте код др
 Войти удалось. Обновите подборки.|Signed in. Refresh to load your lists.|ログイン済みです。リストを更新してください。
 На этом компьютере|On this computer|この PC 上のデータ
 Избранное, плейлисты, история и пути к файлам хранятся на устройстве. При общем входе в Last.fm авторизация и выбранные вами данные прослушивания проходят через сервер osu!wave на Vercel. Встроенной аналитики и рекламных трекеров нет.|Favorites, playlists, history and paths are stored locally. Shared Last.fm sign-in routes authorization and the listening data you enable through the osu!wave server on Vercel. There are no built-in analytics or ad trackers.|お気に入り、プレイリスト、履歴とパスは端末に保存されます。Last.fm 共通ログインでは認証と許可した再生データが Vercel の osu!wave サーバーを経由します。分析や広告トラッカーはありません。
-Вход открывает osu.ppy.sh в браузере. Сервис osu!wave проверяет профиль через OAuth и возвращает в плеер только ID и ник. Вводите пароль только на osu.ppy.sh.|Sign in at osu.ppy.sh in your browser. The osu!wave service verifies your profile via OAuth and returns only your ID and username to the player. Enter your password only on osu.ppy.sh.|ブラウザーの osu.ppy.sh でログインします。osu!wave は OAuth で本人確認し、ID とユーザー名だけをプレイヤーに返します。パスワードは osu.ppy.sh でのみ入力してください。
+Вход открывает osu.ppy.sh в браузере. Сервис osu!wave проверяет профиль через OAuth и возвращает в плеер ID и ник. Вводите пароль только на osu.ppy.sh.|Sign in at osu.ppy.sh in your browser. The osu!wave service verifies your profile via OAuth and returns your ID and username to the player. Enter your password only on osu.ppy.sh.|ブラウザーの osu.ppy.sh でログインします。osu!wave は OAuth で本人確認し、ID とユーザー名をプレイヤーに返します。パスワードは osu.ppy.sh でのみ入力してください。
 Другой способ входа (OAuth)|Alternative sign-in (OAuth)|別のログイン方法 (OAuth)
 Для OAuth вход проходит в браузере. Локальный адрес 127.0.0.1 принимает одноразовый ответ. Плеер отправляет Client ID и Client Secret только на osu.ppy.sh, не сохраняет их и токены. Плеер запрашивает отзыв токена после проверки ID.|OAuth uses your browser and a one-time callback on 127.0.0.1. The player sends the Client ID and Client Secret only to osu.ppy.sh and does not save them or tokens. It requests token revocation after verifying your ID.|ブラウザーでログインし、127.0.0.1 で一度だけ応答を受け取ります。Client ID と Client Secret は osu.ppy.sh にのみ送信します。これらとトークンは保存せず、ID 確認後に失効を要求します。
 Поиск отправляет ник или ID на osu!. Плеер хранит на устройстве копию профиля и публичных подборок. Чтобы удалить её, откройте меню профиля и выйдите из osu!wave. При запуске данные старше суток обновляются автоматически.|Search sends a name or ID to osu!. The player keeps a copy of your profile and public lists on this device. To delete it, sign out of osu!wave from the profile menu. Data older than a day refreshes at startup.|検索時に名前か ID を osu! に送信します。プロフィールと公開リストは端末に保存されます。削除するにはプロフィールメニューから osu!wave をログアウトしてください。1日を過ぎたデータは起動時に更新します。
@@ -503,11 +654,11 @@ Discord не принял статус. Если ошибка повторитс
 Курсор Windows|Windows cursor|Windows カーソル
 Включить в Windows|Use in Windows|Windows で使う
 Только в плеере|Use in player only|プレイヤー内のみ
-Оставить до выхода|Keep until quit|終了まで使用
-Нажмите «Оставить до выхода» в течение 15 секунд, иначе Windows вернёт прежний курсор.|Click “Keep until quit” within 15 seconds or Windows will restore your previous cursor.|15 秒以内に「終了まで使用」を押さないと、元のカーソルに戻ります。
-Курсор включён во всей Windows. Он работает и в трее. Прежний курсор вернётся при полном выходе из osu!wave.|Active across Windows, even while osu!wave is in the tray. Your previous cursor returns when you quit osu!wave.|タスクトレイに最小化しても Windows 全体で有効です。osu!wave を終了すると元のカーソルに戻ります。
+Запомнить|Remember|記憶する
+Нажмите «Запомнить» за 15 секунд, чтобы включать этот курсор при запуске osu!wave.|Click “Remember” within 15 seconds to apply this cursor every time osu!wave starts.|15 秒以内に「記憶する」を押すと、次回の起動時も適用されます。
+Курсор Windows сохранён. При выходе вернётся прежний, при следующем запуске включится выбранный.|Windows cursor saved. Quitting restores the previous cursor. Starting osu!wave applies your choice again.|Windows のカーソルを記憶しました。終了時に元に戻し、次回起動時に再適用します。
 Ошибка курсора. Проверьте схему указателей в настройках мыши Windows.|Pointer error. Check the pointer scheme in Windows mouse settings.|マウスの設定で Windows のポインターを確認してください。
-Включите курсор и за 15 секунд нажмите «Оставить до выхода». Он будет работать во всей Windows, даже когда плеер свёрнут в трей.|Click “Use in Windows”, then “Keep until quit” within 15 seconds. The cursor stays active across Windows even when osu!wave is in the tray.|「Windows で使う」を押し、15 秒以内に「終了まで使用」を選びます。タスクトレイに最小化しても Windows 全体で有効です。
+Включите курсор в Windows. Нажмите «Запомнить», чтобы применять его при каждом запуске плеера.|Try the cursor in Windows. Click “Remember” to apply it whenever osu!wave starts.|Windows で試し、「記憶する」を押すと毎回の起動時に適用されます。
 Найти текст|Find lyrics|歌詞を検索
 Если нет в LRCLIB, искать в Lyrics.ovh|If missing in LRCLIB, search Lyrics.ovh|LRCLIB にない場合は Lyrics.ovh で検索
 Для поиска выбранные сервисы получат название и исполнителя. Свой текст имеет приоритет.|Selected services receive the title and artist. Your lyrics take priority.|選択したサービスに曲名とアーティスト名を送信します。自分の歌詞を優先します。
@@ -624,6 +775,7 @@ NC   ×1,5|NC   ×1.5|NC   1.5倍速
 Пройти обучение|Take the tour|使い方を試す
 Пропустить|Skip|スキップ
 Сайт проекта|Website|ウェブサイト
+Поддержать автора|Support the creator|作者を応援
 Автопроверка обновлений|Automatic update checks|更新の自動確認
 Откуда берётся музыка?|Where does the music come from?|曲はどこから読み込まれますか？
 osu!wave — бесплатный независимый плеер для сообщества osu!. Он собирает музыку из скачанных карт в одну библиотеку на вашем устройстве. Проект не связан с командой osu! или ppy.|osu!wave is a free, independent player for the osu! community. It brings music from your downloaded beatmaps into one library on your device. The project is unaffiliated with the osu! team or ppy.|osu!wave は osu! コミュニティ向けの無料の非公式プレイヤーです。ダウンロード済みの譜面の音楽を端末内のライブラリにまとめます。osu! チームや ppy とは独立したプロジェクトです。
@@ -754,6 +906,9 @@ osu!wave — бесплатный независимый плеер для со�
 Акцент|Accent|強調色
 Оттенок|Tint|色合い
 Декор|Motif|飾り
+Плеер|Player|プレーヤー
+Фон плеера|Player background|プレーヤーの背景
+Не удалось открыть фон|Could not open wallpaper|背景を読み込めません
 Свой фон|Custom image|画像を選択
 Обложка карты|Beatmap art|マップの背景
 Затемнение фона|Background dim|背景の暗さ

@@ -80,6 +80,7 @@ final class Appearance {
         Crop crop=new Crop(bitmap);
         crop.read(prefs,home.getResources().getConfiguration().orientation==2);
         root.setBackground(crop);
+        if(home.tablet!=null)home.tablet.style();
     }
     void adjust(){
         if(editor!=null||!(root.getBackground() instanceof Crop))return;
@@ -135,10 +136,13 @@ final class Appearance {
     }
     void resume(){
         active=true;
-        int n=prefs.getInt("background",3),id=++revision;
-        root.setBackground(swatch(n>=0&&n<colors.length?n:3));
-        if(n==-1)worker.execute(()->{
-            Bitmap b=sample(wallpaper,1440);
+        int n=prefs.getInt("background",0),id=++revision;
+        if(home.tablet==null&&(home.design.desktop()||home.design.vinyl()||n==0))
+            root.setBackground(home.design.desktop()?home.design.desktopStage():home.design.hero(home.design.vinyl(),home.design.variant()));
+        else root.setBackground(home.design.desktop()||home.design.vinyl()||n==0?home.design.surface():swatch(n>=0&&n<colors.length?n:0));
+        if(home.tablet!=null)home.tablet.style();
+        if(n==-1&&!home.design.desktop()&&!home.design.vinyl())worker.execute(()->{
+            Bitmap b=sample(wallpaper,2560);
             if(b!=null)home.runOnUiThread(()->{if(active&&id==revision)draw(b);});
         });
     }
@@ -160,8 +164,56 @@ final class Appearance {
         opts.inSampleSize=1;
         while(size/opts.inSampleSize>edge)opts.inSampleSize*=2;
         opts.inJustDecodeBounds=false;
-        opts.inPreferredConfig=Bitmap.Config.RGB_565;
-        return BitmapFactory.decodeFile(f.getPath(),opts);
+        opts.inPreferredConfig=edge>500?Bitmap.Config.ARGB_8888:Bitmap.Config.RGB_565;
+        Bitmap image=BitmapFactory.decodeFile(f.getPath(),opts);
+        if(image==null||edge<=500)return image;
+        try{
+            android.media.ExifInterface exif=new android.media.ExifInterface(f.getPath());
+            int turn=exif.getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION,1);
+            if(turn>1&&turn<=8){
+                Matrix m=new Matrix();
+                if(turn==2||turn==4||turn==5||turn==7)m.setScale(-1,1);
+                m.postRotate(turn==3||turn==4?180:turn==6||turn==7?90:turn==5||turn==8?-90:0);
+                return Bitmap.createBitmap(image,0,0,image.getWidth(),image.getHeight(),m,true);
+            }
+        }catch(IOException ignored){}
+        return image;
+    }
+    private void install(File next,Bitmap image,String credit){
+        if(!next.renameTo(wallpaper)){
+            next.delete();home.toast(t(R.string.load_error));return;
+        }
+        ++revision;
+        SharedPreferences.Editor change=prefs.edit().putInt("background",-1).putString("artCredit",credit)
+            .putBoolean("desktopStyle",false).putBoolean("vinylStyle",false);
+        for(String key:new String[]{"wallPortrait","wallLandscape"})
+            change.remove(key+"X").remove(key+"Y").remove(key+"Z");
+        change.apply();
+        home.design.resetIntro();home.refresh();draw(image);
+        if(dialog!=null)dialog.dismiss();
+        if(active)adjust();else root.post(()->{if(active)adjust();});
+    }
+    void custom(Uri uri){
+        int request=++generation;
+        worker.execute(()->{
+            File copy=null;
+            try{
+                copy=File.createTempFile("personal-",".img",home.getFilesDir());
+                try(InputStream in=home.getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(copy)){
+                    if(in==null)throw new IOException();
+                    Maps.copy(in,out,24*Maps.MB);
+                }
+                Bitmap image=sample(copy,2560);
+                if(image==null)throw new IOException();
+                File result=copy;
+                home.runOnUiThread(()->{
+                    if(request!=generation||home.isDestroyed()){result.delete();return;}
+                    install(result,image,t(R.string.own_wallpaper));
+                });
+                copy=null;
+            }catch(Exception e){home.runOnUiThread(()->home.toast(t(R.string.load_error)));}
+            finally{if(copy!=null)copy.delete();}
+        });
     }
     static boolean allowed(String link){
         return link.startsWith("https://assets.ppy.sh/contests/")||link.startsWith("https://assets.ppy.sh/media/")||
@@ -181,29 +233,19 @@ final class Appearance {
                 conn=(HttpURLConnection)new URL(link.replace(" ","%20")).openConnection();
                 conn.setInstanceFollowRedirects(false);
                 conn.setConnectTimeout(6000);conn.setReadTimeout(10000);
-                conn.setRequestProperty("User-Agent","osu!wave/2.0 (+https://github.com/tohrumeow/osu-wave)");
+                conn.setRequestProperty("User-Agent","osu!wave/2.1 (+https://github.com/tohrumeow/osu-wave)");
                 if(conn.getResponseCode()!=200||id!=generation)throw new IOException();
                 try(InputStream in=conn.getInputStream();OutputStream out=new FileOutputStream(file)){
                     Maps.copy(in,out,(full?16:6)*Maps.MB);
                 }
                 if(id!=generation)return;
-                Bitmap b=sample(file,full?1440:360);
+                Bitmap b=sample(file,full?2560:360);
                 if(b==null)throw new IOException();
                 File result=file;
                 home.runOnUiThread(()->{
                     if(id!=generation){result.delete();return;}
                     if(!full){thumb.setImageBitmap(b);return;}
-                    if(!result.renameTo(wallpaper)){
-                        result.delete();status.setText(t(R.string.load_error));return;
-                    }
-                    ++revision;
-                    SharedPreferences.Editor change=prefs.edit().putInt("background",-1).putString("artCredit",credit);
-                    for(String key:new String[]{"wallPortrait","wallLandscape"})
-                        change.remove(key+"X").remove(key+"Y").remove(key+"Z");
-                    change.apply();
-                    draw(b);
-                    dialog.dismiss();
-                    adjust();
+                    install(result,b,credit);
                 });
                 if(full)file=null;
             }catch(Exception e){
@@ -291,19 +333,119 @@ final class Appearance {
             }catch(Exception e){home.runOnUiThread(()->{if(id==generation)status.setText(t(R.string.load_error));});}
         });
     }
+    // Draw the same album, sleeve and controls as the player in a small portrait viewport.
+    private final class Sample extends FrameLayout {
+        final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+        final Drawable logo=home.getDrawable(R.drawable.wave_logo);
+        final Drawable heart=home.getDrawable(R.drawable.glyph_liked).mutate();
+        final Drawable play=home.getDrawable(R.drawable.glyph_play).mutate();
+        final Drawable next=home.getDrawable(R.drawable.glyph_next).mutate();
+        final String title;
+        Sample(String name,int width){
+            super(home);
+            boolean desk=name.equals("Desktop"),vinyl=name.equals("Vinyl");
+            int variant=vinyl?prefs.getInt("introStyle",0):0;
+            if(desk)setBackgroundResource(R.drawable.pc_mobile);
+            else if(!vinyl&&root.getBackground() instanceof Crop)setBackground(new Crop(((Crop)root.getBackground()).image));
+            else if(!vinyl&&prefs.getInt("background",0)>0)setBackground(swatch(prefs.getInt("background",0)));
+            else setBackground(home.design.hero(vinyl,variant));
+            heart.setTint(PINK);play.setTint(0xff141217);next.setTint(WHITE);
+            Library app=(Library)home.getApplication();
+            Maps.Track song=null;
+            String preferred=desk?"LSD":vinyl?"Vinyl":"down";
+            for(Maps.Track item:app.tracks.values())if(item.title.equalsIgnoreCase(preferred)){song=item;break;}
+            if(song==null&&!vinyl){
+                song=app.player!=null&&app.player.track!=null?app.player.track:home.firstPlayable();
+                if(!desk)for(Maps.Track other:app.tracks.values())if(other!=song){song=other;break;}
+            }
+            title=song!=null?song.title:vinyl?"absolute":"osu!wave";
+            int edge=dp(home,Math.round(width*.53f));
+            FrameLayout deck=new FrameLayout(home);deck.setClipChildren(false);
+            ImageView plate=new ImageView(home);plate.setImageResource(desk?R.drawable.pc_record:R.drawable.record_base);
+            deck.addView(plate,new LayoutParams(desk?edge*547/320:edge*428/246,desk?edge*400/320:edge*326/246,Gravity.CENTER));
+            ImageView cover=new ImageView(home);cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            cover.setClipToOutline(true);cover.setBackground(bg(home,PANEL,variant==2?7:2));
+            if(song!=null)MapArt.bind(cover,song);
+            if(cover.getDrawable()==null)cover.setImageResource(vinyl?R.drawable.absolute:WaveUI.jacket(title));
+            GradientDrawable border=bg(home,0,2);if(variant==1)border.setStroke(dp(home,1),PINK);
+            cover.setForeground(border);deck.addView(cover,edge,edge);
+            LayoutParams art=new LayoutParams(desk?edge*467/320:edge*348/246,edge,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
+            art.topMargin=dp(home,Math.round(width*.22f));addView(deck,art);
+            setClipChildren(false);setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        }
+        private void icon(Canvas c,Drawable d,int x,int y,int size){d.setBounds(x,y,x+size,y+size);d.draw(c);}
+        @Override protected void dispatchDraw(Canvas c){
+            super.dispatchDraw(c);
+            c.save();c.scale(getWidth()/200f,getHeight()/272f);
+            ink.setColor(WHITE);ink.setTypeface(face(home,true));ink.setTextSize(15);
+            icon(c,logo,13,10,20);c.drawText("osu!wave",38,26,ink);
+            ink.setTextSize(16);c.drawText(android.text.TextUtils.ellipsize(title,new android.text.TextPaint(ink),140,android.text.TextUtils.TruncateAt.END).toString(),14,178,ink);
+            icon(c,heart,168,164,16);
+            int[] heights={2,5,7,9,6,4,8,7,8,6,5,4,3,7,6,2};
+            for(int i=0;i<43;i++){
+                int hh=heights[i*heights.length/43];ink.setColor(i<15?PINK:MUTED);
+                c.drawRect(14+i*4,206-hh,16+i*4,206+hh,ink);
+            }
+            ink.setColor(WHITE);c.drawCircle(100,242,17,ink);icon(c,play,93,235,14);
+            icon(c,next,142,234,16);c.translate(200,0);c.scale(-1,1);icon(c,next,142,234,16);c.restore();
+        }
+    }
     void show(){
         if(dialog!=null)return;
+        dialog=new Dialog(home,android.R.style.Theme_Material_NoActionBar);
         LinearLayout body=line(home,true);
-        int pad=dp(home,16);
-        body.setPadding(pad,pad,pad,pad);
-        body.setBackgroundColor(0xff1a1821);
-        LinearLayout header=line(home,false);
-        TextView heading=text(home,t(R.string.themes),22,Color.WHITE);
-        heading.setTypeface(Typeface.DEFAULT_BOLD);
-        header.addView(heading,stretch());
-        header.addView(home.button(t(R.string.done),()->dialog.dismiss()),dp(home,84),-2);
-        body.addView(header,-1,-2);
-        int n=prefs.getInt("background",3);
+        int pad=dp(home,18);
+        body.setPadding(pad,0,pad,pad);
+        body.addView(WaveUI.header(home,dialog,t(R.string.design)),-1,-2);
+        int n=prefs.getInt("background",0);
+        LinearLayout styles=line(home,false);
+        for(String name:new String[]{"Desktop","Classic","Vinyl"}){
+            boolean vinyl=name.equals("Vinyl");
+            boolean desktop=name.equals("Desktop");
+            boolean selected=desktop?home.design.desktop():!home.design.desktop()&&home.design.vinyl()==vinyl;
+            LinearLayout tile=line(home,true);
+            tile.setGravity(Gravity.CENTER);
+            tile.setPadding(dp(home,8),dp(home,12),dp(home,8),dp(home,8));
+            GradientDrawable border=bg(home,0xff1d1d23,18);
+            border.setStroke(dp(home,selected?2:1),selected?PINK:0x26ffffff);tile.setBackground(border);
+            int width=Math.min(644,home.getResources().getConfiguration().screenWidthDp-36)/3-24;
+            tile.addView(new Sample(name,Math.max(66,width)),-1,dp(home,Math.max(98,Math.round(width*1.36f))));
+            TextView choice=home.button((selected?"✓  ":"")+name,null);choice.setTextColor(selected?PINK:WHITE);
+            choice.setPadding(0,0,0,0);choice.setSingleLine(true);choice.setTextSize(13);
+            choice.setAutoSizeTextTypeUniformWithConfiguration(9,13,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+            tile.addView(choice,-1,-2);
+            tile.setTag(name);tile.setOnClickListener(v->{
+                if(selected)return;
+                prefs.edit().putBoolean("vinylStyle",vinyl).putBoolean("desktopStyle",desktop).apply();
+                home.design.resetIntro();
+                if(home.tablet!=null)home.tablet.style();
+                resume();home.refresh();dialog.dismiss();
+
+            });
+            LinearLayout.LayoutParams lp=stretch();lp.setMargins(dp(home,4),dp(home,12),dp(home,4),dp(home,20));styles.addView(tile,lp);
+        }
+        body.addView(styles,-1,-2);
+        if(home.design.vinyl()){
+            LinearLayout variants=line(home,false);
+            String[] labels={"Vinyl","Outline","Soft"};
+            for(int i=0;i<3;i++){
+                int index=i;
+                TextView choice=home.button(labels[i],()->{
+                    prefs.edit().putInt("introStyle",index).apply();dialog.dismiss();
+                    home.design.resetIntro();resume();home.refresh();
+                });
+                if(prefs.getInt("introStyle",0)==index)choice.setBackground(bg(home,0x20ff80ab,9));
+                choice.setTag("variant-"+index);variants.addView(choice,stretch());
+            }
+            body.addView(variants,-1,-2);
+        }
+        TextView pick=home.button(t(R.string.own_wallpaper),()->{
+            Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+            try{home.startActivityForResult(intent,75);}catch(ActivityNotFoundException e){home.toast(t(R.string.no_picker));}
+        });
+        pick.setTag("customWallpaper");pick.setBackground(bg(home,0x20ff80ab,12));
+        body.addView(pick,-1,dp(home,48));
+        if(!home.design.vinyl()&&!home.design.desktop()){
         for(int row=0;row<2;row++){
             LinearLayout pair=line(home,false);
             for(int j=0;j<2;j++){
@@ -332,13 +474,13 @@ final class Appearance {
         status.setSingleLine(false);
         status.setPadding(0,pad/2,0,pad/2);
         body.addView(status,-1,-2);
+        }
         ScrollView scroll=new ScrollView(home);
         scroll.addView(body);
-        dialog=new Dialog(home);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        WaveUI.insets(home,scroll,680,0);scroll.setBackground(home.design.surface());
         dialog.setContentView(scroll);
         dialog.setOnDismissListener(d->{++generation;dialog=null;groups=null;grid=null;status=prev=next=null;});
         dialog.show();
-        dialog.getWindow().setLayout(Math.min(dp(home,540),home.getResources().getDisplayMetrics().widthPixels-dp(home,22)),-2);
+        scroll.requestApplyInsets();
     }
 }

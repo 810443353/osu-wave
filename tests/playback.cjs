@@ -6,6 +6,34 @@ const sound=require('../src/sound.js')
 const pitch=require('../src/pitch.js')
 const createOrder=require('../src/play-order.js')
 
+test('Visualizer interpolates lows and smooths bass independently of the display rate',()=>{
+  let feed=bins=>bins.fill(200)
+  const node=()=>({connect:next=>next,disconnect(){},frequency:{},Q:{},threshold:{},knee:{},ratio:{},attack:{},release:{}})
+  const graph=sound.createGraph({
+    sampleRate:48000,createGain:node,createBiquadFilter:node,createDynamicsCompressor:node,
+    createAnalyser:()=>({get frequencyBinCount(){return this.fftSize/2},getByteFrequencyData:out=>feed(out),
+      getFloatFrequencyData(out){feed(out);for(let n=0;n<out.length;n++)out[n]=out[n]*71/255-87}})
+  })
+  const a=graph.spectrum(),b=graph.spectrum()
+  const first=a.levels(32).slice()
+  assert.ok(first[0]>0 && first[0]<first[90])
+  const next=a.levels(64).slice()
+  assert.ok(next[0]>first[0])
+  for(const ms of [16,32,48])b.levels(ms)
+  const same=b.levels(64)
+  assert.ok(next.every((v,i)=>Math.abs(v-same[i])<1e-6))
+  feed=bins=>bins.fill(0)
+  const tail=a.levels(96)
+  assert.ok(tail[0]/next[0]>tail[90]/next[90] && tail[0]<next[0])
+  feed=bins=>{bins.fill(0);bins[4]=218;bins[5]=164;bins[6]=100}
+  const low=graph.spectrum().levels(60)
+  assert.ok(new Set(low.slice(0,12)).size>8)
+  assert.equal(low[94],0)
+  assert.ok(a.levels(144,true).every(v=>v===0))
+  assert.ok(a.levels(3000).some(v=>v>0))
+  a.close();b.close()
+})
+
 test('Pitch distinguishes recordings and an explicit zero overrides the global shift',()=>{
   const a={mapId:22,setId:7,audio:'file:///one.mp3'},b={...a,mapId:23,audio:'file:///two.mp3'}
   const local={audio:'file:///private.mp3'},preview={...a,audio:'https://b.ppy.sh/preview/7.mp3'}

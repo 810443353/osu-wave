@@ -1,10 +1,37 @@
 import SwiftUI
 
 enum WaveLanguage {
-    static let initial = Locale.preferredLanguages.first?.hasPrefix("ru") == true ? "ru" : "en"
-    static var current: String { UserDefaults.standard.string(forKey: "waveLanguage") ?? initial }
+    static let initial = "system"
+    static let options = [("en","English"), ("ru","Русский"), ("ja","日本語"), ("zh","简体中文"),
+                          ("es","Español"), ("fr","Français"), ("pt","Português (Brasil)"), ("de","Deutsch")]
+    static let translations: [String: [String: String]] = {
+        guard let url = Bundle.main.url(forResource: "Translations", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let strings = try? JSONDecoder().decode([String: [String: String]].self, from: data) else { return [:] }
+        return strings
+    }()
+    static func resolve(_ selection: String, preferred: String) -> String {
+        resolve(selection, preferred: [preferred])
+    }
+    static func resolve(_ selection: String, preferred: [String]) -> String {
+        let tags = selection == initial ? preferred : [selection]
+        for tag in tags {
+            let code = String(tag.prefix { $0 != "-" && $0 != "_" }).lowercased()
+            if options.contains(where: { $0.0 == code }) { return code }
+        }
+        return "en"
+    }
+    static var current: String {
+        resolve(UserDefaults.standard.string(forKey: "waveLanguage") ?? initial,
+                preferred: Locale.preferredLanguages)
+    }
+    static func label(_ ru: String, _ en: String, language: String) -> String {
+        language == "ru" ? ru : translations[language]?[en] ?? en
+    }
 }
-func L(_ ru: String, _ en: String) -> String { WaveLanguage.current == "ru" ? ru : en }
+func L(_ ru: String, _ en: String) -> String {
+    WaveLanguage.label(ru, en, language: WaveLanguage.current)
+}
 
 extension Song {
     var fingerprint: String? {
@@ -21,30 +48,51 @@ extension Song {
 
 struct RoomLibrary {
     private var recordings = [String:Song]()
-    private var sets = Set<Int>()
+    private let index: Catalog.Index
+    let songs: [Song]
     init(_ songs: [Song] = []) {
-        for song in songs {
+        self.songs = songs.filter { $0.fingerprint != nil }
+        index = Catalog.Index(self.songs)
+        for song in self.songs {
             guard let hash = song.fingerprint else { continue }
             if recordings[hash] == nil { recordings[hash] = song }
-            if let id = song.setId { sets.insert(id) }
         }
     }
     func match(_ hash: String) -> Song? { recordings[hash] }
-    func containsSet(_ id: Int) -> Bool { sets.contains(id) }
+    func resolve(_ track: RoomTrack) -> Song? {
+        guard track.valid else { return nil }
+        var ref = Song(title: track.title, artist: track.artist, setId: track.setId,
+                       mapId: track.mapId == 0 ? nil : track.mapId)
+        if let file = index.resolve(ref).file { return recordings[String(file.prefix(64))] }
+        ref.mapId = nil
+        guard let file = index.resolve(ref).file else { return nil }
+        return recordings[String(file.prefix(64))]
+    }
+    func containsSet(_ id: Int) -> Bool { file(id) != nil }
+    func file(_ id: Int) -> String? { index.resolve(Song(title: "",artist: "",setId: id)).file }
 }
 
 final class ListeningRoom: ObservableObject {
     @Published var open = false
     @Published private(set) var profile = RoomLogin.profile()
+    #if DEBUG && targetEnvironment(simulator)
+    func previewProfile() { profile = RoomMember(id: 12345, username: "Aster") }
+    #endif
     @Published private(set) var busy = false
     @Published private(set) var message = ""
     @Published private(set) var wire: RoomWire?
     @Published private(set) var phase: RoomWire.Phase?
     @Published private(set) var permit = false
+    @Published var shareList = false
     @Published private(set) var held = false
     @Published private(set) var track: RoomTrack?
     @Published private(set) var page: RoomPage?
     @Published private(set) var missing = false
+    @Published private(set) var needed: RestoreTrack?
+    @Published var automatic = UserDefaults.standard.object(forKey: "roomAuto") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(automatic,forKey: "roomAuto") }
+    }
+    @Published var fetching: String?
     private(set) var code = ""
     weak var player: Player?
     var library = RoomLibrary() {
@@ -96,10 +144,34 @@ final class ListeningRoom: ObservableObject {
         client.changed = { [weak self] in self?.changed() }
         client.snapshot = { [weak self] in self?.snapshot() }
         client.step = { [weak self] in self?.player?.skip($0) }
+        client.selectTrack = { [weak self] track in
+            guard let self, let player = self.player, let song = self.library.resolve(track) else { return false }
+            if let offset = player.queue.firstIndex(where: { $0.file == song.file }) {
+                player.chooseQueued(offset)
+            } else {
+                player.start(player.queue + [song], at: player.queue.count)
+            }
+            return player.current?.file == song.file
+        }
+        client.declined = { [weak self] in self?.pickError() }
         client.follow = { [weak self] frame, lag, allowed in self?.follow(frame, lag, allowed) }
         wire = client
         phase = .connecting
         client.start()
+    }
+    private func pickError() {
+        player?.error = L("Ведущий не может включить этот трек.", "The host can’t play this track.")
+    }
+    func pick(_ song: Song) {
+        guard let ref = song.sharedTrack else { pickError(); return }
+        pick(ref)
+    }
+    func pick(_ track: RoomTrack) {
+        guard wire?.pick(track) == true else {
+            if !permit { open = true } else { pickError() }
+            return
+        }
+        setHeld(false)
     }
     private func changed() {
         guard let wire else { return }
@@ -123,9 +195,11 @@ final class ListeningRoom: ObservableObject {
             track = nil
             page = nil
             missing = false
+            needed = nil
             held = false
             unavailable = nil
             permit = false
+            shareList = false
             if !wire.host { player?.endFollowing() }
         default: break
         }
@@ -144,7 +218,8 @@ final class ListeningRoom: ObservableObject {
     private func snapshot() -> RoomFrame? {
         guard let player, let song = player.current, let ref = song.sharedTrack, let hash = song.fingerprint else { return nil }
         let length = player.length
-        return RoomFrame(song: ref, hash: hash, duration: length, time: min(length, max(0,player.elapsed)), playing: player.playing)
+        return RoomFrame(song: ref, hash: hash, duration: length, time: min(length, max(0,player.elapsed)), playing: player.playing,
+                         rate: player.speed, preserve: player.preserve, upcoming: player.roomPage(wire?.guestPage ?? 0, full: shareList))
     }
     func follow(_ frame: RoomFrame?, _ latency: Double, _ allowed: Bool) {
         guard player?.following == true else { return }
@@ -158,14 +233,22 @@ final class ListeningRoom: ObservableObject {
     }
     private func applyFrame() {
         guard let player, player.following else { return }
-        if let frame = last, frame.hash != unavailable, let song = library.match(frame.hash) {
+        if let frame = last, frame.hash != unavailable, let song = library.match(frame.hash) ?? library.resolve(frame.song) {
             do {
                 try player.sync(song, frame, position: frame.position(after: now-received), held: held)
                 if missing { missing = false }
+                if needed != nil { needed = nil }
                 return
             } catch { unavailable = frame.hash }
         }
         player.clearGuest()
+        if needed?.hash != last?.hash {
+            needed = last.map { frame in
+                let ref = frame.song
+                return RestoreTrack(title: ref.title, artist: ref.artist, hash: frame.hash, setId: ref.setId,
+                                    mapId: ref.mapId == 0 ? nil : ref.mapId)
+            }
+        }
         if missing != (last != nil) { missing = last != nil }
     }
 }

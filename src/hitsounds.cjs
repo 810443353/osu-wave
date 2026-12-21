@@ -113,7 +113,7 @@ async function installed(roots,lazer=[]){
 function sample(files,name){
   return files&&(files.get(name+'.wav')||files.get(name+'.ogg')||files.get(name+'.mp3'))
 }
-async function load(track,index,skin){
+async function load(track,index,skin,skinOnly=false){
   if(!track?.map||!Number.isInteger(index)||index<0||index>=track.charts?.length)return
   const chart=track.charts?.[index]
   if(!chart)return
@@ -127,10 +127,10 @@ async function load(track,index,skin){
   if(!stat.isFile()||stat.size>8*1024*1024)return
   const result=parse(await fs.readFile(selected,'utf8'))
   const assets=new Map()
-  if(lazer){
+  if(!skinOnly&&lazer){
     for(const [name,h] of require('./media-index.cjs').unpack(track.sampleIndex,track.samples))
       if(sampleFile.test(name)&&hash.test(h))assets.set(name.toLowerCase(),resolve(h))
-  }else{
+  }else if(!skinOnly){
     for(const entry of await fs.readdir(dir,{withFileTypes:true}))
       if(entry.isFile()&&sampleFile.test(entry.name))assets.set(entry.name.toLowerCase(),path.join(dir,entry.name))
   }

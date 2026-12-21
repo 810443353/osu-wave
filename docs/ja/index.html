@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>osu!wave – osu! のビートマップを聴ける無料音楽プレイヤー</title>
-<meta name="description" content="osu!stable と osu!lazer のビートマップをオフラインで再生。osu!wave v2.0 の Listen Together、Last.fm、7バンドのイコライザーを紹介します。">
+<meta name="description" content="osu!wave v2.1 · スマートフォンやタブレットを PC に接続して、好きな曲をオフライン用に保存できます。">
 <link rel="canonical" href="https://tohrumeow.github.io/osu-wave/ja/">
 <link rel="alternate" hreflang="en" href="https://tohrumeow.github.io/osu-wave/">
 <link rel="alternate" hreflang="ru" href="https://tohrumeow.github.io/osu-wave/ru/">
@@ -16,17 +16,18 @@
 <meta property="og:site_name" content="osu!wave">
 <meta property="og:url" content="https://tohrumeow.github.io/osu-wave/ja/">
 <meta property="og:title" content="osu!wave – osu! のビートマップを聴ける無料音楽プレイヤー">
-<meta property="og:description" content="osu!stable と osu!lazer のビートマップをオフラインで再生。osu!wave v2.0 の Listen Together、Last.fm、7バンドのイコライザーを紹介します。">
-<meta property="og:image" content="https://tohrumeow.github.io/osu-wave/release-v2.0-ja.png">
+<meta property="og:description" content="osu!wave v2.1 · スマートフォンやタブレットを PC に接続して、好きな曲をオフライン用に保存できます。">
+<meta property="og:image" content="https://tohrumeow.github.io/osu-wave/site/tablet-player.jpg">
 <meta property="og:image:alt" content="osu!wave の再生キューに並ぶ nuphory の absolute と OWC 2026 のタイブレーカー2曲">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" sizes="96x96" href="../favicon.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="../site/wave.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
 <link rel="preload" href="../site/manrope.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../site/style.css?v=8b2ec72a21cd">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"osu!wave","operatingSystem":["Windows x64","Linux","macOS"],"applicationCategory":"MultimediaApplication","description":"osu!stable と osu!lazer のビートマップをオフラインで再生。osu!wave v2.0 の Listen Together、Last.fm、7バンドのイコライザーを紹介します。","url":"https://tohrumeow.github.io/osu-wave/ja/","inLanguage":"ja","downloadUrl":"https://github.com/tohrumeow/osu-wave/releases/latest/download/osu-wave.exe","image":"https://tohrumeow.github.io/osu-wave/release-v2.0-ja.png","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"tohrumeow","url":"https://osu.ppy.sh/users/12764986"}}</script>
-<script defer src="../site/shared.js?v=5db969ff972b"></script>
+<link rel="stylesheet" href="../site/style.css?v=7b25640af73c">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"osu!wave","operatingSystem":["Windows x64","Linux","macOS","Android","iOS","iPadOS"],"applicationCategory":"MultimediaApplication","description":"osu!wave v2.1 · スマートフォンやタブレットを PC に接続して、好きな曲をオフライン用に保存できます。","url":"https://tohrumeow.github.io/osu-wave/ja/","inLanguage":"ja","downloadUrl":"https://github.com/tohrumeow/osu-wave/releases/latest/download/osu-wave.exe","image":"https://tohrumeow.github.io/osu-wave/site/tablet-player.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"tohrumeow","url":"https://osu.ppy.sh/users/12764986"}}</script>
+<script defer src="../site/shared.js?v=86db027aaf3d"></script>
 <script defer src="../site/preview.js?v=8c5c283f223e"></script>
 </head>
 <body>
@@ -38,7 +39,7 @@
       <a class="updates-link" href="./updates/">アップデート</a>
       <a href="#faq">よくある質問</a>
     </nav>
-    <button class="support-link" aria-label="osu!wave を応援" aria-haspopup="dialog" aria-controls="support"><svg class="icon heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.8 13A5.6 5.6 0 0 1 12 5.4 5.6 5.6 0 0 1 20.2 13Z"/></svg><span>応援する</span></button>
+    <a class="support-link" href="./support/" aria-label="osu!wave を応援"><svg class="icon heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.8 13A5.6 5.6 0 0 1 12 5.4 5.6 5.6 0 0 1 20.2 13Z"/></svg><span>応援する</span></a>
     <a class="tg" href="https://t.me/osuwave" aria-label="Telegram"><svg class="icon telegram" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.1 20.6 4Q22 3.5 21.7 5L18.6 20Q18.4 21.3 17.2 20.5L9 14.4 3 12.5Q1.5 11.9 3 11.1ZM9 14.4 16.3 8.6M9 14.4 10 19.5 12.7 17.2"/></svg><span>Telegram</span></a>
     <details class="lang">
       <summary aria-label="言語"><svg class="icon globe" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2C6 8 6 16 12 22C18 16 18 8 12 2Z"/></svg>JA<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></summary>
@@ -51,24 +52,25 @@
     <canvas id="dots" aria-hidden="true"></canvas>
     <div class="wrap intro">
       <div class="copy">
-        <a class="v2-link" href="#v2">v2.0 の新機能<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></a>
+        <a class="v2-link" href="#v2">v2.1 の新機能<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></a>
         <h1>osu! の音楽を<br>何度でも<span>。</span></h1>
         <p>ゲームを開かずに、osu!stable と osu!lazer に保存したビートマップの曲を楽しめます。</p>
         <div class="actions">
           <a class="download" href="https://github.com/tohrumeow/osu-wave/releases/latest/download/osu-wave.exe"><svg class="icon windows" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 1H11.2V11.2H1ZM12.8 1H23V11.2H12.8ZM1 12.8H11.2V23H1ZM12.8 12.8H23V23H12.8Z"/></svg>Windows 版をダウンロード</a>
           <a class="github" href="https://github.com/tohrumeow/osu-wave"><img width="21" height="21" src="../site/github.svg" alt="">GitHub で見る</a>
+          <a class="giveAction" href="./support/"><svg class="icon heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.8 13A5.6 5.6 0 0 1 12 5.4 5.6 5.6 0 0 1 20.2 13Z"/></svg>応援する</a>
         </div>
-        <div class="meta"><a href="./updates/" data-version>v2.0</a><i></i>Windows x64<i></i>無料・オープンソース</div>
+        <div class="meta"><a href="./updates/" data-version>v2.1</a><i></i>Windows x64<i></i>無料・オープンソース</div>
         <details class="platform-files">
           <summary>Android · iOS · Linux · macOS<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></summary>
           <div>
-            <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-android-v2-43.apk">Android <b>.apk</b></a>
-            <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-ios-v2-42-unsigned.ipa">iPhone &amp; iPad · 16+ <b>.ipa</b></a>
-            <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-linux-x64.AppImage">Linux x64 <b>.AppImage</b></a>
-            <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-macos-arm64.dmg">macOS · Apple silicon <b>.dmg</b></a>
-            <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.0/osu-wave-macos-x64.dmg">macOS · Intel <b>.dmg</b></a>
+            <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.1/osu-wave-android-v2.1.0-93.apk">Android <b>.apk</b></a>
+            <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.1/osu-wave-ios-v2.1.93-93-unsigned.ipa">iPhone &amp; iPad · 16+ <b>.ipa</b></a>
+            <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.1/osu-wave-linux-x64.AppImage">Linux x64 <b>.AppImage</b></a>
+            <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.1/osu-wave-macos-arm64.dmg">macOS · Apple silicon <b>.dmg</b></a>
+            <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.1/osu-wave-macos-x64.dmg">macOS · Intel <b>.dmg</b></a>
           </div>
-          <a href="https://github.com/tohrumeow/osu-wave/blob/main/SECURITY-CHECK.md">SHA-256</a> · <a href="https://github.com/tohrumeow/osu-wave/blob/main/mobile/ios/README.md#ja">IPA の署名とインストール</a>
+          <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.1/SHA256SUMS.txt">SHA-256</a> · <a href="https://github.com/tohrumeow/osu-wave/blob/main/mobile/ios/README.md#ja">IPA の署名とインストール</a>
         </details>
       </div>
       <div class="player" aria-label="ビートマップの試聴" role="group">
@@ -101,12 +103,12 @@
   </section>
   <section class="wrap release" id="v2">
     <div>
-      <div class="stamp"><a href="#v2">v2.0 の新機能</a></div>
-      <h2>Listen Together</h2>
-      <ul><li>ルームコードで友達を招待しましょう。好きなところに巻き戻すと、二人の再生位置がそろいます。お互いの端末に同じ音源が必要です。</li><li>ヒットサウンドの音量と7バンドのイコライザーは各自で調整できます。Last.fm と連携すると再生履歴を残せます。</li><li>osu! のスキンのカーソルを、軌跡付きで Windows のデスクトップでも使えます。</li><li>デスクトップ版は Windows、Linux、macOS 向けです。Android のスマートフォンとタブレットには APK を用意しました。iPhone・iPad 版はパソコンでの個人署名が必要です。</li></ul>
-      <a class="source" href="./v2/">変更点とスクリーンショットを見る<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></a>
+      <div class="stamp"><a href="#v2">v2.1 の新機能</a></div>
+      <h2>Connect &amp; Listen Together</h2>
+      <ul><li>スマートフォンやタブレットを PC に接続して、好きな曲をオフライン用に保存できます。</li><li>ルームで再生キュー全体を確認できます。ホストが許可するとゲストも選曲でき、入手可能な未所持のマップは自動でダウンロードされます。</li><li>Nightcore、Daycore、低音ブーストを試したり、好みに合わせて音を調整したりできます。</li></ul>
+      <a class="source" href="./updates/#v2.1">アップデート<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></a>
     </div>
-    <a class="release-image" href="../v2/screens/ja-room.jpg" aria-label="画像を拡大 · Listen Together"><img class="shot" loading="lazy" src="../v2/screens/ja-room.jpg" width="1160" height="760" alt="Listen Together · nuphory / absolute"></a>
+    <div class="device-pair"><a class="release-image" href="../site/tablet-player.jpg"><img class="shot" loading="lazy" src="../site/tablet-player.jpg" alt="osu!wave · Connect"></a><a class="release-image" href="../site/phone-room.jpg"><img class="shot" loading="lazy" src="../site/phone-room.jpg" alt="osu!wave · Listen Together"></a></div>
   </section>
   <section id="features" class="wrap explore">
     <div class="section-top"><h2>osu!wave の機能</h2><a href="https://github.com/tohrumeow/osu-wave#readme">使い方（英語）<svg class="icon external" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6H18V17"/></svg></a></div>
@@ -140,7 +142,7 @@
   </section>
   <a class="recent wrap" href="./updates/">
     <span>アップデート</span>
-    <strong><b data-version>v2.0</b><span data-latest>Listen Together、Last.fm、新しいミキサー</span></strong>
+    <strong><b data-version>v2.1</b><span data-latest>Connect と共有キュー</span></strong>
     <svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg>
   </a>
   <section id="faq" class="wrap faq">
@@ -157,15 +159,9 @@
 <footer>
   <div class="wrap bottom">
     <div><p>非公式 osu! 音楽プレイヤー　制作 <a href="https://osu.ppy.sh/users/12764986">tohrumeow</a></p><p>楽曲とイラストの権利は各制作者に帰属します。</p></div>
-    <div class="links"><button aria-haspopup="dialog" aria-controls="support">osu!wave を応援</button><a href="https://github.com/tohrumeow/osu-wave#profile-and-privacy">プライバシー（英語）</a><a href="https://t.me/osuwave">Telegram</a><a href="https://github.com/tohrumeow/osu-wave">GitHub</a></div>
+    <div class="links"><a class="support-link" href="./support/">osu!wave を応援</a><a href="https://github.com/tohrumeow/osu-wave#profile-and-privacy">プライバシー（英語）</a><a href="https://t.me/osuwave">Telegram</a><a href="https://github.com/tohrumeow/osu-wave">GitHub</a></div>
   </div>
 </footer>
-<dialog id="support" aria-labelledby="support-title">
-  <form method="dialog"><button aria-label="閉じる"><svg class="icon close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M6 18L18 6"/></svg></button></form>
-  <strong id="support-title">osu!wave を応援</strong>
-  <span class="soon">近日公開</span>
-  <p>受付開始後は osu! アカウントでのログインが必要です。3米ドル以上のご支援で、osu!wave の Supporter ステータスが自動的に付与されます。</p>
-</dialog>
 <dialog id="lightbox" aria-label="画像を拡大"><button aria-label="閉じる"><svg class="icon close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M6 18L18 6"/></svg></button><div></div></dialog>
 </body>
 </html>

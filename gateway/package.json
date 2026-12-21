@@ -2,10 +2,15 @@
   "name": "osu-wave-services",
   "private": true,
   "dependencies": {
+    "@vercel/blob": "3.0.0",
     "@vercel/functions": "4.0.3",
     "ws": "8.23.3"
   },
   "type": "commonjs",
-  "engines": { "node": ">=22" },
-  "scripts": { "start": "node local.cjs" }
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node local.cjs"
+  }
 }

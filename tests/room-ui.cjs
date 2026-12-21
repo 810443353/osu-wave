@@ -48,7 +48,33 @@ module.exports=async({load,source,js,wc,delay,errors,presence,mapRequests})=>{
     }
   })()`)
   let fixturePassword
-  const relay=process.argv.includes('--relay-only')
+  const offline=process.argv.includes('--room-local')
+  const relay=offline||process.argv.includes('--relay-only')
+  if(offline){
+    // Keep the actual handshake, encrypted relay traffic and real audio decks.
+    // Bridge the two isolated test partitions without opening a network socket.
+    for(const fn of [js,run])await fn(`(()=>{
+      window.outbox=[]
+      window.WebSocket=class {
+        constructor(url){this.url=url;this.readyState=1;setTimeout(()=>this.onopen(),10)}
+        send(data){
+          if(/^[hg]:/.test(data))this.onmessage({data:'ready'})
+          else if(data==='keep')this.onmessage({data:'ok'})
+          else outbox.push(data)
+        }
+        close(){this.readyState=3}
+      }
+    })()`)
+    const bridge=setInterval(async()=>{
+      try{
+        for(const [a,b] of [[js,run],[run,js]]){
+          const batch=await a('outbox.splice(0)')
+          if(batch.length)await b('for(const data of '+JSON.stringify(batch)+')testSockets[0].onmessage({data})')
+        }
+      }catch{clearInterval(bridge)}
+    },15)
+    win.once('closed',()=>clearInterval(bridge))
+  }
   if(!relay&&!process.argv.includes('--custom-turn'))await js("$('roomDirect').checked=true")
   if(relay)for(const fn of [js,run])await fn(`(()=>{
     const WS=window.WebSocket
@@ -129,7 +155,7 @@ module.exports=async({load,source,js,wc,delay,errors,presence,mapRequests})=>{
   const gap=Math.abs(await js('audio.currentTime')-await run("roomAudio.find(el=>!el.paused).currentTime"))
   assert.ok(gap<.5,'playback gap '+gap)
   console.log('Initial playback gap on one host, seconds',gap.toFixed(3))
-  if(relay){
+  if(relay&&!offline){
     for(const fn of [js,run]){
       assert.equal(await fn("testSockets[0].url"),'wss://connect.osuwave.app/api/room')
       assert.ok(await fn("testPackets.length>1&&testPackets.every(p=>!p.includes('ow2-')&&!p.includes('file:')&&!p.includes('Song '))"))
@@ -173,7 +199,7 @@ module.exports=async({load,source,js,wc,delay,errors,presence,mapRequests})=>{
   await run("$('roomClose').click()")
   await delay(240)
   for(const fn of [js,run]){
-    assert.ok(await fn("!$('room').open&&$('roomBadge').offsetWidth>0&&$('roomBadge').textContent==='Listening Room'&&!$('roomBadge').closest('header')"))
+    assert.ok(await fn("!$('room').open&&$('roomBadge').offsetWidth>0&&$('roomBadge').textContent.includes('Listening Room')&&$('openRoom').classList.contains('inRoom')&&!$('roomBadge').closest('header')"))
     assert.ok(await fn("document.querySelector('header').scrollWidth<=innerWidth"))
   }
   assert.ok(await run("roomSession.following()&&roomAudio.some(el=>!el.paused)"))
@@ -206,7 +232,40 @@ module.exports=async({load,source,js,wc,delay,errors,presence,mapRequests})=>{
   guest.send('action','mediaKey','MediaPlayPause')
   await check(run,"roomAudio.every(el=>el.paused)")
   await run("$('roomHold').click()")
-  await run("$('roomLeave').click()")
+  await js("select(lineup.start([1,2,3,4,5,6,7].map(id=>all.find(t=>t.setId===id)),all.find(t=>t.setId===5),{kind:'playlist',name:'Room demo'}),true)")
+  await check(run,"$('roomRange').textContent==='1–4 / 7'&&$('roomTitle').textContent==='Song 4'")
+  await run("startList(all,all.find(t=>t.setId===3))")
+  await delay(600)
+  assert.equal(await js("current.setId"),5)
+  await run("$('roomMore').click()")
+  await check(run,"$('roomRange').textContent==='5–7 / 7'&&$('roomSongs').textContent.includes('Song 6')")
+  await run("$('roomPrev').click()")
+  await js("$('roomAllowSkip').click()")
+  await check(run,"$('roomRange').textContent==='1–4 / 7'&&!!$('roomSongs').firstChild.querySelector('button')")
+  await run("$('roomSongs').firstChild.querySelector('button').click()")
+  await check(js,"current.setId===1&&!audio.paused&&lineup.roomTracks().length===7")
+  await check(run,"roomAudio.some(el=>!el.paused&&el.src.endsWith('#0'))")
+  await delay(550)
+  await run("$('roomSongs').children[1].querySelector('button').click()")
+  await check(js,"current.setId===2&&!audio.paused")
+  await check(run,"roomAudio.some(el=>!el.paused&&el.currentTime>0&&el.src.includes('/RoomAudio/'))")
+  await delay(550)
+  await run("$('roomClose').click();$('query').value='Song 2';$('query').dispatchEvent(new Event('input'))")
+  await check(run,"Array.from(rows.children).some(row=>visible[row.dataset.index]?.setId===3)")
+  await run("Array.from(rows.children).find(row=>visible[row.dataset.index]?.setId===3).click()")
+  await check(js,"current.setId===3&&!audio.paused")
+  await check(run,"roomAudio.some(el=>!el.paused&&el.src.endsWith('#2'))")
+  await delay(550)
+  await run("startList([],{setId:9001,mapId:9001})")
+  await check(js,"current.setId===9001&&!audio.paused&&audio.currentTime>0&&audio.src.includes('/RoomAudio/')")
+  await check(run,"$('roomTitle').textContent==='Guest song'&&roomAudio.some(el=>!el.paused&&el.src.includes('/RoomAudio/'))")
+  await js("$('roomAllowSkip').click()")
+  await check(run,"$('roomSkip').hidden")
+  await run("startList(all,all.find(t=>t.setId===6))")
+  await delay(650)
+  assert.equal(await js("current.setId"),9001)
+  console.log('PASS · full playlist, guest selection, mirror playback and permission revocation')
+  await run("$('roomBadge').click();$('roomLeave').click()")
   await check(run,"!roomSession.following()&&!$('roomEntry').hidden")
   await check(js,"!roomSession.hosting()&&$('roomBadge').hidden")
   assert.ok(await js("!$('roomAllowSkip').checked&&$('roomShareControl').hidden"))
@@ -214,6 +273,6 @@ module.exports=async({load,source,js,wc,delay,errors,presence,mapRequests})=>{
   assert.deepEqual(await run("[current.audio,localStorage.waveQueue,localStorage.speed]"),original)
   assert.ok(await run('audio.paused'))
   assert.deepEqual(errors,[])
-  console.log('PASS ·',relay?'WSS relay':'PeerJS / WebRTC','approval, pause, seek, speed, pitch, missing track, return, local volume, queue and exit')
+  console.log('PASS ·',offline?'local relay':relay?'WSS relay':'PeerJS / WebRTC','approval, pause, seek, speed, pitch, missing track, return, local volume, queue and exit')
   win.destroy()
 }

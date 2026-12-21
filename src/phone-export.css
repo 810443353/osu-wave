@@ -1,0 +1,52 @@
+#browsePane{container-type:inline-size}
+#browsePane nav{justify-content:space-between;gap:4px}
+#phoneExport{color:var(--pink);padding-inline:6px;border-radius:7px;height:32px}
+#phoneExport svg{display:block;width:17px}
+#phoneExport:hover{background:color-mix(in srgb,var(--pink) 10%,transparent)}
+@container (max-width:560px){
+  #phoneExport span{display:none}
+}
+@container (max-width:480px){
+  #browsePane nav button{gap:4px;font-size:12px}
+  #browsePane nav button[data-page] svg{display:none}
+}
+@container (max-width:355px){
+  #browsePane nav button{font-size:11px;padding-inline:0}
+}
+#exportDialog[open]{display:flex;flex-direction:column;gap:12px;width:min(560px,96vw);padding:21px 24px}
+#exportDialog h2{margin:0;font-size:21px;letter-spacing:-.6px}
+#exportClose{margin-left:auto;width:32px;padding:7px}
+#exportDialog p{margin:0;line-height:1.55;font-size:13px;color:var(--muted)}
+#exportPick{display:flex;flex-direction:column;min-height:0}
+#exportTabs{gap:8px;margin:2px 0 12px}
+#exportTabs button{gap:7px;height:34px;padding:0 12px;font-weight:700}
+#exportTabs [aria-pressed=true]{background:color-mix(in srgb,var(--pink) 11%,transparent);color:var(--pink)}
+#exportSearch{height:38px;flex-shrink:0;border:1px solid var(--line);border-radius:8px;background:#ffffff06;padding-inline:12px;color:inherit;font:inherit}
+#exportDialog label{gap:12px;padding:7px 10px;min-height:42px}
+#exportDialog input[type=checkbox]{width:17px;height:17px;margin:0;flex:none;accent-color:var(--pink)}
+#exportMaster{font-weight:730;font-size:13px}
+#exportRows{height:min(40vh,368px);overflow:auto;border-block:1px solid var(--line);padding-block:3px}
+#exportRows label{border-radius:7px}
+#exportRows label:is(:hover,:focus-within){background:#ffffff09}
+#exportRows label:has(:checked) b{color:var(--pink)}
+#exportRows label div{min-width:0}
+#exportRows :is(b,small){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#exportRows small{color:var(--muted);margin-top:2px}
+#exportRows p{padding:18px;text-align:center}
+#exportProgress{accent-color:var(--pink);width:100%;height:8px}
+#exportBottom{gap:12px;justify-content:space-between}
+#exportBottom button{flex:none;height:38px;font-weight:720}
+#exportSummary{font-size:13px;overflow-wrap:anywhere;max-height:64px;overflow:auto;white-space:pre-wrap}
+
+#exportBottom{flex-wrap:wrap;justify-content:flex-end;gap:8px}
+#exportSummary{flex:1 0 145px}
+#exportBottom button{gap:7px;padding-inline:12px}
+#exportSave{background:#ffffff0b;border:1px solid var(--line)}
+#exportSend svg{width:17px}
+
+#exportRows .exportArt{width:37px;height:37px;display:grid;place-items:center;flex:none;border-radius:6px;overflow:hidden;background:var(--base);color:var(--muted)}
+#exportRows .exportArt.collage{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr)}
+.exportArt img{width:100%;height:100%;object-fit:cover;min-height:0;min-width:0}
+#exportDialog #exportBottom{align-items:center}
+#exportDialog #exportSend{font-size:13px}
+#exportSummary{flex-basis:120px}

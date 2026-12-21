@@ -12,7 +12,7 @@ const shelf=(()=>{
     ['unplayed','Ещё не слушал','play','Вы всё послушали']
   ]
   function save(next){
-    try{localStorage.playlists=JSON.stringify(next);return true}
+    try{localStorage.playlists=JSON.stringify(next);window.dispatchEvent(new Event('connect-library'));return true}
     catch{
       if($('nameList').open)$('artError').textContent=tr('Недостаточно места')
       else toast(tr('Недостаточно места'))
@@ -364,7 +364,7 @@ const shelf=(()=>{
     $('officialAlbums').hidden=true
     $('albumEdition').hidden=true
     $('profileMenu').classList.toggle('active',page==='profile')
-    for(const b of document.querySelectorAll('#sources button'))b.classList.toggle('active',b.dataset.filter===filter)
+    for(const b of document.querySelectorAll('#sources [data-filter]'))b.classList.toggle('active',b.dataset.filter===filter)
     $('landing').hidden=!landing
     $('list').hidden=landing
     // Alternate animations on navigation only. Filtering, scrolling and
@@ -376,6 +376,7 @@ const shelf=(()=>{
       pageKey=key
     }
     $('sources').hidden=!lib
+    if(!lib)libraryUI.close()
     $('pool').hidden=!owc
     document.querySelector('.line').hidden=landing&&!game
     document.querySelector('.search').hidden=landing&&!game
@@ -490,6 +491,7 @@ const shelf=(()=>{
     $('home').onclick=()=>navigate('Все')
     document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>navigate(b.dataset.page))
     document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{
+      if(b.dataset.filter!=='Все')libraryUI.close()
       if(group()!=='Все')return navigate(b.dataset.filter)
       filter=b.dataset.filter
       render()

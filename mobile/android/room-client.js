@@ -4,8 +4,10 @@ const mobileRoom=(()=>{
   let link,host,latest,received,frame,at,member,digits,state='idle',invite=''
   const clock=()=>performance.now()
   let allowed=false,permission=false,step=0
-  function snapshot(){
-    if(!latest?.song||clock()-at>1800)return {song:null}
+  let requestedPage=0,failed=false,chosen=null
+  function snapshot(page){
+    if(Number.isSafeInteger(page)&&page>=0)requestedPage=page
+    if(!latest||!latest.song||clock()-at>1800)return {song:null}
     return {...latest,time:waveRoom.position(latest,clock()-at)}
   }
   function begin(profile,input){
@@ -23,9 +25,11 @@ const mobileRoom=(()=>{
         state=next
         member=other
         digits=token
-        if(next!=='live'){frame=null;allowed=false;step=0}
+        if(next!=='live'){frame=null;allowed=false;step=0;chosen=null;failed=false}
       },
       canSkip:()=>permission,
+      onPick:(setId,mapId)=>{chosen={setId,mapId}},
+      onPickFailed:()=>{failed=true},
       onSkip:delta=>{step=delta},
       onFrame:(data,latency,enabled)=>{frame=data;received=clock()-latency;allowed=enabled}
     })
@@ -33,19 +37,20 @@ const mobileRoom=(()=>{
   }
   function tick(local){
     if(host){
-      const changed=latest?.hash!==local?.hash||latest?.playing!==local?.playing||
-        latest?.song&&local?.song&&Math.abs(snapshot().time-local.time)>.4
+      const changed=(latest&&latest.hash)!==(local&&local.hash)||(latest&&latest.playing)!==(local&&local.playing)||
+        latest&&latest.song&&local&&local.song&&Math.abs(snapshot().time-local.time)>.4
       latest=local
       at=clock()
-      if(changed)link?.pulse()
+      if(changed)link&&link.pulse()
     }
-    const now=frame?.song&&clock()-received<3500?
+    const now=frame&&frame.song&&clock()-received<3500?
       {...frame,time:waveRoom.position(frame,clock()-received)}:null
-    const delta=step
-    step=0
-    return {state,member,digits,invite:state==='waiting'?invite:'',now,allowed,delta}
+    const delta=step,pick=chosen,pickFailed=failed
+    step=0;chosen=null;failed=false
+    return {state,pick,pickFailed,member,digits,requestedPage,invite:state==='waiting'?invite:'',now,allowed,delta}
   }
-  return {begin,tick,accept:()=>link?.accept(),reject:()=>link?.reject(),page:n=>link?.requestPage(n),
-    permit:value=>{permission=value===true;if(!permission)step=0;link?.pulse()},
-    skip:delta=>link?.skip(delta),stop:()=>link?.finish()}
+  return {begin,tick,accept:()=>link&&link.accept(),reject:()=>link&&link.reject(),page:n=>link&&link.requestPage(n),
+    permit:value=>{permission=value===true;if(!permission){step=0;chosen=null}link&&link.pulse()},
+    pick:(id,map)=>link&&link.pick(id,map)===true,
+    skip:delta=>link&&link.skip(delta),stop:()=>link&&link.finish()}
 })()

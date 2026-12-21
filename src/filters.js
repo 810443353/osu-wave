@@ -139,6 +139,7 @@ function bindChartFilters(){
     return shelf.group()==='Все'&&filter!=='hidden'
   }
   function display(count){
+    libraryUI.sync()
     toggle.hidden=!allowed()
     clear.hidden=!active||!allowed()
     toggle.classList.toggle('active',active)

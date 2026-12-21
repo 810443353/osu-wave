@@ -2,7 +2,7 @@ name: Android tests
 on:
   push:
     branches: [codex/osu-wave-v2]
-    paths: ['mobile/android/**', '.github/workflows/android-preview.yml', 'src/room.js', 'src/room-link.js', 'src/room-relay.js']
+    paths: ['mobile/android/**', 'mobile/connect*', 'mobile/export*.cjs', '.github/workflows/android-preview.yml', 'src/room.js', 'src/room-link.js', 'src/room-relay.js', 'src/connect-peer.*']
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,10 +33,12 @@ jobs:
           java-version: '17'
       - name: Build and verify
         run: |
+          node mobile/check-languages.cjs
+          node --test mobile/export-library.test.cjs mobile/connect.test.cjs
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
           node mobile/android/build.cjs
           node mobile/android/build.cjs --smoke
-          if [ '${{ matrix.layout }}' = phone ]; then node mobile/android/build.cjs --smoke --from-42; fi
+          if [ '${{ matrix.layout }}' = phone ]; then node mobile/android/build.cjs --smoke --from-43; fi
       - name: Offline playback and capsule on Android 15
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
@@ -74,7 +76,7 @@ jobs:
           sleep 20
           adb shell cmd connectivity airplane-mode enable
           if [ '${{ matrix.layout }}' = phone ]; then
-            adb install mobile/android/out/from-42.apk
+            adb install mobile/android/out/from-43.apk
           else
             adb install mobile/android/out/smoke.apk
           fi
@@ -88,9 +90,9 @@ jobs:
           if [ '${{ matrix.layout }}' = phone ]; then
             # Keep app data through both the release install and read-only instrumentation.
             pkg=com.tohrumeow.osuwave.preview
-            adb shell dumpsys package "$pkg" | grep 'versionCode=42 '
+            adb shell dumpsys package "$pkg" | grep 'versionCode=43 '
             adb install -r mobile/android/out/osu-wave-preview.apk
-            adb shell dumpsys package "$pkg" | grep -E 'versionName=2\.0$'
+            adb shell dumpsys package "$pkg" | grep -E 'versionName=2\.1-preview21$'
             adb shell am start -W -n "$pkg/.Home"
             adb install -r mobile/android/out/smoke.apk
             timeout 60 adb shell am instrument -w -e verifyUpgrade yes "$pkg/.Device" | tee /tmp/upgrade

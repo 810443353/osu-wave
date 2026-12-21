@@ -13,9 +13,26 @@ function names(artist,title,originalArtist,originalTitle){
   return out
 }
 
+// Compare the local .osu checksum against stable's installed beatmap index.
+// A loose Songs folder alone is insufficient for Connect.
+function installedCharts(songs){
+  const found=new Set()
+  const file=join(path.dirname(songs),'osu!.db')
+  try{
+    if(path.basename(songs).toLowerCase()!=='songs'||fs.statSync(file).size>512*1024*1024)return found
+    const db=fs.readFileSync(file)
+    const marker=Buffer.from([11,32])
+    for(let i=db.indexOf(marker);i>=0;i=db.indexOf(marker,i+2)){
+      const hash=db.toString('latin1',i+2,i+34)
+      if(/^[a-f0-9]{32}$/i.test(hash)&&db[i+34]===11)found.add(hash.toLowerCase())
+    }
+  }catch{}
+  return found
+}
 function stable(root, add, warnings,skipped) {
   const collections=collectionIndex(root,null,warnings)
   const songs = fs.existsSync(join(root,'Songs')) ? join(root,'Songs') : root
+  const installed=installedCharts(songs)
   for (const dir of fs.readdirSync(songs,{withFileTypes:true})) {
     if (!dir.isDirectory()) continue
     const base=join(songs,dir.name)
@@ -33,16 +50,23 @@ function stable(root, add, warnings,skipped) {
         if(!map) continue
         const bytes=fs.readFileSync(map)
         const data=bytes.toString('utf8')
-        const get=k=>data.match(new RegExp('^'+k+':[ \\t]*(.*)$','mi'))?.[1].trim()
+        // V8 can keep the entire .osu file alive behind a captured substring.
+        // Detach metadata before keeping it in the library, including Version
+        // for every difficulty sharing the same audio.
+        const get=k=>{
+          const value=data.match(new RegExp('^'+k+':[ \\t]*(.*)$','mi'))?.[1].trim()
+          return value?Buffer.from(value,'utf8').toString('utf8'):value
+        }
         const file=local(get('AudioFilename')?.replace(/^"|"$/g,''))
         if(!file){skipped.audio++;continue}
         const audio=file.path
-        if(collections.active)collections.match(createHash('md5').update(bytes).digest('hex'),audio)
+        const checksum=(installed.size||collections.active)?createHash('md5').update(bytes).digest('hex'):''
+        if(collections.active)collections.match(checksum,audio)
         add({audio,audioBytes:file.size,audioModified:file.modified,cover:local(data.match(/^(?:0|Background),\s*0,\s*"([^"]+)"/mi)?.[1])?.path,
           ...(Number(get('BeatmapSetID'))>0?{setId:Number(get('BeatmapSetID'))}:{}),
           ...(Number(get('BeatmapID'))>0?{mapId:Number(get('BeatmapID'))}:{}),
           ...names(get('Artist'),get('Title')||get('TitleUnicode')||name,get('ArtistUnicode'),get('TitleUnicode')),
-          mapper:get('Creator'),source:'stable',added,map,
+          ...(installed.has(checksum)?{installed:true}:{}),mapper:get('Creator'),source:'stable',added,map,
           charts:[{name:get('Version')||'',file:name,mode:Number(get('Mode')||0),
             ...(Number(get('BeatmapID'))>0?{mapId:Number(get('BeatmapID'))}:{}),...rates.tempo(data),
             ...chartTags([get('Tags'),get('Genre'),get('Language')].join(' '))}]})
@@ -87,7 +111,7 @@ function lazer(root,add,warnings,skipped,skins){
           charts:[chart],
           ...names(m.Artist,m.Title,m.ArtistUnicode,m.TitleUnicode),mapper:m.Author?.Username,map,difficulties:1,
           hashes:collections.active?[[beat.MD5Hash,beat.OnlineMD5Hash]]:[],
-          image:m.BackgroundFile?.toLowerCase(),source:'lazer',added})
+          image:m.BackgroundFile?.toLowerCase(),source:'lazer',installed:true,added})
       }
       const files=new Map(),assets=[],samples=[]
       const covers=new Set([...wanted.values()].map(item=>item.image))
@@ -123,7 +147,8 @@ function lazer(root,add,warnings,skipped,skins){
   }
 }
 
-function scan(roots){
+function scan(roots,report){
+  let tick=0
   const tracks=new Map(),errors=[],collections=new Map(),warnings=[],skins=[]
   const skipped={audio:0,folders:0}
   let maps=0,type,problem
@@ -131,12 +156,15 @@ function scan(roots){
     try{
       const dir=resolve(root),isLazer=fs.existsSync(join(dir,'client.realm'))
       type=isLazer?'lazer':'stable'
+      report?.({type,maps,tracks:tracks.size})
       const read=isLazer?lazer:stable
       const rows=read(dir,(t,count=1)=>{
         maps+=count
+        if(report&&Date.now()-tick>160){tick=Date.now();report({type,maps,tracks:tracks.size})}
         if(!tracks.has(t.audio))tracks.set(t.audio,t)
         else{
           const first=tracks.get(t.audio)
+          if(t.installed&&!first.installed){t.charts.push(...first.charts);tracks.set(t.audio,t);return}
           // lazer stores identical audio by hash, including files used by other sets.
           if(t.setId!==first.setId)for(const chart of t.charts)chart.setId=t.setId||null
           first.charts.push(...t.charts)
@@ -153,5 +181,14 @@ function scan(roots){
 }
 module.exports=scan
 if(require.main===module) process.once('message',roots=>{
-  process.send(roots.map(root=>scan([root])),()=>process.exit())
+  const track=process.argv.includes('--report-scan')
+  let maps=0,tracks=0
+  process.send(roots.map((root,i)=>{
+    const publish=track?row=>process.send({progress:{type:row.type,source:i+1,sources:roots.length,
+      maps:maps+row.maps,tracks:tracks+row.tracks}}):null
+    const result=scan([root],publish)
+    publish?.({type:result.type,maps:result.maps,tracks:result.tracks.length})
+    maps+=result.maps;tracks+=result.tracks.length
+    return result
+  }),()=>process.exit())
 })

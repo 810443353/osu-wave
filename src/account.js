@@ -47,7 +47,23 @@ const account=(()=>{
       if((profile||mixes)&&!$('landing').matches(':focus-within')&&!document.querySelector(':popover-open,dialog[open]'))render(true)
     }
   }
+  let lastCheck=0,checkedProfile
+  function refreshSupporter(){
+    if(checkedProfile!==owner){
+      checkedProfile=owner
+      lastCheck=0
+      $('supportBadge').hidden=true
+    }
+    if(!owner||Date.now()-lastCheck<30000)return
+    const profile=owner
+    lastCheck=Date.now()
+    player.connect('supporter').then(active=>{
+      if(profile===owner)$('supportBadge').hidden=active!==true
+    }).catch(()=>{})
+  }
+  window.addEventListener('focus',refreshSupporter)
   function updateMenu(){
+    refreshSupporter()
     $('profileName').textContent=owner?.username||tr('Профиль')
     $('profileMenu').title=owner?.username||tr('Профиль')
     $('signIn').hidden=!!owner

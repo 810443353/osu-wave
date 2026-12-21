@@ -127,7 +127,7 @@ final class Capsule {
             p.overlay();
         },ink,false,preview);
         if(room){
-            TextView badge=text(c,"Listening Room",11,accent);
+            TextView badge=text(c,t(R.string.room),11,accent);
             badge.setGravity(Gravity.CENTER_HORIZONTAL|Gravity.TOP);
             badge.setIncludeFontPadding(false);
             badge.setTypeface(Typeface.DEFAULT_BOLD);
@@ -159,7 +159,7 @@ final class Capsule {
 
     void drag(View pill,WindowManager windows,WindowManager.LayoutParams params,int margin,int travel) {
         View handle=pill.findViewWithTag("grip");
-        handle.setContentDescription((handle.isClickable()?"Listening Room · ":"")+t(R.string.drag));
+        handle.setContentDescription((handle.isClickable()?t(R.string.room)+" · ":"")+t(R.string.drag));
         handle.setOnTouchListener(new View.OnTouchListener() {
             float x,y;
             int left,top;

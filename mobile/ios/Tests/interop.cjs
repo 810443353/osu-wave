@@ -1,4 +1,5 @@
-// Real Swift WebSocket client ↔ shipping JS, in both directions. Loopback only.
+// Real Swift WebSocket client ↔ shipping JS, in both directions. Local by default.
+const live = process.argv.includes('--live-room')
 const {spawn}=require('node:child_process')
 const {once}=require('node:events')
 const fs=require('node:fs'),vm=require('node:vm')
@@ -10,7 +11,7 @@ const delay=n=>new Promise(r=>setTimeout(r,n))
 
 async function run(url,iosHosts,android){
   const code=rules.newCode(),member={id:12,username:'Test_User'}
-  let proc,output='',status,frame,allowed=false,permit=false,steps=0,timer,androidState
+  let proc,output='',status,frame,allowed=false,permit=false,steps=0,picks=0,timer,androidState
   const active={song:{setId:2,mapId:0,title:'空',artist:'Wave'},hash:'a'.repeat(64),playing:false,
     time:4,duration:50,rate:1,preserve:true,tone:0}
   const Socket=class extends WebSocket {constructor(){super(url)}}
@@ -24,7 +25,7 @@ async function run(url,iosHosts,android){
   }
   let link,invite=rules.displayCode(code)
   function startPhone(){
-    proc=spawn('./out/interop',[iosHosts?'host':'guest',url,invite],{stdio:['ignore','pipe','inherit']})
+    proc=spawn('./out/interop',[iosHosts?'host':'guest',url,invite,...(live?['--live-room']:[])],{stdio:['ignore','pipe','inherit']})
     proc.stdout.on('data',v=>{output+=v})
   }
   if(android){
@@ -37,6 +38,7 @@ async function run(url,iosHosts,android){
       androidState=link.tick(iosHosts?null:active)
       status=androidState.state
       if(androidState.delta){assert.equal(androidState.delta,-1);steps++}
+      if(androidState.pick){assert.equal(androidState.pick.setId,3);assert.equal(androidState.pick.mapId,4);picks++}
       frame=androidState.now
       allowed=androidState.allowed
     },100)
@@ -44,6 +46,7 @@ async function run(url,iosHosts,android){
     link=createLink({host:!iosHosts,code,profile:member,
       peerFactory:(_,id)=>createRelay(!iosHosts,code,id,Socket),
       change:value=>{status=value},snapshot:()=>active, canSkip:()=>permit,
+      onPick:(set,map)=>{assert.equal(set,3);assert.equal(map,4);picks++},
       onSkip:d=>{assert.equal(d,-1);steps++},
       onFrame:(v,lag,p)=>{frame=v;allowed=p}})
   }
@@ -63,6 +66,7 @@ async function run(url,iosHosts,android){
       if(android)link.permit(true)
       else link.pulse()
       await until(()=>steps===1)
+      assert.equal(picks,1)
       permit=false
       active.playing=true
       active.time=10
@@ -72,9 +76,13 @@ async function run(url,iosHosts,android){
     }else{
       await until(()=>frame?.time===4&&allowed)
       assert.equal(frame.song.title,'空')
+      assert.equal(link.pick(3,4),true)
+      await until(()=>output.includes('picked'))
+      await delay(800)
       assert.equal(link.skip(1),true)
       await until(()=>frame?.playing&&!allowed&&frame.time>=10)
       assert.equal(link.skip(1),false)
+      assert.equal(link.pick(3,4),false)
     }
     const exited=once(proc,'exit')
     if(android)link.stop()
@@ -85,6 +93,11 @@ async function run(url,iosHosts,android){
   }finally{clearInterval(timer);if(proc?.exitCode==null)proc?.kill();if(android)link.stop();else link.finish()}
 }
 async function main(){
+  if(live){
+    for(const android of [false,true])for(const host of [false,true])
+      await run('wss://connect.osuwave.app/api/room',host,android)
+    return
+  }
   const server=require('../../../gateway/relay.cjs').relay()
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
   try{

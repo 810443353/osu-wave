@@ -1,0 +1,62 @@
+.allModes{display:flex;align-items:center;gap:1px}
+#sources #modeOpen{font:18px/1 system-ui;width:21px;padding:0 0 6px;color:inherit}
+#sources #modeOpen.chosen,#sources #modeOpen[aria-expanded=true]{color:var(--pink);background:#ff80ab22}
+#modePicker:not([hidden]){display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto;padding:2px 0 16px;animation:modesAppear .2s ease-out}
+#modePicker:not([hidden])~:is(#list,#artistResult,#landing){display:none!important}
+@keyframes modesAppear{from{opacity:0;transform:translateY(6px)}}
+#modePicker .modeHead{display:flex;align-items:center;gap:8px;min-height:46px;flex:none}
+.modeHead strong{margin-right:auto;letter-spacing:-.02em;font-size:16px}
+#modePicker .modeHead button{padding:0 9px;font-size:13px;height:30px}
+#modePicker .modeHead [data-mode=""]{color:var(--pink)}
+#modePicker .modeHead [aria-pressed=true]:before{content:'✓';margin-right:5px}
+#modePicker :is(#modeMotion,#modeClose){flex:none;padding:0;width:30px}
+#modePicker #modeMotion{border:1px solid var(--line);border-radius:7px;color:var(--muted)}
+#modePicker #modeMotion:is(:hover,:focus-visible,[data-symbol=play]){border-color:var(--pink);color:var(--pink);background:#ff80ab14}
+#modeMotion svg{width:15px;height:15px}
+@media(max-width:900px){#modePicker .modeHead{gap:4px}#modePicker .modeHead strong{font-size:14px}}
+#modePicker .modeGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(144px,1fr));gap:12px;flex:1}
+#modePicker .modeGrid button{
+  position:relative;display:grid;grid-template-rows:auto minmax(0,1fr);
+  justify-items:center;align-content:stretch;gap:4px;width:100%;height:auto;
+  min-width:0;overflow:hidden;padding:15px 8px 8px;color:inherit;
+  border:1px solid #ffffff20;border-radius:10px;
+  font-size:clamp(16px,1.55vw,24px);font-weight:800;letter-spacing:-.035em;
+  background:#ffffff05;transition:background-color .15s,border-color .15s
+}
+#modePicker .modeGrid button:is(:hover,:focus-visible){border-color:var(--pink);background:#ffffff0b;outline:0}
+#modePicker .modeGrid:has([aria-pressed=true]) button[aria-pressed=false]:is(:hover,:focus-visible){border-color:#ffffff61}
+#modePicker .modeGrid:has([aria-pressed=true]) button[aria-pressed=false]:is(:hover,:focus-visible) i{color:inherit}
+#modePicker .modeGrid button:focus-visible{outline:1px solid #fff9;outline-offset:-5px}
+#modePicker .modeGrid button[aria-pressed=true]{
+  background:#ff80ab0c;border-color:var(--pink);box-shadow:inset 0 0 0 1px var(--pink)
+}
+#modePicker .modeGrid button[aria-pressed=true] span{color:var(--pink)}
+#modePicker .modeGrid button[aria-pressed=true] span:after{
+  content:'';margin-left:auto;flex:none;width:11px;height:6px;border:solid var(--pink);
+  border-width:0 0 2px 2px;transform:translateY(-2px) rotate(-45deg)
+}
+#modePicker .modeGrid span{width:100%;min-width:0;display:flex;align-items:center;gap:8px;padding:0 6px}
+#modePicker .modeGrid small{font-size:12px;letter-spacing:0;opacity:.72;font-weight:600}
+#modePicker .modeGrid canvas{width:100%;height:100%;min-height:0;object-fit:contain;pointer-events:none}
+@media(max-height:680px){#modePicker .modeGrid{gap:8px}#modePicker .modeGrid button{padding:8px 6px 4px}}
+@media(max-width:980px){#modePicker .modeGrid span{gap:5px;padding:0}#modePicker .modeGrid small{font-size:10px}}
+#modePicker .modeGrid button:is(:hover,:focus-visible,[aria-pressed=true]) i{color:var(--pink)}
+#modePicker .modeGrid i{color:#d5cdd1;position:relative;box-sizing:border-box;width:24px;height:24px;flex:none;border:2px solid;border-radius:50%;display:grid;place-content:center;grid-auto-flow:column;gap:2px;align-items:center}
+#modePicker [data-mode="0"] b:first-child{width:14px;height:14px;border-radius:50%;background:currentColor;position:absolute;inset:3px}
+#modePicker [data-mode="3"] b{width:3px;height:9px;border-radius:3px;background:currentColor}
+#modePicker [data-mode="3"] b:nth-child(2){height:15px}
+#modePicker [data-mode="2"] b{width:4px;height:4px;background:currentColor;border-radius:50%;transform:translateY(-2px)}
+#modePicker [data-mode="2"] b:nth-child(2){transform:translateY(4px)}
+#modePicker [data-mode="1"] b:first-child{position:absolute;inset:2px;border-radius:50%;border:2px solid}
+#modePicker [data-mode="1"] b:nth-child(2){position:absolute;inset:3px 9px;background:currentColor}
+#libraryStatus:not([hidden]){display:flex;align-items:center;gap:12px;flex:none;border-radius:10px;margin:6px 0;padding:10px 12px;color:inherit;background:#ff7daa12}
+#libraryStatus.first{min-height:110px;justify-content:center}
+#libraryStatus>div{min-width:0}
+#libraryStatus strong,#libraryStatus small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+#libraryStatus small{font-size:12px;opacity:.76;margin-top:3px}
+#libraryStatus button{margin-left:auto;color:var(--pink)}
+#libraryStatus i{display:block;flex:none;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle,#ff80ab 0 20%,#231a23 23% 46%,#4a3848 50%,#1d171e 55%);border:2px solid var(--pink);border-right-color:transparent;animation:modeSpin .86s linear infinite}
+#libraryStatus.first i{width:44px;height:44px}
+#libraryStatus.failed i{animation:none;border-color:var(--pink)}
+@keyframes modeSpin{to{transform:rotate(360deg)}}
+:is(.still,.windowHidden) :is(#modePicker,#modePicker *,#libraryStatus i),:is(.still,.windowHidden) #modePicker *::before,:is(.still,.windowHidden) #modePicker *::after{animation:none!important;transition:none!important}

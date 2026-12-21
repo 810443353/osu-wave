@@ -6,6 +6,117 @@ const {once}=require('node:events')
 const {create}=require('./service.cjs')
 const {relay}=require('./relay.cjs')
 
+test('private catalog streams without Content-Length are bounded and checked against the saved digest',async()=>{
+  const {storage,bundle}=require('./bundles.cjs')
+  const {pack}=require('./catalog.cjs')
+  const rows=pack([{setId:1,bytes:1024,title:'Пример',artist:'Test',hash:'a'.repeat(64)}])
+  const data=await bundle(rows)
+  let bytes=data.bytes,headers=new Headers()
+  const files=storage({BLOB_STORE_ID:'store_example',WAVE_BLOB_ENABLED:'1'},{
+    async get(path){
+      const stream=new ReadableStream({start(c){
+        c.enqueue(bytes.subarray(0,12));c.enqueue(bytes.subarray(12));c.close()
+      }})
+      return {statusCode:200,stream,headers,blob:{size:0,pathname:path,url:'https://demo.private.blob.vercel-storage.com/'+path}}
+    }
+  })
+  const info={revision:'00000000-0000-4000-8000-000000000001',size:data.bytes.length,hash:data.hash}
+  const {items}=await files.read(info)
+  assert.deepEqual(items.map(([b,n])=>[b.toString('base64'),n]),rows)
+  await assert.rejects(files.read({...info,hash:'b'.repeat(64)}),/corrupt object/)
+  await assert.rejects(files.read({...info,size:4194305}),/invalid size/)
+  bytes=data.bytes.subarray(0,-1)
+  await assert.rejects(files.read(info),/corrupt object/)
+  bytes=Buffer.concat([data.bytes,Buffer.alloc(1)])
+  await assert.rejects(files.read(info),/oversize object/)
+  headers=new Headers({'content-length':'0'})
+  await assert.rejects(files.read(info),/invalid object/)
+})
+
+test('Blob needs explicit enablement, only accepts private revisions and never uploads to a supplied URL',async()=>{
+  const {storage,bundle}=require('./bundles.cjs')
+  const id='00000000-0000-4000-8000-000000000001'
+  assert.equal(storage({BLOB_STORE_ID:'store_example'},{}).enabled,false)
+  assert.equal(storage({WAVE_BLOB_ENABLED:'1'},{}).enabled,false)
+  let calls=0
+  const files=storage({BLOB_STORE_ID:'store_example',WAVE_BLOB_ENABLED:'1'},{
+    async put(path,bytes,opt){
+      calls++
+      assert.equal(path,'catalog/v1/'+id+'.bin')
+      assert.equal(opt.access,'private')
+      assert.equal(opt.storeId,'store_example')
+      assert.equal(opt.allowOverwrite,false)
+      return {url:'https://demo.public.blob.vercel-storage.com/'+path,pathname:path}
+    }
+  })
+  const data=await bundle([])
+  await assert.rejects(files.upload('../other',data,null,true),/invalid revision/)
+  assert.equal(calls,0)
+  await assert.rejects(files.upload(id,data,null,true),/private store required/)
+  assert.equal(calls,1)
+})
+
+test('Library burst keeps revision checks and deletes moving, releases slots after failures and expiry',async()=>{
+  let now=1800000000000,started=0,open
+  const stop=new Promise(resolve=>{open=resolve})
+  const env={WAVE_LIBRARY_SECRET:'fixture'.repeat(6),WAVE_SUPABASE_URL:'https://testlibrary.supabase.co',WAVE_SUPABASE_SECRET:'sb_secret_test'}
+  const gateway=require('./library.cjs').create({env,now:()=>now,request:async(url,options)=>{
+    const data=JSON.parse(options.body)
+    if(data.p_base)return new Response('S')
+    if(data.p_action==='remove')return new Response('K')
+    const n=++started
+    await stop
+    if(n===1)throw Error('offline')
+    return new Response('J{}')
+  }})
+  async function call(id,method='GET',cached=false){
+    const token=gateway.issue(id,method==='DELETE'?'pc':'android')
+    const headers={authorization:'Bearer '+token,'x-wave-sync':'1'}
+    if(cached)headers['x-wave-revision']='00000000-0000-0000-0000-000000000000'
+    const res={setHeader(){},writeHead(s){this.status=s},end(){}}
+    await gateway.handle({method,headers,socket:{remoteAddress:'sim-'+id}},res)
+    return res.status
+  }
+  const pending=Array.from({length:6},(_,i)=>call(i+1))
+  assert.equal(await call(7,'GET',true),204)
+  assert.equal(await call(8,'DELETE'),204)
+  assert.equal(started,4)
+  now+=91*86400000
+  open()
+  assert.deepEqual(await Promise.all(pending),[502,404,404,404,401,401])
+  assert.equal(started,4)
+  assert.equal(await call(10),404)
+})
+
+test('Preview limits reject bursts before upstream, expire, and respect account-wide limits',async()=>{
+  const {create}=require('./library.cjs')
+  let time=1800000000000,calls=0,mode='S'
+  const env={VERCEL:'1',WAVE_LIBRARY_SECRET:'fixture'.repeat(6),WAVE_SUPABASE_URL:'https://testlibrary.supabase.co',WAVE_SUPABASE_SECRET:'sb_secret_test'}
+  const gateway=create({env,now:()=>time,request:async()=>{calls++;return new Response(mode)}})
+  async function get(user,ip='192.0.2.1'){
+    const res={setHeader(k,v){this[k]=v},writeHead(s){this.status=s},end(){}}
+    await gateway.handle({method:'GET',headers:{'x-vercel-forwarded-for':ip,'x-wave-sync':'1',
+      'x-wave-revision':'00000000-0000-0000-0000-000000000000',
+      authorization:user?'Bearer '+gateway.issue(user,'android'):''}},res)
+    return res
+  }
+  for(let i=0;i<30;i++)assert.equal((await get(7)).status,204)
+  assert.equal((await get(7,'192.0.2.2')).status,429)
+  assert.equal(calls,30)
+  assert.equal((await get(8)).status,204)
+  time+=60000
+  assert.equal((await get(7)).status,204)
+  mode='R'
+  assert.equal((await get(7)).status,429)
+  mode='D'
+  const daily=await get(7)
+  assert.equal(daily.status,429)
+  assert.ok(+daily['Retry-After']>60)
+  for(let i=0;i<180;i++)assert.equal((await get(null,'192.0.2.3')).status,401)
+  assert.equal((await get(null,'192.0.2.3')).status,429)
+  assert.equal(calls,34)
+})
+
 test('browser-only osu! login binds Android and PC returns to the initiating device',async t=>{
   const {create,callback}=require('./osu.cjs')
   const {sharedLogin}=require('../src/oauth.cjs')

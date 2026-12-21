@@ -228,10 +228,11 @@
   const point=byId('cursorPoint'),target=point.querySelector('i')
   const error=byId('cursorError'),open=byId('cursorImport'),save=byId('cursorApply')
   let revision=0
+  let persistent=saved.windows===true
   let showSystem=()=>{}
   let shapeChanged=()=>{},syncTrail=()=>{}
   async function saveChoice(){
-    try{localStorage.setItem(key,JSON.stringify(draft))}
+    try{draft.windows=persistent;localStorage.setItem(key,JSON.stringify(draft))}
     catch{error.textContent=tr('Не удалось сохранить курсор');error.hidden=false;return false}
     await apply({...draft})
     const enabled=byId('customCursor')
@@ -251,6 +252,13 @@
       if(shape&&['image','tail','size','x','y'].some(k=>shape[k]!==draft[k]))update('restore')
     }
     async function update(action='status'){
+      if(action==='restore'){
+        persistent=false
+        if(saved.windows){
+          delete saved.windows
+          try{localStorage.setItem(key,JSON.stringify(saved))}catch{localStorage.removeItem(key)}
+        }
+      }
       if(checking){
         if(action==='restore')restoreRequested=true
         return
@@ -260,14 +268,21 @@
       test.disabled=keep.disabled=restore.disabled=true
       try{
         let value
-        if(action==='test'){
-          const size=draft.size
-          shape={...draft}
-          value={size,x:Math.round(draft.x*(size-1)),y:Math.round(draft.y*(size-1)),image:render(bitmap,size),
-            trail:hasTrail(),tail:draft.tail,hand:draft.image?null:render(await load('assets/target.svg'),26)}
+        const startup=action==='resume'
+        if(action==='test'||startup){
+          const state=startup?saved:draft
+          const size=state.size
+          const img=startup?await (state.image?load(state.image):builtin):bitmap
+          shape={...state}
+          value={size,x:Math.round(state.x*(size-1)),y:Math.round(state.y*(size-1)),image:render(img,size),
+            trail:hasTrail(),tail:state.tail,hand:state.image?null:render(await load('assets/target.svg'),26)}
         }
-        status=await player.systemCursor(action,value)
-        if(status==='active'&&action==='keep'&&!restoreRequested&&!await saveChoice())restoreRequested=true
+        status=await player.systemCursor(startup?'test':action,value)
+        if(startup&&status==='trial'&&persistent&&!restoreRequested)status=await player.systemCursor('keep')
+        if(status==='active'&&action==='keep'&&!restoreRequested){
+          persistent=true
+          if(!await saveChoice())restoreRequested=true
+        }
       }catch{status='error'}
       checking=false
       test.disabled=keep.disabled=restore.disabled=false
@@ -281,12 +296,18 @@
       restore.hidden=!test.hidden
       keep.hidden=status!=='trial'
       save.textContent=tr(status==='active'?'Готово':'Только в плеере')
-      byId('cursorState').textContent=tr(status==='trial'?'Нажмите «Оставить до выхода» в течение 15 секунд, иначе Windows вернёт прежний курсор.':
-        status==='active'?'Курсор включён во всей Windows. Он работает и в трее. Прежний курсор вернётся при полном выходе из osu!wave.':
+      byId('cursorState').textContent=tr(status==='trial'?'Нажмите «Запомнить» за 15 секунд, чтобы включать этот курсор при запуске osu!wave.':
+        status==='active'?'Курсор Windows сохранён. При выходе вернётся прежний, при следующем запуске включится выбранный.':
         status==='error'?'Ошибка курсора. Проверьте схему указателей в настройках мыши Windows.':
-        'Включите курсор и за 15 секунд нажмите «Оставить до выхода». Он будет работать во всей Windows, даже когда плеер свёрнут в трей.')
+        'Включите курсор в Windows. Нажмите «Запомнить», чтобы применять его при каждом запуске плеера.')
       if(status==='trial')timer=setTimeout(()=>update(),15100)
     }
+    function resume(){
+      if(!persistent||!saved.windows||!byId('customCursor').checked||editor.open||checking)return
+      if(document.hasFocus())update('resume')
+      else window.addEventListener('focus',resume,{once:true})
+    }
+    if(persistent)setTimeout(resume,100)
     test.onclick=()=>update('test')
     keep.onclick=()=>update('keep')
     restore.onclick=()=>update('restore')

@@ -82,4 +82,13 @@ function create(app,launcher,platform=process.platform,exe=process.execPath,args
   }
   return {read,write,atLogin}
 }
-module.exports={create,entry,mode,flag}
+// Called once by the primary instance, before opening any browser windows.
+function claimLaunch(directory,freshProfile){
+  if(!freshProfile||fs.existsSync(path.join(directory,'Local Storage','leveldb','CURRENT')))return false
+  try{
+    fs.mkdirSync(directory,{recursive:true})
+    fs.writeFileSync(path.join(directory,'first-launch.done'),'1\n',{flag:'wx'})
+    return true
+  }catch{return false}
+}
+module.exports={create,entry,mode,flag,claimLaunch}

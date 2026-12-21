@@ -5,6 +5,10 @@ dist/
 inspect.cjs
 *.png
 !/src/assets/owc/*.png
+!/src/assets/catch-girl.png
+!/mobile/ios/sidestore/icon.png
+!/mobile/ios/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+!/mobile/android/res/drawable-nodpi/*.png
 *.log
 *.tmp
 *.exe
@@ -18,6 +22,11 @@ gateway/.vercel/
 /.mobile-tools/
 /mobile/android/out/
 /mobile/ios/out/
+*.p8
+*.p12
+*.mobileprovision
+*.xcarchive/
+*.ipa
 /mobile/ios/Wave.xcodeproj/
 *.keystore
 *.apk
@@ -25,3 +34,4 @@ gateway/.vercel/
 !/docs/*.png
 !/docs/v2/screens/*.png
 !/preview/v2/screens/*.png
+!/guide/screens/*.png

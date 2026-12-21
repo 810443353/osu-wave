@@ -45,7 +45,7 @@ final class Wallpaper: ObservableObject {
     }
     @ViewBuilder func backdrop(_ size: CGSize) -> some View {
         if let image { Crop.load(size).view(image, size).overlay(Color.black.opacity(0.73)) }
-        else { LinearGradient(colors: [Color(red: 0.18, green: 0.12, blue: 0.19), Color(white: 0.06)], startPoint: .topLeading, endPoint: .bottomTrailing) }
+        else { Color(red: 0.091, green: 0.09, blue: 0.105) }
     }
 }
 

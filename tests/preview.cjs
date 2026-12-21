@@ -34,7 +34,7 @@ if(pitchTest&&(local||tour||screenshots))throw Error('Pitch test requires an iso
 if(screenshots&&(local||tour||process.argv.some(arg=>arg.endsWith('-online'))))throw Error('Release captures require an offline demo profile')
 const online=process.argv.includes('--artist-online')&&!local&&!tour
 const coversOnline=process.argv.includes('--sleeves-online')&&!local&&!tour&&!screenshots
-const roomTest=process.argv.includes('--room-online')&&!local&&!tour&&!screenshots
+const roomTest=process.argv.some(arg=>['--room-online','--room-local'].includes(arg))&&!local&&!tour&&!screenshots
 const galleryOnline=process.argv.includes('--gallery-online')&&!local&&!tour
 const lastTest=process.argv.includes('--lastfm-test')&&!local&&!tour
 const resources=process.platform==='darwin'?'osu!wave.app/Contents/Resources':'resources'
@@ -176,15 +176,17 @@ async function run(){
     return {data:action==='restore'?rollback:exported}
   })
   let hitsRead=0,hitSkins=new Map()
+  // This UI harness has no companion server and never opens a pairing session.
+  ipcMain.handle('wave-connect',async()=>false)
   ipcMain.handle('hit-skins',async()=>{
     if(cache)hitSkins=await require(path.join(source,'hitsounds.cjs')).installed(cache.roots,lazerSkins)
     return [...hitSkins.keys()]
   })
-  ipcMain.handle('hit-objects',async(_,url,index,skin)=>{
+  ipcMain.handle('hit-objects',async(_,url,index,skin,skinOnly)=>{
     hitsRead++
     if(!local&&!pitchTest&&!lyricsTest)return
     const record=(local?scanned.tracks:tracks).find(t=>t.audio===url)
-    const result=await require(path.join(source,'hitsounds.cjs')).load(record,index,hitSkins.get(skin))
+    const result=await require(path.join(source,'hitsounds.cjs')).load(record,index,hitSkins.get(skin),skinOnly)
     console.log('Beatmap hits',record?.source,index,result?.events.length,result?.sounds.filter(s=>s.url).length)
     return result
   })
@@ -350,8 +352,15 @@ async function run(){
   if(roomTest){
     const mapRequests=[]
     ipcMain.handle('map',(_,action,id)=>{mapRequests.push([action,id]);return true})
-    const digests=require(path.join(source,'room-file.cjs')).create(()=>new Set(tracks.map(t=>t.audio)))
+    const digests=require(path.join(source,'room-file.cjs')).create(()=>new Set([...tracks.map(t=>t.audio),...mirror.saved.keys()]))
     ipcMain.handle('room-hash',(_,url)=>digests(url))
+    let attempts=0
+    const fixture=path.join(temp,'map.osz')
+    require('../mobile/export-audio.cjs').writeZip(fixture,[['track.wav',fs.readFileSync(path.join(temp,'test.wav'))],
+      ['chart.osu',Buffer.from('AudioFilename: track.wav\nBeatmapSetID:9001\nBeatmapID:9001\nTitle:Guest song\nArtist:Test')]])
+    const mirror=require(path.join(source,'room-mirror.cjs')).create(path.join(temp,'RoomAudio'),async()=>new Response(fs.readFileSync(fixture)))
+    ipcMain.handle('room-fetch',(_,song,hash)=>song.setId===9001||song.setId===2&&++attempts>1?mirror.fetch(song,hash):undefined)
+    ipcMain.on('room-cancel',()=>mirror.cancel())
     return require('./room-ui.cjs')({load,source,js,wc,delay,errors,presence,mapRequests})
   }
   if(pitchTest||modes){
@@ -364,7 +373,7 @@ async function run(){
   if(screenshots){
     await load()
     if(process.argv.includes('--dialogs')){
-      mockRelease={status:'available',revision:'r1',tag:'v2.01',notes:{en:['Offline notification test']}}
+      mockRelease={status:'available',revision:'r1',tag:'v2.1',notes:{en:['Offline notification test']}}
       const autoCheck=async()=>{
         const n=checks
         await js("if($('autoUpdates').checked)$('autoUpdates').click();$('autoUpdates').click()")
@@ -1554,7 +1563,7 @@ async function run(){
   // the next check while an asynchronous resize is still in flight.
   for(const target of [360,397,588,398]){
     const width=await resizePlayer(target,Math.round(target/2.8))
-    const buttons=await js(`['shuffle','miniSpeed','miniSound','prev','play','next','barFromMini','expand']
+    const buttons=await js(`['shuffle','miniSpeed','miniSound','prev','play','next','miniLike','barFromMini','expand']
       .filter(id=>!$(id).hidden).map(id=>{
         const {left,right,top,bottom}=$(id).getBoundingClientRect()
         return {id,left,right,top,bottom}

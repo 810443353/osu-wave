@@ -6,9 +6,10 @@ const {execFileSync}=require('node:child_process')
 const assert=require('node:assert/strict')
 const meta=require('../package.json')
 const win=process.platform==='win32',mac=process.platform==='darwin'
-const root=resolve('dist/osu-wave')
+const suffix=process.argv.find(arg=>/^--build-\d{1,8}$/.test(arg))?.slice(7)||''
+const root=resolve('dist/osu-wave'+suffix)
 const app=join(root,mac?'osu!wave.app/Contents/Resources/app':'resources/app')
-const output=resolve('dist/candidate')
+const output=resolve('dist/candidate'+suffix)
 const filename=win?'osu-wave.exe':mac?'osu-wave-macos-'+process.arch+'.dmg':'osu-wave-linux-x64.AppImage'
 const target=join(output,filename)
 const run=(exe,args,opts={})=>execFileSync(exe,args,{stdio:'inherit',windowsHide:true,...opts})
@@ -19,7 +20,7 @@ async function digest(file){
 }
 async function build(){
   const packed=JSON.parse(fs.readFileSync(join(app,'package.json'),'utf8'))
-  for(const key of ['version','preview','name','main'])assert.equal(packed[key],meta[key])
+  for(const key of ['version','preview','name','main','cloudLibrary'])assert.equal(packed[key],meta[key])
   const dir=join(app,'src')
   const sources=fs.readdirSync(dir,{recursive:true,withFileTypes:true})
   let count=0
@@ -38,7 +39,7 @@ async function build(){
     // Older players look for the exact asset name osu-wave.exe. GitHub can
     // normalize spaces and punctuation, so preserve the display name in a ZIP.
     fs.copyFileSync(portable,target)
-    const zip=join('dist','candidate','osu-wave-windows-x64.zip')
+    const zip=join(output,'osu-wave-windows-x64.zip')
     run('tar.exe',['-a','-cf',zip,'--options','zip:compression=store','-C',dirname(portable),basename(portable)])
     fs.writeFileSync(zip+'.sha256',await digest(zip)+'  '+basename(zip)+'\n')
     console.log('GitHub asset with label:',filename+'#'+basename(portable))

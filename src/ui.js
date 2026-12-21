@@ -7,6 +7,7 @@ let all=[],visible=[],current,filter='Все',busy=false,pending=false,timer
 let handleMedia,roomSession
 const journal=createListening(localStorage,music,()=>toast(tr('Не удалось сохранить изменения')))
 const chartFilters=bindChartFilters()
+const libraryUI=bindLibraryModes()
 const lineup=createPlayOrder()
 let matchTimer
 function applyMatches(){
@@ -31,7 +32,7 @@ const fav=new Set(JSON.parse(localStorage.favorites||'[]'))
 const previewLikes=JSON.parse(localStorage.previewLikes||'{}')
 const speeds={ht:.75,nm:1,dt:1.5,nc:1.5,dc:.75,custom:playbackRate(localStorage.customRate)}
 const nightcore=createNightcore(audio,$('drums'),()=>outputs.effects())
-const hitPlayer=createHitPlayer(audio,()=>outputs.effects())
+const hitPlayer=createHitPlayer(audio,()=>outputs.effects(),value=>changeVolume(value,true))
 const outputs=createAudioOutput({
   audio,media:navigator.mediaDevices,storage:localStorage,makeContext:()=>new AudioContext(),
   canRoute:typeof AudioContext!=='undefined'&&typeof AudioContext.prototype.setSinkId==='function',
@@ -95,6 +96,7 @@ function favorite(t){
   }
   localStorage.previewLikes=JSON.stringify(previewLikes)
   localStorage.favorites=JSON.stringify([...fav])
+  window.dispatchEvent(new Event('connect-library'))
   if(filter==='fav'||filter==='profile'||filter==='artist')render(true)
   update()
 }
@@ -148,6 +150,7 @@ function drawRow(t,index){
   heart.classList.toggle('active',music.contains(fav,t))
   heart.onclick=e=>{e.stopPropagation();favorite(t)}
   row.onclick=()=>{
+    if(roomSession?.following())return roomSession.pick(t)
     if(music.sameTrack(t,current) && !audio.paused)return audio.pause()
     if(t.audio===current?.audio && t.pool===current.pool){
       const from=shelf.queueOrigin(t)
@@ -244,6 +247,7 @@ function render(preserve=false,locate=false){
   viewport()
   if(target>=0)rows.querySelector('[data-index="'+target+'"]')?.classList.add('located')
   if(!visible.length){
+    if(!all.length&&(waitingForDrive||busy)&&filter==='Все'&&libraryUI.scanning())return
     if(!all.length&&waitingForDrive&&filter==='Все')return
     let message='Треков не найдено'
     if(filter==='hidden'&&!q)message='Скрывайте треки через меню «…». Вернуть их можно здесь.'
@@ -369,6 +373,7 @@ async function load(action){
     return
   }
   busy=true
+  libraryUI.begin(action,all.length)
   $('resumeRetry').disabled=true
   $('refresh').classList.add('busy')
   if(!automatic&&!regroup)sourcesPanel.reset()
@@ -389,10 +394,15 @@ async function load(action){
     }
     const sameSources=unchanged&&JSON.stringify(result.offlineRoots)===JSON.stringify(lastResult.offlineRoots)
     lastResult=result
-    if(!regroup&&action!=='cache')window.dispatchEvent(new CustomEvent('wave-skins',{detail:{automatic}}))
+    if(!regroup&&action!=='cache'){
+      window.dispatchEvent(new CustomEvent('wave-skins',{detail:{automatic}}))
+      // First verification may be identical to the cached list.
+      if(unchanged&&!automatic)window.dispatchEvent(new Event('connect-library'))
+    }
     const {errors}=result
     hasDownloads=!!result.hasDownloads
     sourcesPanel.update(result)
+    libraryUI.group(result)
     if(errors.length&&!automatic&&!regroup)toast(tr('Не все папки прочитаны. Подробности в настройках папок.'))
     if(sameSources&&loaded&&!waitingForDrive&&(automatic||action===undefined))return
     const local=music.dedupe(result.tracks,versionChoices)
@@ -479,9 +489,11 @@ async function load(action){
       toast(tr('Новых треков в библиотеке')+' · '+incoming.length)
     }
     loaded=true
-  }catch(e){sourcesPanel.message(e.message);render(true)}
+    if(!unchanged)window.dispatchEvent(new Event('connect-library'))
+  }catch(e){libraryUI.fail(e.message);sourcesPanel.message(e.message);render(true)}
   finally{
     busy=false
+    libraryUI.finish(action,all.length)
     chartFilters.showTempo()
     $('resumeRetry').disabled=false
     sourcesPanel.draw()
@@ -618,6 +630,7 @@ function restoreSession(skip=false){
   if(!all.length)render(true)
 }
 function startList(list,track){
+  if(roomSession?.following())return roomSession.pick(track)
   if(!track||journal.hidden(track))return toast(tr('Трек скрыт'))
   select(lineup.start(list.filter(t=>!journal.hidden(t)),track,shelf.queueOrigin(track)),true)
 }
@@ -664,7 +677,15 @@ function updatePlayButton(){
 function update(){
   document.body.classList.toggle('playing',!audio.paused)
   updatePlayButton()
-  $('like').classList.toggle('active',music.contains(fav,current))
+  const liked=!!current&&music.contains(fav,current)
+  for(const id of ['like','miniLike']){
+    const b=$(id)
+    b.classList.toggle('active',liked)
+    b.disabled=!current
+    b.setAttribute('aria-pressed',String(liked))
+    b.title=tr(liked?'Убрать из любимых':'В любимые')
+    b.setAttribute('aria-label',b.title)
+  }
   for(const row of rows.children){
     row.classList.toggle('selected',music.sameTrack(row.track,current))
     row.querySelector('.heart')?.classList.toggle('active',music.contains(fav,row.track))
@@ -689,6 +710,27 @@ function publish(){
 }
 $('animations').addEventListener('input',publish)
 $('defaults').addEventListener('click',publish)
+// The OS projects from the last position and playback rate between updates.
+let lastMediaPosition=0
+function publishPosition(){
+  const session=navigator.mediaSession
+  if(!session?.setPositionState)return
+  const duration=audio.duration,position=audio.currentTime,playbackRate=audio.playbackRate
+  lastMediaPosition=performance.now()
+  try{
+    if(!current||audio.error||audio.ended||!Number.isFinite(duration)||duration<=0||
+       !Number.isFinite(position)||!Number.isFinite(playbackRate)||playbackRate<=0){
+      session.setPositionState()
+    }else{
+      session.setPositionState({duration,playbackRate,position:Math.max(0,Math.min(position,duration))})
+    }
+  }catch{ /* Some platforms expose metadata only. */ }
+}
+for(const name of ['playing','pause','seeked','ratechange','durationchange','emptied','ended','error'])
+  audio.addEventListener(name,publishPosition)
+audio.addEventListener('timeupdate',()=>{
+  if(!audio.paused&&performance.now()-lastMediaPosition>=900)publishPosition()
+})
 async function start(){
   if(roomSession?.following())return roomSession.control('play')
   const track=current
@@ -705,7 +747,7 @@ async function start(){
   try{await audio.play()}catch(e){if(e.name!=='AbortError')toast(tr('Не удалось воспроизвести трек'))}
 }
 function step(n){
-  if(roomSession?.following())return
+  if(roomSession?.following())return roomSession.skip(n)
   const next=lineup.step(n)
   if(next)select(next,true)
 }
@@ -722,7 +764,7 @@ $('play').onclick=()=>{
   }
   else if(!busy)$('folders').showModal()
 }
-$('like').onclick=()=>favorite(current)
+$('miniLike').onclick=$('like').onclick=()=>favorite(current)
 $('shuffle').onclick=()=>{
   lineup.shuffle($('shuffle').classList.toggle('active'))
   queuePanel.draw(true)
@@ -792,9 +834,9 @@ function showMiniVolume(open){
   drawSound()
 }
 miniSound.onclick=()=>showMiniVolume(miniVolume.hidden)
-function changeVolume(value){
+function changeVolume(value,keepMute=false){
   $('volume').value=value
-  $('volume').oninput()
+  applyMusicVolume(keepMute)
 }
 miniVolume.oninput=()=>changeVolume(miniVolume.value)
 for(const control of [miniSound,miniVolume]){
@@ -812,13 +854,15 @@ if(localStorage.waveMusicVolume!=null){
   localStorage.removeItem('waveMusicVolume')
 }
 $('volume').value=localStorage.volume??40
-$('volume').oninput=()=>{
+function applyMusicVolume(keepMute){
   audio.volume=$('volume').value/100
   localStorage.volume=$('volume').value
-  audio.muted=false
+  if(!keepMute&&audio.muted)audio.muted=false
+  hitPlayer.musicLevel(+$('volume').value)
   paint($('volume'))
   drawSound()
 }
+$('volume').oninput=()=>applyMusicVolume(false)
 $('volume').oninput()
 $('mute').onclick=()=>{
   audio.muted=!audio.muted
@@ -890,6 +934,7 @@ player.listen((id,value)=>{
   else if(id==='discordState'){discordState=value;drawDiscord()}
   else if(id==='roomJoin')roomSession?.invite(value)
   else if(id==='lastfm')scrobbler.update(value)
+  else if(id==='libraryProgress')libraryUI.progress(value)
   else if(id==='sync')load('auto')
   else if(id==='capsuleAlign'){
     Array.from($('capsuleAlign').children).find(button=>button.dataset.align===value)?.click()

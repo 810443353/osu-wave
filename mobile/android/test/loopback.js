@@ -1,6 +1,6 @@
 // Smoke APK only. The Android emulator is offline. Replace the socket with
 // a pair of opaque mailboxes, keeping both clients' actual encryption and sync.
-function testLoopback(track){
+function testLoopback(track,second){
   const pair=[]
   window.WebSocket=class{
     constructor(){
@@ -28,9 +28,14 @@ function testLoopback(track){
     peerFactory:(_,id)=>createRelayPeer(true,code,id),
     change:(state,token,member)=>{
       if(state==='waiting')mobileRoom.begin({id:9,username:'PhoneTest'},waveRoom.displayCode(code))
-      if(state==='request'&&member?.username==='PhoneTest')host.accept()
+      if(state==='request'&&member&&member.username==='PhoneTest')host.accept()
     },
     canSkip:()=>true,onSkip:delta=>window.steps.push(delta),
+    onPick:(set,map)=>{
+      window.chosen=[set,map]
+      if(second&&set===second.song.setId&&map===second.song.mapId)Object.assign(track,second)
+      track.time=4
+    },
     snapshot:()=>({...track,time:track.time+(performance.now()-start)/1000})
   })
   host.start()

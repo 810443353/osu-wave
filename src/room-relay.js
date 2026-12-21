@@ -8,18 +8,18 @@ async function createRelayPeer(host,code,route,Socket=WebSocket){
     return crypto.subtle.importKey('raw',secret,'AES-GCM',false,['encrypt','decrypt'])
   }
   const [sendKey,receiveKey]=await Promise.all([direction(host?'h':'g'),direction(host?'g':'h')])
-  const nonce=()=>crypto.randomUUID().replaceAll('-','')
+  const nonce=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
   const valid=s=>typeof s==='string'&&/^[a-f0-9]{32}$/.test(s)
   function events(){
     const map=new Map()
-    return {on:(name,fn)=>map.set(name,fn),emit:(name,v)=>map.get(name)?.(v)}
+    return {on:(name,fn)=>map.set(name,fn),emit:(name,v)=>map.has(name)&&map.get(name)(v)}
   }
   let socket,channel,retry,closed=false,attempt=0,opened=false,last=0,read=Promise.resolve(),write=Promise.resolve()
   const peer={...events(),open:false,connect:()=>connect(''),destroy(){
     closed=true
     clearTimeout(retry)
     clearInterval(beat)
-    socket?.close()
+    if(socket)socket.close()
   }}
   function post(conn,kind,data=null){
     if(closed||!peer.open||socket.readyState!==1)return
@@ -46,7 +46,7 @@ async function createRelayPeer(host,code,route,Socket=WebSocket){
     channel=conn
     if(host)peer.emit('connection',conn)
     else post(conn,'join')
-    queueMicrotask(()=>{if(conn.open)conn.emit('open')})
+    Promise.resolve().then(()=>{if(conn.open)conn.emit('open')})
     return conn
   }
   async function incoming(input){
@@ -61,7 +61,7 @@ async function createRelayPeer(host,code,route,Socket=WebSocket){
     const c=channel
     if(!c||!c.open||dest!==c.local||n<=c.in||c.remote&&src!==c.remote)return
     if(!c.remote){
-      if(host||kind!=='data'||data?.type!=='challenge')return
+      if(host||kind!=='data'||!data||data.type!=='challenge')return
       c.remote=src
     }
     c.in=n
@@ -98,7 +98,7 @@ async function createRelayPeer(host,code,route,Socket=WebSocket){
   const beat=setInterval(()=>{
     if(!peer.open||socket.readyState!==1)return
     if(Date.now()-last>14000)return socket.close()
-    if(!host&&channel?.open&&!channel.remote)post(channel,'join')
+    if(!host&&channel&&channel.open&&!channel.remote)post(channel,'join')
     else if(Date.now()-last>4500)socket.send('keep')
   },1000)
   start()

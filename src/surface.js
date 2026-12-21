@@ -6,7 +6,7 @@ const surface=(()=>{
   const style=root.style
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   // Follow the OS until the user explicitly chooses a motion setting.
-  const defaults={taskbar:true,customCursor:true,powerSave:false,animations:null,spin:!reduced.matches,grain:38,dots:55}
+  const defaults={taskbar:true,customCursor:true,liveWave:false,powerSave:false,animations:null,spin:!reduced.matches,grain:38,dots:55}
   const prefs={...defaults,...JSON.parse(localStorage.appearance||'{}')}
   // Older builds stored true even when the OS blocked the switch.
   if(prefs.animations===true&&!prefs.motionChosen)prefs.animations=null
@@ -44,6 +44,7 @@ const surface=(()=>{
     root.classList.toggle('custom',prefs.customCursor)
     root.classList.toggle('spin',prefs.spin&&!saving())
     el('spin').disabled=saving()
+    el('liveWave').disabled=root.classList.contains('still')
     el('animations').disabled=saving()
     style.setProperty('--grain',prefs.grain/860)
     style.setProperty('--dots',prefs.dots/100)
@@ -59,6 +60,7 @@ const surface=(()=>{
     localStorage.appearance=JSON.stringify(prefs)
     player.appearance(prefs.taskbar,prefs.customCursor)
     if(changed)window.dispatchEvent(new Event('wave-power'))
+    window.dispatchEvent(new Event('wave-appearance'))
   }
   for(const key of Object.keys(defaults)){
     const input=el(key)
@@ -139,6 +141,33 @@ const surface=(()=>{
     const db=cache.get(src)?.db??levels[src]
     if(Number.isFinite(db)&&db>=-15&&db<=6){remember(src,db);return db}
   }
+  let meter,live,frame,stamp=0
+  function stopLive(){
+    cancelAnimationFrame(frame)
+    frame=0
+    meter?.close()
+    meter=live=null
+  }
+  function animate(now){
+    if(!meter)return
+    frame=requestAnimationFrame(animate)
+    if(now-stamp<30)return
+    stamp=now
+    live=meter.levels(now)
+    draw()
+  }
+  function syncLive(){
+    if(!prefs.liveWave||root.classList.contains('still')||audio.paused||hidden()||
+       !audio.src?.startsWith('file:')||!wave.clientWidth||el('sceneView').open){
+      stopLive()
+      return draw()
+    }
+    if(!meter)try{meter=audio.spectrum()}catch{}
+    if(meter&&!frame)frame=requestAnimationFrame(animate)
+  }
+  for(const name of ['playing','pause','ended'])audio.addEventListener(name,syncLive)
+  for(const name of ['wave-visibility','wave-appearance'])window.addEventListener(name,syncLive)
+  new MutationObserver(syncLive).observe(el('sceneView'),{attributes:true,attributeFilter:['open']})
   function draw(){
     if(hidden())return
     const width=wave.clientWidth,height=wave.clientHeight
@@ -152,13 +181,19 @@ const surface=(()=>{
     ctx.setTransform(ratio,0,0,ratio,0,0)
     ctx.clearRect(0,0,width,height)
     const progress=Number(el('seek').value)/1000
-    const count=Math.floor(width/4)
-    if(peaks){
+    const count=live?live.length:Math.floor(width/4)
+    if(peaks||live){
       for(let i=0;i<count;i++){
-        const level=peaks[Math.floor(i/count*peaks.length)]
+        const base=peaks?.[Math.floor(i/count*peaks.length)]||0
+        const level=live?live[i]:base
         const size=Math.max(2,Math.round(level*(height-4)))
         ctx.fillStyle=i/count<progress?'#ff7aa9':'#8d8a91'
-        ctx.fillRect(Math.floor(i*width/count),Math.round((height-size)/2),2,size)
+        if(live){
+          ctx.globalAlpha=(117+level*130)/255
+          ctx.fillStyle=i/count<=progress?'#ff8fb7':'#fff4fc'
+          ctx.fillRect(i*width/count,(height-size)/2,.57*width/count,size)
+          ctx.globalAlpha=1
+        }else ctx.fillRect(Math.floor(i*width/count),Math.round((height-size)/2),2,size)
       }
     }else{
       ctx.fillStyle='#625f65'
@@ -169,15 +204,17 @@ const surface=(()=>{
     ctx.fillStyle='#ff7eac'
     ctx.fillRect(Math.round((width-2)*progress),0,2,height)
   }
-  new ResizeObserver(draw).observe(wave)
+  new ResizeObserver(()=>{syncLive();draw()}).observe(wave)
   function envelope(buffer){
     const channel=buffer.getChannelData(0)
+    const right=buffer.numberOfChannels>1?buffer.getChannelData(1):null
     const result=new Float32Array(1200)
     const stride=Math.max(1,Math.floor(channel.length/result.length))
     let max=.001
     for(let i=0;i<result.length;i++){
       let total=0
-      for(let j=i*stride;j<(i+1)*stride;j+=3)total+=channel[j]**2
+      const end=Math.min(channel.length,(i+1)*stride)
+      for(let j=i*stride;j<end;j+=3)total+=right?(channel[j]**2+right[j]**2)/2:channel[j]**2
       result[i]=Math.sqrt(total/stride)
       max=Math.max(max,result[i])
     }
@@ -224,6 +261,7 @@ const surface=(()=>{
     return request.promise
   }
   audio.addEventListener('loadstart',()=>{
+    stopLive()
     for(const [src,request] of pending)if(src!==audio.src&&src!==audio.prepared){
       request.abort()
       pending.delete(src)
@@ -231,14 +269,28 @@ const surface=(()=>{
     peaks=null
     draw()
   })
+  const clips=new Map()
+  async function previewEnvelope(src,id){
+    if(clips.has(src))return clips.get(src)
+    try{
+      const bytes=await player.previewWave(id)
+      if(!bytes?.byteLength||audio.src!==src||saving()||hidden())return
+      decoder??=new OfflineAudioContext(1,1,8000)
+      const result=envelope(await decoder.decodeAudioData(new Uint8Array(bytes).buffer))
+      if(clips.size>=12)clips.delete(clips.keys().next().value)
+      clips.set(src,result)
+      return result
+    }catch{ /* The seek bar stays usable even if the public preview is unavailable. */ }
+  }
   async function waveform(){
     const src=audio.src
     // Audio playback and normalization have their own paths. A hidden waveform
     // alone should never read and decode the entire track in the tray.
     if(hidden()||saving()||!src||audio.duration>1200)return
-    const result=await analyze(src)
+    const preview=src.match(/^https:\/\/b\.ppy\.sh\/preview\/([1-9]\d{0,9})\.mp3$/)
+    const result=preview?await previewEnvelope(src,+preview[1]):(await analyze(src))?.peaks
     if(!result||src!==audio.src||saving())return
-    peaks=result.peaks
+    peaks=result
     draw()
   }
   audio.addEventListener('loadedmetadata',waveform)

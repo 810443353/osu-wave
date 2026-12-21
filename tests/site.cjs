@@ -41,7 +41,7 @@ test('GitHub guides link to original screenshots with matching file name case',(
   const root=path.resolve(__dirname,'..')
   const gallery=path.join(root,'preview/v2/screens')
   const used=new Set()
-  for(const name of ['README.md','README.ru.md','preview/v2/README.md','preview/v2/PATCH-NOTES.md','preview/v2/screens/README.md']){
+  for(const name of ['README.md','README.ru.md','reference/desktop.md','reference/desktop.ru.md','preview/v2/README.md','preview/v2/PATCH-NOTES.md','preview/v2/screens/README.md']){
     const file=path.join(root,name),body=fs.readFileSync(file,'utf8')
     for(const [,link] of body.matchAll(/(?:!\[[^\]]*\]\(|<img src=")([^")]+\.(?:png|jpg|svg))/gi)){
       const target=path.resolve(path.dirname(file),link)
@@ -58,6 +58,43 @@ test('GitHub guides link to original screenshots with matching file name case',(
   }
   for(const file of fs.readdirSync(gallery).filter(f=>/\.(jpg|png)$/.test(f))){
     assert.ok(used.has(path.join(gallery,file)),file)
+  }
+})
+
+test('Each player language has a v2.1 installation guide and current screenshots',()=>{
+  const root=path.resolve(__dirname,'..')
+  const guides=['','.ru','.ja','.zh','.de','.fr','.pt','.es'].map(code=>'README'+code+'.md')
+  const iosDetails=fs.readFileSync(path.join(root,'guide/iPhone.ru.md'),'utf8')
+  assert.match(iosDetails,/^# osu!wave V2\.1 /)
+  assert.doesNotMatch(iosDetails,/preview|превью|v2\.0/i)
+  for(const [,ref] of iosDetails.matchAll(/(?:src="|href="|\]\()([^"\s)]+\.(?:png|jpg|md))[")]/g)){
+    assert.ok(fs.existsSync(path.resolve(root,'guide',ref)),ref)
+  }
+  for(const name of guides){
+    const body=fs.readFileSync(path.join(root,name),'utf8')
+    for(const entry of guides)if(name!==entry)assert.ok(body.includes(']('+entry+')'),name+' → '+entry)
+    for(const word of ['Android 8+','APK','iOS / iPadOS 16+','IPA','SideStore','Sideloadly','wavecopy','Connect','AppImage','DMG','osu-wave.exe'])
+      assert.ok(body.includes(word),name+' → '+word)
+    for(const shot of ['desktop.png','iphone.png','ipad.png','android.jpg','android-tablet.jpg']){
+      const file='guide/screens/'+shot
+      assert.ok(body.includes(file)&&fs.statSync(path.join(root,file)).size>50000,name+' → '+file)
+    }
+    assert.match(body,/^# osu!wave V2\.1 /m)
+    assert.doesNotMatch(body,/preview|превью|v2\.0|\/releases\/download\/v2\.1\//i)
+    for(const platform of ['android','ios']){
+      const route='mobile/'+platform+'/README.md'
+      const guide=fs.readFileSync(path.join(root,route),'utf8')
+      const anchor=name==='README.md'?'english':name.split('.')[1]
+      assert.ok(body.includes(route+'#'+anchor)&&guide.includes('## '+(anchor==='english'?'English':anchor.toUpperCase())+'\n'))
+      assert.match(guide,/^# osu!wave V2\.1 /)
+      assert.doesNotMatch(guide,/preview|превью|v2\.0/i)
+      for(const [,ref] of guide.matchAll(/(?:src="|href="|\]\()([^"\s)]+\.(?:png|jpg|md))(?:#\w+)?[")]/g)){
+        assert.ok(fs.existsSync(path.resolve(root,'mobile',platform,ref)),ref)
+      }
+    }
+    for(const [,ref] of body.matchAll(/(?:src="|href="|\]\()([^"\s)]+\.(?:png|jpg|md))(?:#\w+)?[")]/g)){
+      assert.ok(fs.existsSync(path.resolve(root,ref)),ref)
+    }
   }
 })
 
@@ -179,6 +216,13 @@ test('localised pages, screenshots and paths agree with the site map', () => {
       } else {
         assert.ok(html.includes('data-version>'+latest.tag+'</a>'))
         assert.ok(html.includes('href="./updates/"'))
+        if(latest.tag==='v2.1'){
+          for(const asset of ['osu-wave-android-v2.1.0-93.apk','osu-wave-ios-v2.1.93-93-unsigned.ipa','osu-wave-linux-x64.AppImage','osu-wave-macos-arm64.dmg','osu-wave-macos-x64.dmg']){
+            assert.ok(html.includes('/releases/download/v2.1/'+asset))
+          }
+          for(const text of ['tablet-player.jpg','phone-room.jpg','./updates/#v2.1','Listen Together'])assert.ok(html.includes(text),text)
+          assert.doesNotMatch(html,/releases\/download\/v2\.0\//)
+        }
         if (latest.tag.startsWith('v1.') || latest.tag==='v2.0') {
           const lang=prefix.slice(0,2)||'en'
           const highlight=html.split('id="v2">')[1]?.split('</section>')[0]

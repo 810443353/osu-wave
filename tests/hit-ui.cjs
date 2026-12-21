@@ -28,6 +28,16 @@ async function check({js,until,delay,source,tracks,local}){
   await js("audio.pause();setSpeed('nm');$('lang').value='ru';$('lang').onchange()")
   await until('!outputs.state().busy&&audio.paused')
   assert.ok(await js("!$('hits').checked"))
+  assert.equal(await js("$('hitSync').value"),'off')
+  const levels=code=>js(code+";[audio.volume,audio.muted,+$('hitVolume').value,+$('musicDial').value,+$('hitDial').value]")
+  await js("window.startingVolume=audio.volume;changeVolume(100);$('hitDial').value=80;$('hitDial').oninput();$('hitSync').value='relative';$('hitSync').onchange()")
+  assert.deepEqual(await levels('changeVolume(10)'),[.1,false,0,10,0])
+  assert.deepEqual(await levels("$('musicDial').value=100;$('musicDial').oninput()"),[1,false,80,100,80])
+  assert.deepEqual(await levels("changeVolume(30);$('hitDial').value=60;$('hitDial').oninput();changeVolume(95)"),[.95,false,100,95,100])
+  assert.deepEqual(await levels('changeVolume(40)'),[.4,false,70,40,70])
+  assert.deepEqual(await levels("$('mute').click();$('hitSync').value='linked';$('hitSync').onchange();$('hitDial').value=25;$('hitDial').oninput()"),[.25,true,25,25,25])
+  assert.deepEqual(await levels("$('hitVolume').value=81;$('hitVolume').oninput()"),[.81,true,81,81,81])
+  await js("$('mute').click();$('hitSync').value='off';$('hitSync').onchange();changeVolume(window.startingVolume*100)")
   // Observe actual starts on the effects context, including native buffers.
   await js(`(()=>{
     const ctx=outputs.effects(),create=ctx.createBufferSource.bind(ctx)
@@ -97,6 +107,15 @@ async function check({js,until,delay,source,tracks,local}){
       console.log('PASS ·',client,label,rate+'x',chart.events.length,'events',count,'sample starts')
       seen++
     }
+  }
+  if(!local){
+    const song=JSON.stringify(visible(tracks.at(-1)))
+    await js("$('hitSkinOnly').click()")
+    await until("$('hitInfo').textContent.includes('отключены')")
+    // Rescanning may present the same difficulties in a different order.
+    await js('(()=>{const t='+song+';t.charts.reverse();hitPlayer.track(t)})()')
+    await until("$('hitChart').selectedIndex===0&&$('hitChart').title.includes('mania')")
+    await js("$('hitSkinOnly').click()")
   }
   await js("$('hits').click();changeVolume(window.musicBeforeTest*100)")
   assert.equal(await js('localStorage.waveHits'),'off')

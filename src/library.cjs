@@ -6,12 +6,12 @@ const watchLibrary=require('./watch.cjs')
 const fs=require('node:fs/promises')
 const tempos=require('./tempo-index.cjs')
 
-function readSources(roots){
+function readSources(roots,progress){
   return new Promise((resolve,reject)=>{
-    const child=fork(join(__dirname,'scan.cjs'),[],{env:{...process.env,ELECTRON_RUN_AS_NODE:'1'}})
+    const child=fork(join(__dirname,'scan.cjs'),progress?['--report-scan']:[],{env:{...process.env,ELECTRON_RUN_AS_NODE:'1'}})
     child.on('error',reject)
     child.on('exit',code=>reject(Error('Ошибка чтения библиотеки '+code)))
-    child.once('message',resolve)
+    child.on('message',data=>data.progress?progress?.(data.progress):resolve(data))
     child.send(roots)
   })
 }
@@ -98,7 +98,7 @@ function createLibrary(notify,read=readSources,watch=watchLibrary){
     })
     return saving
   }
-  async function refresh(roots,automatic,updatedRoot){
+  async function refresh(roots,automatic,updatedRoot,progress){
     const removed=sync(roots)
     if(sources.has(updatedRoot))sources.get(updatedRoot).dirty=true
     const changed=roots.filter(root=>!automatic||sources.get(root).dirty)
@@ -109,7 +109,7 @@ function createLibrary(notify,read=readSources,watch=watchLibrary){
       source.dirty=false
     }
     let results
-    try{ results=await read(changed) }
+    try{ results=await read(changed,progress) }
     catch(error){ results=changed.map(root=>({errors:[root+' — '+error.message]})) }
     if(closed)return
     batch=null

@@ -9,7 +9,8 @@ const releasesFile = process.env.RELEASES_FILE
 const entries = history(JSON.parse(fs.readFileSync(releasesFile || path.join(__dirname,'releases.json'),'utf8')))
 const version = entries[0].tag
 const v2Published = entries.some(entry=>entry.tag==='v2.0' && !entry.preview)
-const showV2 = version==='v2.0' || version.startsWith('v1.')
+const current21 = version==='v2.1'
+const showV2 = current21 || version==='v2.0' || version.startsWith('v1.')
 const docs = path.join(__dirname, '../docs')
 function asset(name) {
   const source = fs.readFileSync(path.join(docs,'site',name),'utf8').replaceAll('\r\n','\n')
@@ -133,6 +134,7 @@ const contents = {
 }
 
 const icons = {
+  star:'m12 2 3.08 6.35 7.01 1.01-5.06 4.93 1.19 6.96L12 18l-6.22 3.25 1.19-6.96-5.06-4.93 7.01-1.01Z',
   heart:'M12 21 3.8 13A5.6 5.6 0 0 1 12 5.4 5.6 5.6 0 0 1 20.2 13Z',
   telegram:'M3 11.1 20.6 4Q22 3.5 21.7 5L18.6 20Q18.4 21.3 17.2 20.5L9 14.4 3 12.5Q1.5 11.9 3 11.1ZM9 14.4 16.3 8.6M9 14.4 10 19.5 12.7 17.2',
   globe:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2C6 8 6 16 12 22C18 16 18 8 12 2Z',
@@ -163,7 +165,8 @@ if (!releasesFile) {
   }
 }
 
-const routes=['','updates/','v2/']
+const giving=require('./site-support.cjs')
+const routes=['','updates/','v2/','support/']
 for(const [lang,t] of Object.entries(contents)) for(const route of routes){
   const root = route ? (lang==='en'?'../':'../../') : (lang==='en'?'./':'../')
   const home = route ? '../' : ''
@@ -172,35 +175,35 @@ for(const [lang,t] of Object.entries(contents)) for(const route of routes){
   const label=review ? {en:'Windows file checks',ru:'Проверка EXE',ja:'検査結果を見る'}[lang] : t.download
   const caption=entries[0].preview ? {en:'Pre-release',ru:'Предрелиз',ja:'プレビュー'}[lang] : t.note
   const gallery = route==='v2/'
-  const updateLink = gallery ? '../updates/' : route ? './' : './updates/'
-  const v2Shot = 'release-v2.0-'+lang+'.png'
-  const files = repo+'/releases/download/v2.0/'
+  const supportPage=route==='support/'
+  const support=giving.copy[lang].title
+  const supportUrl=route?'../support/':'./support/'
+  const updateLink = gallery||supportPage ? '../updates/' : route ? './' : './updates/'
+  const v2Shot = current21?'site/tablet-player.jpg':'release-v2.0-'+lang+'.png'
+  const files = repo+'/releases/download/'+(current21?'v2.1':'v2.0')+'/'
+  const highlight=current21?entries[0].notes[lang].slice(0,3):t.v2.points
+  const stamp=current21?t.v2.published.replace('v2.0','v2.1'):v2Published?t.v2.published:t.v2.preview
   const ios = {
-    file:files+'osu-wave-ios-v2-42-unsigned.ipa',
+    file:current21&&!gallery?files+'osu-wave-ios-v2.1.93-93-unsigned.ipa':repo+'/releases/download/v2.0/osu-wave-ios-v2-42-unsigned.ipa',
     guide:repo+'/blob/main/mobile/ios/README.md#'+(lang==='en'?'english':lang),
     screens:repo+'/blob/main/mobile/ios/README.md#screenshots'
   }
   const localeLinks = [...locales,'x-default'].map(l=>`<link rel="alternate" hreflang="${l}" href="${url(l==='x-default'?'en':l)+route}">`).join('\n')
-  const name=gallery ? v2.labels[lang].title+' · osu!wave' : route ? words[lang].heading+' · osu!wave' : t.title
-  const description=gallery ? v2.labels[lang].intro : route ? words[lang].description : t.description
+  const name=supportPage ? support : gallery ? v2.labels[lang].title+' · osu!wave' : route ? words[lang].heading+' · osu!wave' : t.title
+  const description=supportPage ? giving.copy[lang].intro : gallery ? v2.labels[lang].intro : route ? words[lang].description : current21?'osu!wave v2.1 · '+highlight[0]:t.description
   const readme = lang==='ru'?repo+'/blob/main/README.ru.md':repo+'#readme'
   const privacy = lang==='ru'?readme+'#данные-и-подключения':repo+'#profile-and-privacy'
   const schema = route ? {
     '@context':'https://schema.org','@type':'CollectionPage',name,description,url:current,inLanguage:lang
   } : {
     '@context':'https://schema.org','@type':'SoftwareApplication',name:'osu!wave',
-    operatingSystem:v2Published?['Windows x64','Linux','macOS']:'Windows x64',applicationCategory:'MultimediaApplication',
-    description:t.description,url:url(lang),inLanguage:lang,
+    operatingSystem:v2Published?['Windows x64','Linux','macOS','Android','iOS','iPadOS']:'Windows x64',applicationCategory:'MultimediaApplication',
+    description,url:url(lang),inLanguage:lang,
     ...(review ? {} : {downloadUrl:download}),image:site+v2Shot,
     offers:{'@type':'Offer',price:'0',priceCurrency:'USD'},
     author:{'@type':'Person',name:'tohrumeow',url:author}
   }
   const supportLabel={ru:'Поддержать',en:'Support',ja:'応援する'}[lang]
-  const [support,soon,hint]={
-    ru:['Поддержать osu!wave','Скоро','Когда откроется сбор, для участия нужно будет войти через osu!. За взнос от 3 долларов США ты автоматически получишь статус Supporter в osu!wave.'],
-    en:['Support osu!wave','Coming soon','Once donations open, you’ll need to sign in with osu!. Donate US$3 or more to automatically get Supporter status in osu!wave.'],
-    ja:['osu!wave を応援','近日公開','受付開始後は osu! アカウントでのログインが必要です。3米ドル以上のご支援で、osu!wave の Supporter ステータスが自動的に付与されます。']
-  }[lang]
   const html = `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -225,6 +228,8 @@ ${localeLinks}
 <link rel="apple-touch-icon" sizes="180x180" href="${root}apple-touch-icon.png">
 <link rel="preload" href="${root}site/manrope.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${root}${asset('style.css')}">
+${supportPage?`<link rel="stylesheet" href="${root}${asset('support.css')}">
+<script defer src="${root}${asset('support.js')}"></script>`:''}
 <script type="application/ld+json">${JSON.stringify(schema)}</script>
 <script defer src="${root}${asset('shared.js')}"></script>${route?'':`
 <script defer src="${root}${asset('preview.js')}"></script>`}
@@ -235,10 +240,10 @@ ${localeLinks}
     <a class="brand" href="${home || '#top'}"><img src="${root}site/wave.svg" width="38" height="38" alt="">osu!wave</a>
     <nav aria-label="${t.nav}">
       <a href="${home}#features">${t.features}</a>
-      <a class="updates-link" href="${updateLink}"${route?' aria-current="page"':''}>${words[lang].heading}</a>
+      <a class="updates-link" href="${updateLink}"${route&&!supportPage?' aria-current="page"':''}>${words[lang].heading}</a>
       <a href="${home}#faq">${t.faq}</a>
     </nav>
-    <button class="support-link" aria-label="${support}" aria-haspopup="dialog" aria-controls="support">${icon('heart')}<span>${supportLabel}</span></button>
+    <a class="support-link" href="${supportUrl}" aria-label="${support}"${supportPage?' aria-current="page"':''}>${icon('heart')}<span>${supportLabel}</span></a>
     <a class="tg" href="${telegram}" aria-label="Telegram">${icon('telegram')}<span>Telegram</span></a>
     <details class="lang">
       <summary aria-label="${t.language}">${icon('globe')}${lang.toUpperCase()}${icon('down')}</summary>
@@ -246,30 +251,31 @@ ${localeLinks}
     </details>
   </div>
 </header>
-${gallery ? v2.gallery({lang,root,repo,ios,zoom:t.zoom,icon,escape,published:v2Published,versionLabel:v2Published?'v2.0':t.v2.preview}) :
+${supportPage ? giving.page(lang,icon,telegram,repo) : gallery ? v2.gallery({lang,root,repo,ios,zoom:t.zoom,icon,escape,published:v2Published,versionLabel:v2Published?'v2.0':t.v2.preview}) :
   route ? updates({entries,lang,repo,root,icon,zoom:t.zoom,previewLabel:showV2&&!v2Published&&t.v2.preview}) : `<main id="top">
   <section class="hero">
     <canvas id="dots" aria-hidden="true"></canvas>
     <div class="wrap intro">
       <div class="copy">
-        ${showV2?`<a class="v2-link" href="#v2">${v2Published?t.v2.published:t.v2.preview}${icon('down')}</a>`:''}
+        ${showV2?`<a class="v2-link" href="#v2">${stamp}${icon('down')}</a>`:''}
         <h1>${t.headline[0]}<br>${t.headline[1]}<span>${lang==='ja'?'。':'.'}</span></h1>
         <p>${t.intro}</p>
         <div class="actions">
           <a class="download" href="${download}">${icon('windows')}${label}</a>
           <a class="github" href="${repo}"><img width="21" height="21" src="${root}site/github.svg" alt="">${t.source}</a>
+          <a class="giveAction" href="${supportUrl}">${icon('heart')}${supportLabel}</a>
         </div>
-        <div class="meta"><a href="${updateLink}" data-version>${version}</a><i></i>Windows x64<i></i>${caption}</div>${version==='v2.0'?`
+        <div class="meta"><a href="${updateLink}" data-version>${version}</a><i></i>Windows x64<i></i>${caption}</div>${current21||version==='v2.0'?`
         <details class="platform-files">
           <summary>Android · iOS · Linux · macOS${icon('down')}</summary>
           <div>
-            <a href="${files}osu-wave-android-v2-43.apk">Android <b>.apk</b></a>
+            <a href="${files}${current21?'osu-wave-android-v2.1.0-93.apk':'osu-wave-android-v2-43.apk'}">Android <b>.apk</b></a>
             <a href="${ios.file}">iPhone &amp; iPad · 16+ <b>.ipa</b></a>
             <a href="${files}osu-wave-linux-x64.AppImage">Linux x64 <b>.AppImage</b></a>
             <a href="${files}osu-wave-macos-arm64.dmg">macOS · Apple silicon <b>.dmg</b></a>
             <a href="${files}osu-wave-macos-x64.dmg">macOS · Intel <b>.dmg</b></a>
           </div>
-          <a href="${report(lang)}">SHA-256</a> · <a href="${ios.guide}">${({en:'Sign the IPA before installing',ru:'Как подписать IPA перед установкой',ja:'IPA の署名とインストール'})[lang]}</a>
+          <a href="${current21?files+'SHA256SUMS.txt':report(lang)}">SHA-256</a> · <a href="${ios.guide}">${({en:'Sign the IPA before installing',ru:'Как подписать IPA перед установкой',ja:'IPA の署名とインストール'})[lang]}</a>
         </details>`:''}
       </div>
       <div class="player" aria-label="${t.demo}" role="group">
@@ -302,12 +308,12 @@ ${gallery ? v2.gallery({lang,root,repo,ios,zoom:t.zoom,icon,escape,published:v2P
   </section>
   ${showV2?`<section class="wrap release" id="v2">
     <div>
-      <div class="stamp"><a href="#v2">${v2Published?t.v2.published:t.v2.preview}</a></div>
-      <h2>Listen Together</h2>
-      <ul>${t.v2.points.map(line=>'<li>'+escape(line)+'</li>').join('')}</ul>
-      <a class="source" href="./v2/">${v2.labels[lang].link}${icon('down')}</a>
+      <div class="stamp"><a href="#v2">${stamp}</a></div>
+      <h2>${current21?'Connect &amp; ':''}Listen Together</h2>
+      <ul>${highlight.map(line=>'<li>'+escape(line)+'</li>').join('')}</ul>
+      <a class="source" href="${current21?'./updates/#v2.1':'./v2/'}">${current21?words[lang].heading:v2.labels[lang].link}${icon('down')}</a>
     </div>
-    <a class="release-image" href="${root}${v2.screenshot('room',lang)}" aria-label="${t.zoom} · Listen Together"><img class="shot" loading="lazy" src="${root}${v2.screenshot('room',lang)}" width="1160" height="760" alt="Listen Together · nuphory / absolute"></a>
+    ${current21?`<div class="device-pair">${['tablet-player','phone-room'].map((file,i)=>`<a class="release-image" href="${root}site/${file}.jpg"><img class="shot" loading="lazy" src="${root}site/${file}.jpg" alt="osu!wave · ${i?'Listen Together':'Connect'}"></a>`).join('')}</div>`:`<a class="release-image" href="${root}${v2.screenshot('room',lang)}" aria-label="${t.zoom} · Listen Together"><img class="shot" loading="lazy" src="${root}${v2.screenshot('room',lang)}" width="1160" height="760" alt="Listen Together · nuphory / absolute"></a>`}
   </section>`:''}
   <section id="features" class="wrap explore">
     <div class="section-top"><h2>${t.explore}</h2><a href="${readme}">${t.guide}${icon('external')}</a></div>
@@ -339,15 +345,9 @@ ${gallery ? v2.gallery({lang,root,repo,ios,zoom:t.zoom,icon,escape,published:v2P
 <footer>
   <div class="wrap bottom">
     <div><p>${t.footer} <a href="${author}">tohrumeow</a></p><p>${t.credits}</p></div>
-    <div class="links"><button aria-haspopup="dialog" aria-controls="support">${support}</button><a href="${privacy}">${t.privacy}</a><a href="${telegram}">Telegram</a><a href="${repo}">GitHub</a></div>
+    <div class="links"><a class="support-link" href="${supportUrl}">${support}</a><a href="${privacy}">${t.privacy}</a><a href="${telegram}">Telegram</a><a href="${repo}">GitHub</a></div>
   </div>
 </footer>
-<dialog id="support" aria-labelledby="support-title">
-  <form method="dialog"><button aria-label="${t.close}">${icon('close')}</button></form>
-  <strong id="support-title">${support}</strong>
-  <span class="soon">${soon}</span>
-  <p>${hint}</p>
-</dialog>
 <dialog id="lightbox" aria-label="${t.zoom}"><button aria-label="${t.close}">${icon('close')}</button><div></div></dialog>
 </body>
 </html>
