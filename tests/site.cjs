@@ -83,7 +83,7 @@ test('Each player language has a v2.1 installation guide and current screenshots
     assert.doesNotMatch(body,/preview|превью|v2\.0|\/releases\/download\/v2\.1\//i)
     for(const platform of ['android','ios']){
       const route='mobile/'+platform+'/README.md'
-      const guide=fs.readFileSync(path.join(root,route),'utf8')
+      const guide=fs.readFileSync(path.join(root,route),'utf8').replaceAll('\r\n','\n')
       const anchor=name==='README.md'?'english':name.split('.')[1]
       assert.ok(body.includes(route+'#'+anchor)&&guide.includes('## '+(anchor==='english'?'English':anchor.toUpperCase())+'\n'))
       assert.match(guide,/^# osu!wave V2\.1 /)
