@@ -7,7 +7,9 @@ ipc.on('pill-layout',(_,rect)=>{
   }
 })
 contextBridge.exposeInMainWorld('capsule',{
+  panel:fn=>ipc.on('panel-input',(_,action,x,y)=>fn(action,x,y)),
   action:(id,value)=>ipc.send('pill',id,value),
+  signal:fn=>ipc.on('capsule-signal',(_,progress,levels)=>fn(progress,levels)),
   style:fn=>ipc.on('pill-style',(_,state)=>fn(state)),
   listen:fn=>ipc.on('media',(_,state)=>fn(state))
 })

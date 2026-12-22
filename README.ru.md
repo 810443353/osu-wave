@@ -1,10 +1,12 @@
 ![osu!wave · Music from your osu! beatmaps · Created by tohrumeow](docs/banner.svg)
 
+**[v2.21 для Windows и Android](https://github.com/tohrumeow/osu-wave/releases/tag/v2.21)** · Общая скорость в комнатах, конструктор капсулы и сохранение треков на Android.
+
 **[Проверка EXE](SECURITY-CHECK.ru.md)** · [Сайт](https://tohrumeow.github.io/osu-wave/ru/) · [Все версии](https://github.com/tohrumeow/osu-wave/releases) · [English](README.md) · **Русский** · [Автор — tohrumeow](https://osu.ppy.sh/users/12764986) · [Telegram](https://t.me/osuwave)
 
 # osu!wave — бесплатный плеер для музыки из карт osu!
 
-**[Скачать osu!wave v2.1](https://github.com/tohrumeow/osu-wave/releases)** · [Что нового в v2.1](https://tohrumeow.github.io/osu-wave/ru/updates/#v2.1) · [Платформы и скриншоты](INSTALL.ru.md#screens) · [Инструкция](INSTALL.ru.md#install)
+**[Скачать osu!wave v2.21](https://github.com/tohrumeow/osu-wave/releases)** · [Что нового в v2.21](https://tohrumeow.github.io/osu-wave/ru/updates/#v2.21) · [Платформы и скриншоты](INSTALL.ru.md#screens) · [Инструкция](INSTALL.ru.md#install)
 
 **osu!wave — независимый бесплатный проект для сообщества osu!** Его делает [tohrumeow](https://osu.ppy.sh/users/12764986). Плеер не связан с командой osu! или ppy и не является официальным продуктом игры.
 
@@ -20,9 +22,9 @@
 
 Соберите песни из stable и lazer в одну очередь, закройте обе игры и управляйте музыкой из мини-плеера или капсулы Windows. В v2.0 можно пригласить друга в **Listen Together**. Если перемотать песню к любимому моменту, вы оба услышите его снова. У каждого свои настройки эквалайзера и хитсаундов. Подключите **Last.fm**, чтобы сохранять историю прослушиваний.
 
-Выберите сборку на [странице релиза](https://github.com/tohrumeow/osu-wave/releases). Для Windows x64 доступен файл .exe, для Linux x64 есть AppImage. На macOS выберите DMG для Apple silicon или Intel. Для телефонов и планшетов доступен [файл .apk для Android](https://github.com/tohrumeow/osu-wave/releases/download/v2.1/osu-wave-android-v2.1.0-94.apk). Для iPhone и iPad скачайте [IPA для v2.1](https://github.com/tohrumeow/osu-wave/releases/download/v2.1/osu-wave-ios-v2.1.93-93-unsigned.ipa) и [подпишите его на компьютере](mobile/ios/README.md#ru).
+Выберите сборку на [странице релиза](https://github.com/tohrumeow/osu-wave/releases). Для Windows x64 доступен файл .exe, для Linux x64 есть AppImage. На macOS выберите DMG для Apple silicon или Intel. Для телефонов и планшетов доступен [файл .apk для Android](https://github.com/tohrumeow/osu-wave/releases/download/v2.21/osu-wave-android-v2.21-160.apk). Для iPhone и iPad скачайте [IPA для v2.21](https://github.com/tohrumeow/osu-wave/releases/download/v2.1/osu-wave-ios-v2.1.93-93-unsigned.ipa) и [подпишите его на компьютере](mobile/ios/README.md#ru).
 
-У сборки Windows нет цифровой подписи. Образы macOS распространяются без нотарификации Apple. APK для Android подписан тестовым ключом. [Проверки сборок и контрольные суммы SHA-256](https://github.com/tohrumeow/osu-wave/releases/tag/v2.1#sha256)
+У сборки Windows нет цифровой подписи. Образы macOS распространяются без нотарификации Apple. APK для Android подписан тестовым ключом. [Проверки сборок и контрольные суммы SHA-256](https://github.com/tohrumeow/osu-wave/releases/tag/v2.21#sha256)
 
 ![Очередь OWC 2026 в osu!wave с обложкой absolute и обоими тайбрейкерами](docs/release-v2.0-ru.png)
 

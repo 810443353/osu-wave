@@ -11,6 +11,7 @@ import static com.tohrumeow.osuwave.preview.Maps.Track;
 import static com.tohrumeow.osuwave.preview.Words.t;
 
 final class PlaylistGrid extends Dialog {
+    private final RestorePC.Catalog snapshot;
     private final Home h;
     private final Library app;
     private final GridView grid;
@@ -20,25 +21,32 @@ final class PlaylistGrid extends Dialog {
         super(h,android.R.style.Theme_Material_NoActionBar);
         this.h=h;this.app=app;this.open=open;
         ids=new ArrayList<>(app.lists.keySet());
+        snapshot=h.accountPC;
+        if(snapshot!=null)for(int i=0;i<snapshot.lists.size();i++)ids.add(-2L-i);
         LinearLayout root=line(h,true);root.setGravity(Gravity.TOP);
-        root.setBackground(h.design.surface());WaveUI.insets(h,root,1020,20);
+        root.setBackground(h.design.surface());WaveUI.insets(h,root,1020,20,4);
         LinearLayout heading=WaveUI.header(h,this,t(R.string.playlists));
         heading.addView(WaveUI.icon(h,R.drawable.glyph_import,22,PINK,t(R.string.import_action),()->{dismiss();imports.run();}),dp(h,44),dp(h,44));
         root.addView(heading,-1,-2);
         LinearLayout quick=line(h,false);
+        quick.setGravity(Gravity.TOP);quick.setBaselineAligned(false);
+        quick.setPadding(0,dp(h,10),0,dp(h,6));
         for(int i=0;i<2;i++){
             int id=-i;
             TextView link=h.button(t(i==0?R.string.all_music:R.string.favorites),()->select(id));
             link.setTextSize(13);link.setGravity(Gravity.CENTER);
-            link.setTextColor(app.selected==id?PINK:WHITE);
+            link.setTextColor(WHITE);
             link.setCompoundDrawables(WaveUI.glyph(h,i==0?R.drawable.glyph_library:R.drawable.glyph_heart,18,link.getCurrentTextColor()),null,null,null);
             link.setCompoundDrawablePadding(dp(h,5));
             link.setPadding(dp(h,10),0,dp(h,10),0);
-            link.setBackground(bg(h,app.selected==id?0x24ff80ab:0x0fffffff,13));
-            LinearLayout.LayoutParams lp=stretch();lp.setMargins(i==0?0:dp(h,10),dp(h,5),0,dp(h,20));
+            WaveUI.select(link,app.selected==id,13);
+            LinearLayout.LayoutParams lp=stretch();lp.setMargins(i==0?0:dp(h,10),0,0,0);
             quick.addView(link,lp);
         }
         root.addView(quick,-1,-2);
+        TextView create=h.button(t(R.string.add_list),()->{dismiss();h.newLocalPlaylist();});
+        create.setTextColor(PINK);
+        root.addView(create,-1,dp(h,48));
         grid=new GridView(h);grid.setVerticalScrollBarEnabled(false);
         grid.setHorizontalSpacing(dp(h,16));grid.setVerticalSpacing(dp(h,20));
         grid.setNumColumns(columns());grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
@@ -65,6 +73,7 @@ final class PlaylistGrid extends Dialog {
                 .setNegativeButton(t(R.string.cancel),null).setPositiveButton(t(R.string.delete_action),(d,w)->{dismiss();app.deleteList();}).show());
             root.addView(remove,-1,-2);
         }
+        if(h.tablet!=null)root.addView(h.tabletMini(this::dismiss),-1,-2);
         setContentView(root);
     }
     private int columns(){
@@ -91,8 +100,10 @@ final class PlaylistGrid extends Dialog {
             GradientDrawable border=bg(h,0,h.design.vinyl()?9:16);border.setStroke(dp(h,2),PINK);
             cover.setForeground(border);
         }
-        List<Track> songs=app.previews.getOrDefault(id,Collections.emptyList());
-        boolean custom=app.artwork(id).isFile();
+        int position=(int)(-2-id);
+        boolean cloud=id<=-2;
+        List<Track> songs=cloud?snapshot.lists.get(position):app.previews.getOrDefault(id,Collections.emptyList());
+        boolean custom=!cloud&&app.artwork(id).isFile();
         int cells=custom||songs.size()<2?1:4;
         for(int i=0;i<cells;i++){
             FrameLayout box=new FrameLayout(h);
@@ -113,13 +124,13 @@ final class PlaylistGrid extends Dialog {
         }
         card.addView(cover,size,size);
         LinearLayout info=line(h,false);
-        TextView title=text(h,app.listName(id),14,id==app.selected?PINK:WHITE);title.setTypeface(face(h,true));
-        TextView count=text(h,Words.tracks(app.lengths.getOrDefault(id,0)),12,MUTED);
+        TextView title=text(h,cloud?"☁ · "+snapshot.names.get(position):app.listName(id),14,id==app.selected?PINK:WHITE);title.setTypeface(face(h,true));
+        TextView count=text(h,Words.tracks(cloud?songs.size():app.lengths.getOrDefault(id,0)),12,MUTED);
         LinearLayout text=line(h,true);text.addView(title,-1,-2);text.addView(count,-1,-2);
         info.addView(text,stretch());
         ImageButton palette=WaveUI.icon(h,R.drawable.glyph_palette,19,MUTED,t(R.string.pick_cover)+" · "+app.listName(id),()->edit(id));
-        info.addView(palette,dp(h,42),dp(h,46));card.addView(info,-1,-2);
-        card.setOnClickListener(v->select(id));card.setOnLongClickListener(v->{edit(id);return true;});
+        if(!cloud)info.addView(palette,dp(h,42),dp(h,46));card.addView(info,-1,-2);
+        card.setOnClickListener(v->select(id));if(!cloud)card.setOnLongClickListener(v->{edit(id);return true;});
         return card;
     }
 }

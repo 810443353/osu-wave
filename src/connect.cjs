@@ -5,12 +5,69 @@ const {once}=require('node:events')
 const {create}=require('../mobile/connect.cjs')
 const {track,encode}=require('../mobile/export-library.cjs')
 const MB=1048576
+const virtual=/^(docker|br-|veth|virbr|vmnet|vboxnet|tailscale|tun|tap|wg\d|zt|utun|vEthernet|podman)/i
 
-function addresses(){
-  const network=Object.entries(os.networkInterfaces()).sort(([a],[b])=>{
-    const rank=name=>/wi-?fi|ethernet|^en\d|^wl|беспровод/i.test(name)?0:1
-    return rank(a)-rank(b)
+// Only fixed event labels, never addresses, URLs, credentials or exception text.
+// The pairing code is part of the HTTP path.
+function diagnostic(label){
+  if(process.env.OSUWAVE_CONNECT_DEBUG==='1')
+    console.error('[Connect]',new Date().toISOString().slice(11,19)+'Z',label)
+}
+function tracePairing(server,host){
+  let seen=new Set(),waiting
+  function report(event){
+    if(!seen.has(event)){
+      seen.add(event)
+      diagnostic(event)
+    }
+  }
+  function reset(){
+    seen=new Set()
+    clearTimeout(waiting)
+    diagnostic('waiting for device')
+    waiting=setTimeout(()=>report('no incoming TCP connection after 15s'),15000)
+    waiting.unref()
+  }
+  server.once('listening',()=>{
+    const adapters=Object.entries(os.networkInterfaces())
+    const chosen=adapters.find(([,items])=>items.some(i=>i.address===host))?.[0]
+    diagnostic(virtual.test(chosen)?'listening on virtual adapter or VPN':'listening on LAN address')
+    reset()
   })
+  server.on('connection',()=>{clearTimeout(waiting);report('TCP connected')})
+  server.on('secureConnection',()=>report('TLS established'))
+  server.on('tlsClientError',()=>report('TLS handshake failed'))
+  server.on('request',(req,res)=>{
+    const stage=req.url.startsWith('/pair/')?'pair':req.url==='/resume'?'resume':req.url==='/list'?'catalog':null
+    if(!stage)return
+    clearTimeout(waiting)
+    report(stage+' request received')
+    res.once('finish',()=>report(stage+(res.statusCode===200?' accepted':res.statusCode===403?' refused':' failed')))
+    res.once('close',()=>{if(!res.writableFinished)report(stage+' interrupted')})
+  })
+  server.once('close',()=>{clearTimeout(waiting);diagnostic('listener closed')})
+  return reset
+}
+
+function linuxRoutes(){
+  if(process.platform==='linux'){
+    try{return fs.readFileSync('/proc/net/route','utf8')}catch{}
+  }
+  return ''
+}
+function addresses(interfaces=os.networkInterfaces(),routes=linuxRoutes()){
+  // Keep alternative networks selectable, but don't advertise a container bridge
+  // or tunnel to a phone on the LAN by default.
+  const metrics=new Map()
+  for(const row of routes.split('\n')){
+    const [name,dest,,flags,,,metric,mask]=row.trim().split(/\s+/)
+    if(dest==='00000000'&&mask==='00000000'&&(parseInt(flags,16)&1)&&Number.isFinite(+metric))
+      metrics.set(name,Math.min(metrics.get(name)??Infinity,+metric))
+  }
+  const rank=name=>virtual.test(name)?2:
+    metrics.has(name)||/wi-?fi|ethernet|^en(?:\d|[opsx])|^eth\d|^wl|беспровод/i.test(name)?0:1
+  const network=Object.entries(interfaces).sort(([a],[b])=>
+    rank(a)-rank(b)||(metrics.get(a)??Infinity)-(metrics.get(b)??Infinity))
   return [...new Set(network.flatMap(([,items])=>items).filter(i=>!i.internal&&i.family==='IPv4')
     .map(i=>i.address).filter(ip=>/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(ip)))]
 }
@@ -90,13 +147,36 @@ function liveLibrary(rate,limit=512*MB){
     }
     return {version,cursor,total:restoreRows.length,songs,installedOnly:true}
   }
-  const db={files,refresh,prepare,send,close,restore,id:url=>ids.get(url),get cached(){return total}}
+  async function background(version,id){
+    const row=files.get(id)
+    if(version!==db.version||!row?.cover?.startsWith('file:///')||row.cover.startsWith('file:////'))return
+    const file=require('node:url').fileURLToPath(row.cover)
+    const stat=await fs.promises.lstat(file)
+    if(!stat.isFile()||stat.size<12||stat.size>12*MB)return
+    const handle=await fs.promises.open(file,'r')
+    let stream
+    try{
+      const header=Buffer.alloc(12)
+      await handle.read(header,0,12,0)
+      const ext=require('./cover.cjs').format(header)
+      if(!['jpg','png','webp'].includes(ext)||db.version!==version)return
+      stream=handle.createReadStream({start:0,end:stat.size-1})
+      return {stream,size:stat.size,type:'image/'+(ext==='jpg'?'jpeg':ext)}
+    }finally{
+      if(!stream)await handle.close()
+    }
+  }
+  const db={files,background,refresh,prepare,send,close,restore,id:url=>ids.get(url),get cached(){return total}}
   function refresh({tracks,collections},backup){
     if(closed)throw Error('Closed')
     // stable and lazer may both supply the same beatmap. The mobile identity
     // is set/map, while desktop playback and collections reference either path.
     const rows=[],copies=new Map(),canonical=new Map()
-    for(const row of tracks.values()){
+    // Renderer supplies order only. File access is restricted to the verified index.
+    const order=Array.isArray(backup?.order)&&backup.order.length?new Set(backup.order):null
+    for(const url of order||tracks.keys()){
+      const row=tracks.get(url)
+      if(!row)continue
       if(!row.audio?.startsWith('file:///'))continue
       const meta=track(row)
       if(!meta)continue
@@ -142,8 +222,8 @@ function liveLibrary(rate,limit=512*MB){
     const groups=[{name:'♥',songs:favorites},...frequent,...lists].map(g=>({name:g.name,ids:g.songs.map(resolve).filter(Boolean)})).filter(g=>g.ids.length)
     if(groups.length>3001)groups.splice(1,1)
     const version=(db.version||0)+1
-    let list=JSON.stringify({songs,groups,rate,version,inbox:true})
-    if(Buffer.byteLength(list)>32*MB)list=JSON.stringify({songs:songs.map(({maps,info,...row})=>row),groups,rate,version,inbox:true})
+    let list=JSON.stringify({songs,groups,rate,version,inbox:true,phoneShare:2,backgrounds:true})
+    if(Buffer.byteLength(list)>32*MB)list=JSON.stringify({songs:songs.map(({maps,info,...row})=>row),groups,rate,version,inbox:true,phoneShare:2,backgrounds:true})
     if(Buffer.byteLength(list)>32*MB)throw Error('Catalog too large')
     const priority=new Map((frequent[0]?.songs||[]).map((s,i)=>[resolve(s),i]))
     restoreRows=rows.filter(s=>track(s)?.setId>0&&(!s.audioBytes||s.audioBytes<=128*MB))
@@ -189,6 +269,7 @@ function liveLibrary(rate,limit=512*MB){
     if(jobs.has(id))return jobs.get(id)
     if(jobs.size>=4)throw Error('Queue full')
     const task=tail.then(()=>convert(id)).catch(err=>{
+      diagnostic('track preparation failed')
       try{fs.unlinkSync(path.join(root,id+'.zip'))}catch{}
       throw err
     }).finally(()=>jobs.delete(id))
@@ -236,7 +317,148 @@ function peerRead(s,{path:route,token}){
   })
 }
 
-function desktop(snapshot,mute,store,profile=async()=>0,presence){
+const linuxLanPort=28471
+async function listenLan(server,host,port,fixed){
+  try{
+    server.listen(fixed?linuxLanPort:port,host)
+    await once(server,'listening')
+  }catch(e){
+    if(!fixed||e.code!=='EADDRINUSE')throw e
+    diagnostic('preferred LAN port busy, using temporary port')
+    server.listen(0,host)
+    await once(server,'listening')
+  }
+}
+// Restrict even broad LAN masks to at most the host's private /24.
+function lanPermit({host,port,zone},interfaces=os.networkInterfaces()){
+  if(!require('node:net').isIPv4(host)||!/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)||
+    !Number.isInteger(port)||port<1024||port>65535||!zone||!/^[a-zA-Z0-9_-]+$/.test(zone))return
+  const nic=Object.keys(interfaces).find(name=>interfaces[name].some(i=>i.address===host))
+  if(!nic||virtual.test(nic))return
+  const info=interfaces[nic].find(i=>i.address===host)
+  if(info.internal||!info.cidr?.startsWith(host+'/'))return
+  const bits=Number(info.cidr.split('/')[1])
+  if(!Number.isInteger(bits)||bits<1||bits>30)return
+  const prefix=Math.max(bits,24),octets=host.split('.')
+  octets[3]&=256-2**(32-prefix)
+  const subnet=octets.join('.')+'/'+prefix
+  const rule='rule family="ipv4" source address="'+subnet+'" destination address="'+host+'/32" port port="'+port+'" protocol="tcp" accept'
+  return {subnet,nic,rule}
+}
+function deviceRule(s,ip,interfaces){
+  const plan=lanPermit(s,interfaces)
+  if(!plan||!require('node:net').isIPv4(ip)||ip===s.host)return
+  const [base,bits]=plan.subnet.split('/')
+  const n=addr=>addr.split('.').reduce((a,b)=>a*256+Number(b),0)
+  const offset=n(ip)-n(base)
+  if(offset<=0||offset>=2**(32-Number(bits))-1)return
+  return 'rule family="ipv4" source address="'+ip+'/32" destination address="'+s.host+'/32" port port="'+s.port+'" protocol="tcp" accept'
+}
+async function rememberLan(s,current,store,ru){
+  const remove=!!s.grant
+  const ip=s.grant?.ip||s.device
+  const zone=s.grant?.zone||s.zone
+  const rule=deviceRule({...s,zone},ip)
+  if(!rule||s.asking||!s.app.state().remembered||!current())return
+  const run=require('node:util').promisify(require('node:child_process').execFile)
+  const valid=()=>current()&&s.app.state().remembered&&(remove||s.device===ip)
+  s.asking=true
+  s.grantError=false
+  try{
+    const {response}=await require('electron').dialog.showMessageBox({
+      type:'question',title:'osu!wave Connect',defaultId:0,cancelId:0,
+      buttons:ru?['Отмена',remove?'Удалить':'Разрешить']:['Cancel',remove?'Remove':'Allow'],
+      message:remove?(ru?'Удалить постоянное правило?':'Remove the permanent rule?'):
+        (ru?'Разрешить повторное подключение с этого IP?':'Allow future connections from this IP?'),
+      detail:ip+'/32 → '+s.host+':'+s.port+' (TCP, '+zone+')\n\n'+
+        (ru?'Правило firewalld действует до удаления, даже после выхода или удаления привязки. Адрес может перейти другому устройству. Для доступа к музыке нужен ключ. Удалите правило здесь перед отвязкой.':
+        'This firewalld rule persists even after quitting or unpairing. The IP may be reassigned. Music still requires authentication. Remove the rule here before unpairing.')
+    })
+    if(response!==1||!valid())return
+    const plan=lanPermit(s)
+    if(!plan||deviceRule({...s,zone},ip)!==rule)throw Error('Network changed')
+    if(!remove){
+      const result=await run('/usr/bin/firewall-cmd',['--get-zone-of-interface='+plan.nic],{timeout:3000})
+      if(result.stdout.trim()!==zone||!valid())throw Error('Zone changed')
+    }
+    const change=async(permanent,add)=>{
+      const args=['/usr/bin/firewall-cmd','--zone='+zone,'--'+(add?'add':'remove')+'-rich-rule='+rule]
+      if(permanent)args.push('--permanent')
+      const result=await run(args[0],args.slice(1),{timeout:90000})
+      if(add&&/ALREADY_ENABLED/.test(result.stderr))throw Error('Rule exists')
+    }
+    // Runtime first. A cancelled second prompt must never silently persist access.
+    if(!valid())return
+    await change(false,!remove)
+    try{
+      if(!valid())throw Error('Session changed')
+      await change(true,!remove)
+    }catch(error){
+      if(!remove)await change(false,false)
+      throw error
+    }
+    if(!valid())throw Error('Session changed')
+    const data=store.load()
+    s.grant=remove?undefined:{ip,zone}
+    store.save({...data,grant:s.grant})
+    diagnostic(remove?'device rule removed':'device rule saved')
+  }catch{
+    s.grantError=true
+    diagnostic('check device firewall rule')
+  }finally{s.asking=false}
+}
+const firecmd=require('node:util').promisify(require('node:child_process').execFile)
+async function lanState(s,plan){
+  const check=async permanent=>{
+    const args=['--zone='+s.zone,'--query-rich-rule='+plan.rule]
+    if(permanent)args.push('--permanent')
+    try{
+      await firecmd('/usr/bin/firewall-cmd',args,{timeout:5000})
+      return true
+    }catch(e){if(e.code===1&&!e.stderr?.trim())return false;throw e}
+  }
+  const [runtime,permanent]=await Promise.all([check(false),check(true)])
+  s.home=runtime&&permanent?'saved':runtime||permanent?'partial':'off'
+  return {runtime,permanent}
+}
+async function allowLan(s,current,ru,remove){
+  const plan=lanPermit(s)
+  if(!plan||s.asking||!current())return
+  s.asking=true
+  s.failed=false
+  try{
+    const target=plan.subnet+' → '+s.host+':'+s.port+' (TCP, '+s.zone+')'
+    const {response}=await require('electron').dialog.showMessageBox({
+      type:'question',title:'osu!wave Connect',defaultId:0,cancelId:0,
+      buttons:ru?['Отмена',remove?'Удалить':'Разрешить постоянно']:['Cancel',remove?'Remove':'Always allow'],
+      message:remove?(ru?'Удалить правило домашней сети?':'Remove home network rule?'):
+        (ru?'Разрешить Connect в домашней сети?':'Allow Connect on your home network?'),
+      detail:target+'\n\n'+(remove?(ru?'Это не удалит ключ привязки.':'Your saved pairing will remain.'):
+        ru?'Любое устройство в этой подсети сможет обратиться к порту. Правило сохранится после перезагрузки и отвязки, включая сети с теми же адресами и зоной. Разрешайте только в доверенной сети. Для музыки нужен ключ или код.':
+        'Any device in this subnet can reach the port. The rule survives restart and unpairing, including other networks with the same addresses and zone. Use only on trusted networks. Music requires a key or code.')
+    })
+    if(response!==1||!current())return
+    const before=await lanState(s,plan)
+    for(const permanent of [true,false]){
+      if((permanent?before.permanent:before.runtime)===!remove)continue
+      const {stdout}=await firecmd('/usr/bin/firewall-cmd',['--get-zone-of-interface='+plan.nic],{timeout:5000})
+      const fresh=lanPermit(s)
+      if(!current()||stdout.trim()!==s.zone||fresh?.nic!==plan.nic||fresh?.rule!==plan.rule)throw Error('Network changed')
+      const args=['/usr/bin/firewall-cmd','--zone='+s.zone,'--'+(remove?'remove':'add')+'-rich-rule='+plan.rule]
+      if(permanent)args.push('--permanent')
+      await firecmd(args[0],args.slice(1),{timeout:90000})
+    }
+    await lanState(s,plan)
+    if(s.home!==(remove?'off':'saved'))throw Error('Incomplete rule')
+    diagnostic(remove?'home network rule removed':'home network rule saved')
+  }catch{
+    s.failed=true
+    await lanState(s,plan).catch(()=>{s.home='unknown'})
+    diagnostic('check home network rule')
+  }finally{s.asking=false}
+}
+function desktop(snapshot,mute,store,profile=async()=>0,presence,platform=process.platform){
+  diagnostic('desktop bridge ready')
   let active,starting=false,epoch=0
   function stop(){
     epoch++
@@ -266,7 +488,11 @@ function desktop(snapshot,mute,store,profile=async()=>0,presence){
     }
   }
   async function handle(action,p={}){
-    if(action==='addresses')return addresses()
+    if(action==='addresses'){
+      const hosts=addresses()
+      diagnostic(!hosts.length?'no LAN address available':hosts.length===1?'one local address':'multiple local addresses')
+      return hosts
+    }
     if(action==='options')return {secure:!!store?.available(),saved:!!store?.exists()}
     if(action==='logout'){
       let bound=!!active?.owner
@@ -287,7 +513,11 @@ function desktop(snapshot,mute,store,profile=async()=>0,presence){
       action='start'
     }
     if(action==='start'){
-      if(starting||!addresses().includes(p.host))throw Error('Invalid address')
+      if(starting||!addresses().includes(p.host)){
+        diagnostic(starting?'listener already starting':'selected address unavailable')
+        throw Error('Invalid address')
+      }
+      diagnostic(saved?'restoring saved connection':'preparing invitation')
       stop()
       starting=true
       const version=epoch
@@ -316,24 +546,72 @@ function desktop(snapshot,mute,store,profile=async()=>0,presence){
         trust.owner=owner
         trust.presence=presence
         app=create(db,p.host,null,cert,trust)
+        const trace=process.env.OSUWAVE_CONNECT_DEBUG==='1'?tracePairing(app.server,p.host):null
         const port=saved?.port||(remote?+p.port:0)
         if(remote&&(!Number.isInteger(port)||port<1024||port>65535))throw Error('Invalid port')
-        app.server.listen(port,p.host)
-        await once(app.server,'listening')
+        const linuxLan=platform==='linux'&&!remote
+        await listenLan(app.server,p.host,port,linuxLan&&!saved)
         if(epoch!==version)throw Error('Cancelled')
-        const s=active={db,app,owner,ca:cert.tls.cert,p2p:share,
+        const s=active={db,app,owner,trace,ca:cert.tls.cert,p2p:share,
           peer:()=>credential&&require('node:crypto').createHash('sha256').update('wave-connect-v1/'+credential).digest('hex'),
           check:cert.pin.slice(0,12),remote:false,host:p.host,endpoint:remote,port:app.server.address().port}
+        if(linuxLan){
+          s.lanStarted=Date.now()
+          s.tcpSeen=false
+          app.server.once('connection',()=>{s.tcpSeen=true})
+          s.grant=saved?.grant
+          if(p.remember)trust.authenticated=ip=>{s.device=ip}
+          if(trust.clear){
+            const clear=trust.clear
+            trust.clear=()=>{s.device=s.grant=undefined;clear()}
+          }
+          // Some distributions prompt via polkit even for zone/rule queries.
+          // A normal Connect session must never contact firewalld.
+          const plan=lanPermit({...s,zone:'unchecked'})
+          if(plan){s.subnet=plan.subnet;s.home='unchecked'}
+        }
         s.guard=setInterval(()=>{
           if(s.remote&&(!app.state().online||Date.now()-s.heartbeat>5000))local(s)
         },1000)
-        app.server.on('error',()=>{if(active===s)stop()})
-      }catch(e){app?.server.close();db?.close();throw e}
+        app.server.on('error',()=>{diagnostic('listener error');if(active===s)stop()})
+      }catch(e){
+        diagnostic(({EADDRINUSE:'port already in use',EACCES:'permission denied',EADDRNOTAVAIL:'address unavailable'})[e.code]||'setup failed')
+        app?.server.close();db?.close();throw e
+      }
       finally{starting=false}
     }
     const s=active
     if(!s)return {}
     const {app,db}=s
+    if(action==='inspectLan'){
+      if(platform==='linux'&&s.lanStarted&&s.subnet&&!s.asking){
+        s.asking=true
+        try{
+          const plan=lanPermit({...s,zone:'unchecked'})
+          if(!plan||plan.subnet!==s.subnet)throw Error('Network changed')
+          const {stdout}=await firecmd('/usr/bin/firewall-cmd',['--get-zone-of-interface='+plan.nic],{timeout:10000})
+          if(active!==s||!/^[a-zA-Z0-9_-]+$/.test(stdout.trim()))throw Error('Invalid zone')
+          s.zone=stdout.trim()
+          await lanState(s,plan)
+          s.failed=false
+        }catch{s.home='unknown';s.failed=true}
+        finally{s.asking=false}
+      }
+      return {}
+    }
+    if(action==='rememberLan'){
+      if(process.platform==='linux'&&s.lanStarted&&s.subnet)
+        await rememberLan(s,()=>active===s&&app.server.listening,store,p?.language==='ru')
+      return {}
+    }
+    if(action==='allowLan'){
+      if(process.platform!=='linux'||!s.lanStarted||!s.subnet)return {}
+      await allowLan(s,()=>active===s&&app.server.listening,p?.language==='ru',p?.remove===true)
+      return {}
+    }
+    if(action==='phoneCovers')return app.device.covers(p.version,p.ids)
+    if(action==='phoneTracks')return app.device.tracks(p.version)
+    if(action==='phoneAudio')return app.device.audio(p.version,p.id)
     if(action==='peerRead')return peerRead(s,p)
     if(action==='peer')return s.p2p?s.peer():null
     if(action==='sharing'){
@@ -342,7 +620,7 @@ function desktop(snapshot,mute,store,profile=async()=>0,presence){
       store.save({...data,p2p:!!p.enabled})
       s.p2p=!!p.enabled
     }
-    if(action==='new'){local(s);app.renew()}
+    if(action==='new'){local(s);app.renew();s.device=s.grant=undefined;s.trace?.()}
     if(action==='answer'){
       app.answer(/^\d{6}$/.test(p.code)?p.code:'no')
       // The HTTPS handler installs the binding after awaiting consent.
@@ -372,8 +650,9 @@ function desktop(snapshot,mute,store,profile=async()=>0,presence){
       }
     }
     if(!s.remote)s.id=null
-    return {...app.state(action!=='heartbeat'&&action!=='summary'),host:s.host,port:s.port,p2p:s.p2p,check:s.check,nearby:!!s.owner,endpoint:s.endpoint,remote:s.remote,count:db.files.size,bytes:db.cached}
+    const lan=s.lanStarted?{zone:s.zone,subnet:s.subnet,device:s.grant?.ip||(s.device&&s.subnet&&deviceRule(s,s.device)?s.device:undefined),grant:!!s.grant,grantError:s.grantError,asking:s.asking,home:s.home,failed:s.failed,waiting:!s.tcpSeen&&Date.now()-s.lanStarted>=15000}:undefined
+    return {...app.state(action!=='heartbeat'&&action!=='summary'),phoneVersion:app.device.status(),phoneProgress:app.device.progress(),lan,host:s.host,port:s.port,p2p:s.p2p,check:s.check,nearby:!!s.owner,endpoint:s.endpoint,remote:s.remote,count:db.files.size,bytes:db.cached}
   }
   return {handle,stop,receiver:()=>active?.app.receiver()}
 }
-module.exports={desktop,liveLibrary,certificate,addresses,vault,remoteAddress}
+module.exports={deviceRule,lanPermit,desktop,liveLibrary,certificate,addresses,vault,remoteAddress}

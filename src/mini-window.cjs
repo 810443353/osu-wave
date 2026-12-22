@@ -48,7 +48,7 @@ function restoreLibrary(bounds,displays,fallback){
     width:Math.min(width,a.width),height:Math.min(height,a.height)}
 }
 
-function layout(win,screen,positionFile,wayland){
+function layout(win,screen,positionFile,wayland,platform=process.platform){
   const fs=require('node:fs')
   let position,target,timer
   try{
@@ -74,6 +74,12 @@ function layout(win,screen,positionFile,wayland){
     remember(b)
   }
   function apply(width,edge){
+    if(platform==='linux'&&win.setMaximumSize){
+      // Give tiling window managers an explicit fixed-size hint before resize.
+      win.setMinimumSize(1,1)
+      win.setMaximumSize(width,Math.round(width/2.8))
+      win.setMinimumSize(width,Math.round(width/2.8))
+    }
     if(wayland){
       win.setSize(width,Math.round(width/2.8))
       return

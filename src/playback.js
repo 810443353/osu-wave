@@ -237,6 +237,7 @@ function bindSoundMenus(){
   $('testOutput').onclick=()=>outputs.test()
   const input=$('rateNumber')
   const custom=value=>{
+    if(roomSession?.following())return roomSession.requestRate(playbackRate(value),$('keepPitch').checked)
     speeds.custom=playbackRate(value)
     localStorage.customRate=speeds.custom
     localStorage.keepPitch=$('keepPitch').checked
@@ -252,7 +253,7 @@ function bindSoundMenus(){
     if(e.key==='Escape')input.value=audio.playbackRate
   }
   $('rateSlider').oninput=e=>custom(e.target.value/100)
-  $('keepPitch').onchange=()=>custom(audio.playbackRate)
+  $('keepPitch').onchange=()=>custom(roomSession?.following()?input.value:audio.playbackRate)
   $('normalRate').onclick=()=>setSpeed('nm')
   $('nightRate').onclick=()=>setSpeed('nc')
   $('dc').onclick=()=>setSpeed('dc')

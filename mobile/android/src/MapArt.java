@@ -51,6 +51,56 @@ final class MapArt {
             }catch(IOException ignored){}
         });
     }
+    static Bitmap cached(Track t){
+        if(t==null)return null;
+        Bitmap original=t.remote&&t.file!=null?images.get("original-"+t.file):null;
+        if(original!=null)return original;
+        Bitmap thumb=images.get(t.file!=null?t.file:"set"+set(t));
+        return thumb!=null||set(t)<=0?thumb:images.get("set"+set(t));
+    }
+    static Bitmap localPreview(Context c,Track t){
+        Bitmap hit=cached(t);
+        if(hit!=null)return hit;
+        Bitmap small=cover(c,t,false,false);
+        if(small!=null&&t.file!=null)images.put(t.file,small);
+        return small;
+    }
+    static void mediaCover(Library app,Track track,java.util.function.Consumer<Bitmap> ready){
+        io.execute(()->{
+            String key=track.file!=null?track.file:"set"+set(track);
+            Bitmap cached=cached(track);
+            Bitmap image=cached!=null?cached:cover(app,track,false);
+            if(image==null)return;
+            images.put(key,image);
+            int w=image.getWidth(),h=image.getHeight(),side=Math.min(w,h);
+            int size=Math.min(384,side);
+            Bitmap square=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888);
+            int x=(w-side)/2,y=(h-side)/2;
+            new Canvas(square).drawBitmap(image,new Rect(x,y,x+side,y+side),
+                new Rect(0,0,size,size),new Paint(Paint.FILTER_BITMAP_FLAG));
+            new android.os.Handler(app.getMainLooper()).post(()->{
+                if(app.home!=null&&app.home.sleeve!=null)app.home.sleeve.preview(key,image);
+                ready.accept(square);
+            });
+        });
+    }
+    static String thumbnail(Context c,Track track){
+        try{
+            Bitmap bitmap=cover(c,track,true,false);
+            if(bitmap==null)return "";
+            float factor=Math.min(1f,1024f/Math.max(bitmap.getWidth(),bitmap.getHeight()));
+            Bitmap small=Bitmap.createScaledBitmap(bitmap,Math.max(1,Math.round(bitmap.getWidth()*factor)),
+                Math.max(1,Math.round(bitmap.getHeight()*factor)),true);
+            java.io.ByteArrayOutputStream data=new java.io.ByteArrayOutputStream();
+            for(int quality:new int[]{92,82,68,48}){
+                data.reset();
+                if(!small.compress(Bitmap.CompressFormat.JPEG,quality,data))return "";
+                if(data.size()<=195000)break;
+            }
+            if(data.size()>195000)return "";
+            return android.util.Base64.encodeToString(data.toByteArray(),android.util.Base64.NO_WRAP);
+        }catch(RuntimeException invalid){return "";}
+    }
     static Bitmap cover(Context c,Track t,boolean large){return cover(c,t,large,true);}
     private static Bitmap cover(Context c,Track t,boolean large,boolean fetch){
         if(t==null)return null;
@@ -59,13 +109,28 @@ final class MapArt {
             if(pc!=null)return pc;
         }
         int id=set(t);
-        File original=t.file==null||t.remote?null:new File(c.getDir("music",0),t.file+".jpg");
+        String local=t.remote?t.mirrorHash:t.file;
+        File original=local==null?null:new File(c.getDir("music",0),local+".jpg");
         File image=original!=null&&original.isFile()?original:null;
         if(image==null&&id>0&&c.getSharedPreferences("wave",0).getBoolean("onlineArt",true)){
-            // The cover variant is a pre-cropped horizontal banner. Use the same
-            // square composition in the list, mini player and expanded sleeve.
+            if(large){
+                File full=new File(c.getCacheDir(),"osu-"+id+"-full.jpg");
+                synchronized(locks[id%locks.length]){
+                    Long failed=failures.get(full.getName());
+                    if(fetch&&!full.exists()&&(failed==null||System.currentTimeMillis()-failed>120000)){
+                        try{
+                            byte[] bytes=get("https://assets.ppy.sh/beatmaps/"+id+"/covers/fullsize.jpg",3*MB);
+                            Library.tint(()->new ByteArrayInputStream(bytes),full);
+                        }catch(IOException ignored){}
+                        if(!full.exists())failures.put(full.getName(),System.currentTimeMillis());
+                        else trimPosters(c.getCacheDir(),full);
+                    }
+                }
+                if(full.isFile())return BitmapFactory.decodeFile(full.getPath());
+            }
             image=new File(c.getCacheDir(),"osu-"+id+"-list.jpg");
-            if(!fetch&&!image.exists())return null;
+            // A thumbnail read must never queue behind an unrelated HTTP request.
+            if(!fetch)return image.isFile()?BitmapFactory.decodeFile(image.getPath()):null;
             synchronized(locks[id%locks.length]){
                 Long failed=failures.get(image.getName());
                 if(fetch&&!image.exists()&&(failed==null||System.currentTimeMillis()-failed>120000)){
@@ -86,6 +151,20 @@ final class MapArt {
             while(Math.min(opts.outWidth,opts.outHeight)/opts.inSampleSize>=360)opts.inSampleSize*=2;
         }
         return BitmapFactory.decodeFile(image.getPath(),opts);
+    }
+    // Only the playing track requests a wide poster. List rows keep tiny thumbnails.
+    private static synchronized void trimPosters(File dir,File current){
+        File[] files=dir.listFiles(f->f.getName().startsWith("osu-")&&f.getName().endsWith("-full.jpg"));
+        if(files==null)return;
+        long total=0;
+        for(File f:files)total+=f.length();
+        if(total<=48L*MB)return;
+        java.util.Arrays.sort(files,java.util.Comparator.comparingLong(File::lastModified));
+        for(File f:files){
+            if(total<=40L*MB)break;
+            long bytes=f.length();
+            if(!f.equals(current)&&f.delete())total-=bytes;
+        }
     }
     static void avatar(ImageView view,JSONObject profile){
         Context c=view.getContext();
@@ -138,9 +217,28 @@ final class MapArt {
             if(target!=null&&bitmap!=null)target.post(()->{if(key.equals(target.getTag()))target.setImageBitmap(bitmap);});
         });
     }
+    // The overlay only consumes existing images. Never schedule a network fetch.
+    static void bindIsland(ImageView view,Track track){
+        String key=track.file!=null?track.file:"set"+set(track);
+        Bitmap found=cached(track);
+        view.setTag(key);
+        if(found!=null){view.setImageBitmap(found);return;}
+        view.setImageResource(R.drawable.wave_logo);
+        Context app=view.getContext().getApplicationContext();
+        java.lang.ref.WeakReference<ImageView> ref=new java.lang.ref.WeakReference<>(view);
+        thumbnails.execute(()->{
+            if(ref.get()==null||images.get(key)!=null){
+                Bitmap hit=images.get(key);
+                if(hit!=null)publish(ref,key,hit);
+                return;
+            }
+            Bitmap image=cover(app,track,false,false);
+            if(image!=null)publish(ref,key,image);
+        });
+    }
     static void bind(ImageView view,Track track){
         String key=track==null?"-":track.file!=null?track.file:"set"+set(track);
-        Bitmap found=images.get(key);
+        Bitmap found=cached(track);
         if(found!=null){view.setTag(key);view.setImageBitmap(found);return;}
         if(!key.equals(view.getTag()))view.setImageDrawable(null);
         view.setTag(key);
@@ -164,7 +262,11 @@ final class MapArt {
     private static void publish(java.lang.ref.WeakReference<ImageView> ref,String key,Bitmap image){
         images.put(key,image);
         ImageView target=ref.get();
-        if(target!=null)target.post(()->{if(key.equals(target.getTag()))target.setImageBitmap(image);});
+        if(target!=null)target.post(()->{
+            if(key.equals(target.getTag()))target.setImageBitmap(image);
+            Library app=(Library)target.getContext().getApplicationContext();
+            if(app.home!=null&&app.home.sleeve!=null)app.home.sleeve.preview(key,image);
+        });
     }
     static void custom(ImageView view,File file){
         thumbnails.execute(()->{

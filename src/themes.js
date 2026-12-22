@@ -255,7 +255,10 @@ const themes=(()=>{
   const artUrl=photo=>photo?'url('+JSON.stringify(photo)+')':'none'
   function paintMain(theme){
     const root=document.documentElement
-    root.dataset.look=theme.look
+    if(root.dataset.look!==theme.look){
+      root.dataset.look=theme.look
+      window.dispatchEvent(new Event('wave-look'))
+    }
     root.classList.toggle('ownWall',!!theme.photo)
     root.style.setProperty('--wallpaper',artUrl(theme.photo))
     root.style.setProperty('--wallDim',theme.dim/100)

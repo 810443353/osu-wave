@@ -9,7 +9,8 @@ const releasesFile = process.env.RELEASES_FILE
 const entries = history(JSON.parse(fs.readFileSync(releasesFile || path.join(__dirname,'releases.json'),'utf8')))
 const version = entries[0].tag
 const v2Published = entries.some(entry=>entry.tag==='v2.0' && !entry.preview)
-const current21 = version==='v2.1'
+const current221 = version==='v2.21'
+const current21 = current221 || version==='v2.1'
 const showV2 = current21 || version==='v2.0' || version.startsWith('v1.')
 const docs = path.join(__dirname, '../docs')
 function asset(name) {
@@ -179,10 +180,10 @@ for(const [lang,t] of Object.entries(contents)) for(const route of routes){
   const support=giving.copy[lang].title
   const supportUrl=route?'../support/':'./support/'
   const updateLink = gallery||supportPage ? '../updates/' : route ? './' : './updates/'
-  const v2Shot = current21?'site/tablet-player.jpg':'release-v2.0-'+lang+'.png'
+  const v2Shot = current221?'release-v2.21.png':current21?'site/tablet-player.jpg':'release-v2.0-'+lang+'.png'
   const files = repo+'/releases/download/'+(current21?'v2.1':'v2.0')+'/'
   const highlight=current21?entries[0].notes[lang].slice(0,3):t.v2.points
-  const stamp=current21?t.v2.published.replace('v2.0','v2.1'):v2Published?t.v2.published:t.v2.preview
+  const stamp=current21?t.v2.published.replace('v2.0',version):v2Published?t.v2.published:t.v2.preview
   const ios = {
     file:current21&&!gallery?files+'osu-wave-ios-v2.1.93-93-unsigned.ipa':repo+'/releases/download/v2.0/osu-wave-ios-v2-42-unsigned.ipa',
     guide:repo+'/blob/main/mobile/ios/README.md#'+(lang==='en'?'english':lang),
@@ -190,7 +191,7 @@ for(const [lang,t] of Object.entries(contents)) for(const route of routes){
   }
   const localeLinks = [...locales,'x-default'].map(l=>`<link rel="alternate" hreflang="${l}" href="${url(l==='x-default'?'en':l)+route}">`).join('\n')
   const name=supportPage ? support : gallery ? v2.labels[lang].title+' · osu!wave' : route ? words[lang].heading+' · osu!wave' : t.title
-  const description=supportPage ? giving.copy[lang].intro : gallery ? v2.labels[lang].intro : route ? words[lang].description : current21?'osu!wave v2.1 · '+highlight[0]:t.description
+  const description=supportPage ? giving.copy[lang].intro : gallery ? v2.labels[lang].intro : route ? words[lang].description : current21?'osu!wave '+version+' · '+highlight[0]:t.description
   const readme = lang==='ru'?repo+'/blob/main/README.ru.md':repo+'#readme'
   const privacy = lang==='ru'?readme+'#данные-и-подключения':repo+'#profile-and-privacy'
   const schema = route ? {
@@ -267,15 +268,15 @@ ${supportPage ? giving.page(lang,icon,telegram,repo) : gallery ? v2.gallery({lan
         </div>
         <div class="meta"><a href="${updateLink}" data-version>${version}</a><i></i>Windows x64<i></i>${caption}</div>${current21||version==='v2.0'?`
         <details class="platform-files">
-          <summary>Android · iOS · Linux · macOS${icon('down')}</summary>
+          <summary>Android · iOS · Linux · macOS${current221?" (iOS / Linux / macOS · v2.1)":""}${icon('down')}</summary>
           <div>
-            <a href="${files}${current21?'osu-wave-android-v2.1.0-94.apk':'osu-wave-android-v2-43.apk'}">Android <b>.apk</b></a>
+            <a href="${current221?repo+'/releases/download/v2.21/osu-wave-android-v2.21-160.apk':files+(current21?'osu-wave-android-v2.1.0-94.apk':'osu-wave-android-v2-43.apk')}">Android <b>.apk</b></a>
             <a href="${ios.file}">iPhone &amp; iPad · 16+ <b>.ipa</b></a>
             <a href="${files}osu-wave-linux-x64.AppImage">Linux x64 <b>.AppImage</b></a>
             <a href="${files}osu-wave-macos-arm64.dmg">macOS · Apple silicon <b>.dmg</b></a>
             <a href="${files}osu-wave-macos-x64.dmg">macOS · Intel <b>.dmg</b></a>
           </div>
-          <a href="${current21?repo+'/releases/tag/v2.1#sha256':report(lang)}">SHA-256</a> · <a href="${ios.guide}">${({en:'Sign the IPA before installing',ru:'Как подписать IPA перед установкой',ja:'IPA の署名とインストール'})[lang]}</a>
+          <a href="${current21?repo+'/releases/tag/'+version+'#sha256':report(lang)}">SHA-256</a> · <a href="${ios.guide}">${({en:'Sign the IPA before installing',ru:'Как подписать IPA перед установкой',ja:'IPA の署名とインストール'})[lang]}</a>
         </details>`:''}
       </div>
       <div class="player" aria-label="${t.demo}" role="group">
@@ -311,7 +312,7 @@ ${supportPage ? giving.page(lang,icon,telegram,repo) : gallery ? v2.gallery({lan
       <div class="stamp"><a href="#v2">${stamp}</a></div>
       <h2>${current21?'Connect &amp; ':''}Listen Together</h2>
       <ul>${highlight.map(line=>'<li>'+escape(line)+'</li>').join('')}</ul>
-      <a class="source" href="${current21?'./updates/#v2.1':'./v2/'}">${current21?words[lang].heading:v2.labels[lang].link}${icon('down')}</a>
+      <a class="source" href="${current21?'./updates/#'+version:'./v2/'}">${current21?words[lang].heading:v2.labels[lang].link}${icon('down')}</a>
     </div>
     ${current21?`<div class="device-pair">${['tablet-player','phone-room'].map((file,i)=>`<a class="release-image" href="${root}site/${file}.jpg"><img class="shot" loading="lazy" src="${root}site/${file}.jpg" alt="osu!wave · ${i?'Listen Together':'Connect'}"></a>`).join('')}</div>`:`<a class="release-image" href="${root}${v2.screenshot('room',lang)}" aria-label="${t.zoom} · Listen Together"><img class="shot" loading="lazy" src="${root}${v2.screenshot('room',lang)}" width="1160" height="760" alt="Listen Together · nuphory / absolute"></a>`}
   </section>`:''}

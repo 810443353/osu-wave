@@ -8,7 +8,7 @@
   function backup(){
     const {lists,favorites}=createTransfer(music,shortcuts,sound,capsuleView).pack(localStorage,all)
     const frequent=account.mixes().frequent.map(({title,artist,setId,mapId})=>({title,artist,setId,mapId}))
-    return {format:'osu-wave-data',version:1,lists:lists.map(({name,songs})=>({name,songs})),favorites,
+    return {order:all.filter(t=>t.audio?.startsWith('file:')).map(t=>t.audio),format:'osu-wave-data',version:1,lists:lists.map(({name,songs})=>({name,songs})),favorites,
       frequent:{name:tr('Часто слушаю'),songs:frequent}}
   }
   function playback(){
@@ -82,8 +82,56 @@
     if(!$('phoneNetwork').value)return 'network'
     return 'setup'
   }
+  const lanText=(ru,en,ja)=>language()==='ru'?ru:language()==='ja'?ja:en
+  $('lanAllow').onclick=async()=>{
+    $('lanAllow').disabled=true
+    try{await api(['unchecked','unknown'].includes(lastState.lan?.home)?'inspectLan':'allowLan',{language:language(),remove:lastState.lan?.home==='saved'})}
+    finally{await act('state')}
+  }
+  $('lanRemember').onclick=async()=>{
+    $('lanRemember').disabled=true
+    try{await api('rememberLan',{language:language()})}
+    finally{await act('state')}
+  }
+  function lanHelp({host,port,lan},step){
+    const remember=$('lanRemember')
+    remember.hidden=!lan?.grant
+    $('lanResult').hidden=remember.hidden||!lan?.grantError
+    if(!remember.hidden){
+      remember.disabled=!!lan.asking
+      remember.textContent=(lan.grant?lanText('Удалить правило','Remove firewall rule','ルールを削除'):
+        lanText('Разрешать всегда','Always allow','常に許可'))+' · '+lan.device
+      $('lanResult').textContent=lanText('Проверьте правила firewalld. Изменения могли примениться частично.','Check firewalld. Changes may be incomplete.','firewalld の設定を確認してください。')
+    }
+    const show=lan?.subnet&&step!=='approve'&&!!lan.home
+    $('lanAccess').hidden=!show
+    if(show){
+      const on=lan.home==='saved'
+      $('lanAllow').disabled=!!lan.asking
+      $('lanAllow').classList.toggle('connectPrimary',!on)
+      $('lanAllow').textContent=lan.asking?lanText('Ожидание подтверждения…','Waiting for approval…','承認待ち…'):
+        ['unchecked','unknown'].includes(lan.home)?lanText('Проверить firewalld','Check firewalld','firewalld を確認'):
+        on?lanText('Удалить правило сети','Remove network rule','ネットワークルールを削除'):
+        lanText('Разрешить в домашней сети','Allow on home network','ホームネットワークで許可')
+      $('lanStatus').textContent=(on?lanText('Постоянный доступ','Always allowed','常に許可'):
+        lan.home==='unchecked'?lanText('Только если нет связи · система может запросить пароль','Only if connection fails · Linux may request your password','接続できない場合のみ · パスワードを求められることがあります'):
+        lan.home==='partial'?lanText('Правило сохранено частично. Повторите настройку','Incomplete rule. Retry setup','設定を再試行'):
+        lan.home==='unknown'||lan.failed?lanText('Проверьте firewalld','Check firewalld','firewalld を確認'):
+        lanText('Для всех устройств домашней сети','For all devices on your trusted LAN','信頼できるネットワーク内の全端末'))+' · '+lan.subnet+' · TCP '+port
+    }
+    const box=$('lanHelp')
+    box.hidden=!lan||!['invite','paired','idle','expired'].includes(step)
+    if(box.hidden){box.open=false;box.dataset.key='';return}
+    const key=[host,port,lan.zone,language()].join('/')
+    if(box.dataset.key!==key){
+      box.dataset.key=key
+      $('lanNote').textContent=host+':'+port+' · '+lanText('Проверьте, что оба устройства в одной сети и файрвол разрешает подключение с телефона.','Check that both devices share a network and the firewall allows the phone.','同じネットワークに接続し、ファイアウォールでスマホからの接続を許可してください。')
+    }
+    $('lanTitle').textContent='TCP '+port+' · '+(lan.waiting?lanText('Нет входящих подключений','No incoming connections','接続がありません'):lanText('Помощь с подключением','Connection help','接続ヘルプ'))
+  }
   function draw(state){
     lastState=state
+    phoneCatalog(state)
     running=!!state.host
     if(running)saved=!!state.remembered
     mark(state.remote)
@@ -112,7 +160,7 @@
       empty:['Добавьте музыку на ПК','Откройте папку osu!stable или osu!lazer с установленными картами. Превью по ссылке передать нельзя.'],
       network:['Нет локальной сети','Подключите компьютер и телефон к одному роутеру и повторите проверку.'],
       saved:['Телефон сохранён','Вернитесь в сеть, где вы связывали устройства. Затем откройте «С ПК» на телефоне.'],
-      setup:['Музыка с ПК на телефоне','Слушайте треки с компьютера или скачивайте их для офлайна. Для первого подключения нужна общая сеть Wi-Fi. Вход в osu! не требуется.'],
+      setup:['Музыка с ПК на телефоне','Аккаунт синхронизирует список песен. QR по Wi-Fi позволяет слушать музыку в обе стороны и сохранять треки с ПК на телефоне.'],
       invite:['Отсканируйте QR-код','В osu!wave на телефоне нажмите «Сканировать QR-код» или откройте «С ПК» → «Подключиться по QR». Затем введите здесь шесть цифр с телефона.'],
       approve:['Введите код с телефона','Сверьте отпечаток на обоих экранах. Если он совпадает, введите шесть цифр с телефона.'],
       expired:['Нужен новый QR-код','Приглашение истекло или запрос отклонён. Создайте новый код и отсканируйте его ещё раз.'],
@@ -137,6 +185,7 @@
     $('phoneRestore').disabled=!allowed
     $('phoneInternet').hidden=step!=='setup'
     $('phoneSession').hidden=!running
+    lanHelp(state,step)
     $('phoneInvite').hidden=step!=='invite'
     $('phoneNearbyHint').hidden=!state.nearby
     $('phoneCopy').hidden=!state.link
@@ -205,12 +254,13 @@
     $('phoneCloud').hidden=!state
     $('cloudDelete').hidden=!state||state==='login'
     const notes={
+      empty:'Нет установленных карт для синхронизации.',
       login:'Для облачной библиотеки войдите через osu! заново на обоих устройствах.',
       cooldown:'Лимит запросов. Синхронизация продолжится автоматически.',
       offline:'Синхронизация недоступна. Можно использовать QR.',
       limit:'Список слишком большой. Используйте QR.'
     }
-    $('cloudState').textContent=state&&state!=='login'?notes[state]?tr(notes[state]):tr('Библиотека телефона')+' · '+state:''
+    $('cloudState').textContent=state?notes[state]?tr(notes[state]):tr('Библиотека телефона')+' · '+state:''
   }
   $('cloudDelete').onclick=async()=>{
     if(!confirm(tr('Удалить облачный список и остановить синхронизацию до следующего входа?')))return
@@ -254,6 +304,7 @@
       saved=options.saved
       $('phoneRemember').disabled=!options.secure
       $('phoneTemporary').hidden=options.secure
+      $('phoneTemporary').textContent=tr('Хранилище ключей недоступно. После выхода потребуется новый QR-код.')
       if(!options.secure)$('phoneRemember').checked=false
       $('phoneRemember').onchange()
       $('phoneNearby').parentElement.hidden=!identity?.account?.id
@@ -286,7 +337,7 @@
     syncTimer=setTimeout(async()=>{
       if(changing){sync();return}
       try{
-        if(cloudEnabled)api('cloud-sync',account.mixes().frequent.map(t=>t.audio))
+        if(cloudEnabled)api('cloud-sync',{...backup(),frequent:account.mixes().frequent.map(t=>t.audio)})
         if(dialog.open)await library()
         if(running)await act('refresh',{backup:backup()})
         else{
@@ -360,7 +411,6 @@
   $('phoneRoute').onclick=()=>act(remote?'local':'route',playback())
   $('phoneSync').onclick=()=>act('refresh',{backup:backup(),manual:true})
   window.addEventListener('connect-library',sync)
-  audio.addEventListener('ended',()=>{if(cloudEnabled)api('cloud-sync',account.mixes().frequent.map(t=>t.audio))})
   $('outputs').addEventListener('click',()=>{if(remote)act('local')})
   for(const name of ['play','pause','seeked','volumechange','loadedmetadata','ratechange']){
     audio.addEventListener(name,()=>{
@@ -371,6 +421,7 @@
   api('enabled').then(async ok=>{
     if(!ok)return
     enabled=true
+    $('phoneLibrary').hidden=false
     cloudEnabled=!!(await api('features'))?.cloud
     $('cloudPrivacy').hidden=!cloudEnabled
     for(const id of ['phoneOutput','phoneSettings','phoneConnect']){$(id).hidden=false;$(id).onclick=open}

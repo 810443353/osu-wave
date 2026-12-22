@@ -12,6 +12,7 @@ final class ConnectLink {
     private static final Pattern INVITE=Pattern.compile("osuwave://connect/([0-9.]{7,15})/([0-9]{4,5})/([a-f0-9]{64})/([a-f0-9]{48})");
     final String host, origin, fingerprint;
     final int port;
+    final boolean local;
     static String nearby(String ip,int port,String pin,String hint,int id)throws Exception{
         if(id<=0||!pin.matches("[a-f0-9]{64}"))return null;
         byte[] bytes=MessageDigest.getInstance("SHA-256").digest((pin+"."+id).getBytes("UTF-8"));
@@ -46,6 +47,7 @@ final class ConnectLink {
         if(port<1024||port>65535||!((testLoopback&&host.equals("127.0.0.1"))||a==10||a==192&&b==168||a==172&&b>=16&&b<=31||a==100&&b>=64&&b<=127))throw new IOException();
         fingerprint=match.group(3);
         if(!remote.isEmpty()&&!remote.matches("[a-z0-9.-]{1,253}"))throw new IOException();
+        local=remote.isEmpty();
         origin="https://"+(remote.isEmpty()?host:remote)+":"+port;
         token=match.group(4);
         byte[] pin=new byte[32];
@@ -68,6 +70,34 @@ final class ConnectLink {
         String session=new String(read(code==null?"/resume":"/pair/"+code,48),"UTF-8");
         if(!session.matches("[a-f0-9]{48}"))throw new IOException();
         token=session;
+    }
+    String upload(String path,InputStream data,long length)throws IOException{
+        if(closed||peer!=null||!path.startsWith("/device/"))throw new IOException();
+        HttpsURLConnection c=(HttpsURLConnection)new URL(origin+path).openConnection(Proxy.NO_PROXY);
+        c.setSSLSocketFactory(factory);
+        c.setInstanceFollowRedirects(false);
+        c.setConnectTimeout(5000);c.setReadTimeout(10000);
+        c.setRequestMethod("POST");c.setDoOutput(true);c.setFixedLengthStreamingMode(length);
+        c.setRequestProperty("Authorization","Bearer "+token);
+        c.setRequestProperty("Content-Type","application/octet-stream");
+        try{
+            try(OutputStream out=c.getOutputStream()){
+                byte[] buf=new byte[65536];
+                for(int n;(n=data.read(buf))!=-1;){
+                    if(closed||Thread.currentThread().isInterrupted())throw new IOException();
+                    out.write(buf,0,n);
+                }
+            }
+            if(c.getResponseCode()!=200)throw new IOException();
+            try(InputStream in=c.getInputStream()){
+                ByteArrayOutputStream result=new ByteArrayOutputStream();
+                for(int b;(b=in.read())!=-1;){
+                    if(result.size()>=128)throw new IOException();
+                    result.write(b);
+                }
+                return result.toString("UTF-8");
+            }
+        }finally{c.disconnect();}
     }
     int fetch(String path,OutputStream out,int limit)throws IOException{
         if(closed&&!path.equals("/disconnect"))throw new IOException();

@@ -1,10 +1,12 @@
 ![osu!wave · Music from your osu! beatmaps · Created by tohrumeow](docs/banner.svg)
 
+**[v2.21 for Windows and Android](https://github.com/tohrumeow/osu-wave/releases/tag/v2.21)** · Shared playback speeds, a capsule designer and offline room tracks on Android.
+
 **English** · [Русский](README.ru.md)　 |　 **[Windows file checks](SECURITY-CHECK.md)** · [Website](https://tohrumeow.github.io/osu-wave/) · [All releases](https://github.com/tohrumeow/osu-wave/releases) · [By tohrumeow](https://osu.ppy.sh/users/12764986) · [Telegram](https://t.me/osuwave)
 
 # osu!wave — a free player for music from osu! beatmaps
 
-**[Download osu!wave v2.1](https://github.com/tohrumeow/osu-wave/releases)** · [Illustrated patch notes](https://tohrumeow.github.io/osu-wave/updates/#v2.1) · [All platforms](INSTALL.md#screens) · [Setup guide](INSTALL.md#install)
+**[Download osu!wave v2.21](https://github.com/tohrumeow/osu-wave/releases)** · [Illustrated patch notes](https://tohrumeow.github.io/osu-wave/updates/#v2.21) · [All platforms](INSTALL.md#screens) · [Setup guide](INSTALL.md#install)
 
 **osu!wave is a free, independent project built for the osu! community** by [tohrumeow](https://osu.ppy.sh/users/12764986). It is unofficial and has no affiliation with the osu! team or ppy.
 
@@ -20,9 +22,9 @@ If you have hundreds of beatmaps, finding one song among all those folders and d
 
 Queue songs from stable and lazer together, close both games and use the mini player or the Windows taskbar capsule. In v2.0, invite a friend to **Listen Together**. When you replay a section, your friend hears it too. You each control your own EQ and hitsounds. Connect **Last.fm** to save your listening history.
 
-Choose your build on the [release page](https://github.com/tohrumeow/osu-wave/releases). Windows x64 uses a portable .exe file. Linux x64 uses AppImage. On macOS choose the Apple silicon or Intel DMG. Download the [Android APK](https://github.com/tohrumeow/osu-wave/releases/download/v2.1/osu-wave-android-v2.1.0-94.apk) for phones and tablets. For iPhone and iPad, download the [unsigned IPA](https://github.com/tohrumeow/osu-wave/releases/download/v2.1/osu-wave-ios-v2.1.93-93-unsigned.ipa) and [sign it on your computer](mobile/ios/README.md#english).
+Choose your build on the [release page](https://github.com/tohrumeow/osu-wave/releases). Windows x64 uses a portable .exe file. Linux x64 uses AppImage. On macOS choose the Apple silicon or Intel DMG. Download the [Android APK](https://github.com/tohrumeow/osu-wave/releases/download/v2.21/osu-wave-android-v2.21-160.apk) for phones and tablets. For iPhone and iPad, download the [unsigned IPA](https://github.com/tohrumeow/osu-wave/releases/download/v2.1/osu-wave-ios-v2.1.93-93-unsigned.ipa) and [sign it on your computer](mobile/ios/README.md#english).
 
-The Windows build is unsigned, the macOS images are not notarized and the Android APK uses a test certificate. [Build checks and SHA-256 digests](https://github.com/tohrumeow/osu-wave/releases/tag/v2.1#sha256)
+The Windows build is unsigned, the macOS images are not notarized and the Android APK uses a test certificate. [Windows and Android SHA-256 digests](https://github.com/tohrumeow/osu-wave/releases/tag/v2.21#sha256)
 
 ![OWC 2026 queue with absolute and both tiebreakers](docs/release-v2.0-en.png)
 

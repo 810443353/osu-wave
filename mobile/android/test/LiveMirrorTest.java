@@ -11,7 +11,7 @@ public final class LiveMirrorTest {
         File root=Files.createTempDirectory("wave-live-").toFile();
         String hash="803069ccb748986cca6a00296dcb0eeabcdad1e9e37a39d4968d93bd294f9b30";
         try {
-            Mirror mirrors=new Mirror();
+            Mirror mirrors=new Mirror(3);
             try {
                 mirrors.fetch(root,root,320118,713689,hash,()->false);
                 throw new AssertionError("Missing permission check");

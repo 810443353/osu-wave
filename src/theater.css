@@ -7,28 +7,44 @@
 #theaterBackdrop{position:absolute;inset:-12%;width:124%;height:124%;object-fit:cover;filter:blur(60px) saturate(1.2);opacity:.48;z-index:-2}
 #theaterRoot:before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#14121b55 0%,#12111822 29%,#0b090fbb 85%);z-index:-1}
 #theaterMedia,#theaterAlbum{display:flex;align-items:center;justify-content:center;flex-direction:column;width:100%;height:100%}
-#theaterAlbum{text-align:center;padding:66px 0 116px}
+#theaterAlbum{text-align:center;padding:66px 0 166px}
 #theaterCover{max-width:var(--native-edge,100%);height:auto;object-position:center;image-rendering:auto;width:min(54vh,60vw);aspect-ratio:1;object-fit:cover;border-radius:10px;box-shadow:0 12px 50px #09071173;outline:1px solid #ffffff23;outline-offset:-1px}
 #theaterTitle,#theaterArtist{width:84vw;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;flex-shrink:0;text-shadow:0 2px 6px #0004}
 #theaterTitle{font-weight:800;font-size:clamp(26px,4.6vh,60px);letter-spacing:-.04em;margin:3vh 0 .4vh;line-height:1.24}
 #theaterArtist{font-size:clamp(15px,2.4vh,30px);margin:0;color:#e3dae3}
 #sceneView #spectrum{margin-top:2vh;display:none;width:min(86vw,108vh,1050px);height:min(16.66vh,150px);flex-shrink:0;cursor:var(--arrow)}
-#theaterRoot[data-mode=meter] #theaterCover{width:min(45vh,52vw,calc(68vh - 192px));flex-shrink:0;min-width:80px}
-#theaterRoot[data-mode=meter] #theaterAlbum{padding-bottom:126px}
+#theaterRoot[data-mode=meter] #theaterCover{width:min(45vh,52vw,calc(68vh - 234px));flex-shrink:0;min-width:80px}
+#theaterRoot[data-mode=meter] #theaterAlbum{padding-bottom:166px}
 #sceneView [data-mode=meter] #spectrum{display:block}
 #theaterRoot[data-mode=story] :is(#theaterAlbum,#theaterBackdrop){display:none}
 #sceneView #scene{border-radius:0}
-.theaterControls{display:flex;gap:4px;position:absolute;background:#110f15c7;padding:4px;border-radius:9px;backdrop-filter:blur(18px);border:1px solid #ffffff18;transition:opacity .32s ease;align-items:center}
-.theaterControls button{color:#e1dbe5}
+.theaterControls{display:flex;gap:4px;position:absolute;padding:4px;border-radius:14px;transition:opacity .32s ease;align-items:center}
+.theaterControls,#theaterSound,#theaterTimeline{
+  --graphite:rgb(24 22 27 / calc(1 - var(--grain,0)));
+  background-color:#18161b;background-image:linear-gradient(var(--graphite),var(--graphite)),var(--paper,none);
+  border:1px solid #ffffff20;box-shadow:0 3px 14px #0002,inset 0 1px #ffffff05
+}
+.theaterControls button{color:#ddd8e0;border-radius:10px}
+.theaterControls button:hover{background:#ffffff0d}
 .theaterControls button:disabled{opacity:.42}
-#theaterRoot.idle:not(:has(:focus-visible)) .theaterControls{opacity:0;pointer-events:none}
+#theaterRoot.idle:not(:has(#theaterSound:active)) .theaterControls{opacity:0;pointer-events:none}
 #theaterNav{left:18px;top:18px}
-#theaterNav button{padding:0 13px;font-size:13px}
-#theaterNav button[aria-pressed=true]{color:var(--pink);background:#ff80ab1b}
+#theaterNav button{padding:0 14px;font-size:13px;font-weight:750;letter-spacing:-.02em}
+#theaterNav button[aria-pressed=true]{color:#fff;background:#ffffff16;box-shadow:inset 0 0 0 1px #ffffff30}
 #theaterOptions{right:18px;top:18px}
-#theaterButtons{bottom:49px;left:50%;transform:translateX(-50%);border-radius:36px;gap:14px;padding:8px 18px}
-#theaterPlay{height:44px;width:44px;border-radius:50%;color:#19171d;background:white}
-#theaterButtons button:hover,#theaterOptions button:hover{color:var(--pink)}
+#theaterButtons{bottom:54px;left:50%;transform:translateX(-50%);border-radius:36px;gap:10px;padding:6px 16px}
+#theaterSound{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:1px 12px 1px 3px;border-radius:18px}
+#theaterMute{min-width:28px;height:28px;border-radius:50%;padding:0}
+#theaterMute svg{width:15px;height:15px}
+#theaterSound #theaterVolume{width:clamp(64px,6vw,84px);height:28px}
+#theaterVolume::-webkit-slider-runnable-track{height:3px}
+#theaterVolume::-webkit-slider-thumb{width:9px;height:9px;margin-top:-3px}
+#theaterVolume:is(:hover,:active,:focus-visible)::-webkit-slider-thumb{transform:scale(1.25)}
+#theaterPlay{height:48px;width:48px;border-radius:50%;color:#191419;background:#fbf6fa}
+#theaterButtons button:not(#theaterPlay):hover,#theaterOptions button:hover{color:var(--pink)}
+#theaterButtons #theaterPlay:hover{background:var(--pink)}
+#theaterButtons :is(#theaterPrev,#theaterNext){border-radius:50%}
+#theaterButtons :is(#theaterPrev,#theaterNext,#theaterPlay) svg{width:22px;height:22px}
 #theaterRoot.withLyrics #theaterMedia{width:48%;padding:0 2vw}
 #theaterRoot.withLyrics :is(#theaterTitle,#theaterArtist,#spectrum){max-width:100%}
 #theaterRoot.withLyrics #theaterCover{max-width:min(100%,var(--native-edge,100%))}
@@ -101,15 +117,16 @@
 #lyricImport{color:var(--pink)}
 #lyricDone{margin-left:auto;background:var(--pink);color:#110f15;padding:0 10px}
 #theaterTimeline{
-  position:absolute;inset:auto 0 0;display:flex;align-items:center;gap:12px;padding:3px 20px 8px;
+  position:absolute;inset:auto 18px 8px;display:flex;align-items:center;gap:14px;padding:0 15px;border-radius:14px;
   font:650 12px Manrope,sans-serif;font-variant-numeric:tabular-nums;color:#f5eef6;
-  text-shadow:0 1px 5px #000;background:linear-gradient(transparent,#09061185);transition:opacity .28s
+  transition:opacity .28s
 }
-#theaterDuration{color:#d4ced8}
+#theaterElapsed{color:var(--pink)}
+#theaterDuration{color:#c0bbc4}
 #theaterRail{position:relative;flex:1}
 #theaterSeek{width:100%;height:34px;display:block;touch-action:none}
-#theaterSeek::-webkit-slider-runnable-track{box-shadow:0 1px 4px #0005}
-#theaterSeek::-webkit-slider-thumb{transition:transform .15s}
+#theaterSeek::-webkit-slider-runnable-track{height:5px;border-radius:5px}
+#theaterSeek::-webkit-slider-thumb{margin-top:-3px;transition:transform .15s}
 #theaterSeek:is(:hover,:focus-visible,:active)::-webkit-slider-thumb{transform:scale(1.25)}
 #theaterSeek:disabled{opacity:.55;cursor:default}
 #theaterHint{
@@ -119,9 +136,9 @@
 #theaterRoot.idle #theaterTimeline:not(:has(:focus-visible)){opacity:0;pointer-events:none}
 @media(max-height:650px){
   #lyricPanel{top:72px;bottom:46px}
-  #theaterAlbum{padding:62px 0 104px}
+  #theaterAlbum{padding:62px 0 150px}
   #theaterCover{width:46vh}
-  #theaterRoot[data-mode=meter] #theaterCover{width:35vh}
-  #theaterButtons{bottom:39px;padding:5px 14px}
-  #theaterTimeline{padding-block:0 3px}
+  #theaterRoot[data-mode=meter] #theaterCover{width:min(35vh,calc(68vh - 220px))}
+  #theaterButtons{bottom:44px;padding:4px 14px}
+  #theaterTimeline{bottom:4px}
 }

@@ -251,7 +251,7 @@ const theater=(()=>{
         $('play').click()
       }
     }
-    root.ondblclick=e=>{if(!e.target.closest('button,#lyricPanel,#theaterTimeline'))$('theaterScreen').click()}
+    root.ondblclick=e=>{if(!e.target.closest('button,#lyricPanel,#theaterTimeline,#theaterSound'))$('theaterScreen').click()}
     view().onclose=()=>{
       if(visible())return
       if(document.fullscreenElement===root)document.exitFullscreen().catch(()=>{})

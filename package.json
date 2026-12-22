@@ -17,7 +17,7 @@
     "rcedit": "4.0.1"
   },
   "name": "beatloop",
-  "version": "2.1.0",
+  "version": "2.21.0",
   "cloudLibrary": true,
   "main": "src/main.cjs",
   "scripts": {

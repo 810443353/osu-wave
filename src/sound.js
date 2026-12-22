@@ -160,7 +160,15 @@ const sound=(()=>{
         },
         close(){visual.disconnect(meter)}}
     }
-    return {attach,adjust,master,ctx,spectrum}
+    return {attach,adjust,master,ctx,spectrum,
+      roomSource(){
+        const destination=ctx.createMediaStreamDestination()
+        const [track]=destination.stream.getAudioTracks()
+        track.enabled=false
+        visual.connect(destination)
+        return {track,close(){visual.disconnect(destination);track.stop()}}
+      }
+    }
   }
   return {frequencies,presets,settings,correction,overlap,levels,createGraph,percussion,hitTime}
 })()

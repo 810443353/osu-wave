@@ -68,7 +68,7 @@ public final class ConnectScanner extends Activity implements TextureView.Surfac
         hint.setGravity(Gravity.CENTER);hint.setPadding(0,0,0,pad);
         body.addView(hint,-1,-2);
         TextView manual=text(this,t(R.string.qr_paste),15,WHITE);
-        manual.setTypeface(face(this,true));manual.setBackground(bg(this,0x1eff80ab,13));
+        manual.setTypeface(face(this,true));WaveUI.select(manual,false,13);
         manual.setGravity(Gravity.CENTER);manual.setMinHeight(dp(this,50));
         manual.setOnClickListener(v->{setResult(MANUAL);finish();});
         body.addView(manual,-1,-2);

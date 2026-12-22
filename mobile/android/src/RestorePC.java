@@ -124,6 +124,11 @@ final class RestorePC {
         JSONObject reply=request(token,old);
         if(!token.equals(app.login.cloud()))throw new IOException();
         if(reply==null){clearCloud(app);throw new IOException();}
+        if(reply!=old&&!reply.has("songs")&&reply.has("personal")){
+            if(old==null||!reply.getString("catalog").equals(old.optString("catalog",old.getString("revision"))))
+                throw new IOException();
+            reply.put("songs",old.getJSONArray("songs"));
+        }
         if(reply!=old&&reply.has("base")){
             try{
                 if(old==null||!old.getString("revision").equals(reply.getString("base")))throw new IOException();
@@ -162,7 +167,10 @@ final class RestorePC {
         c.setRequestProperty("Authorization","Bearer "+token);
         c.setRequestProperty("Accept-Encoding","gzip");
         c.setRequestProperty("X-Wave-Sync","1");
-        if(old!=null)c.setRequestProperty("X-Wave-Revision",old.getString("revision"));
+        if(old!=null){
+            c.setRequestProperty("X-Wave-Revision",old.getString("revision"));
+            c.setRequestProperty("X-Wave-Catalog",old.optString("catalog",old.getString("revision")));
+        }
         c.setUseCaches(false);c.setInstanceFollowRedirects(false);
         c.setConnectTimeout(10000);c.setReadTimeout(30000);
         try{
@@ -179,28 +187,73 @@ final class RestorePC {
     }
     // Keep references separate from the playable tracks. A download assigns a local
     // filename to Song.track and must never mutate a row in the saved catalog.
+    static Catalog account(Library app,String token){
+        try{
+            if(token.isEmpty())return null;
+            JSONObject data;
+            try{data=online(app);}
+            catch(Exception unavailable){
+                data=cached(app,stamp(token));
+                if(data==null)return null;
+                data.put("ticket","cloud:"+token);
+            }
+            return current(app,data.getString("ticket"))&&data.getString("ticket").equals("cloud:"+token)?new Catalog(data):null;
+        }catch(Exception invalid){return null;}
+    }
     static final class Catalog {
+        final List<String> names=new ArrayList<>();
+        final List<List<Track>> lists=new ArrayList<>();
+        final Set<String> favorites=new HashSet<>();
+        final String revision;
+        boolean liked(Track row){
+            if(row==null||favorites.isEmpty())return false;
+            if(favorites.contains(row.file)||favorites.contains("account-"+row.file))return true;
+            Track ref=index.recording(row);
+            return ref!=null&&favorites.contains(ref.file);
+        }
         final String ticket;
         final Map<String,Song> songs=new LinkedHashMap<>();
         final Index index;
         Catalog(JSONObject data)throws Exception{
             ticket=data.getString("ticket");
+            revision=data.optString("revision");
+            List<Track> sequence=new ArrayList<>();
             Map<String,Track> tracks=new LinkedHashMap<>();
             Set<String> seen=new HashSet<>();
             JSONArray rows=data.getJSONArray("songs");
             if(rows.length()>50000)throw new IOException();
             for(int i=0;i<rows.length();i++){
                 Song song=new Song(rows.getJSONObject(i));
-                if(!seen.add(song.hash))continue;
-                String key="pc-"+song.set+"-"+song.map+(song.map==0?"-"+song.hash:"");
+                boolean account=ticket.startsWith("cloud:");
+                if(!account&&!seen.add(song.hash))continue;
+                String key=account?"account-"+song.set+"-"+song.hash:"pc-"+song.set+"-"+song.map+(song.map==0?"-"+song.hash:"");
                 Track ref=new Track(song.track.title,song.track.artist,key);
                 ref.remote=true;
                 ref.modes=song.track.modes;
                 ref.add(song.set,song.map);
+                sequence.add(ref);
                 tracks.put(key,ref);
                 songs.put(key,song);
             }
             index=new Index(tracks);
+            JSONObject personal=data.optJSONObject("personal");
+            if(personal!=null&&personal.optInt("schema")==1){
+                JSONArray hearts=personal.getJSONArray("favorites");
+                for(int i=0;i<hearts.length();i++){
+                    Track ref=sequence.get(hearts.getInt(i));
+                    favorites.add(ref.file);
+                    favorites.add("account-"+songs.get(ref.file).hash);
+                }
+                JSONArray groups=personal.getJSONArray("lists");
+                for(int i=0;i<groups.length();i++){
+                    JSONObject group=groups.getJSONObject(i);
+                    names.add(group.getString("name"));
+                    JSONArray ids=group.getJSONArray("songs");
+                    List<Track> list=new ArrayList<>();
+                    for(int j=0;j<ids.length();j++)list.add(sequence.get(ids.getInt(j)));
+                    lists.add(list);
+                }
+            }
         }
         Song find(Track row){
             if(row.file!=null)return songs.get(row.file);
@@ -315,11 +368,10 @@ final class RestorePC {
                 check.setImageResource(local||picked?R.drawable.glyph_check:0);
                 check.setColorFilter(picked?0xff21121a:home.design.muted());
                 int inset=Home.dp(home,local?2:4);check.setPadding(inset,inset,inset,inset);
-                android.graphics.drawable.GradientDrawable circle=Home.bg(home,picked?Home.PINK:0,20);
+                android.graphics.drawable.GradientDrawable circle=Home.bg(home,picked?Home.WHITE:0,20);
                 if(!local&&!picked)circle.setStroke(Home.dp(home,1),0xff77727f);
                 check.setBackground(circle);
-                android.graphics.drawable.GradientDrawable card=Home.bg(home,0x1aff80ab,11);card.setStroke(Home.dp(home,1),0x14ff80ab);
-                row.setBackground(picked?card:null);row.setSelected(picked);
+                row.setBackground(picked?WaveUI.choice(home,true,11):null);row.setSelected(picked);
                 return row;
             }
         };
@@ -358,10 +410,10 @@ final class RestorePC {
         LinearLayout footer=Home.line(home,false);
         footer.setGravity(android.view.Gravity.CENTER);
         TextView save=home.button("",null);
-        footer.setBackground(Home.bg(home,Home.PINK,home.design.vinyl()?9:15));
-        save.setTextColor(0xff25151e);save.setTextSize(15);
+        footer.setBackground(WaveUI.choice(home,true,15));
+        save.setTextColor(Home.WHITE);save.setTextSize(15);
         save.setMinHeight(Home.dp(home,54));
-        save.setCompoundDrawables(WaveUI.glyph(home,R.drawable.glyph_import,21,0xff25151e),null,null,null);
+        save.setCompoundDrawables(WaveUI.glyph(home,R.drawable.glyph_import,21,Home.WHITE),null,null,null);
         save.setCompoundDrawablePadding(Home.dp(home,10));
         footer.addView(save,-2,-2);footer.setOnClickListener(v->{if(save.isEnabled())save.performClick();});
         LinearLayout.LayoutParams footerParams=new LinearLayout.LayoutParams(-1,-2);
@@ -382,7 +434,7 @@ final class RestorePC {
             meter.setProgress((int)Math.min(1000,bytes*1000.0/Math.max(1,app.getFilesDir().getTotalSpace())));meter.invalidate();
             save.setEnabled(!selected.isEmpty()&&bytes+RESERVE<free);
             footer.setAlpha(save.isEnabled()?1f:.45f);footer.setEnabled(save.isEnabled());
-            save.setText(t(R.string.pc_saveone)+(bytes>0?" · "+Words.size(bytes,false):""));
+            save.setText(selected.size()==1?t(R.string.osz_site):t(R.string.mirror_download)+(bytes>0?" · "+Words.size(bytes,false):""));
             bulk.setText(t(state.all()?R.string.pc_unselect:R.string.pc_select));
             bulk.setEnabled(!state.available.isEmpty());
             bulk.setAlpha(bulk.isEnabled()?1f:.4f);
@@ -419,19 +471,37 @@ final class RestorePC {
         });
         bulk.setOnClickListener(v->{state.toggleAll();update.run();});
         dialog.show();body.requestApplyInsets();
-        save.setOnClickListener(v->new AlertDialog.Builder(home).setTitle("hinai / Mino · "+selected.size())
-            .setMessage(t(R.string.pc_notice)).setNegativeButton(t(R.string.cancel),null)
-            .setPositiveButton(t(R.string.pc_saveone),(d,w)->{
+        save.setOnClickListener(v->{
+            Runnable start=()->{
                 if(app.busy){home.toast(t(R.string.loading));return;}
                 dialog.dismiss();
                 app.restoreSongs(ticket,new ArrayList<>(selected));
-            }).show());
+            };
+            if(selected.isEmpty())return;
+            if(selected.size()==1){
+                int set=selected.iterator().next().set;
+                dialog.dismiss();
+                home.officialMap(set);
+                return;
+            }
+            Runnable authorized=()->{
+                if(app.allowedMirrors()==0)home.chooseMirrors(start);
+                else start.run();
+            };
+            new AlertDialog.Builder(home).setTitle(t(R.string.mirror_download)+" · "+selected.size())
+                .setMessage(t(R.string.pc_notice)).setNegativeButton(t(R.string.cancel),null)
+                .setPositiveButton(t(R.string.pc_saveone),(d,w)->authorized.run()).show();
+        });
         refresh.run();
         return dialog;
     }
     static Track fetch(Library app,File dir,String ticket,Song song,Mirror mirrors)throws Exception{
-        mirrors.colors=Library::tint;
-        song.track.file=mirrors.fetch(app.getCacheDir(),dir,song.set,song.map,song.hash,()->app.restoring&&current(app,ticket));
+        mirrors.colors=Library.chartArt;
+        if(!app.restoring||!current(app,ticket))throw new Mirror.Pause();
+        String audio=Maps.cachedAudio(Player.musicCache(app),dir,song.hash);
+        if(audio==null)audio=mirrors.fetch(app.getCacheDir(),dir,song.set,song.map,song.hash,()->app.restoring&&current(app,ticket));
+        if(!app.restoring||!current(app,ticket))throw new Mirror.Pause();
+        song.track.file=audio;
         return song.track;
     }
 }

@@ -39,7 +39,7 @@ final class TabletPlayer extends FrameLayout {
     private ImageView poster;
     private LinearLayout theater;
     private TextView name,by,from,to,visualButton,coverButton;
-    private ImageButton toggle;
+    private ImageButton toggle,saveBG;
     private SeekBar timeline;
     private View spectrum;
     PlayerDialog full;
@@ -76,27 +76,29 @@ final class TabletPlayer extends FrameLayout {
         LinearLayout body=line(h,true);body.setGravity(Gravity.CENTER);body.setClipChildren(false);body.setClipToPadding(false);
         int gutter=px(Math.max(19,width/14));
         body.setPadding(gutter,px(14),gutter,px(9));scroll.addView(body,-1,-2);
-        side=px(Math.max(130,Math.min((width-2*width/14)*320/497,height-369)));
-        cover=new ImageView(h);
+        side=px(Math.max(130,Math.min(width*48/100,height-369)));
+        cover=new WaveUI.PlayerCover(h,true);
         deck=WaveUI.deck(h,cover,side);
-        deck.setOnClickListener(v->expand());deck.setContentDescription(t(R.string.expand_player));
+        deck.setTag("tablet-deck");
+        body.addView(new Space(h),new LinearLayout.LayoutParams(-1,0,1));
         body.addView(deck,WaveUI.deckWidth(h,side),side);
         LinearLayout meta=line(h,false);meta.setPadding(0,px(21),0,px(7));
         title=label(width>480?27:22,true);artist=label(15,false);
         LinearLayout words=line(h,true);words.addView(title,-1,-2);words.addView(artist,-1,px(27));
-        words.setOnClickListener(v->run(p->h.sleeve.expand()));
         meta.addView(words,stretch());
         meta.addView(icon(R.drawable.glyph_queue,20,R.string.wave_queue,()->run(p->p.showQueue(h))),px(44),px(48));
         like=icon(R.drawable.glyph_heart,23,R.string.like,()->run(Player::favorite));meta.addView(like,px(44),px(48));
+        body.addView(new Space(h),new LinearLayout.LayoutParams(-1,0,1));
         body.addView(meta,-1,-2);
         wave=new SeekBar(h){
             final Paint paint=new Paint();
             protected synchronized void onDraw(Canvas c){
                 int w=getWidth(),mid=getHeight()/2,n=Math.max(1,w/px(4));
                 float pos=getProgress()/(float)Math.max(1,getMax());
+                // Only the fullscreen Spectrum should subscribe to live room levels.
                 for(int i=0;i<n;i++){
                     int x=i*w/n;
-                    float level=levels==null?0:(levels[i*levels.length/n]&255)/255f;
+                    float level=levels==null||levels.length==0?0:(levels[i*levels.length/n]&255)/255f;
                     float half=Math.max(px(1),level*px(17));
                     paint.setColor(i<n*pos?PINK:0xff89858f);c.drawRect(x,mid-half,x+px(2),mid+half,paint);
                 }
@@ -108,14 +110,14 @@ final class TabletPlayer extends FrameLayout {
         elapsed=label(12,false);total=label(12,false);elapsed.setTextColor(PINK);times.addView(elapsed,stretch());times.addView(total);
         body.addView(times,-1,px(20));
         LinearLayout keys=line(h,false);
-        shuffle=icon(R.drawable.glyph_shuffle,22,R.string.wave_shuffle,()->run(p->{p.shuffle=!p.shuffle;sync();}));
-        repeat=icon(R.drawable.glyph_repeat,22,R.string.wave_repeat,()->run(p->{p.repeatOne=!p.repeatOne;sync();}));
+        shuffle=icon(R.drawable.glyph_shuffle,22,R.string.wave_shuffle,()->run(p->{p.toggleShuffle();sync();}));
+        repeat=icon(R.drawable.glyph_repeat,22,R.string.wave_repeat,()->run(p->{p.cycleRepeat();sync();}));
         keys.addView(shuffle,px(44),px(48));keys.addView(new Space(h),stretch());
         ImageButton prev=icon(R.drawable.glyph_next,24,R.string.previous_song,()->run(p->p.move(-1)));prev.setScaleX(-1);
         keys.addView(prev,px(70),px(54));play=center(58);keys.addView(play,px(58),px(58));
         keys.addView(icon(R.drawable.glyph_next,24,R.string.next_song,()->run(p->p.move(1))),px(70),px(54));
         keys.addView(new Space(h),stretch());keys.addView(repeat,px(44),px(48));
-        body.addView(keys,-1,px(74));
+        body.addView(keys,new LinearLayout.LayoutParams(-1,px(74),2));
         View divider=new View(h);divider.setBackgroundColor(0x20ffffff);body.addView(divider,-1,1);
         LinearLayout tools=line(h,false);rates=line(h,false);
         for(String tag:new String[]{"HT","DC","1×","DT","NC"}){
@@ -146,13 +148,15 @@ final class TabletPlayer extends FrameLayout {
         spot.setMargins(px(10),px(10),0,0);addView(zoom,spot);
     }
     private void analyze(Maps.Track song,Player p){
+        if(song.waveform!=null){levels=song.waveform;wave.invalidate();return;}
         if(analysis!=null||levels!=null)return;
-        if(song.remote){levels=song.waveform;wave.invalidate();return;}
+        android.media.MediaDataSource stream=song.remote&&p!=null&&p.ready?p.analysisStream():null;
+        if(song.remote&&stream==null)return;
         String file=key;
         int duration=p==null?app.getSharedPreferences("plays",0).getInt("ms/"+file,0):p.duration();
         analysis=pool.submit(()->{
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
-            File music=new File(app.getDir("music",0),file);
+            File music=stream==null?new File(app.getDir("music",0),file):new File(Player.musicCache(h),song.mirrorHash);
             try{
                 int length=duration;
                 if(length<=0){
@@ -162,9 +166,9 @@ final class TabletPlayer extends FrameLayout {
                         length=Integer.parseInt(reader.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION));
                     }finally{reader.release();}
                 }
-                byte[] data=Peaks.read(music,h.getCacheDir(),length,
+                byte[] data=Peaks.read(music,stream,h.getCacheDir(),length,
                     partial->post(()->{if(file.equals(key)){levels=partial;wave.invalidate();}}));
-                post(()->{if(file.equals(key)){levels=data;wave.invalidate();}});
+                post(()->{if(file.equals(key)){levels=data;wave.invalidate();if(data==null)analysis=null;}});
             }catch(Exception ignored){
                 post(()->{if(file.equals(key))analysis=null;});
             }
@@ -176,11 +180,11 @@ final class TabletPlayer extends FrameLayout {
             if(p==null||!app.visible)return;
             int len=Math.max(1,p.duration()),pos=p.position();
             if(!dragging){
-                wave.setMax(len);wave.setProgress(pos);elapsed.setText(stamp(pos));total.setText(stamp(len));
-                if(full!=null){timeline.setMax(len);timeline.setProgress(pos);from.setText(stamp(pos));to.setText(stamp(len));}
+                if(full==null){
+                    wave.setMax(len);wave.setProgress(pos);elapsed.setText(stamp(pos));total.setText(stamp(len));
+                }else{timeline.setMax(len);timeline.setProgress(pos);from.setText(stamp(pos));to.setText(stamp(len));}
             }
-            if(full!=null&&visual)spectrum.invalidate();
-            if(p.playing)postDelayed(this,full!=null&&visual?42:300);
+            if(p.playing)postDelayed(this,300);
         }
     };
     void sync(){
@@ -203,7 +207,9 @@ final class TabletPlayer extends FrameLayout {
         if(changed){
             if(analysis!=null)analysis.cancel(true);
             analysis=null;levels=null;key=song.file;art=null;
-            MapArt.bindLarge(cover,song);wave.invalidate();
+            if(p==null)MapArt.bindLarge(cover,song);
+            else{cover.setTag(null);cover.setImageResource(R.drawable.wave_logo);}
+            wave.invalidate();
         }
         Bitmap next=p==null?null:h.sleeve.artwork();
         if(next!=null&&next!=art){art=next;cover.setTag(null);cover.setImageBitmap(art);changed=true;}
@@ -216,8 +222,8 @@ final class TabletPlayer extends FrameLayout {
         play.setImageResource(playing?R.drawable.glyph_pause:R.drawable.glyph_play);
         play.setContentDescription(t(playing?R.string.pause:R.string.play));
         like.setImageResource(liked?R.drawable.glyph_liked:R.drawable.glyph_heart);like.setColorFilter(liked?PINK:MUTED);
-        like.setOnClickListener(v->app.toggleHeart(song));like.setContentDescription(t(liked?R.string.unlike:R.string.like));
-        repeat.setColorFilter(p!=null&&p.repeatOne?PINK:MUTED);shuffle.setColorFilter(p!=null&&p.shuffle?PINK:MUTED);
+        like.setEnabled(p!=null);like.setOnClickListener(v->app.toggleHeart(song));like.setContentDescription(t(liked?R.string.unlike:R.string.like));
+        repeat.setColorFilter(p!=null&&p.repeatOne?WHITE:p!=null&&p.repeatAll?PINK:MUTED);shuffle.setColorFilter(p!=null&&p.shuffle?PINK:MUTED);
         repeat.setEnabled(allowed);shuffle.setEnabled(allowed);volume.setEnabled(p!=null);wave.setEnabled(allowed);
         volume.setProgress(p==null?100:Math.round(100*p.gain));
         for(int i=0;i<rates.getChildCount();i++){
@@ -229,10 +235,11 @@ final class TabletPlayer extends FrameLayout {
                     String.format(java.util.Locale.ROOT,"%.2f×",p.speed));
                 v.setAutoSizeTextTypeUniformWithConfiguration(9,13,1,android.util.TypedValue.COMPLEX_UNIT_SP);
             }
-            v.setEnabled(allowed);v.setBackground(bg(h,on?0x24ff80ab:0,7));v.setTextColor(on?PINK:MUTED);
+            v.setEnabled(p!=null);if(v.getBackground()==null||v.isSelected()!=on)WaveUI.select(v,on,7);
         }
         if(full!=null){
             full.playback(playing);
+            if(changed||poster.getDrawable()==null)saveBG.setVisibility(h.backgroundFor(song)==null?GONE:VISIBLE);
             name.setText(song.title);by.setText(song.artist);
             toggle.setImageResource(playing?R.drawable.glyph_pause:R.drawable.glyph_play);timeline.setEnabled(allowed);
             if(changed||poster.getDrawable()==null){
@@ -249,8 +256,7 @@ final class TabletPlayer extends FrameLayout {
     private void mode(boolean live){
         visual=live;full.visual(true);
         poster.setVisibility(VISIBLE);spectrum.setVisibility(live?VISIBLE:GONE);
-        coverButton.setTextColor(live?MUTED:PINK);visualButton.setTextColor(live?PINK:MUTED);
-        coverButton.setBackground(bg(h,live?0:0x24ff80ab,8));visualButton.setBackground(bg(h,live?0x24ff80ab:0,8));
+        WaveUI.select(coverButton,!live,8);WaveUI.select(visualButton,live,8);
         removeCallbacks(clock);clock.run();
     }
     void expand(){
@@ -271,13 +277,20 @@ final class TabletPlayer extends FrameLayout {
             modes.addView(v);
         }
         header.addView(modes);header.addView(new Space(h),stretch());
+        saveBG=icon(R.drawable.glyph_import,19,R.string.bg_save,()->run(p->h.saveBackground(p.track)));
+        header.addView(saveBG,px(48),px(46));
         header.addView(icon(R.drawable.glyph_lyrics,19,R.string.wave_lyrics,()->run(p->h.sleeve.tools(p,2,R.string.wave_lyrics))),px(48),px(46));
         header.addView(icon(R.drawable.close,21,R.string.done,d::dismiss),px(48),px(46));
         theater.addView(header,-1,px(48));
         FrameLayout center=new FrameLayout(h);
-        poster=new ImageView(h);poster.setScaleType(ImageView.ScaleType.CENTER_CROP);poster.setBackground(bg(h,PANEL,11));poster.setClipToOutline(true);
+        poster=new WaveUI.PlayerCover(h);poster.setScaleType(ImageView.ScaleType.CENTER_CROP);poster.setBackground(bg(h,PANEL,11));poster.setClipToOutline(true);
         center.addView(poster,new LayoutParams(1,1,Gravity.CENTER));
+        if(WaveUI.originalCover(h)){
+            center.setPadding(px(21),px(21),px(21),px(21));
+            ((WaveUI.PlayerCover)poster).fit(true,1);
+        }
         center.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+            if(poster==null||WaveUI.originalCover(h))return;
             int edge=Math.max(1,Math.min(r-l-px(42),b-t-px(42)));
             if(edge!=poster.getLayoutParams().width)poster.setLayoutParams(new LayoutParams(edge,edge,Gravity.CENTER));
         });
@@ -298,7 +311,7 @@ final class TabletPlayer extends FrameLayout {
         line.addView(from);line.addView(timeline,stretch());line.addView(to);theater.addView(line,-1,px(48));
         d.controls(header,buttons,line);
         d.setContentView(theater);
-        d.setOnDismissListener(v->{full=null;theater=null;poster=null;name=by=from=to=null;timeline=null;toggle=null;spectrum=coverButton=visualButton=null;dragging=false;});
+        d.setOnDismissListener(v->{full=null;theater=null;poster=null;name=by=from=to=null;timeline=null;toggle=saveBG=null;spectrum=coverButton=visualButton=null;dragging=false;removeCallbacks(clock);clock.run();});
         d.show();mode(false);sync();
     }
     void pause(){removeCallbacks(clock);}

@@ -35,3 +35,44 @@ async function readBackup(dir){
   return {settings,created:raw.created}
 }
 module.exports={saveBackup,readBackup}
+
+// Windows portable builds share userData. Keep an independent recovery copy
+// of UI preferences and playlists, never tokens or arbitrary storage keys.
+const recoverable=new Set([...fields,'capsuleDisplay','customRate','keepPitch','mediaKeys',
+  'modeMotion','originalArtists','originalTitles','playerLook','roomAuto','updateAlerts',
+  'waveCursor','waveHitOffset','waveHitSkin','waveHitSkinOnly','waveHitSync','waveHitVolume',
+  'waveHits','waveLevels','waveLyricMode','waveMusicVolume','wavePitch','waveRecordLabel','waveSound'])
+recoverable.delete('listening')
+recoverable.delete('last')
+function validLists(text){
+  try{
+    const rows=JSON.parse(text)
+    return Array.isArray(rows)&&rows.every(row=>typeof row?.name==='string'&&Array.isArray(row.songs))
+  }catch{return false}
+}
+function recovery(dir){
+  const file=path.join(dir,'player-settings.json')
+  const clean=data=>Object.fromEntries(Object.entries(data||{}).filter(([key,v])=>
+    recoverable.has(key)&&typeof v==='string'&&(key!=='playlists'||validLists(v))))
+  let saved={}
+  try{
+    if(fs.statSync(file).size<=48*1024*1024)saved=clean(JSON.parse(fs.readFileSync(file,'utf8')))
+  }catch{}
+  return {
+    read:()=>({...saved}),
+    write(data){
+      const next=clean(data)
+      if(!Object.keys(next).length)return false
+      if(saved.playlists&&!next.playlists)next.playlists=saved.playlists
+      const text=JSON.stringify(next)
+      if(text===JSON.stringify(saved))return true
+      if(Buffer.byteLength(text)>48*1024*1024)return false
+      fs.writeFileSync(file+'.tmp',text,{mode:0o600,flush:true})
+      fs.renameSync(file+'.tmp',file)
+      saved=next
+      return true
+    }
+  }
+}
+module.exports.recovery=recovery
+module.exports.recoverable=[...recoverable]

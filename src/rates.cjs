@@ -84,6 +84,8 @@ function choose(group){
   // guaranteed studio tempo. The user can choose a different reference.
   return group[0]
 }
+// The scanner retains the first chart object only while its set is current.
+const signatures=new WeakMap()
 function annotate(tracks){
   const groups=new Map()
   for(const t of tracks){
@@ -98,7 +100,16 @@ function annotate(tracks){
     const families=[]
     for(const t of candidates){
       let r
-      try{r=signature(t)}catch{continue}
+      try{
+        const chart=t.charts?.[0]
+        if(chart&&signatures.has(chart)){
+          const saved=signatures.get(chart)
+          if(saved)r={...saved,t}
+        }else{
+          r=signature(t)
+          if(chart)signatures.set(chart,r&&{...r,t:undefined})
+        }
+      }catch{continue}
       if(!r)continue
       const family=families.find(g=>scaled(g[0],r))
       if(family)family.push(r)
@@ -122,4 +133,10 @@ function annotate(tracks){
   }
   return tracks
 }
-module.exports={tempo,annotate}
+function saveSignature(chart){
+  if(signatures.has(chart))return signatures.get(chart)??null
+}
+function restoreSignature(chart,value){
+  if(value!==undefined)signatures.set(chart,value??undefined)
+}
+module.exports={tempo,annotate,saveSignature,restoreSignature}

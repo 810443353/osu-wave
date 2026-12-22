@@ -64,6 +64,7 @@ try {
   run('jar','cf',tmp+'/classes.jar','-C',tmp+'/classes','.')
   run('java','-cp',jar('d8'),'com.android.tools.r8.D8','--min-api','26','--release','--lib',platform,'--output',tmp,tmp+'/classes.jar',zxing)
   run('jar','uf',tmp+'/app.apk','-C',tmp,'classes.dex')
+  require(path.resolve('vorbis.cjs'))(tmp,run,sdk)
   run(tool('zipalign'),'-f','4',tmp+'/app.apk',tmp+'/aligned.apk')
   if(!fs.existsSync(key))run('keytool','-genkeypair','-keystore',key,'-storepass','android','-keypass','android','-alias','preview','-keyalg','RSA','-validity','3650','-dname','CN=Local Preview')
   const apk=devices?(localRelay?'out/devices.apk':'out/devices-live.apk'):
@@ -74,7 +75,7 @@ try {
   process.stdout.write(badging)
   if(!smoke){
     const match=badging.match(/^package: name='com\.tohrumeow\.osuwave\.preview' versionCode='(\d+)' versionName='([0-9.]+(?:-preview\d+)?)'/)
-    if(!match || badging.includes('instrumentation:') || release&&match[2]!==require('../../package.json').version)throw Error('Unexpected APK metadata')
+    if(!match || badging.includes('instrumentation:') || release&&match[2]+'.0'!==require('../../package.json').version)throw Error('Unexpected APK metadata')
     const output='out/osu-wave-android-v'+match[2]+'-'+match[1]+'.apk'
     fs.copyFileSync(apk,output)
     console.log('Verified APK: '+output)

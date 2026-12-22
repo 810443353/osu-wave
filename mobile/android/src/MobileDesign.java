@@ -117,7 +117,7 @@ final class MobileDesign {
     void showIntro(){preview=true;h.refresh();}
     private ScrollView intro(){
         boolean square=vinyl()&&variant()!=2;
-        ScrollView scroll=new ScrollView(h);scroll.setFillViewport(true);
+        ScrollView scroll=new ScrollView(h);scroll.setVerticalScrollBarEnabled(false);scroll.setFillViewport(true);
         scroll.setBackground(hero(square,variant()));
         scroll.setOnApplyWindowInsetsListener((v,i)->{
             v.setPadding(i.getSystemWindowInsetLeft(),Math.max(px(44),i.getSystemWindowInsetTop()),
@@ -222,10 +222,56 @@ final class MobileDesign {
         load.setOnCheckedChangeListener((v,on)->{prefs.edit().putBoolean("onlineArt",on).apply();h.refresh();});
         body.addView(load,-1,px(64));
     }
+    private void musicCache(){
+        java.io.File dir=Player.musicCache(h);
+        new Thread(()->{
+            SongStream.cleanup(dir);
+            long used=SongStream.trim(dir,Player.cacheLimit(h));
+            h.runOnUiThread(()->{
+                if(h.isFinishing()||h.isDestroyed())return;
+                int[] limits={0,250,500,1000,2000,4000,8000};
+                String[] names=new String[limits.length];
+                int selected=0;
+                for(int i=0;i<limits.length;i++){
+                    long bytes=limits[i]*1000000L;
+                    names[i]=Words.size(bytes,limits[i]>=1000);
+                    if(bytes==Player.cacheLimit(h))selected=i;
+                }
+                new AlertDialog.Builder(h).setTitle(t(R.string.cache_music)+" · "+Words.size(used,used>=1000000000L))
+                    .setSingleChoiceItems(names,selected,(dialog,i)->{
+                        h.getSharedPreferences("wave",0).edit().putInt("streamCacheMB",limits[i]).apply();
+                        dialog.dismiss();
+                        new Thread(()->{SongStream.trim(dir,Player.cacheLimit(h));h.runOnUiThread(h::updateCache);},"cache-trim").start();
+                    }).setNeutralButton(t(R.string.cache_clear),(dialog,i)->new Thread(()->{
+                        SongStream.trim(dir,0);
+                        h.runOnUiThread(()->{if(!h.isDestroyed()){h.updateCache();musicCache();}});
+                    },"cache-clear").start()).setNegativeButton(t(R.string.cancel),null).show();
+            });
+        },"cache-size").start();
+    }
+    void support(){
+        String lang=Words.locale().getLanguage();
+        String prefix=lang.equals("ru")||lang.equals("ja")?lang+"/":"";
+        try{h.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+            android.net.Uri.parse("https://tohrumeow.github.io/osu-wave/"+prefix+"support/")));}
+        catch(android.content.ActivityNotFoundException missing){h.toast(t(R.string.link_error));}
+    }
+    private LinearLayout applicationGroup(LinearLayout column){
+        LinearLayout system=group(column,R.string.wave_app);
+        if(h.tablet==null)entry(system,t(R.string.support_author),this::support,"support",R.drawable.glyph_liked,"");
+        entry(system,t(R.string.language),()->Words.choose(h),"language",R.drawable.glyph_globe,Words.language());
+        String version="";
+        try{version=h.getPackageManager().getPackageInfo(h.getPackageName(),0).versionName.replace("-preview"," Preview ");}catch(Exception ignored){}
+        entry(system,t(R.string.wave_updates),()->h.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+            android.net.Uri.parse("https://github.com/tohrumeow/osu-wave/releases"))),"updates",R.drawable.glyph_refresh,version);
+        entry(system,t(R.string.wave_help),this::guide,"guide",R.drawable.glyph_help,"");
+        return system;
+    }
     void settings(){
         if(panel!=null)return;
         panel=new Dialog(h,android.R.style.Theme_Material_NoActionBar);
         ScrollView sc=new ScrollView(h);sc.setBackground(surface());
+        boolean wide=h.getResources().getConfiguration().screenWidthDp>=720;
         LinearLayout body=line(h,true);sc.addView(body);
         LinearLayout header=WaveUI.header(h,panel,t(R.string.app_settings));
         EditText query=new EditText(h);query.setHint(t(R.string.search));query.setSingleLine();WaveUI.search(h,query);
@@ -238,8 +284,18 @@ final class MobileDesign {
         LinearLayout.LayoutParams end=new LinearLayout.LayoutParams(px(44),px(44));end.rightMargin=-px(11);
         header.addView(find,end);body.addView(header,-1,-2);body.addView(query,-1,px(45));
         String user=app.login.profile()==null?t(R.string.sign_in):app.login.profile().optString("username");
-        LinearLayout card=line(h,false);card.setBackground(groupBackground());card.setPadding(px(15),px(15),px(15),px(15));
-        ImageView avatar=new ImageView(h);MapArt.avatar(avatar,app.login.profile());
+        LinearLayout card=line(h,false);styleGroup(card);card.setPadding(px(15),px(15),px(15),px(15));
+        ImageView avatar=new ImageView(h){
+            private final Path mask=new Path();
+            @Override protected void onSizeChanged(int w,int height,int oldW,int oldH){
+                super.onSizeChanged(w,height,oldW,oldH);mask.reset();
+                mask.addCircle(w/2f,height/2f,Math.min(w,height)/2f,Path.Direction.CW);
+            }
+            @Override public void draw(Canvas canvas){
+                int saved=canvas.save();canvas.clipPath(mask);super.draw(canvas);canvas.restoreToCount(saved);
+            }
+        };
+        MapArt.avatar(avatar,app.login.profile());
         card.addView(avatar,px(47),px(47));LinearLayout name=labels(h,user,t(R.string.wave_profile));
         TextView username=(TextView)name.getChildAt(0);username.setTextSize(19);username.setLetterSpacing(-.037f);
         card.addView(name,stretch());card.addView(image(R.drawable.glyph_right,muted()),px(16),px(16));
@@ -264,35 +320,33 @@ final class MobileDesign {
             }catch(Exception offline){ /* Keep the usual profile label. */ }
             finally{if(c!=null)c.disconnect();}
         }).start();
-        LinearLayout links=group(body,R.string.wave_links);
+        LinearLayout left=body,right=body;
+        if(wide){
+            LinearLayout columns=line(h,false);columns.setGravity(Gravity.TOP);
+            left=line(h,true);right=line(h,true);
+            columns.addView(left,stretch());columns.addView(new Space(h),px(22),1);columns.addView(right,stretch());
+            body.addView(columns,-1,-2);
+        }
+        LinearLayout phoneApp=wide?null:applicationGroup(right);
+        LinearLayout links=group(right,R.string.wave_links);
         entry(links,"osu!wave Connect",()->h.connect.open(""),"pc",R.drawable.glyph_phone,app.connectedPC!=null?t(R.string.wave_connected):"");
         entry(links,"Last.fm",()->app.listening.settings(h,false),"lastfm",R.drawable.glyph_headphones,h.getSharedPreferences("listening",0).contains("session")?"●":"");
-        LinearLayout player=group(body,R.string.wave_player);
+        LinearLayout player=group(left,R.string.wave_player);
         entry(player,t(R.string.wave_library),importFiles,"files",R.drawable.glyph_library,"");
         entry(player,t(R.string.wave_sound),this::sound,"sound",R.drawable.glyph_sliders,"");
-        entry(player,t(R.string.design),h.appearance::show,"themes",R.drawable.glyph_palette,"");
+        entry(player,t(R.string.design),h.appearance::show,"themes",R.drawable.glyph_palette,desktop()?"Desktop":vinyl()?"Vinyl":"Classic");
+        entry(player,t(R.string.capsule),h::settings,"capsule",R.drawable.glyph_bars,"");
+        entry(player,t(R.string.download_sources),()->h.chooseMirrors(null),"download-sources",R.drawable.glyph_import,"hinai / Mino");
+        entry(player,t(R.string.cache_music),this::musicCache,"stream-cache",R.drawable.glyph_drive,Words.size(Player.cacheLimit(h),Player.cacheLimit(h)>=1000000000L));
         entry(player,t(R.string.wave_storage),()->h.startActivity(new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
             android.net.Uri.parse("package:"+h.getPackageName()))),"storage",R.drawable.glyph_drive,Words.size(h.getFilesDir().getUsableSpace(),true)+" "+t(R.string.link_free).toLowerCase());
         entry(player,t(R.string.wave_performance),this::performance,"performance",R.drawable.glyph_bars,"");
-        LinearLayout system=group(body,R.string.wave_app);
-        entry(system,t(R.string.language),()->Words.choose(h),"language",R.drawable.glyph_globe,Words.language());
-        String version="";
-        try{version=h.getPackageManager().getPackageInfo(h.getPackageName(),0).versionName.replace("-preview"," Preview ");}catch(Exception ignored){}
-        entry(system,t(R.string.wave_updates),()->h.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
-            android.net.Uri.parse("https://github.com/tohrumeow/osu-wave/releases"))),"updates",R.drawable.glyph_refresh,version);
-        entry(system,t(R.string.support_author),()->{
-            String lang=Words.locale().getLanguage();
-            String prefix=lang.equals("ru")||lang.equals("ja")?lang+"/":"";
-            try{h.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
-                android.net.Uri.parse("https://tohrumeow.github.io/osu-wave/"+prefix+"support/")));}
-            catch(android.content.ActivityNotFoundException missing){h.toast(t(R.string.link_error));}
-        },"support",R.drawable.glyph_heart,"");
-        entry(system,t(R.string.wave_help),this::guide,"guide",R.drawable.glyph_help,"");
-        LinearLayout extra=group(body,R.string.pc_more);
+        LinearLayout system=wide?applicationGroup(right):phoneApp;
+        LinearLayout extra=group(right,R.string.pc_more);
         if(!app.busy&&app.activeRoom==null)entry(extra,t(R.string.start_screen),this::showIntro,"showIntro",R.drawable.glyph_play,"");
         entry(extra,"Discord",()->app.listening.settings(h,true),"discord",R.drawable.glyph_user,h.getSharedPreferences("listening",0).getBoolean("discord",false)?"●":"");
         entry(extra,t(R.string.room),h::openRoom,"room",R.drawable.glyph_headphones,"");
-        entry(extra,t(R.string.capsule),h::settings,"capsule",R.drawable.glyph_bars,"");
+
         query.addTextChangedListener(new android.text.TextWatcher(){
             public void beforeTextChanged(CharSequence s,int a,int b,int c){}
             public void onTextChanged(CharSequence s,int a,int b,int c){}
@@ -306,16 +360,17 @@ final class MobileDesign {
                         row.setVisibility(match?View.VISIBLE:View.GONE);any|=match;
                     }
                     group.setVisibility(any?View.VISIBLE:View.GONE);
-                    body.getChildAt(body.indexOfChild(group)-1).setVisibility(group.getVisibility());
+                    LinearLayout column=(LinearLayout)group.getParent();
+                    column.getChildAt(column.indexOfChild(group)-1).setVisibility(group.getVisibility());
                 }
             }
         });
-        sc.setVerticalScrollBarEnabled(false);WaveUI.edge(panel.getWindow());WaveUI.insets(h,sc,640,21);panel.setContentView(sc);panel.setOnDismissListener(d->panel=null);panel.show();
+        sc.setVerticalScrollBarEnabled(false);WaveUI.edge(panel.getWindow());WaveUI.insets(h,sc,wide?1040:570,18);panel.setContentView(sc);panel.setOnDismissListener(d->panel=null);panel.show();
     }
     Dialog page;
     LinearLayout page(String title){
         page=new Dialog(h,android.R.style.Theme_Material_NoActionBar);
-        ScrollView scroll=new ScrollView(h);scroll.setBackground(surface());WaveUI.insets(h,scroll,640,20);
+        ScrollView scroll=new ScrollView(h);scroll.setVerticalScrollBarEnabled(false);scroll.setBackground(surface());WaveUI.insets(h,scroll,640,20);
         LinearLayout body=line(h,true);body.setGravity(Gravity.TOP);scroll.addView(body);
         body.addView(WaveUI.header(h,page,title),-1,-2);
         page.setContentView(scroll);page.show();return body;
@@ -338,14 +393,14 @@ final class MobileDesign {
     private LinearLayout group(LinearLayout body,int key){
         TextView label=text(h,t(key),12,muted());label.setTypeface(face(h,true));label.setLetterSpacing(.017f);
         label.setPadding(px(5),px(17),0,px(9));body.addView(label,-1,-2);
-        LinearLayout group=line(h,true);group.setBackground(groupBackground());
+        LinearLayout group=line(h,true);styleGroup(group);
         group.setShowDividers(LinearLayout.SHOW_DIVIDER_MIDDLE);
         GradientDrawable divider=bg(h,0x0fffffff,0);divider.setSize(1,px(1));
         group.setDividerDrawable(divider);group.setDividerPadding(px(14));
         body.addView(group,-1,-2);return group;
     }
-    private Drawable groupBackground(){
-        GradientDrawable bg=bg(h,0x09ffffff,17);bg.setStroke(px(1),0x0affffff);return bg;
+    private void styleGroup(View group){
+        WaveUI.rounded(group,WaveUI.panel(h,17));
     }
     private ImageView image(int id,int ink){
         ImageView v=new ImageView(h);v.setImageResource(id);v.setColorFilter(ink);return v;
@@ -353,8 +408,12 @@ final class MobileDesign {
     private void entry(LinearLayout body,String name,Runnable task,String tag,int icon,String note){
         LinearLayout row=line(h,false);row.setPadding(px(16),px(5),px(15),px(5));row.setMinimumHeight(px(48));
         row.setTag(tag);row.setContentDescription(name+" "+note);row.setOnClickListener(v->{panel.dismiss();task.run();});
-        row.addView(image(icon,PINK),px(20),px(20));
-        TextView label=text(h,name,15,WHITE);label.setTextSize(14.5f);label.setTypeface(face(h,true));
+        ImageView glyph=image(icon,PINK);
+        glyph.setBackground(bg(h,0x14ff80ab,10));glyph.setPadding(px(7),px(7),px(7),px(7));
+        row.addView(glyph,px(33),px(33));
+        row.setMinimumHeight(px(55));
+        row.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x20ff80ab),null,bg(h,WHITE,15)));
+        TextView label=text(h,name,15,"support".equals(tag)?PINK:WHITE);label.setTextSize(14.5f);label.setTypeface(face(h,true));
         label.setSingleLine(false);label.setPadding(px(13),0,px(5),0);row.addView(label,stretch());
         if(!note.isEmpty()){
             TextView detail=text(h,note,12,muted());detail.setMaxWidth(px(116));

@@ -68,6 +68,7 @@ function history(rows) {
 }
 
 function title(entry,lang) {
+  if(entry.tag==='v2.21')return {en:'Shared mods and the capsule designer',ru:'Общие моды и конструктор капсулы',ja:'ルームの速度設定とカプセルのカスタマイズ'}[lang]
   if(entry.tag==='v2.1')return {en:'Connect and shared queues',ru:'Connect и общая очередь',ja:'Connect と共有キュー'}[lang]
   return words[lang].titles[entry.tag] || entry.name || 'osu!wave '+entry.tag
 }

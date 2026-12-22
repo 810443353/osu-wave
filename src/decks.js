@@ -276,6 +276,12 @@ function createDecks(primary,makeElement,storage,sound){
   }
   return Object.assign(api,{
     prefs,configure,reconcile,refreshPitch,
+    roomSource(){
+      setup(true)
+      if(!graph||blocked)throw Error('No music bus')
+      resume()
+      return graph.roomSource()
+    },
     spectrum(){
       if(active===preview||!active.src.startsWith('file:'))return
       setup(true)

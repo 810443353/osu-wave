@@ -47,7 +47,7 @@ function authorize(id,open,signal,shared){
     signal.addEventListener('abort',cancel,{once:true})
     server.once('error',()=>{cleanup();reject(Error('port'))})
     server.listen({host:callback.hostname,port:Number(callback.port),exclusive:true},()=>{
-      if(!signal.aborted)Promise.resolve().then(()=>open(url.href)).catch(cancel)
+      if(!signal.aborted)Promise.resolve().then(()=>open(url.href)).catch(()=>{cleanup();reject(Error('browser'))})
     })
   })
 }
@@ -82,7 +82,7 @@ async function sharedLogin(open,signal,ready,request=fetch,preview=false){
   async function post(data){
     const r=await request(gateway,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},
       signal:AbortSignal.any([signal,AbortSignal.timeout(16000)]),body:JSON.stringify(data)})
-    if(!r.ok)throw Error('failed')
+    if(!r.ok)throw Error('network')
     return r.json()
   }
   const verifier=random(),challenge=createHash('sha256').update(verifier).digest('base64url')

@@ -179,7 +179,42 @@ function createSources(){
     const issues=[]
     if(info.problem)issues.push(tr(problems[info.problem]||problems.read))
     else if(!info.tracks)issues.push(tr('Нет доступных песен. Проверьте папку или установите карты в игре.'))
-    if(info.skipped?.audio)issues.push(tr('Карты без доступного аудио')+' · '+number(info.skipped.audio))
+    if(info.skipped?.audio){
+      const section=tag('details',null,'missingCharts')
+      section.append(tag('summary',tr('Карты без доступного аудио')+' · '+number(info.skipped.audio),'folderIssue'))
+      section.ontoggle=()=>{
+        if(!section.open||section.childElementCount>1)return
+        const items=info.skipped.missing
+        if(!Array.isArray(items)||!items.length){
+          section.append(tag('small',tr('Обновите библиотеку, чтобы получить список карт.')))
+          return
+        }
+        const list=tag('ol')
+        let offset=0
+        const more=tag('button',tr('Показать ещё'))
+        function page(){
+          for(const item of items.slice(offset,offset+50)){
+            const row=tag('li')
+            row.append(tag('b',[item.artist,item.title].filter(Boolean).join(' — ')||item.file||'osu!'),
+              tag('span',[item.difficulty,item.mapper,item.mapId?'#'+item.mapId:''].filter(Boolean).join(' · ')),
+              tag('small',item.audio||tr('Имя аудиофайла не указано')))
+            if(info.type==='stable')row.append(tag('span',item.file))
+            if(Number.isSafeInteger(item.setId)&&item.setId>0){
+              const link=tag('button','osu! ↗')
+              link.onclick=()=>mapCommand('official',item.setId)
+              row.append(link)
+            }
+            list.append(row)
+          }
+          offset+=50
+          more.hidden=offset>=items.length
+        }
+        more.onclick=page
+        section.append(list,more)
+        page()
+      }
+      details.append(section)
+    }
     if(info.skipped?.folders)issues.push(tr(problems.denied)+' ('+number(info.skipped.folders)+')')
     if(issues.length)details.append(tag('small',issues.join(' '),'folderIssue'))
     if(info.details?.length){

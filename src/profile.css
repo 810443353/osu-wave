@@ -28,6 +28,8 @@ nav{justify-content:flex-start;gap:clamp(12px,2vw,40px)}
 .avatar:after{content:'';position:absolute;inset:0;border:2px solid var(--pink);border-radius:50%;pointer-events:none}
 .avatar img{display:block;position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);border-radius:50%;object-fit:cover;object-position:center}
 .profileHero .identity{margin-right:auto}
+.profileSupporter{font-size:11px;color:#dfcfd7;margin:3px 0}
+.profileSupporter.verifiedSupport{width:fit-content;max-width:100%;padding:2px 8px;border:1px solid #ff80ab55;border-radius:12px;background:#1a0d18b3;color:var(--pink);font-weight:800;font-size:12px}
 .profileHero button:not(.linkProfile){flex:none;width:34px}
 .profileHero button+button{margin-left:-7px}
 .ranking img.thumb{object-fit:cover}

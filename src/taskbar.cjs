@@ -115,4 +115,44 @@ function attach(win,screen,getStyle){
   return detach
 }
 
-module.exports={attach,placement,nearestGap,contentBox,positionCapsule}
+// X11 exposes reserved desktop edges, but not individual panel applets.
+// Never fall back to a floating controller inside the work area.
+function panelRect({bounds,workArea},options){
+  if(!bounds||!workArea)return null
+  const bottom=workArea.y+workArea.height
+  const strips=[{y:bottom,height:bounds.y+bounds.height-bottom},
+    {y:bounds.y,height:workArea.y-bounds.y}]
+  const strip=strips.find(r=>r.height>=26&&r.height<=106)
+  if(!strip)return null
+  const {size,position}=capsule.read(options)
+  const [width,h]=capsule.sizes[size]
+  const margin=Math.max(12,Math.min(240,Math.round(workArea.width*.2)))
+  const travel=workArea.width-2*margin-width
+  if(travel<0)return null
+  const height=Math.min(h,strip.height-2)
+  const rect={x:workArea.x+margin+Math.round(travel*position/100),y:strip.y+Math.floor((strip.height-height)/2),width,height}
+  return {rect,travel,position,strip}
+}
+
+function attachPanel(win,screen,options,wayland){
+  const hide=()=>{if(win.isVisible())win.hide()}
+  function relayout(){
+    if(win.isDestroyed())return
+    const target=!wayland&&panelRect(screen.getPrimaryDisplay(),options())
+    if(!target)return hide()
+    const {rect,travel,position,strip}=target
+    win.setBounds(rect)
+    const actual=win.getBounds()
+    if(actual.y<strip.y||actual.y+actual.height>strip.y+strip.height||actual.x!==rect.x)return hide()
+    win.webContents.send('pill-layout',{...contentBox(rect,actual),travel,position})
+    if(!win.isVisible())win.showInactive()
+    if(!win.isAlwaysOnTop())win.setAlwaysOnTop(true)
+  }
+  const events=['display-added','display-removed','display-metrics-changed']
+  for(const name of events)screen.on(name,relayout)
+  function detach(){for(const name of events)screen.removeListener(name,relayout)}
+  detach.relayout=relayout
+  relayout()
+  return detach
+}
+module.exports={attachPanel,panelRect,attach,placement,nearestGap,contentBox,positionCapsule}

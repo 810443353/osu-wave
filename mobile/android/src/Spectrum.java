@@ -26,7 +26,55 @@ final class Spectrum extends View {
     private volatile Thread decoder;
     private Maps.Track song;
     private WaveConnect.Audio stream;
+    private File decoded;
 
+    private boolean island,screenOff;
+    private static final int[] SHAPE={4,8,13,7,5,11,16,9,5,8,4,6,9,5,3};
+    private int motion;
+    private int islandIdle=0xffeceaf0,islandPlayed=0xffff86af;
+    void islandPalette(boolean darkInk,boolean mono){
+        islandIdle=mono?0x60ffffff:darkInk?0xff59525d:0xffeceaf0;
+        islandPlayed=mono?0xffffffff:darkInk?0xffa5124c:0xffff86af;
+    }
+    private android.os.PowerManager power;
+    Spectrum(android.content.Context context,int motion){
+        super(context);
+        app=(Library)context.getApplicationContext();
+        island=true;this.motion=motion;
+        power=context.getSystemService(android.os.PowerManager.class);
+    }
+    @Override public void onScreenStateChanged(int state){
+        super.onScreenStateChanged(state);
+        if(!island)return;
+        screenOff=state==SCREEN_STATE_OFF;
+        if(screenOff)stop();else invalidate();
+    }
+    private void drawIsland(Canvas c,float progress,float[] frame,long dt,boolean live,boolean running){
+        float step=getWidth()/15f,mid=getHeight()*.5f,w=step*.56f;
+        for(int i=0;i<15;i++){
+            float v=SHAPE[i]/16f;
+            if(live){
+                float target=0;
+                if(frame!=null)for(int j=i*8;j<i*8+8;j++)target=Math.max(target,frame[j]);
+                height[i]=smooth(i*8,height[i],target,dt);
+                v=Math.min(1,.1f+height[i]*1.45f);
+            }
+            float half=Math.max(1,mid*v),x=i*step;
+            ink.setColor(islandIdle);
+            c.drawRoundRect(x,mid-half,x+w,mid+half,w/2,w/2,ink);
+            float filled=motion==0?7.5f-i:progress*15-i;
+            if(filled>0){
+                if(filled<1){c.save();c.clipRect(x,0,x+w*filled,getHeight());}
+                ink.setColor(islandPlayed);
+                c.drawRoundRect(x,mid-half,x+w,mid+half,w/2,w/2,ink);
+                if(filled<1)c.restore();
+            }
+        }
+        if(running&&motion!=0&&isShown()){
+            int interval=live?140:Math.max(800,Math.min(2500,app.player.duration()/45));
+            postInvalidateDelayed(interval);
+        }
+    }
     Spectrum(Home home){
         super(home);
         app=(Library)home.getApplication();
@@ -34,7 +82,7 @@ final class Spectrum extends View {
     }
     private void stop(){
         if(decoder!=null)decoder.interrupt();
-        decoder=null;song=null;stream=null;fresh=previous=null;received=last=0;
+        decoder=null;song=null;stream=null;decoded=null;fresh=previous=null;received=last=0;
         Arrays.fill(height,0);
     }
     @Override protected void onDetachedFromWindow(){stop();super.onDetachedFromWindow();}
@@ -47,18 +95,37 @@ final class Spectrum extends View {
         if(visibility!=VISIBLE)stop();else invalidate();
     }
     @Override protected void onDraw(Canvas canvas){
+        if(island&&(screenOff||!power.isInteractive()||getWindowVisibility()!=VISIBLE)){if(decoder!=null)stop();return;}
         Player p=app.player;
         boolean active=p!=null&&p.ready&&p.playing&&p.track!=null&&p.track.file!=null;
         float progress=0;
+        boolean incoming=active&&p.guest!=null&&p.track.remote;
+        if(incoming&&(!island||motion==2&&!power.isPowerSaveMode())){
+            if(decoder!=null)stop();
+            float[] bins=p.guest.levels();
+            progress=p.position()/(float)Math.max(1,p.duration());
+            long now=SystemClock.elapsedRealtime(),dt=last==0?32:now-last;last=now;
+            if(island)drawIsland(canvas,progress,bins,dt,bins!=null,true);
+            else drawBars(canvas,progress,bins,dt,true);
+            return;
+        }
+        if(island&&(motion!=2||!active||power.isPowerSaveMode()||p.track.remote||p.guest!=null)){
+            if(decoder!=null)stop();
+            if(motion!=0&&p!=null&&p.ready&&p.duration()>0)progress=p.position()/(float)p.duration();
+            else if(p==null)progress=.48f;
+            drawIsland(canvas,progress,null,0,false,active);
+            return;
+        }
         if(p!=null&&p.ready){
             position=Math.max(0,p.position());progress=position/(float)Math.max(1,p.duration());
         }
-        if(!active||song!=p.track||stream!=p.source){
+        if(!active||song!=p.track||stream!=p.source||decoded!=p.analysisFile()){
             stop();
             if(active){
                 song=p.track;stream=p.source;
-                File file=song.remote?null:new File(app.getDir("music",0),song.file);
-                WaveConnect.Audio channel=stream;
+                decoded=p.analysisFile();
+                File file=decoded!=null?decoded:song.remote?null:new File(app.getDir("music",0),song.file);
+                MediaDataSource channel=stream!=null?stream:p.analysisStream();
                 decoder=new Thread(()->read(file,channel),"wave-spectrum");decoder.start();
             }
         }
@@ -68,7 +135,14 @@ final class Spectrum extends View {
         // sample during normal jitter, then smoothly release if input stalls.
         float[] frame=fresh;
         if(frame!=previous){previous=frame;received=now;}
-        if(now-received>120)frame=null;
+        if(now-received>(island?260:120))frame=null;
+        if(island){
+            drawIsland(canvas,progress,frame,dt,decoder!=null&&decoder.isAlive(),active);
+            return;
+        }
+        drawBars(canvas,progress,frame,dt,active);
+    }
+    private void drawBars(Canvas canvas,float progress,float[] frame,long dt,boolean active){
         float step=getWidth()/(float)height.length,mid=getHeight()*.5f;
         for(int i=0;i<height.length;i++){
             float level=height[i]=smooth(i,height[i],frame==null?0:frame[i],dt);
@@ -78,10 +152,12 @@ final class Spectrum extends View {
             canvas.drawRect(i*step,mid-half,(i+.57f)*step,mid+half,ink);
         }
         // Check for resumes at a low rate when the player is paused.
-        if(isShown())postInvalidateDelayed(active?32:200);
+        if(isShown()){
+            if(active)postInvalidateOnAnimation();else postInvalidateDelayed(200);
+        }
     }
 
-    private void read(File file,WaveConnect.Audio channel){
+    private void read(File file,MediaDataSource channel){
         android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
         MediaExtractor input=new MediaExtractor();
         MediaCodec codec=null;
@@ -103,6 +179,7 @@ final class Spectrum extends View {
             int rate=44100,channels=1,encoding=2,lastRequest=-1;
             boolean end=false,done=false;
             long through=-1;
+            int analyzed=-1;
             while(!Thread.currentThread().isInterrupted()){
                 int now=position;
                 if(lastRequest<0||now<lastRequest-80||now>lastRequest+350){
@@ -111,7 +188,7 @@ final class Spectrum extends View {
                     through=-1;end=done=false;meter.clear();
                 }
                 lastRequest=now;
-                if(done||through>=now+12){Thread.sleep(8);continue;}
+                if(done||through>=now+12){Thread.sleep(island?50:8);continue;}
                 if(!end){
                     int slot=codec.dequeueInputBuffer(3000);
                     if(slot>=0){
@@ -141,9 +218,10 @@ final class Spectrum extends View {
                         meter.add(mono/channels);
                         if((i&511)==511||i==frames-1){
                             through=info.presentationTimeUs/1000+(i+1)*1000L/rate;
-                            while(through>position+24&&through-position<360&&position>=lastRequest-80)Thread.sleep(8);
+                            while(through>position+24&&through-position<360&&position>=lastRequest-80)Thread.sleep(island?32:8);
                             if(through>position+360||position<lastRequest-80)break;
-                            if(through>=position-16&&!Thread.currentThread().isInterrupted()){
+                            if(through>=position-16&&(!island||position!=analyzed)&&!Thread.currentThread().isInterrupted()){
+                                analyzed=position;
                                 float[] bins=meter.analyze(rate);
                                 if(Thread.currentThread()==decoder)fresh=bins;
                             }

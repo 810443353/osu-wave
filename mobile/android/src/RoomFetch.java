@@ -18,6 +18,7 @@ final class RoomFetch {
     private WaveConnect tried;
     boolean loading;
     volatile boolean fromPC;
+    boolean failed(){return !loading&&!requested.isEmpty();}
     void reset(){
         generation++;
         if(job!=null)job.cancel(true);
@@ -84,8 +85,8 @@ final class RoomFetch {
                 if(id!=generation)return;
                 if(ref.file==null){
                     fromPC=false;
-                    Mirror mirror=new Mirror();
-                    mirror.colors=Library::tint;
+                    Mirror mirror=new Mirror(app.allowedMirrors());
+                    mirror.colors=Library.chartArt;
                     ref.file=mirror.fetch(app.getCacheDir(),stage,MapArt.set(ref),MapArt.map(ref),hash,()->id==generation);
                 }
                 if(id!=generation||ref.file==null)return;
@@ -104,7 +105,7 @@ final class RoomFetch {
         });
     }
     static void discard(File stage,String hash){
-        for(String suffix:new String[]{"",".jpg",".chart"})new File(stage,hash+suffix).delete();
+        for(String suffix:new String[]{"",".jpg",".chart",".bg.jpg",".bg.png",".bg.webp"})new File(stage,hash+suffix).delete();
         stage.delete();
     }
 }

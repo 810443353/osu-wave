@@ -6,26 +6,29 @@ const {distinctRoots,findGameFolders}=require('./sources.cjs')
 const {pathToFileURL}=require('node:url')
 const join=path.join
 let win,tray,view='full',fullBounds,roots,autoDiscover=false
-let pill,pillReady=false,detachBar,customCursor=true
+let hideOnPanel=false,pill,pillReady=false,detachBar,customCursor=true
 const hasTaskbar=process.platform==='win32'
+const hasCapsule=hasTaskbar||process.platform==='linux'
 let barMode=hasTaskbar?'auto':'off'
 const capsuleView=require('./capsule.js')
 let capsuleDisplay=capsuleView.read()
 let media={label:'osu!wave',playing:false,speed:'nm',volume:40}
 let menuKey
-const library=createLibrary(()=>send('sync'))
+const library=createLibrary(()=>send('sync'),undefined,undefined,safeStorage)
 const config=join(app.getPath('userData'),'folders.json')
 const cache=join(app.getPath('userData'),'library-v1.json')
 const keys=require('./shortcuts.js')
 const {tr,setLanguage,language}=require('./i18n.js')
 const downloads=join(app.getPath('userData'),'OWC')
+const mapRoot=join(app.getPath('userData'),'Beatmaps')
+let importReady=false
 // Snapshot before the first library scan or migration writes to disk.
 const freshProfile=![config,cache,downloads,...['profile.bin','before-v2.json','mini-position.json']
   .map(file=>join(app.getPath('userData'),file))].some(file=>fs.existsSync(file))
 const registered=new Set()
 let hideAfterMini=false,fullShortcut=''
 function runKey(id){
-  if(id==='bar'&&!hasTaskbar)return
+  if(id==='bar'&&!hasCapsule)return
   if(id==='bar')return barMode==='visible'?send('taskbar',false):showBar()
   if(id==='mini'){
     if(view==='mini'&&win.isVisible()&&!win.isMinimized())return hideAfterMini?win.hide():mode('full')
@@ -48,7 +51,7 @@ ipcMain.handle('setup',(event,lang,bindings)=>{
   releaseKeys()
   const failed=[]
   for(const id of Object.keys(keys.defaults)){
-    if(id==='bar'&&!hasTaskbar)continue
+    if(id==='bar'&&!hasCapsule)continue
     const combo=bindings?.[id]
     if(!combo)continue
     try{
@@ -66,6 +69,17 @@ ipcMain.handle('setup',(event,lang,bindings)=>{
   updateTray()
   return failed
 })
+let deferredIndex
+async function ensureIndex(){
+  if(!deferredIndex)return
+  const job=deferredIndex
+  library.verify()
+  let timer
+  try{
+    await Promise.race([job.ready,new Promise(resolve=>{timer=setTimeout(resolve,30000)})])
+  }finally{clearTimeout(timer)}
+}
+let sentRevision,sentPositions=new WeakMap()
 let cloud,cloudTicket,indexedLibrary,verifiedLibrary,identity,libraryIndex=new Map(),connectCollections=[],phoneBridge
 let lastfm
 ipcMain.handle('lastfm',(event,action,value)=>trusted(event)&&lastfm?lastfm.handle(action,value):null)
@@ -74,6 +88,7 @@ const phoneExport=require('./phone-export.cjs').controller()
 ipcMain.handle('phone-export',async(event,action,data)=>{
   if(!trusted(event))return
   if(action==='status')return phoneExport.status()
+  if(deferredIndex&&(action==='send'||action==='save'))await ensureIndex()
   if(action==='cancel')return phoneExport.cancel()
   if(action==='send'){
     const deliver=phoneBridge?.receiver()
@@ -100,8 +115,8 @@ ipcMain.handle('wave-connect',async(event,action,payload)=>{
   if(action==='cloud')return cloud?.state()
   if(action==='cloud-remove'){try{await cloud.remove();return true}catch{return false}}
   if(action==='cloud-sync'){cloud?.schedule(payload);return true}
-  // Don't rescan files on startup in a local-only build. Only a fresh game
-  // index can back Connect, never the serialized UI cache or a preview URL.
+  // Share only freshly scanned entries or an authenticated, unchanged snapshot.
+  if(deferredIndex&&['library','start','restore','refresh'].includes(action))await ensureIndex()
   if(['library','start','restore','refresh'].includes(action)&&indexedLibrary&&!verifiedLibrary)
     verifiedLibrary=require('./cloud-library.cjs').installed(indexedLibrary)
   if(action==='library')return {ready:!!verifiedLibrary,count:verifiedLibrary?.size||0}
@@ -126,11 +141,7 @@ ipcMain.handle('wave-connect',async(event,action,payload)=>{
   }
 })
 app.on('before-quit',()=>phoneBridge?.stop())
-const roomMirror=require('./room-mirror.cjs').create(join(app.getPath('userData'),'RoomAudio'))
-const roomHash=require('./room-file.cjs').create(()=>({has:url=>libraryIndex.has(url)||roomMirror.saved.has(url)}))
-ipcMain.handle('room-fetch',(event,song,hash)=>trusted(event)?roomMirror.fetch(song,hash):undefined)
-ipcMain.on('room-cancel',event=>{if(trusted(event))roomMirror.cancel()})
-app.on('before-quit',()=>roomMirror.cancel())
+const roomHash=require('./room-file.cjs').create(()=>({has:url=>libraryIndex.has(url)}))
 ipcMain.handle('room-hash',(event,url)=>trusted(event)?roomHash(url):undefined)
 ipcMain.handle('room-copy',(event,code)=>{
   if(!trusted(event)||!require('./room.js').validCode(code))return false
@@ -156,6 +167,21 @@ ipcMain.on('discord', (event,track,receive)=>{
   discordAllowed=!!receive
   discord.update(track,receive)
 })
+if(hasTaskbar){
+  let copy
+  ipcMain.on('player-settings',(event,data)=>{
+    if(!trusted(event)){event.returnValue=null;return}
+    try{
+      const backups=require('./backup.cjs')
+      copy??=backups.recovery(app.getPath('userData'))
+      if(data===undefined)event.returnValue={keys:backups.recoverable,saved:copy.read()}
+      else{
+        event.sender.session.flushStorageData()
+        event.returnValue=copy.write(data)
+      }
+    }catch{event.returnValue=null;console.warn('Could not persist player settings')}
+  })
+}
 ipcMain.handle('backup-v2',(event,data)=>{
   if(!trusted(event))return false
   try{
@@ -188,6 +214,7 @@ ipcMain.handle('identity',async(event,action,value)=>{
     if(action==='site'&&result?.account&&cloud){
       try{cloud.login(result.account.id,cloudTicket)}catch{cloud.logout()}
       cloudTicket=undefined
+      if(deferredIndex)library.verify()
     }
     if((action==='site'||action==='login')&&result?.account&&!win.isDestroyed()){
       mode('full')
@@ -354,6 +381,18 @@ ipcMain.handle('artist-data',async(event,action,name,entry)=>{
     return true
   }catch{return false}
 })
+let mapStore
+ipcMain.handle('map-store',async(event,action,id)=>{
+  if(!trusted(event))return
+  mapStore??=require('./map-store.cjs').create(win,mapRoot,id=>{
+    for(const t of libraryIndex.values())if(t.setId===id||t.charts?.some(c=>c.setId===id))return true
+    return false
+  },progress=>send('mapProgress',progress),()=>{
+    importReady=true
+    send('sync')
+  })
+  return mapStore(action,id)
+})
 ipcMain.handle('catalogue',()=>require('./owc.json').rows)
 ipcMain.handle('map',async(_,action,id)=>{
   const t=require('./owc.json').rows.find(row=>row.mapId===id)
@@ -414,11 +453,12 @@ function logo(){
   return nativeImage.createFromPath(join(__dirname,'..','dist','wave.png'))
 }
 // The draggable area of the mini window does not receive DOM mouse events.
-let hoverTimer,miniDelay=1600,miniPinned=true,miniLayout,fullMaximized=false
+let hoverTimer,miniDelay=1600,miniPinned=false,miniLayout,fullMaximized=false
 let dimensions=miniWindow.size(),passing=false,inside=false
 let fullscreenMonitor,hideFullscreen=false,pinRecovery
 const wayland=process.platform==='linux'&&app.commandLine.getSwitchValue('ozone-platform')!=='x11'&&
   (process.env.XDG_SESSION_TYPE==='wayland'||!!process.env.WAYLAND_DISPLAY)
+const plasma=!!wayland&&(/(?:^|:)KDE(?:$|:)/i.test(process.env.XDG_CURRENT_DESKTOP||'')||process.env.KDE_SESSION_VERSION==='6')
 const alphaSupported=process.platform==='win32'||process.platform==='darwin'
 ipcMain.handle('mini-support',()=>({alpha:alphaSupported,position:!wayland,pass:!wayland,fullscreen:hasTaskbar}))
 function watchFullscreen(){
@@ -498,14 +538,26 @@ function watchMini(){
     if(idle!==next){idle=next;send('miniIdle',idle)}
   },75)
 }
+function panelAvailable(){
+  return plasma||hasTaskbar||(!wayland&&!!require('./taskbar.cjs').panelRect(screen.getPrimaryDisplay(),capsuleDisplay))
+}
 function mode(next){
   restoreClicks()
+  hideOnPanel=false
   if(next!=='mini')pinRecovery?.cancel()
   if(next!=='mini'||fullscreenMonitor?.hidden())fullscreenMonitor?.stop()
   if(next==='bar'){
-    if(!hasTaskbar)return
+    if(!hasCapsule)return
+    if(!panelAvailable())return send('panelUnavailable')
+    if(plasma){
+      showBar()
+      if(detachBar?.active)win.hide()
+      else if(detachBar&&!detachBar.active)send('plasmaStarting')
+      return
+    }
+    if(!hasTaskbar&&!pill?.isVisible())hideOnPanel=true
     showBar()
-    win.hide()
+    if(hasTaskbar||pill?.isVisible())win.hide()
     return
   }
   if(win.isMinimized())win.restore()
@@ -521,9 +573,12 @@ function mode(next){
     fullBounds=win.getNormalBounds()
     if(fullMaximized)win.unmaximize()
   }else miniLayout.leave()
+  // A tiling WM decides whether to float the window when it is mapped.
+  if(process.platform==='linux'&&win.isVisible())win.hide()
   view=next
-  win.setMinimumSize(1,1)
   win.setResizable(true)
+  if(process.platform==='linux')win.setMaximumSize(0,0)
+  win.setMinimumSize(1,1)
   if(!wayland)win.setAlwaysOnTop(false)
   if(next==='mini'){
     miniLayout.apply(dimensions.width)
@@ -560,8 +615,9 @@ function stopProbe(){
 // Keep playback and library in the original window. Start the lightweight
 // controller and the geometry probe only when the capsule is actually needed.
 function syncBar(){
-  if(!hasTaskbar)return
+  if(!hasCapsule)return
   if(barMode!=='visible'){
+    hideOnPanel=false
     if(pill && !pill.isDestroyed())pill.destroy()
     return
   }
@@ -569,11 +625,14 @@ function syncBar(){
     pill=new BrowserWindow({width:162,height:32,minWidth:1,minHeight:1,show:false,frame:false,resizable:false,
       focusable:false,skipTaskbar:true,hasShadow:false,thickFrame:false,roundedCorners:false,
       transparent:true,backgroundColor:'#00000000',
-      webPreferences:{preload:join(__dirname,'pill-preload.cjs'),sandbox:true}})
+      webPreferences:{...(plasma?{offscreen:true,backgroundThrottling:false}:{}),preload:join(__dirname,'pill-preload.cjs'),sandbox:true}})
     pill.webContents.setWindowOpenHandler(()=>({action:'deny'}))
     pill.webContents.on('will-navigate',e=>e.preventDefault())
     pill.webContents.once('did-finish-load',()=>{pillReady=true;syncBar()})
+    pill.on('show',()=>send('capsuleVisible',true))
+    pill.on('hide',()=>send('capsuleVisible',false))
     pill.on('closed',()=>{
+      send('capsuleVisible',false)
       stopProbe()
       pillReady=false
       pill=null
@@ -582,11 +641,27 @@ function syncBar(){
   }
   if(pillReady){
     pill.webContents.send('media',{...media,customCursor,language:language(),capsuleDisplay})
-    detachBar??=require('./taskbar.cjs').attach(pill,screen,()=>capsuleDisplay)
+    if(plasma){
+      detachBar??=require('./plasma.cjs').attach(pill,process.env.XDG_DATA_HOME||join(app.getPath('home'),'.local','share'),
+        ()=>capsuleDisplay,active=>send('capsuleVisible',active),()=>send('plasmaFailed'),()=>send('plasmaSetup'))
+      return
+    }
+    const host=require('./taskbar.cjs')
+    detachBar??=hasTaskbar?host.attach(pill,screen,()=>capsuleDisplay):host.attachPanel(pill,screen,()=>capsuleDisplay,wayland)
+    if(hideOnPanel){
+      hideOnPanel=false
+      if(pill.isVisible())win.hide()
+      else {win.showInactive();send('panelUnavailable')}
+    }
   }
 }
+ipcMain.on('capsule-signal',(event,progress,levels)=>{
+  if(!pillReady||!(plasma?detachBar?.active:pill?.isVisible())||!trusted(event)||!Number.isFinite(progress))return
+  if(levels!==null&&(!Array.isArray(levels)||levels.length!==19||!levels.every(Number.isFinite)))return
+  pill.webContents.send('capsule-signal',progress,levels)
+})
 ipcMain.on('capsule-display',(event,prefs)=>{
-  if(!hasTaskbar||!trusted(event))return
+  if(!hasCapsule||!trusted(event))return
   const previous=capsuleDisplay
   capsuleDisplay=capsuleView.read(prefs)
   if(previous.align!==capsuleDisplay.align&&tray)updateTray()
@@ -596,7 +671,7 @@ ipcMain.on('capsule-display',(event,prefs)=>{
 ipcMain.on('pill',(event,id,value)=>{
   if(event.sender!==pill?.webContents)return
   if(id==='position'&&Number.isInteger(value)&&value>=0&&value<=100)send('capsulePosition',value)
-  if(['play','prev','next'].includes(id))send(id)
+  if(['play','prev','next','like'].includes(id))send(id)
   if(id==='volume' && Number.isInteger(value) && value>=0 && value<=100)send(id,value)
   if(id==='full'||id==='mini')mode(id)
   if(id==='hide')send('taskbar',false)
@@ -604,7 +679,8 @@ ipcMain.on('pill',(event,id,value)=>{
 })
 ipcMain.on('appearance',(_,enabled,cursor)=>{
   customCursor=cursor
-  if(!hasTaskbar)return
+  if(!hasCapsule)return
+  if(enabled&&!hasTaskbar&&!panelAvailable()&&barMode==='off')send('panelUnavailable')
   if(!enabled)barMode='off'
   else if(barMode==='off')barMode='visible'
   syncBar()
@@ -638,13 +714,13 @@ function updateTray(){
     {type:'separator'},{label:tr('Библиотека'),click:()=>mode('full')},
     {label:tr('Мини-плеер'),click:()=>mode('mini')},
     {label:tr('Настроить мини-плеер'),click:()=>{mode('full');send('miniSettings')}},
-    ...hasTaskbar?[barMode==='visible'
+    ...hasCapsule?[barMode==='visible'
       ? {label:tr('Скрыть с панели задач'),click:()=>send('taskbar',false)}
       : {label:tr('Показать на панели задач'),click:showBar},
     {label:tr('Оставить только капсулу'),click:()=>mode('bar')},
-    {label:tr('Положение капсулы'),submenu:Object.entries({left:'Слева',center:'По центру',right:'Справа',free:'Свободно'})
+    ...plasma?[]:[{label:tr('Положение капсулы'),submenu:Object.entries({left:'Слева',center:'По центру',right:'Справа',free:'Свободно'})
       .map(([align,title])=>({type:'radio',label:tr(title),checked:align===capsuleDisplay.align,
-        click:()=>send('capsuleAlign',align)}))},
+        click:()=>send('capsuleAlign',align)}))}],
     {label:tr('Настроить капсулу'),click:()=>{mode('full');send('capsuleOpen')}}]:[],
     {type:'separator'},{label:tr('Выход'),click:()=>app.quit()}
   ]))
@@ -668,10 +744,20 @@ ipcMain.handle('library',async(event,action,previous)=>{
     })
     if(action!=='cache'){
       indexedLibrary=libraryIndex
-      verifiedLibrary=cloudEnabled?require('./cloud-library.cjs').installed(indexedLibrary):undefined
-      cloud?.schedule()
+      verifiedLibrary=cloudEnabled?require('./cloud-library.cjs').installed(indexedLibrary,
+        library.trustedIndex()&&!result.errors.length):undefined
     }
-    return transport({...result,tracks,roots,hasDownloads},previous)
+    const response=transport({...result,tracks,roots,hasDownloads},previous)
+    if(action!=='cache'&&(action!=='auto'||response.data))cloud?.schedule()
+    if(action==='auto'&&response.data&&previous&&previous===sentRevision){
+      const delta=result.tracks.map((t,i)=>sentPositions.get(t)??tracks[i])
+      response.data=JSON.stringify({tracks:delta,collections:result.collections})
+      response.delta=true
+    }
+    sentPositions=new WeakMap()
+    result.tracks.forEach((t,i)=>sentPositions.set(t,i))
+    sentRevision=response.revision
+    return response
   }
   if(action==='cache'){
     if(autoDiscover)roots=(await findSources()).map(s=>s.root)
@@ -679,6 +765,11 @@ ipcMain.handle('library',async(event,action,previous)=>{
     return visibleLibrary(saved)
   }
   let next=roots
+  const imported=action==='auto'&&importReady
+  if(imported){
+    importReady=false
+    if(!roots.includes(mapRoot))next=distinctRoots([...roots,mapRoot],downloads)
+  }
   if(action==='refresh'&&autoDiscover&&!roots.length){
     const found=await findSources()
     if(found.length)next=found.map(s=>s.root)
@@ -707,9 +798,29 @@ ipcMain.handle('library',async(event,action,previous)=>{
   }
   const paths=roots
   const incremental=updated||action==='auto'
-  const result=await library.refresh(paths,incremental,undefined,progress=>send('libraryProgress',progress))
+  const startup=action===undefined
+  if(startup&&previous&&previous===sentRevision&&library.fastStart(paths)){
+    if(library.trustedIndex()){
+      indexedLibrary=libraryIndex
+      verifiedLibrary=require('./cloud-library.cjs').installed(indexedLibrary,true)
+      return {deferred:true}
+    }
+    let finish
+    const ready=new Promise(resolve=>{finish=resolve})
+    deferredIndex={ready,finish}
+    if(cloud?.active())library.verify()
+    return {deferred:true}
+  }
+  const quiet=action==='auto'||startup&&!!previous
+  const result=await library.refresh(paths,incremental,imported?mapRoot:undefined,quiet?undefined:progress=>send('libraryProgress',progress),startup)
   if(result && !result.errors.length)await library.save(paths,cache).catch(()=>{})
-  return visibleLibrary(result)
+  const response=visibleLibrary(result)
+  if(response&&deferredIndex){
+    deferredIndex.finish()
+    deferredIndex=undefined
+    response.verified=true
+  }
+  return response
 })
 let cursorFiles=[]
 let systemCursor
@@ -826,15 +937,32 @@ else app.whenReady().then(()=>{
   lastfm=require('./lastfm.cjs').create({dir:app.getPath('userData'),storage:safeStorage,sharedAccess:true,
     open:url=>shell.openExternal(url),notify:state=>send('lastfm',state)})
   app.on('before-quit',()=>lastfm?.stop())
-  const openBrowser=url=>shell.openExternal(url)
+  const openBrowser=async url=>{
+    try{await shell.openExternal(url)}
+    catch(error){
+      if(process.platform!=='linux'||!url.startsWith('https://osu.ppy.sh/'))throw error
+      const run=require('node:util').promisify(require('node:child_process').execFile)
+      await run('xdg-open',[url],{timeout:15000})
+    }
+  }
   if(cloudEnabled)cloud=require('./cloud-library.cjs').create(app.getPath('userData'),safeStorage,()=>verifiedLibrary)
   identity=require('./identity.cjs')(app.getPath('userData'),safeStorage,openBrowser,undefined,undefined,
     async(signal,ready)=>{
-      const user=await require('./oauth.cjs').sharedLogin(openBrowser,signal,ready,fetch,cloudEnabled)
+      const user=await require('./oauth.cjs').sharedLogin(openBrowser,signal,ready,async(url,options)=>{
+        try{return await fetch(url,options)}
+        catch(e){
+          if(signal.aborted||JSON.parse(options.body).action!=='begin')throw e
+          // Chromium uses the system proxy and certificate store.
+          return require('electron').net.fetch(url,{...options,credentials:'omit',signal:AbortSignal.any([signal,AbortSignal.timeout(16000)])})
+        }
+      },cloudEnabled)
       if(!signal.aborted&&cloud)cloudTicket=user.library
       return user
     })
-  if(cloud)identity('info').then(({account})=>cloud.resume(account?.id))
+  if(cloud)identity('info').then(({account})=>{
+    cloud.resume(account?.id)
+    if(deferredIndex&&cloud.active())library.verify()
+  })
   const ses=session.defaultSession
   const playerPage=pathToFileURL(join(__dirname,'index.html')).href
   const localPlayer=wc=>!!wc&&wc===win?.webContents&&wc.getURL()===playerPage
@@ -859,7 +987,7 @@ else app.whenReady().then(()=>{
   }catch{roots=[];autoDiscover=true}
   const initialView=startup.atLogin()
   win=new BrowserWindow({width:1160,height:760,minWidth:820,minHeight:550,frame:false,icon,show:!initialView&&!firstOpen,
-    backgroundColor:'#141416',webPreferences:{preload:join(__dirname,'preload.cjs'),sandbox:true,backgroundThrottling:false}})
+    backgroundColor:'#141416',webPreferences:{preload:join(__dirname,'preload.cjs'),additionalArguments:hasTaskbar?['--wave-persist']:plasma?['--wave-plasma']:[],sandbox:true,backgroundThrottling:false}})
   miniLayout=miniWindow.layout(win,screen,join(app.getPath('userData'),'mini-position.json'),wayland)
   if(hasTaskbar){
     fullscreenMonitor=require('./mini-fullscreen.cjs').monitor(win,screen)
@@ -872,6 +1000,7 @@ else app.whenReady().then(()=>{
     }
   })
   win.on('close',miniLayout.flush)
+  if(hasTaskbar)win.on('close',()=>win.webContents.session.flushStorageData())
   function refit(){
     if(win.isDestroyed()||view!=='mini'||win.isMinimized())return
     miniLayout.apply(dimensions.width)
@@ -915,7 +1044,9 @@ else app.whenReady().then(()=>{
   if(initialView)win.webContents.once('did-finish-load',()=>{
     if(win.isVisible())return
     // Keep an empty/new library reachable for setup and never call play on login.
-    if(!freshProfile&&initialView==='bar'&&hasTaskbar){
+    if(!freshProfile&&initialView==='bar'&&hasCapsule&&panelAvailable()){
+      if(plasma)win.showInactive()
+      hideOnPanel=!hasTaskbar&&!plasma
       barMode='visible'
       syncBar()
       updateTray()

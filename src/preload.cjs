@@ -1,4 +1,38 @@
 const {contextBridge,ipcRenderer:ipc}=require('electron')
+if(process.isMainFrame&&location.protocol==='file:'&&process.argv.includes('--wave-persist')){
+  const copy=ipc.sendSync('player-settings')
+  if(copy){
+    // Only repair missing values. Explicit empty lists and changed preferences win.
+    for(const [key,value] of Object.entries(copy.saved)){
+      try{
+        const before=localStorage.getItem(key)
+        if(before===null)localStorage.setItem(key,value)
+        else if(key==='playlists'){
+          let rows
+          try{rows=JSON.parse(before)}catch{}
+          if(!Array.isArray(rows)||!rows.every(p=>typeof p?.name==='string'&&Array.isArray(p.songs)))localStorage.setItem(key,value)
+        }
+      }catch{console.warn('Could not restore a player setting')}
+    }
+    let previous={},timer
+    function checkpoint(force=false){
+      clearTimeout(timer)
+      const data={}
+      for(const key of copy.keys){
+        const value=localStorage.getItem(key)
+        if(value!==null)data[key]=value
+      }
+      if(!force&&copy.keys.every(key=>data[key]===previous[key]))return
+      if(ipc.sendSync('player-settings',data))previous=data
+    }
+    const schedule=()=>{clearTimeout(timer);timer=setTimeout(checkpoint,500)}
+    window.addEventListener('change',schedule,true)
+    window.addEventListener('click',schedule,true)
+    window.addEventListener('wave-playlists-saved',()=>checkpoint())
+    window.addEventListener('pagehide',()=>checkpoint(true))
+    setInterval(checkpoint,30000)
+  }
+}
 // The renderer writes default preferences during startup, even with no songs.
 const emptyStorage=process.isMainFrame&&location.protocol==='file:'&&localStorage.length===0
 if(process.isMainFrame&&location.protocol==='file:'&&localStorage.getItem('waveBackupV2')!=='1'){
@@ -14,6 +48,7 @@ if(process.isMainFrame&&location.protocol==='file:'&&localStorage.getItem('waveB
   }).catch(()=>{})
 }
 contextBridge.exposeInMainWorld('player',{
+  plasma:process.argv.includes('--wave-plasma'),
   platform:process.platform,
   phoneExport:(action,data)=>ipc.invoke('phone-export',action,data),
   connect:(action,data)=>ipc.invoke('wave-connect',action,data),
@@ -39,13 +74,12 @@ contextBridge.exposeInMainWorld('player',{
   translateTitle:(audio,language,target)=>ipc.invoke('translate-title',audio,language,target),
   copyMap:id=>ipc.invoke('copy-map',id),
   roomHash:url=>ipc.invoke('room-hash',url),
-  roomFetch:(song,hash)=>ipc.invoke('room-fetch',song,hash),
-  roomCancel:()=>ipc.send('room-cancel'),
   copyRoom:code=>ipc.invoke('room-copy',code),
   transfer:(action,payload)=>ipc.invoke('transfer',action,payload),
   playlistFile:(action,data)=>ipc.invoke('playlist-file',action,data),
   story:(audio,load)=>ipc.invoke('story',audio,load),
   map:(action,id)=>ipc.invoke('map',action,id),
+  mapStore:(action,id)=>ipc.invoke('map-store',action,id),
   preview:id=>ipc.invoke('preview',id),
   wallpaper:target=>ipc.invoke('wallpaper',target),
   listCursors:()=>ipc.invoke('list-cursors'),
@@ -54,6 +88,7 @@ contextBridge.exposeInMainWorld('player',{
   status:state=>ipc.send('status',state),
   presence:(track,receive=false)=>ipc.send('discord',track,receive),
   appearance:(enabled,cursor)=>ipc.send('appearance',enabled,cursor),
+  capsuleSignal:(progress,levels)=>ipc.send('capsule-signal',progress,levels),
   capsuleDisplay:value=>ipc.send('capsule-display',value),
   miniSupport:()=>ipc.invoke('mini-support'),
   miniPass:key=>ipc.invoke('mini-pass',key),

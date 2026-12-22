@@ -61,7 +61,7 @@ public final class MapsTest {
         selection.filter(songs,"  BETA ");
         assert selection.all() && selection.shown.equals(Collections.singletonList(b));
         System.out.println("PASS library tabs, local exclusions, selection and scoped search");
-        Mirror mirrors=new Mirror();
+        Mirror mirrors=new Mirror(3);
         List<String> attempts=new ArrayList<>();
         for(int i=0;i<2;i++)assert mirrors.choose(42,()->true,url->{
             attempts.add(url);
@@ -76,10 +76,37 @@ public final class MapsTest {
         }catch(Mirror.Pause expected){}
         assert attempts.size()==4;
         try{
-            new Mirror().choose(42,()->attempts.size()==4,url->{attempts.add(url);throw new IOException();});
+            new Mirror(3).choose(42,()->attempts.size()==4,url->{attempts.add(url);throw new IOException();});
             throw new AssertionError();
         }catch(Mirror.Pause expected){}
         assert attempts.size()==5;
+        for(int mask=0;mask<=3;mask++){
+            List<String> seen=new ArrayList<>();
+            try{
+                new Mirror(mask).choose(42,()->true,url->{seen.add(url);throw new IOException();});
+                throw new AssertionError();
+            }catch(IOException expected){}
+            assert seen.size()==Integer.bitCount(mask);
+            assert seen.toString().contains("hinamizawa.ai")==((mask&1)!=0);
+            assert seen.toString().contains("catboy.best")==((mask&2)!=0);
+        }
+        File cacheDir=Files.createTempDirectory("wave-source").toFile();
+        File targetDir=Files.createTempDirectory("wave-library").toFile();
+        try{
+            String digest=save(()->new ByteArrayInputStream(new byte[]{1,2,3}),cacheDir);
+            assert digest.equals(cachedAudio(cacheDir,targetDir,digest));
+            assert new File(targetDir,digest).delete();
+            Files.write(new File(cacheDir,digest).toPath(),new byte[]{2});
+            assert cachedAudio(cacheDir,targetDir,digest)==null;
+            assert cachedAudio(cacheDir,targetDir,"../bad")==null;
+            assert targetDir.list().length==0;
+        }finally{
+            for(File folder:new File[]{cacheDir,targetDir}){
+                for(File file:folder.listFiles())file.delete();
+                folder.delete();
+            }
+        }
+        System.out.println("PASS mirror permissions, offline cache promotion and corrupt cache rejection");
         List<String> old=Arrays.asList("A","B","C");
         assert CloudPatch.merge(old,Arrays.asList("D"),new int[]{3,1,0,1,1,1},3).equals(Arrays.asList("C","D","A"));
         assert CloudPatch.merge(old,Collections.emptyList(),new int[]{},0).isEmpty();
@@ -152,6 +179,32 @@ public final class MapsTest {
                 entry(zip,"set/art.jpg","authentic");
                 entry(zip,"set/song.mp3","abc");
                 entry(zip,"set/unrelated.mp3","unrelated");
+            }
+            String signed="/d/42?fs=42%20Test.osz&fd=42.osz&ts=123&cs=abc&nv=0";
+            assert OfficialMap.accepts("https://osu.ppy.sh/beatmapsets/42",false);
+            assert OfficialMap.accepts("https://beatmapsets.ppy.sh"+signed,true);
+            for(String host:Arrays.asList("https://evil.example","https://osu.ppy.sh.evil.example","http://osu.ppy.sh","https://evil@osu.ppy.sh","https://osu.ppy.sh:8443")){
+                assert !OfficialMap.accepts(host+signed,true)&&!OfficialMap.accepts(host,false);
+            }
+            assert !OfficialMap.accepts("https://osu.ppy.sh/d/42",true);
+            assert officialPage(42).equals("https://osu.ppy.sh/beatmapsets/42");
+            assert officialPage(0).equals("https://osu.ppy.sh/beatmapsets");
+            assert officialPage(-1).equals(officialPage(0));
+            File importedDir=Files.createTempDirectory("wave-osz").toFile();
+            try{
+                List<Track> imported=archive(()->new FileInputStream(mirror),dir,importedDir,(source,dest)->{
+                    try(InputStream in=source.open()){Files.copy(in,dest.toPath());}catch(IOException ex){throw new AssertionError(ex);}
+                    return 1;
+                });
+                assert imported.size()==1;
+                Track item=imported.get(0);
+                assert item.artist.equals("xi")&&item.ids.get(42).contains(11);
+                assert Arrays.equals(Files.readAllBytes(new File(importedDir,item.file).toPath()),"abc".getBytes());
+                assert Arrays.equals(Files.readAllBytes(new File(importedDir,item.file+".jpg").toPath()),"authentic".getBytes());
+                System.out.println("PASS official map URLs, OSZ import, original MP3 and cover");
+            }finally{
+                for(File file:importedDir.listFiles())file.delete();
+                importedDir.delete();
             }
             String sha="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
             for(int kind=0;kind<3;kind++){

@@ -396,7 +396,8 @@ select{height:34px;padding:0 6px;background:var(--base);cursor:var(--aim)}
 #pill{
   container-type:inline-size;position:absolute;isolation:isolate;left:var(--pill-left,0);top:var(--pill-top,0);
   height:min(var(--pill-height,32px),100vh);width:min(var(--pill-width,162px),100vw);
-  padding:0 7px;gap:3px;border-radius:999px;overflow:hidden;
+  padding:0 7px;gap:3px;overflow:hidden;
+  --frame-radius:999px;border-radius:var(--frame-radius);clip-path:inset(0 round var(--frame-radius));
   background:radial-gradient(ellipse 104px 64px at 12% 0%,#634052,transparent 90%),
     linear-gradient(160deg,#39343e,#2a2931 62%,#25232a)
 }
@@ -418,14 +419,7 @@ select{height:34px;padding:0 6px;background:var(--base);cursor:var(--aim)}
 #barCover:not([src]){display:none}
 #pill #barMini{width:19px;height:18px;margin:0 2px;gap:0;flex-shrink:0}
 #barMini i{display:block;width:2.5px;height:14px;transform:scaleY(.28);border-radius:1px;background:#a49da7}
-/* A constantly animated transparent taskbar window wakes the compositor
-   even when the main window is in the tray. Keep the playing glyph visible. */
-.playing #barMini i{background:var(--pink)}
-.playing #pill:where(:hover,:has(:focus-visible)) #barMini i{animation:pulse .43s ease-in-out infinite alternate}
-.playing #pill #barMini i:nth-child(2){animation-delay:-.28s;animation-duration:.36s}
-.playing #pill #barMini i:nth-child(3){animation-delay:-.17s;animation-duration:.58s}
-.playing #pill #barMini i:nth-child(4){animation-delay:-.33s;animation-duration:.49s}
-.playing #pill #barMini i:nth-child(5){animation-delay:-.05s;animation-duration:.34s}
+.playing #barMini i{background:var(--pink);transition:transform 85ms linear}
 .playing #barMini i:nth-child(2){transform:scaleY(.75)}
 .playing #barMini i:nth-child(3){transform:scaleY(.5)}
 .playing #barMini i:nth-child(4){transform:scaleY(.95)}
@@ -699,3 +693,155 @@ header #themes:hover{background:#34232d;border-color:#ff80ab77}
   html.ownWall header{background:#0e0e1066}
   html.ownWall main>section{background:#0f0d1666}
 }
+
+/* Mobile faces share the original hit targets, shortcuts and volume slider. */
+/* Match the swatches and both capsule renderers, including custom layouts. */
+:is(#pill,#capsuleThemes button)[data-theme=pulse]{
+  --swatch:radial-gradient(circle,#ffffff36 .55px,transparent 1px) 0 0/4px 4px,
+    linear-gradient(115deg,#c475a6,#623855 58%,#241d32)}
+:is(#pill,#capsuleThemes button)[data-theme=groove]{
+  --swatch:repeating-radial-gradient(circle at 20% 54%,#ffffff18 0,transparent 1px 3px),
+    linear-gradient(120deg,#121215,#49484e 55%,#19191e)}
+:is(#pill,#capsuleThemes button)[data-theme=duet]{
+  --swatch:linear-gradient(110deg,#83a6bf99,#162337dd 72%),
+    url(../mobile/android/res/drawable-nodpi/classic_hero.png) center 38%/cover}
+:is(#pill,#capsuleThemes button)[data-theme=caption]{
+  --swatch:linear-gradient(110deg,#b5745080,#4e302ad9 70%),
+    url(../mobile/android/res/drawable-nodpi/vinyl_paper.png) center/160px,#633f35}
+:is(#pill,#capsuleThemes button)[data-theme=artwork]{
+  --swatch:linear-gradient(125deg,#5fa7ac,#c5739c,#66447d)}
+#pill[data-theme]:not([data-finish]):is([data-theme=pulse],[data-theme=groove],[data-theme=duet],[data-theme=caption],[data-theme=artwork]){background:var(--swatch)}
+#islandFace,#islandText,#islandWave{display:none}
+#pill.island{background:#201f24;--pink:#fff}
+#pill.island #barGlow{display:block;inset:0;width:70%;height:100%;opacity:1;filter:none;mask-image:linear-gradient(90deg,black 30%,#000d 52%,#0002 80%,transparent)}
+#pill.island #barGlow:not([src]){display:none}
+#pill.island:not([data-theme=groove]):not(:has(#barGlow[src])){background:url(../dist/wave.png) 16% center/auto 95% no-repeat,var(--swatch)}
+#pill.island:not([data-theme=groove]):not(:has(#barGlow[src])):is(:hover,.panelHover,:has(:focus-visible)){background:var(--swatch)}
+#pill.island[data-theme=artwork] #barGlow{width:100%;mask-image:none;opacity:.88}
+#pill.island #islandFace{display:flex;position:absolute;inset:0;align-items:center;justify-content:flex-end;pointer-events:none;transition:opacity .15s}
+#pill.island[data-theme=groove] #barGlow{display:none}
+#pill[data-theme=groove]:not([data-finish]):before{display:block;mask:none;background:url(../mobile/android/res/drawable-nodpi/vinyl_paper.png) center/160px;opacity:.38}
+#pill.island[data-theme=groove] #islandFace:before{content:'';position:absolute;height:126%;aspect-ratio:856/652;left:2%;background:url(../mobile/android/res/drawable-nodpi/record_base.png) center/contain no-repeat}
+#pill.island[data-theme=groove] #barReturn{position:relative;left:1%;width:auto;height:73%;aspect-ratio:1;border-radius:2px}
+#pill:is([data-theme=duet],[data-theme=caption]) #islandText{display:grid;width:55%;padding-right:6%;color:white;font-size:clamp(10px,7cqw,14px);line-height:1.13;text-align:left;gap:1px}
+#islandText>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#islandArtist{color:#d0ccd5;font-size:.86em}
+#pill[data-theme=caption] #islandText{text-align:right;width:60%}
+#pill[data-theme=caption] #islandArtist{display:none}
+#pill:is([data-theme=pulse],[data-theme=groove]) #islandWave{display:flex;align-items:center;justify-content:space-between;width:38%;height:55%;margin-right:7%}
+#pill[data-theme=groove] #islandWave{width:46%}
+#islandWave i{background:#fff;border-radius:1px;width:3.3%}
+#pill.island :is(button,#barMedia,#barLevel){transition:opacity .15s}
+#pill.island:not(:hover,.panelHover,:has(:focus-visible)) :is(#barMini,#barMedia,#barSound,#barLevel),
+#pill.island:not([data-theme=groove]):not(:hover,.panelHover,:has(:focus-visible)) #barReturn{opacity:0}
+#pill.island:is(:hover,.panelHover,:has(:focus-visible)) #islandFace{opacity:0}
+#pill.island:is(:hover,.panelHover,:has(:focus-visible)) #barGlow{opacity:.26}
+#pill.island button:hover{background:#ffffff24}
+#pill.island #barReturn:hover{box-shadow:0 0 0 1px #fff}
+
+#capsuleFinishes{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:0 0 12px;font-size:12px}
+#finishHeading{margin-right:auto}
+#capsuleFinishes button{font:inherit;font-weight:650;padding:0 7px;height:30px;background:#ffffff09;border:1px solid #ffffff17;border-radius:7px}
+#capsuleFinishes button:hover{background:#ffffff15}
+#capsuleFinishes button[aria-pressed=true]{color:white;border-color:#fff;background:#39383d url(../mobile/android/res/drawable-nodpi/vinyl_paper.png) center/160px}
+/* One composited monochrome face, independent of the control layout. */
+#pill[data-finish]{filter:grayscale(1);--pink:white;--slider:white;--surface:#27272c}
+#pill[data-finish=Desktop]{--surface:radial-gradient(circle,#ffffff40 .65px,transparent 1px) 0 0/4px 4px,linear-gradient(120deg,#39383e,#19191d)}
+#pill[data-finish=Classic]{--surface:linear-gradient(110deg,#16151a55,#16151a22),url(../mobile/android/res/drawable-nodpi/classic_hero.png) center 38%/cover}
+#pill[data-finish=Vinyl]{--surface:repeating-radial-gradient(circle at 22% 55%,#fff2 0px,transparent 1px 3px),linear-gradient(110deg,#111115,#414146 60%,#17171b)}
+#pill[data-finish]:not(.island),#pill[data-finish].island:is([data-theme=groove],:has(#barGlow[src])){background:var(--surface)}
+#pill[data-finish][data-theme=light] button:not(:hover,[aria-expanded=true]){color:white}
+#pill[data-finish][data-theme=light] #barLevel::-webkit-slider-thumb{background:white}
+#pill[data-finish].island[data-theme=artwork]:not(:hover,.panelHover,:has(:focus-visible)) #barGlow{opacity:.78}
+#pill[data-finish]:after{box-shadow:inset 0 0 0 1px #ffffff38}
+
+#pill[data-finish].island:not([data-theme=groove]):not(:has(#barGlow[src])){background:url(../dist/wave.png) 16% center/auto 95% no-repeat,var(--surface)}
+#pill[data-finish].island:not([data-theme=groove]):not(:has(#barGlow[src])):is(:hover,.panelHover,:has(:focus-visible)){background:var(--surface)}
+
+#capsuleOptions{width:516px}
+#capsuleTrack{position:sticky;top:0;z-index:3;box-shadow:0 4px 14px #0003}
+#capsuleParts{display:grid;gap:6px;margin-bottom:12px}
+#capsuleParts [data-part]{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:12px}
+#capsuleParts strong{margin-right:auto;min-width:68px}
+#capsuleParts button{font-size:12px;padding:0 8px;min-height:30px;border-radius:7px;background:#ffffff09;color:#d9d8df;border:1px solid #ffffff12}
+#capsuleParts button:hover{background:#ffffff18}
+#capsuleParts button[aria-pressed=true]{color:white;border-color:#fff;background:#39383d url(../mobile/android/res/drawable-nodpi/vinyl_paper.png) center/150px}
+#capsuleParts #capsulePreset{justify-self:end;background:none;border:none;color:var(--pink)}
+#capsulePreset:disabled{opacity:.45}
+#jacketDisc{display:none}
+#pill[data-frame=soft]{--frame-radius:calc(var(--pill-height,32px) / 4)}
+#pill[data-frame=square]{--frame-radius:0px}
+#pill.composed{--inset:8px;--start:var(--inset);--ink:#fff;--muted-ink:#cccbd4;--accent:var(--pink)}
+#pill[data-frame=pill]{--inset:12px}
+#pill.composed[data-theme=light]:not([data-finish]){--ink:#24232b;--muted-ink:#52515a}
+#pill.composed[data-jacket=cover]{--start:calc(var(--pill-height,32px) + 10px)}
+#pill.composed[data-jacket=record]{--start:calc(var(--pill-height,32px) * 1.32 + 11px)}
+#pill.composed[data-backdrop=fade][data-jacket=none]{--start:35%}
+#pill.composed[data-backdrop=plain] #barGlow{display:none}
+#pill.composed:not([data-backdrop=plain]) #barGlow[src]{display:block;inset:0;width:100%;height:100%;filter:none;opacity:.38;transition:opacity .15s}
+#pill.composed[data-backdrop=fade] #barGlow[src]{width:75%;opacity:.94;mask-image:linear-gradient(90deg,black 10%,#0002 60%,transparent)}
+#pill.composed[data-backdrop=full][data-text=off][data-wave=off] #barGlow[src]{opacity:.8}
+#pill.composed #islandFace{display:flex;position:absolute;inset:0 var(--inset) 0 var(--start);align-items:center;gap:5px;pointer-events:none;color:var(--ink)}
+#pill.composed #islandText{display:grid;flex:1;min-width:0;line-height:1.13;font-size:clamp(10px,7cqw,14px)}
+#pill.composed #islandArtist{color:var(--muted-ink)}
+#pill.composed[data-text=both] #islandArtist{display:block}
+#pill.composed[data-text=title] #islandArtist,#pill.composed[data-text=off] #islandText{display:none}
+#pill.composed #islandWave{display:flex;justify-content:space-between;align-items:center;width:34%;height:56%;margin:0}
+#pill.composed[data-text=off] #islandWave{width:100%}
+#pill.composed[data-wave=off] #islandWave{display:none}
+#pill.composed #islandWave i{background:currentColor;width:3.5%;min-width:1px;animation:none!important}
+#pill[data-wave=meter] #islandWave i{height:100%!important;transform:scaleY(var(--level,.15));transition:transform 85ms linear}
+#pill.composed[data-wave=progress] #islandWave i:not(.elapsed){opacity:.36}
+#pill.composed[data-wave=progress] #islandWave i.elapsed{background:var(--accent)}
+#pill.composed:not([data-finish]):not([data-theme=light]){--accent:#ff8eb6}
+#pill.composed[data-backdrop=full]:not([data-text=off]) #barGlow[src]{opacity:.24}
+#pill.composed[data-jacket=record] #jacketDisc{display:block;position:absolute;left:6px;top:-8%;height:116%;aspect-ratio:856/652;background:url(../mobile/android/res/drawable-nodpi/record_base.png) center/contain no-repeat;pointer-events:none}
+#pill.composed #barReturn{position:relative;width:auto;aspect-ratio:1;height:74%;border-radius:4px}
+#pill.composed:not(.transport,:hover,.panelHover,:has(:focus-visible)) :is(#barMini,#barMedia,#barSound,#barLevel),
+#pill.composed:not(:hover,.panelHover,:has(:focus-visible))[data-jacket=none] #barReturn{opacity:0}
+#pill.composed :is(button,#barMedia,#barLevel,#islandFace){transition:opacity .14s}
+#pill.composed:is(:hover,.panelHover,:has(:focus-visible)) #islandFace{opacity:0}
+#pill.composed:is(:hover,.panelHover,:has(:focus-visible)) #barGlow[src]{opacity:.18!important}
+#pill.composed[data-wave=meter]:not([data-text=off]) #islandWave i:nth-child(even){display:none}
+@container (width < 145px){
+  #pill.composed:not([data-text=off]) #islandWave i:nth-child(even){display:none}
+  #pill.composed:not([data-text=off]) #islandWave i{width:6%}
+}
+
+#pill.composed[data-jacket=record] #barReturn{margin-right:calc(var(--pill-height,32px)*.5)}
+#pill.composed.transport[data-jacket=none] #barReturn{display:none}
+#pill.composed.transport[data-backdrop=full] #barGlow[src]{opacity:.34}
+#pill.composed #islandText{padding:0;text-align:left;width:auto}
+#pill.composed.transport[data-wave=off].waveDisabled #barMini{display:none}
+@container (max-width:145px){
+  #pill.composed[data-jacket=record] #barMini{width:14px;margin:0}
+  #pill.composed[data-jacket=record] #barSound{width:16px}
+}
+
+/* Measure the real panel slot after padding. Reserve extra space for the record. */
+#pill #barLike{display:none;width:20px;flex-shrink:0}
+#pill #barLike[aria-pressed=true]{color:var(--pink)}
+#pill #barLike[aria-pressed=true] svg{fill:currentColor}
+@container (min-width:146px){
+  #pill:not(.composed[data-jacket=record]):is(:hover,.panelHover):has(#barLevel[hidden]) #barLike{display:flex}
+}
+@container (min-width:178px){
+  #pill.composed[data-jacket=record]:is(:hover,.panelHover):has(#barLevel[hidden]) #barLike{display:flex}
+}
+#pill.island:is([data-theme=duet],[data-theme=caption]) #barGlow{mask-image:linear-gradient(90deg,black 18%,#0002 43%,transparent 62%)}
+
+#roots .missingCharts ol{padding:0 6px 0 0;margin:3px 0;max-height:36vh;overflow:auto;list-style:none;user-select:text}
+#roots .missingCharts li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;padding:10px 0;border-top:1px solid var(--line)}
+#roots .missingCharts li>*{grid-column:1;overflow-wrap:anywhere}
+#roots .missingCharts li b{color:var(--text,#faf7fc)}
+#roots .missingCharts li small{color:#ffb0ca}
+#roots .missingCharts li button{grid-area:1/2/4/3;align-self:center}
+#roots .missingCharts button{padding:5px 8px;font-size:12px}
+
+#web .mapActions{display:flex;gap:8px;flex-wrap:wrap}
+#web .mapActions button{color:inherit;flex:1 1 165px;white-space:nowrap;gap:7px;background:#ffffff0d;border:1px solid var(--line);border-radius:10px;padding:12px}
+#web .mapActions button:hover{border-color:var(--pink)}
+#mapJobs{overflow:auto;max-height:30vh}
+#mapJobs article{margin-top:12px;border-top:1px solid var(--line);padding:10px 0;display:grid;gap:5px;overflow-wrap:anywhere}
+#mapJobs small{color:var(--muted)}
+#mapJobs progress{width:100%;height:6px;accent-color:var(--pink)}

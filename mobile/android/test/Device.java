@@ -12,6 +12,37 @@ import java.util.zip.*;
 public final class Device extends Instrumentation {
     private final String[] titles = {"Snow", "Midnight Loop", "星の海", "Northern Lights", "Cold Rain", "Afterglow", "Spring"};
     private final String[] artists = {"Wave", "Luma", "Aoi", "Signal", "Iris", "July", "Wave"};
+    private void expandOverlay(Library app){
+        runOnMainSync(()->{
+            if(app.player.overlay.findViewWithTag("next")==null)
+                app.player.overlay.findViewWithTag("grip").performClick();
+            if(app.player.overlay.findViewWithTag("next")==null)throw new AssertionError("Overlay did not expand");
+        });
+    }
+    private void captureSettings(Dialog dialog,String name)throws IOException{
+        captureWindow(dialog.getWindow(),name);
+    }
+    private void captureWindow(android.view.Window window,String name)throws IOException{
+        waitForIdleSync();
+        SystemClock.sleep(500);
+        android.graphics.Bitmap[] image=new android.graphics.Bitmap[1];
+        runOnMainSync(()->{
+            android.view.View v=window.getDecorView();
+            image[0]=android.graphics.Bitmap.createBitmap(v.getWidth(),v.getHeight(),android.graphics.Bitmap.Config.ARGB_8888);
+            v.draw(new android.graphics.Canvas(image[0]));
+        });
+        try(FileOutputStream file=new FileOutputStream(new File(getTargetContext().getExternalFilesDir(null),name+".jpg"))){
+            image[0].compress(android.graphics.Bitmap.CompressFormat.JPEG,96,file);
+        }finally{image[0].recycle();}
+    }
+    private int waveHash(Player player){
+        android.view.View v=player.overlay.findViewWithTag("island-wave");
+        android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(v.getWidth(),v.getHeight(),android.graphics.Bitmap.Config.ARGB_8888);
+        v.draw(new android.graphics.Canvas(b));
+        int[] pixels=new int[b.getWidth()*b.getHeight()];
+        b.getPixels(pixels,0,b.getWidth(),0,0,b.getWidth(),b.getHeight());
+        b.recycle();return java.util.Arrays.hashCode(pixels);
+    }
     private void capture(String name) throws IOException {
         if(!name.startsWith("visualizer"))waitForIdleSync();
         SystemClock.sleep(850);
@@ -47,7 +78,7 @@ public final class Device extends Instrumentation {
         until("playback",()->app.player!=null&&app.player.ready&&app.player.position()>100);
         capture("downloaded");
         runOnMainSync(()->{
-            for(int i=0;i<4;i++){
+            for(int i=0;i<6;i++){
                 android.widget.TextView tab=h.getWindow().getDecorView().findViewWithTag("filter-"+i);
                 if(tab.getLayout()!=null&&tab.getLayout().getEllipsisCount(0)!=0)
                     throw new AssertionError("Truncated library filter "+tab.getText());
@@ -152,9 +183,81 @@ public final class Device extends Instrumentation {
         login.edit().remove("id").remove("name").apply();
     }
 
+    private void checkGraphite(Home h,Library app)throws IOException{
+        captureWindow(h.getWindow(),"graphite-library");
+        Dialog[] dialogs=new Dialog[2];
+        waitForIdleSync();
+        runOnMainSync(()->{
+            android.view.ViewGroup host=h.getWindow().getDecorView().findViewWithTag("mini-info");
+            android.widget.TextView brand=h.getWindow().getDecorView().findViewWithTag("home-brand");
+            if(brand==null||!"osu!wave".contentEquals(brand.getText())||
+                brand.getPaint().measureText("osu!wave")+brand.getCompoundPaddingLeft()+brand.getCompoundPaddingRight()>brand.getWidth())
+                throw new AssertionError("Missing or clipped home logo");
+            if(h.tablet==null&&brand.getWidth()>=Home.dp(h,120)&&brand.getTextSize()<Home.dp(h,19))
+                throw new AssertionError("Undersized phone logo");
+            if(h.tablet!=null){
+                if(host!=null)throw new AssertionError("Duplicate tablet transport");
+            }else{
+                if(host==null||host.getChildCount()!=2||host.getWidth()<=0||
+                    !app.player.track.title.contentEquals(((android.widget.TextView)host.getChildAt(0)).getText())||
+                    !app.player.track.artist.contentEquals(((android.widget.TextView)host.getChildAt(1)).getText()))
+                    throw new AssertionError("Missing mini player title or artist");
+            }
+            java.util.List<String> titles=new java.util.ArrayList<>();
+            java.util.List<Runnable> taps=new java.util.ArrayList<>();
+            for(int key:new int[]{R.string.stream_pc,R.string.pc_qr,R.string.cloud_music,R.string.pc_restore,R.string.pc_profile,R.string.pc_discover,R.string.pc_forget}){
+                titles.add(Words.t(key));taps.add(()->{});
+            }
+            dialogs[0]=WaveUI.hub(h,"Wave",1,titles,taps);
+        });
+        captureSettings(dialogs[0],"graphite-connect");
+        runOnMainSync(()->{
+            android.widget.ScrollView scroll=(android.widget.ScrollView)((android.view.ViewGroup)dialogs[0].findViewById(android.R.id.content)).getChildAt(0);
+            android.view.ViewGroup menu=(android.view.ViewGroup)scroll.getChildAt(0);
+            if(menu.getChildAt(0).getTop()>Home.dp(h,8))throw new AssertionError("Connect header is not at top");
+            if(scroll.isVerticalScrollBarEnabled()||scroll.canScrollVertically(1))throw new AssertionError("Connect does not fit");
+            dialogs[0].dismiss();h.sleeve.expand();
+        });
+        if(h.tablet==null)captureSettings(h.sleeve.dialog,"graphite-player");
+        runOnMainSync(()->{
+            if(h.tablet!=null){
+                if(h.sleeve.dialog!=null)throw new AssertionError("Unexpected phone player on tablet");
+                android.view.ViewGroup deck=h.tablet.findViewWithTag("tablet-deck");
+                android.view.View jacket=deck.getChildAt(1);
+                if(!deck.getChildAt(0).isShown()||jacket.getWidth()!=jacket.getHeight()||jacket.getRight()>=deck.getWidth())
+                    throw new AssertionError("Expected separate square jacket and visible record");
+            }else{
+                android.view.View root=h.sleeve.dialog.getWindow().getDecorView();
+                android.view.ViewGroup tray=root.findViewWithTag("player-tools");
+                int[] pos=new int[2];int y=-1;
+                for(int i=0;i<4;i++){
+                    ((android.view.ViewGroup)tray.getChildAt(i)).getChildAt(0).getLocationInWindow(pos);
+                    if(i>0&&pos[1]!=y)throw new AssertionError("Tool alignment");
+                    y=pos[1];
+                }
+            }
+            dialogs[1]=h.sleeve.speedSheet(app.player);
+            dialogs[1].getWindow().getDecorView().findViewWithTag("Nightcore").performClick();
+        });
+        captureSettings(dialogs[1],"graphite-mods");
+        runOnMainSync(()->{
+            if(!dialogs[1].getWindow().getDecorView().findViewWithTag("Nightcore").isSelected())throw new AssertionError("Preset selection");
+            dialogs[1].dismiss();app.player.rate(1);dialogs[1]=h.sleeve.mixerSheet(app.player);
+        });
+        captureSettings(dialogs[1],"graphite-mixer");
+        runOnMainSync(()->{
+            dialogs[1].dismiss();if(h.sleeve.dialog!=null)h.sleeve.dialog.dismiss();
+        });
+    }
+    private boolean catalogCheck,islandCheck;
     private boolean verifyUpgrade,screensOnly,absolute,showUpdate,roomOnly;
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
+        catalogCheck=b!=null&&"yes".equals(b.getString("catalog"));
+        islandCheck=b!=null&&"yes".equals(b.getString("island"));
+        fastArt=b!=null&&"yes".equals(b.getString("fastArt"));
+        coverCheck=b!=null&&"yes".equals(b.getString("cover"));
+        playlistCheck=b!=null&&"yes".equals(b.getString("playlist"));
         roomOnly=b!=null&&"only".equals(b.getString("room"));
         screensOnly=b!=null&&"yes".equals(b.getString("screens"));
         showUpdate=b!=null&&"yes".equals(b.getString("update"));
@@ -321,8 +424,8 @@ public final class Device extends Instrumentation {
         };
         java.lang.reflect.Field connection=WaveConnect.class.getDeclaredField("link");
         connection.setAccessible(true);connection.set(pc,link);
-        java.lang.reflect.Method method=WaveConnect.class.getDeclaredMethod("readCatalog",ConnectLink.class,boolean.class);
-        method.setAccessible(true);method.invoke(pc,link,false);
+        java.lang.reflect.Method method=WaveConnect.class.getDeclaredMethod("readCatalog",ConnectLink.class,boolean.class,boolean.class);
+        method.setAccessible(true);method.invoke(pc,link,false,true);
         until("paired catalog",()->app.connectedPC==pc);
         org.json.JSONObject ref=new org.json.JSONObject().put("setId",777).put("mapId",778).put("title","Paired recording").put("artist","Test");
         org.json.JSONObject frame=new org.json.JSONObject().put("song",ref).put("time",7).put("duration",30)
@@ -432,6 +535,17 @@ public final class Device extends Instrumentation {
         runOnMainSync(event);
         until("room missing",()->room[0].position()==-1);
         capture("listening-room");
+        value.put("canStream",true).put("directState","live");
+        value.getJSONObject("now").put("time",7).getJSONObject("song").put("title","Remote fixture");
+        runOnMainSync(event);
+        until("direct room player",()->app.player.playing&&app.player.ready&&app.player.track.title.equals("Remote fixture")&&app.player.position()==7000);
+        runOnMainSync(()->app.player.toggle());
+        until("direct guest pause",()->!app.player.playing);
+        runOnMainSync(()->app.player.toggle());
+        runOnMainSync(event);
+        until("direct guest resume",()->app.player.playing);
+        value.put("canStream",false).put("directState","off");
+        runOnMainSync(event);
         if(roomOnly){pairedSong(app,track,room[0]);manualRoomImport(app,track,room[0]);}
         runOnMainSync(room[0]::startSync);
         until("live guest",()->app.player.playing&&room[0].playing());
@@ -456,6 +570,7 @@ public final class Device extends Instrumentation {
         SystemClock.sleep(4300);
         until("guest playing in background",()->app.player.playing&&app.player.position()>start[0]+3800);
         capture("room-overlay");
+        expandOverlay(app);
         runOnMainSync(()->app.player.overlay.findViewWithTag("next").performClick());
         SystemClock.sleep(850);
         runOnMainSync(()->app.player.overlay.findViewWithTag("previous").performClick());
@@ -475,6 +590,7 @@ public final class Device extends Instrumentation {
         runOnMainSync(()->{room[0].destroy();app.home.room=null;});
         until("guest service stopped",()->app.player==null&&app.activeRoom==null);
     }
+    private boolean playlistCheck,coverCheck,fastArt;
     @Override public void onStart() {
         Bundle result = new Bundle();
         try {
@@ -529,6 +645,33 @@ public final class Device extends Instrumentation {
             Home activity = (Home)startActivitySync(new Intent(getTargetContext(),Home.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             Library app = (Library)activity.getApplication();
             until("launch",() -> !app.busy && app.visible);
+            if(catalogCheck){
+                java.lang.reflect.Field status=Home.class.getDeclaredField("catalogStatus"),spinner=Home.class.getDeclaredField("librarySpinner"),opening=Home.class.getDeclaredField("openingSaved");
+                status.setAccessible(true);spinner.setAccessible(true);opening.setAccessible(true);
+                android.widget.TextView label=(android.widget.TextView)status.get(activity);
+                android.view.View wheel=(android.view.View)spinner.get(activity);
+                opening.setBoolean(activity,true);
+                runOnMainSync(()->{
+                    activity.catalogLoading(true);activity.catalogStep(500,8350);
+                    if(!label.getText().toString().contains("500 / 8350"))throw new AssertionError("count");
+                    activity.catalogReady(false);
+                    if(wheel.getVisibility()!=android.view.View.GONE||label.getVisibility()!=android.view.View.GONE)throw new AssertionError("stale spinner");
+                });
+                Room sample=new Room(activity,app);
+                java.lang.reflect.Field profile=Room.class.getDeclaredField("account"),dialog=Room.class.getDeclaredField("dialog");
+                profile.setAccessible(true);dialog.setAccessible(true);
+                profile.set(sample,new org.json.JSONObject().put("id",1234567).put("username","Sample"));
+                runOnMainSync(sample::show);
+                captureSettings((Dialog)dialog.get(sample),"profile140");
+                runOnMainSync(sample::destroy);
+                runOnMainSync(()->activity.getWindow().getDecorView().findViewWithTag("filter-0").performClick());
+                captureWindow(activity.getWindow(),"filters142");
+                PlaylistGrid[] sheet=new PlaylistGrid[1];
+                runOnMainSync(()->{sheet[0]=new PlaylistGrid(activity,app,id->{},()->{});sheet[0].show();});
+                captureWindow(sheet[0].getWindow(),"lists142");
+                runOnMainSync(sheet[0]::dismiss);
+                result.putString("result","PASS catalog count and interrupted saved list, tablet="+(activity.tablet!=null));finish(Activity.RESULT_OK,result);return;
+            }
             if(screensOnly && !showUpdate){
                 capture("intro");
                 for(int variant:new int[]{1,2,0}){
@@ -544,6 +687,283 @@ public final class Device extends Instrumentation {
                 });
             }
             byte[] data = fixture();
+            if(coverCheck){
+                android.graphics.Bitmap picture=android.graphics.Bitmap.createBitmap(1600,900,android.graphics.Bitmap.Config.ARGB_8888);
+                picture.eraseColor(0xffcc6699);
+                ByteArrayOutputStream png=new ByteArrayOutputStream();
+                picture.compress(android.graphics.Bitmap.CompressFormat.PNG,100,png);
+                byte[] original=png.toByteArray();
+                java.util.Map<String,Maps.Source> files=new java.util.HashMap<>();
+                files.put("bg.png",()->new ByteArrayInputStream(original));
+                files.put("song.wav",()->new ByteArrayInputStream("sound".getBytes()));
+                files.put("a.osu",()->new ByteArrayInputStream(("[General]\nAudioFilename: song.wav\n[Events]\n0,0,\"bg.png\",0,0").getBytes()));
+                File dir=new File(app.getCacheDir(),"test-"+System.nanoTime());
+                if(!dir.mkdir())throw new AssertionError();
+                Maps.Track track=Maps.charts(files,dir,Library.chartArt,new Maps.ImportReport()).get(0);
+                File saved=Library.background(dir,track.file);
+                if(saved==null||!java.util.Arrays.equals(original,java.nio.file.Files.readAllBytes(saved.toPath())))throw new AssertionError("Original bytes");
+                files.put("song.wav",()->new ByteArrayInputStream("compact".getBytes()));
+                files.put("a.osu",()->new ByteArrayInputStream(("[General]\nWaveCompact:1\nAudioFilename: song.wav\n[Events]\n0,0,\"bg.png\",0,0").getBytes()));
+                Maps.Track compact=Maps.charts(files,dir,Library.chartArt,new Maps.ImportReport()).get(0);
+                if(Library.background(dir,compact.file)!=null)throw new AssertionError("Compact export");
+                ByteArrayOutputStream tiny=new ByteArrayOutputStream();
+                android.graphics.Bitmap.createScaledBitmap(picture,320,180,true).compress(android.graphics.Bitmap.CompressFormat.PNG,100,tiny);
+                Library.chartArt.original(()->new ByteArrayInputStream(tiny.toByteArray()),new File(dir,compact.file+".jpg"));
+                if(Library.background(dir,compact.file)!=null)throw new AssertionError("Thumbnail export");
+                File download=new File(dir,"received.part");
+                java.nio.file.Files.write(download.toPath(),original);
+                if(!Library.adoptBackground(dir,compact.file,download)||
+                    !java.util.Arrays.equals(original,java.nio.file.Files.readAllBytes(Library.background(dir,compact.file).toPath()))
+                    ||Library.adoptBackground(dir,compact.file,download))throw new AssertionError("Connect background");
+                runOnMainSync(()->{
+                    Capsule originalStyle=new Capsule(activity),island=new Capsule(activity);
+                    android.graphics.Bitmap sheet=android.graphics.Bitmap.createBitmap(1296,480,android.graphics.Bitmap.Config.ARGB_8888);
+                    sheet.eraseColor(0xff41414b);
+                    android.graphics.Canvas canvas=new android.graphics.Canvas(sheet);
+                    for(int mode=1;mode<=3;mode++)for(int size=0;size<=2;size++){
+                        island.layout=mode;island.size=size;island.save();
+                        Capsule restored=new Capsule(activity);
+                        if(restored.design()!=mode||restored.size!=size)throw new AssertionError("Island settings");
+                        android.view.View bar=restored.compact(activity,null,true);
+                        int w=Home.dp(activity,restored.compactWidth()),h=Home.dp(activity,restored.compactHeight());
+                        bar.measure(android.view.View.MeasureSpec.makeMeasureSpec(w,1073741824),android.view.View.MeasureSpec.makeMeasureSpec(h,1073741824));
+                        bar.layout(0,0,w,h);
+                        android.view.View toggle=bar.findViewWithTag("toggle"),grip=bar.findViewWithTag("grip");
+                        if(toggle.getRight()!=w||toggle.getWidth()!=h||toggle.getLeft()!=grip.getRight())throw new AssertionError("Island controls");
+                        canvas.save();canvas.translate((mode-1)*432+216,80+size*160);
+                        float scale=3f/activity.getResources().getDisplayMetrics().density;
+                        canvas.scale(scale,scale);canvas.translate(-w/2f,-h/2f);bar.draw(canvas);canvas.restore();
+                    }
+                    originalStyle.save();
+                    try(FileOutputStream file=new FileOutputStream(new File(activity.getExternalFilesDir(null),"islands.png"))){
+                        sheet.compress(android.graphics.Bitmap.CompressFormat.PNG,100,file);
+                    }catch(IOException e){throw new AssertionError(e);}
+                    WaveUI.PlayerCover view=new WaveUI.PlayerCover(activity);
+                    android.widget.FrameLayout layout=WaveUI.deck(activity,view,300);
+                    view.setImageBitmap(picture);
+                    int exact=android.view.View.MeasureSpec.EXACTLY;
+                    for(boolean fit:new boolean[]{false,true,false}){
+                        prefs.edit().putBoolean("originalCover",fit).apply();
+                        WaveUI.styleDeck(activity,layout,view,300);
+                        layout.measure(android.view.View.MeasureSpec.makeMeasureSpec(420,exact),android.view.View.MeasureSpec.makeMeasureSpec(300,exact));
+                        if(view.getMeasuredWidth()!=(fit?420:300)||view.getMeasuredHeight()!=(fit?236:300))throw new AssertionError("Aspect ratio");
+                    }
+                });
+                result.putString("result","PASS 9 island layouts, settings, PNG exact bytes, fit and square");finish(Activity.RESULT_OK,result);return;
+            }
+            if(islandCheck){
+                Capsule initial=new Capsule(activity);initial.clearParts();initial.save();
+                runOnMainSync(()->{
+                    Capsule style=new Capsule(activity);
+                    android.graphics.Bitmap sheet=android.graphics.Bitmap.createBitmap(1320,1360,android.graphics.Bitmap.Config.ARGB_8888);
+                    sheet.eraseColor(0xff34343b);
+                    android.graphics.Canvas canvas=new android.graphics.Canvas(sheet);
+                    for(int i=0;i<24;i++){
+                        boolean open=i>=15;
+                        style.layout=open?4:4+i/3;style.size=i%3;style.motion=1;
+                        style.transport=open?1+(i-15)/3:0;style.save();
+                        Capsule restored=new Capsule(activity);
+                        if(restored.layout!=style.layout||restored.size!=style.size||restored.transport!=style.transport)
+                            throw new AssertionError("Style persistence");
+                        android.view.View v=open?new Island(activity,restored,null,true,true):restored.compact(activity,null,true);
+                        int w=Home.dp(activity,open?restored.openWidth():restored.compactWidth());
+                        int h=Home.dp(activity,open?restored.openHeight():restored.compactHeight());
+                        v.measure(android.view.View.MeasureSpec.makeMeasureSpec(w,1073741824),android.view.View.MeasureSpec.makeMeasureSpec(h,1073741824));
+                        v.layout(0,0,w,h);
+                        if(v.findViewWithTag("grip")==null||open!=(v.findViewWithTag("toggle")!=null))
+                            throw new AssertionError("Control visibility");
+                        float scale=(open?2f:3f)/activity.getResources().getDisplayMetrics().density;
+                        canvas.save();canvas.translate((i%3)*440+220,(i/3)*170+85);
+                        canvas.scale(scale,scale);canvas.translate(-w/2f,-h/2f);v.draw(canvas);canvas.restore();
+                    }
+                    try(FileOutputStream file=new FileOutputStream(new File(activity.getExternalFilesDir(null),"islands113.png"))){
+                        sheet.compress(android.graphics.Bitmap.CompressFormat.PNG,100,file);
+                    }catch(IOException e){throw new AssertionError(e);}
+                    style.layout=4;style.transport=0;style.size=1;style.clearParts();
+                    for(int i=0;i<36;i++){
+                        style.frame=i%3;style.backdrop=i/3%3;style.jacket=i/9%3;
+                        style.labels=i/4%3;style.wave=i%4;style.finish=i%5;style.save();
+                        Capsule restored=new Capsule(activity);
+                        if(restored.frame!=style.frame||restored.backdrop!=style.backdrop||restored.jacket!=style.jacket||
+                           restored.wave!=style.wave||restored.labels!=style.labels||restored.finish!=style.finish)
+                            throw new AssertionError("Lost capsule option");
+                        android.view.View v=restored.compact(activity,null,true);
+                        if((v.findViewWithTag("island-wave")!=null)!=(style.wave>0))throw new AssertionError("Wave toggle");
+                        int w=Home.dp(activity,style.compactWidth()),h=Home.dp(activity,style.compactHeight());
+                        v.measure(1073741824|w,1073741824|h);v.layout(0,0,w,h);
+                        android.graphics.Bitmap tile=android.graphics.Bitmap.createBitmap(w,h,android.graphics.Bitmap.Config.ARGB_8888);
+                        v.draw(new android.graphics.Canvas(tile));
+                        if((android.graphics.Color.alpha(tile.getPixel(0,0))>128)!=(style.frame==2))throw new AssertionError("Unexpected corner "+i);
+                        tile.recycle();
+                    }
+                    style.clearParts();style.save();
+                    activity.design.settings();
+                });
+                captureSettings(activity.design.panel,"main-settings");
+                runOnMainSync(()->activity.design.panel.getWindow().getDecorView().findViewWithTag("capsule").performClick());
+                captureSettings(activity.options,"island-settings");
+                runOnMainSync(()->{
+                    android.view.View root=activity.options.getWindow().getDecorView();
+                    for(int id:new int[]{R.string.part_round,R.string.theme,R.string.part_record,R.string.island_progress,R.string.island_titleartist}){
+                        android.view.View choice=root.findViewWithTag(id==R.string.island_titleartist?"part-text-2":Words.t(id));
+                        if(choice==null||!choice.performClick())throw new AssertionError("Missing constructor button "+id);
+                    }
+                    Capsule edited=new Capsule(activity);
+                    if(edited.labels!=2||edited.wave!=2||edited.jacket!=2||edited.backdrop!=0||edited.frame!=1)
+                        throw new AssertionError("Independent settings "+edited.frame+" "+edited.backdrop+" "+edited.jacket+" "+edited.wave+" "+edited.labels);
+                    android.widget.ScrollView scroll=root.findViewWithTag("island-settings-scroll");
+                    android.view.View target=root.findViewWithTag(Words.t(R.string.part_round));
+                    scroll.post(()->scroll.scrollTo(0,((android.view.View)target.getParent()).getTop()-Home.dp(activity,55)));
+                });
+                captureSettings(activity.options,"builder134");
+                for(int state=0;state<2;state++){
+                    runOnMainSync(()->{
+                        android.widget.FrameLayout preview=activity.options.getWindow().getDecorView().findViewWithTag("island-preview");
+                        android.view.View left=(android.view.View)preview.getParent();
+                        boolean phone=activity.getResources().getConfiguration().smallestScreenWidthDp<600;
+                        if(!phone&&Math.abs(preview.getTop()+preview.getBottom()-left.getHeight())>1)
+                            throw new AssertionError("Off-center left column");
+                        android.widget.ScrollView settings=activity.options.getWindow().getDecorView().findViewWithTag("island-settings-scroll");
+                        int[] location=new int[2];
+                        settings.getLocationInWindow(location);
+                        if(location[1]+settings.getHeight()!=settings.getRootView().getHeight())
+                            throw new AssertionError("Settings do not reach window bottom");
+                        settings.scrollTo(0,settings.getChildAt(0).getHeight());
+                        if(phone&&(preview.getTop()!=0||preview.getWidth()!=settings.getWidth()||settings.getTop()<left.getBottom()||
+                            preview.getWidth()<=preview.getHeight()||left.findViewWithTag("island-preview-action").getWidth()!=preview.getWidth()))
+                            throw new AssertionError("Phone preview, action and controls must stack at full width");
+                        if(preview.getWidth()==0||!phone&&preview.getWidth()!=preview.getHeight())
+                            throw new AssertionError("Expected square Vinyl preview");
+                        android.view.View v=preview.getChildAt(0);
+                        if(Math.abs(2*v.getX()+v.getWidth()*v.getScaleX()-preview.getWidth())>1||
+                            Math.abs(2*v.getY()+v.getHeight()*v.getScaleY()-preview.getHeight())>1)
+                            throw new AssertionError("Off-center preview");
+                        preview.performClick();
+                    });
+                    waitForIdleSync();
+                }
+                runOnMainSync(()->{activity.options.dismiss();app.work(()->app.importArchive(()->new ByteArrayInputStream(data),"1/1",false,0));});
+                until("local songs",()->!app.busy&&app.tracks.size()>1);
+                runOnMainSync(()->activity.playTracks(new java.util.ArrayList<>(app.tracks.values()),0));
+                until("playing",()->app.player!=null&&app.player.ready&&app.player.playing);
+                checkGraphite(activity,app);
+                if(activity.tablet==null){
+                    runOnMainSync(()->{prefs.edit().putBoolean("originalCover",true).apply();activity.sleeve.expand();});
+                    waitForIdleSync();
+                    captureSettings(activity.sleeve.dialog,"graphite-original");
+                    runOnMainSync(()->{
+                        android.view.View root=activity.sleeve.dialog.getWindow().getDecorView();
+                        android.view.ViewGroup deck=root.findViewWithTag("cover-column");
+                        if(deck.getWidth()<root.getWidth()-2)throw new AssertionError("Original cover has gutters");
+                        activity.sleeve.dialog.dismiss();prefs.edit().putBoolean("originalCover",false).apply();
+                    });
+                }
+                runOnMainSync(()->activity.startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
+                until("background",()->!app.visible);
+                until("system artwork",()->{
+                    for(android.service.notification.StatusBarNotification entry:app.getSystemService(android.app.NotificationManager.class).getActiveNotifications()){
+                        android.app.Notification note=entry.getNotification();
+                        android.media.session.MediaSession.Token token=note.extras.getParcelable(android.app.Notification.EXTRA_MEDIA_SESSION);
+                        if(token==null||note.getLargeIcon()==null)continue;
+                        android.media.MediaMetadata meta=new android.media.session.MediaController(app,token).getMetadata();
+                        if(meta==null)continue;
+                        android.graphics.Bitmap cover=meta.getBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART);
+                        if(cover!=null&&cover.getWidth()==cover.getHeight()&&cover.getWidth()<=384
+                            &&meta.getDescription().getIconBitmap()!=null)return true;
+                    }
+                    return false;
+                });
+                for(int m=-1;m<=2;m++){
+                    int mode=m;
+                    runOnMainSync(()->{
+                        prefs.edit().putBoolean("overlay",mode>=0).putInt("islandMotion",Math.max(0,mode)).putInt("islandPartWave",mode+1).apply();
+                        app.player.overlay();
+                    });
+                    SystemClock.sleep(650);
+                    int[] pos=new int[2],hash=new int[2];
+                    runOnMainSync(()->{
+                        pos[0]=app.player.position();
+                        if(mode>=0){
+                            android.view.View island=app.player.overlay;
+                            int[] xy=new int[2];island.getLocationOnScreen(xy);
+                            if(Math.abs(2*xy[0]+island.getWidth()-app.getResources().getDisplayMetrics().widthPixels)>1)
+                                throw new AssertionError("Off-center overlay");
+                            hash[0]=waveHash(app.player);
+                        }
+                        if(mode>=0&&(app.player.overlay==null||app.player.overlay.findViewWithTag("island-wave")==null))
+                            throw new AssertionError("Wave missing");
+                    });
+                    long start=SystemClock.elapsedRealtime(),cpu=android.os.Process.getElapsedCpuTime();
+                    SystemClock.sleep(4100);
+                    long used=android.os.Process.getElapsedCpuTime()-cpu,elapsed=SystemClock.elapsedRealtime()-start;
+                    runOnMainSync(()->{
+                        pos[1]=app.player.position();
+                        if(mode>=0)hash[1]=waveHash(app.player);
+                    });
+                    if(mode>=0&&(hash[0]==hash[1])!=(mode==0))throw new AssertionError("Unexpected motion "+mode);
+                    if(Math.abs(pos[1]-pos[0]-elapsed)>400)throw new AssertionError("Playback timing");
+                    result.putString("mode"+mode,"cpu="+used+" wall="+elapsed+" playback="+(pos[1]-pos[0]));
+                }
+                expandOverlay(app);
+                runOnMainSync(()->app.player.overlay.findViewWithTag("toggle").performClick());
+                until("pause",()->!app.player.playing);
+                runOnMainSync(()->app.player.overlay.findViewWithTag("toggle").performClick());
+                until("resume",()->app.player.playing);
+                until("collapse",()->app.player.overlay.findViewWithTag("island-wave")!=null);
+                runOnMainSync(()->app.player.overlay.findViewWithTag("grip").performLongClick());
+                runOnMainSync(()->app.player.overlay.findViewWithTag("hide").performClick());
+                until("hide",()->app.player.overlay==null&&app.player.playing);
+                runOnMainSync(()->app.player.stopSelf());
+                result.putString("result","PASS 24 layouts, background playback, pause/resume, collapse and hide");
+                finish(Activity.RESULT_OK,result);return;
+            }
+            if(fastArt){
+                runOnMainSync(()->app.work(()->app.importArchive(()->new ByteArrayInputStream(data),"1/1",false,0)));
+                until("songs",()->!app.busy&&app.tracks.size()>2);
+                java.util.List<Maps.Track> songs=new java.util.ArrayList<>(app.tracks.values());
+                songs.removeIf(song->MapArt.localPreview(app,song)==null);
+                if(songs.size()<3)throw new AssertionError("Missing test art");
+                runOnMainSync(()->activity.playTracks(songs,0));
+                until("player",()->app.player!=null&&app.player.playing&&app.player.ready);
+                for(int i=0;i<18;i++){
+                    runOnMainSync(()->{
+                        app.player.move(1);
+                        Maps.Track selected=app.player.track;
+                        android.graphics.Bitmap cached=MapArt.cached(selected);
+                        if(cached==null||activity.sleeve.artwork()!=cached)throw new AssertionError("Preview missing on switch "+selected.title);
+                        android.widget.ImageView mini=activity.sleeve.miniImage();
+                        activity.sleeve.bindMini(mini);
+                        if(((android.graphics.drawable.BitmapDrawable)mini.getDrawable()).getBitmap()!=cached)
+                            throw new AssertionError("Wrong mini image");
+                    });
+                    SystemClock.sleep(55);
+                }
+                until("settled",()->app.player.ready&&app.player.playing);
+                SystemClock.sleep(700);
+                android.graphics.Bitmap expected=MapArt.cover(app,app.player.track,true);
+                runOnMainSync(()->{
+                    if(expected==null||!expected.sameAs(activity.sleeve.artwork()))throw new AssertionError("Stale full image");
+                });
+                result.putString("result","PASS 18 fast switches, mini preview, final poster "+(activity.tablet==null?"phone":"tablet"));
+                finish(Activity.RESULT_OK,result);return;
+            }
+            if(playlistCheck){
+                runOnMainSync(()->app.work(()->app.importArchive(()->new ByteArrayInputStream(data),"1/1",false,0)));
+                until("local songs",()->!app.busy&&app.tracks.size()>1);
+                java.util.List<Maps.Track> songs=new java.util.ArrayList<>(app.tracks.values());
+                runOnMainSync(()->app.addImported(0,"Loop",java.util.Arrays.asList(songs.get(1),songs.get(0))));
+                until("playlist",()->!app.busy&&app.rows.size()==2&&app.selected>0);
+                if(!songs.get(1).file.equals(app.rows.get(0).file))throw new AssertionError("Order");
+                runOnMainSync(()->app.home.playTracks(app.rows,1));
+                until("last track",()->app.player!=null&&app.player.playing&&app.player.ready);
+                runOnMainSync(()->{
+                    app.player.shuffle=true;app.player.cycleRepeat();
+                    if(!app.player.repeatAll||app.player.shuffle)throw new AssertionError("Ordered mode");
+                    app.player.seek(app.player.duration()-200);
+                });
+                until("wrap",()->app.player!=null&&app.player.ready&&app.player.playing&&songs.get(1).file.equals(app.player.track.file));
+                result.putString("result","PASS ordered playlist wrap");finish(Activity.RESULT_OK,result);return;
+            }
             if(showUpdate){
                 runOnMainSync(()->app.work(()->app.importArchive(()->new ByteArrayInputStream(data),"1/1",false,0)));
                 until("update library",()->!app.busy&&!app.tracks.isEmpty()&&app.home.hasWindowFocus());
@@ -674,6 +1094,7 @@ public final class Device extends Instrumentation {
                         app.player.seek(10500);
                     });
                     capture(style+"-library");
+                    if(app.home.tablet==null){
                     runOnMainSync(()->app.home.sleeve.performClick());
                     until("decoded waveform",()->new File(app.getCacheDir(),"peaks2-"+app.player.track.file).length()==Peaks.COUNT);
                     byte[] peaks=java.nio.file.Files.readAllBytes(new File(app.getCacheDir(),"peaks2-"+app.player.track.file).toPath());
@@ -699,12 +1120,14 @@ public final class Device extends Instrumentation {
                         if(Math.abs(centers[0]+centers[4]-2*centers[2])>2||
                            Math.abs(centers[1]+centers[3]-2*centers[2])>2)throw new AssertionError("Transport alignment "+java.util.Arrays.toString(centers));
                         android.view.View repeat=transport.getChildAt(4);
-                        boolean was=app.player.repeatOne;
                         repeat.performClick();
-                        if(app.player.repeatOne==was)throw new AssertionError("Repeat action");
+                        if(!app.player.repeatAll||app.player.shuffle)throw new AssertionError("Repeat all");
+                        repeat.performClick();
+                        if(!app.player.repeatOne||app.player.repeatAll)throw new AssertionError("Repeat one");
                         repeat.performClick();
                     });
                     runOnMainSync(()->app.home.sleeve.dialog.dismiss());
+                    }
                     runOnMainSync(()->app.home.design.settings());
                     capture(style+"-settings");
                     runOnMainSync(()->app.home.design.panel.dismiss());
@@ -800,11 +1223,13 @@ public final class Device extends Instrumentation {
             checkControls(app);
             result.putString("wave_controls","centered in 3 sizes, inline and floating, solo and room");
             capture("player");
+            if(app.home.tablet==null){
             runOnMainSync(()->app.home.sleeve.performClick());
             until("expanded player",()->app.home.sleeve.dialog!=null&&app.home.sleeve.dialog.isShowing());
             capture("expanded");
             runOnMainSync(()->app.home.sleeve.dialog.dismiss());
             until("dismiss player",()->app.home.sleeve.dialog==null);
+            }
             for(String styleName:new String[]{"Vinyl","Classic","Wallpaper"}){
                 runOnMainSync(()->app.home.getWindow().getDecorView().findViewWithTag("settingsHome").performClick());
                 until("settings panel",()->app.home.design.panel!=null&&app.home.design.panel.isShowing());
@@ -848,14 +1273,12 @@ public final class Device extends Instrumentation {
             choose(app,R.string.floating);
             choose(app,R.string.small);
             choose(app,R.string.sakura);
-            choose(app,R.string.right);
             until("settings",() -> {
                 Capsule style=new Capsule(app);
-                return style.hidden && style.size==0 && style.position==100 && style.theme==3
+                return style.hidden && style.size==0 && style.theme==3
                     && app.getSharedPreferences("wave",0).getBoolean("overlay",false);
             });
             choose(app,R.string.inside);
-            choose(app,R.string.center);
             capture("settings");
             runOnMainSync(() -> app.home.options.dismiss());
             until("return from settings",() -> app.home.options==null && !new Capsule(app).hidden);
@@ -873,12 +1296,14 @@ public final class Device extends Instrumentation {
             until("overlay permission",() -> android.provider.Settings.canDrawOverlays(app));
             until("overlay",() -> app.player!=null && app.player.overlay!=null);
             capture("capsule");
+            runOnMainSync(()->app.player.fullIsland());
             runOnMainSync(()->app.player.overlay.findViewWithTag("heart").performClick());
             until("remove like in overlay",()->!app.liked(app.player.track));
             runOnMainSync(()->app.player.overlay.findViewWithTag("heart").performClick());
             until("add like in overlay",()->app.liked(app.player.track));
             until("background audio",() -> app.player!=null && app.player.position()>5100);
             sample(app,"overlay",result);
+            expandOverlay(app);
             runOnMainSync(() -> {
                 android.view.ViewGroup bar = (android.view.ViewGroup)app.player.overlay;
                 bar.findViewWithTag("next").performClick();
@@ -892,6 +1317,7 @@ public final class Device extends Instrumentation {
             runOnMainSync(() -> app.player.overlay.findViewWithTag("toggle").performClick());
             until("resume via overlay",() -> app.player.playing && app.player.position()>200);
             int[] atClose = new int[1];
+            runOnMainSync(()->app.player.fullIsland());
             runOnMainSync(() -> {
                 atClose[0] = app.player.position();
                 app.player.overlay.findViewWithTag("hide").performClick();

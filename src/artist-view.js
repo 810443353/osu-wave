@@ -103,18 +103,19 @@ function createArtistView({playlists,open}){
   // The dialog close event can run after an immediate back navigation.
   box.onclose=()=>{if(!box.open){rows.replaceChildren();entries=[]}}
 
-  // Pins lead the shelf without replacing the suggested artists.
+  // Keep the curated order stable when a listener adds a favorite.
   function gallery(root){
-    const choices=artists.shelf(pins)
+    const featured=artists.shelf([]),favorites=artists.shelf(pins).filter(row=>row.pinned)
     const heading=tag('div','','performerHeading')
-    heading.append(tag('h2',tr('Исполнители')))
-    const browse=tag('button','Featured Artists','browseArtists')
+    heading.append(tag('h2','Featured Artists'))
+    const browse=tag('button',tr('Все исполнители'),'browseArtists')
     browse.insertAdjacentHTML('beforeend',icon('chevron'))
     browse.onclick=()=>showDirectory()
     heading.append(browse)
-    const strip=tag('div','','performerShelf')
+    const strip=tag('div','','performerShelf featuredShelf')
+    const savedStrip=tag('div','','performerShelf favoriteShelf')
     const covers=new Map()
-    const targets=new Set(choices.map(t=>id(t.artist)))
+    const targets=new Set([...featured,...favorites].map(t=>id(t.artist)))
     for(const song of all){
       if(!song.cover||song.source==='превью'||journal.hidden(song))continue
       const k=id(song.artist||song.artistUnicode||'')
@@ -132,9 +133,9 @@ function createArtistView({playlists,open}){
       if(covers.size===targets.size)break
       remember(previewLikes[key])
     }
-    function draw(){
-      strip.replaceChildren()
-      for(const row of choices.slice(0,expanded?choices.length:8)){
+    function draw(container,choices){
+      container.replaceChildren()
+      for(const row of choices){
         const name=row.artist,b=tag('button','','performerTile')
         const disc=tag('span','','performerDisc'),cover=covers.get(id(name))
         disc.append(tag('b',name.slice(0,2)))
@@ -146,20 +147,28 @@ function createArtistView({playlists,open}){
         }
         b.append(disc,tag('span',name==='Imperial Circus Dead Decadence'?'ICDD':name))
         b.onclick=()=>open(row)
-        strip.append(b)
+        container.append(b)
       }
     }
-    root.append(heading,strip)
-    if(choices.length>8){
-      const toggle=tag('button',expanded?tr('Свернуть список'):tr('Все')+' ('+choices.length+')','expandArtists')
+    draw(strip,featured)
+    const savedHeading=tag('div','','performerHeading')
+    savedHeading.append(tag('h2',tr('Мои любимые артисты')))
+    root.append(heading,strip,savedHeading,savedStrip)
+    if(!favorites.length){
+      savedStrip.append(tag('p',tr('Нажмите звезду в профиле артиста, чтобы добавить его сюда.'),'emptyArtists'))
+      return
+    }
+    const drawFavorites=()=>draw(savedStrip,expanded?favorites:favorites.slice(0,8))
+    if(favorites.length>8){
+      const toggle=tag('button',expanded?tr('Свернуть список'):tr('Все')+' ('+favorites.length+')','expandArtists')
       toggle.onclick=()=>{
         expanded=!expanded
-        toggle.textContent=expanded?tr('Свернуть список'):tr('Все')+' ('+choices.length+')'
-        draw()
+        toggle.textContent=expanded?tr('Свернуть список'):tr('Все')+' ('+favorites.length+')'
+        drawFavorites()
       }
       root.append(toggle)
     }
-    draw()
+    drawFavorites()
   }
   function arrows(){
     if($('artistPane').hidden||tabs.hidden)return

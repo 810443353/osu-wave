@@ -19,12 +19,73 @@ public final class Player extends Service {
     private Library app;
     private MediaPlayer audio;
     WaveConnect.Audio source;
+    private SongStream mirror;
+    private File decodedAudio;
+    File analysisFile(){return decodedAudio;}
+    // An analyzer may close its view without interrupting playback.
+    MediaDataSource analysisStream(){
+        SongStream channel=mirror;
+        if(channel==null)return null;
+        return new MediaDataSource(){
+            public long getSize(){return channel.size;}
+            public int readAt(long pos,byte[] buf,int off,int len)throws IOException{return channel.readAt(pos,buf,off,len);}
+            public void close(){}
+        };
+    }
+    static File musicCache(Context c){return new File(c.getCacheDir(),"stream-audio");}
+    static long cacheLimit(Context c){return c.getSharedPreferences("wave",0).getInt("streamCacheMB",2000)*1000000L;}
+    void stopMirror(){
+        if(mirror!=null){release();stopSelf();}
+        else if(queue!=null&&track!=null&&guest==null){
+            List<Track> keep=new ArrayList<>();
+            for(Track row:queue)if(row.mirrorHash==null)keep.add(row);
+            if(keep.contains(track)){index=keep.indexOf(track);queue=app.queue=keep;}
+        }
+    }
+    private void playMirror(){
+        SongStream channel=mirror=new SongStream(musicCache(this),track.mirrorHash,track.mirrorSet,track.mirrorMap,track.mirrorSize,
+            ()->cacheLimit(this));
+        MediaPlayer target=audio;
+        Handler main=new Handler(Looper.getMainLooper());
+        MediaDataSource data=new MediaDataSource(){
+            public long getSize(){return channel.size;}
+            public int readAt(long pos,byte[] buf,int off,int len)throws IOException{return channel.readAt(pos,buf,off,len);}
+            public void close(){channel.close();}
+        };
+        SongStream.Events events=new SongStream.Events(){
+            public void ready(){
+                main.post(()->{
+                    if(target!=audio)return;
+                    try{target.setDataSource(data);target.prepareAsync();}
+                    catch(Exception unavailable){fail();}
+                });
+            }
+            public void failed(){main.post(()->{if(target==audio)fail();});}
+        };
+        boolean online=track.mirrorOnline;
+        new Thread(()->{
+            if(online)channel.run(events,null,app.allowedMirrors());
+            else channel.run(events,(source,sink)->{throw new IOException("Cache miss");});
+            main.post(()->{if(app.home!=null)app.home.updateCache();});
+        },"mirror-stream").start();
+    }
     private MediaSession session;
     private AudioManager manager;
     private AudioFocusRequest focus;
     private WindowManager windows;
     View overlay;
-    boolean shuffle,repeatOne;
+    boolean shuffle,repeatOne,repeatAll;
+    void cycleRepeat(){
+        if(guest!=null)return;
+        if(repeatAll){repeatAll=false;repeatOne=true;}
+        else if(repeatOne)repeatOne=false;
+        else{repeatAll=true;shuffle=false;}
+        Toast.makeText(this,t(repeatAll?R.string.repeat_all:repeatOne?R.string.wave_repeat:R.string.repeat_off),Toast.LENGTH_SHORT).show();
+    }
+    void toggleShuffle(){
+        shuffle=!shuffle;
+        if(shuffle)repeatOne=repeatAll=false;
+    }
     float gain=1f,speed=1f;
     WaveTone tone;
     void volume(float value){
@@ -35,9 +96,14 @@ public final class Player extends Service {
     boolean preserve=true;
     void rate(float value){rate(value,true);}
     void rate(float value,boolean keepPitch){
-        if(guest!=null||!Float.isFinite(value))return;
+        if(!Float.isFinite(value))return;
+        if(guest!=null&&!guest.canRate()){
+            Toast.makeText(this,t(R.string.skip_locked),Toast.LENGTH_SHORT).show();return;
+        }
         speed=Math.max(.25f,Math.min(2f,Math.round(100*value)/100f));
         preserve=keepPitch;
+        if(guest!=null){guest.requestRate();return;}
+        if(inRoom())app.activeRoom.rememberRate(this);
         if(playing&&ready&&audio!=null)applyRate();
     }
     private void applyRate(){
@@ -86,6 +152,19 @@ public final class Player extends Service {
     }
     private int length,publishedLength;
     private Track published;
+    private Track artTrack;
+    private android.graphics.Bitmap artwork;
+    private int artRequest;
+    private void requestArtwork(){
+        int request=++artRequest;
+        artTrack=track;
+        MapArt.mediaCover(app,track,image->{
+            if(request!=artRequest||track==null||track!=artTrack)return;
+            artwork=image;
+            published=null;
+            update();
+        });
+    }
     private boolean publishedPlaying;
     boolean ready, playing;
     Track track;
@@ -101,7 +180,7 @@ public final class Player extends Service {
         Track current=room.currentTrack();
         if(current==null)current=waiting;
         boolean active=room.playing(),prepared=room.position()>=0;
-        if(track==current&&playing==active&&ready==prepared)return;
+        if(track==current&&playing==active&&ready==prepared&&length==room.duration())return;
         track=current;
         ready=prepared;
         playing=active;
@@ -167,48 +246,95 @@ public final class Player extends Service {
         return START_NOT_STICKY;
     }
 
+    private Thread converting;
     private void release() {
+        if(converting!=null){converting.interrupt();converting=null;}
         tone.release();
         ready = playing = false;
         length = 0;
         MediaPlayer old=audio;
         audio = null;
+        if(mirror!=null)mirror.close();
         if(old!=null){
             // MediaDataSource may be waiting for a network read. Never block the UI here.
-            if(source==null)old.release();
+            if(source==null&&mirror==null)old.release();
             else new Thread(old::release,"pc-release").start();
         }
-        source=null;
+        source=null;mirror=null;
+        if(decodedAudio!=null){decodedAudio.delete();decodedAudio=null;}
     }
     void pcClosed(){
         if(guest!=null||queue==null||track==null)return;
-        if(track.remote){release();stopSelf();return;}
+        if(track.remote&&track.mirrorHash==null){release();stopSelf();return;}
         List<Track> local=new ArrayList<>();
         int selected=index;
         for(int i=0;i<queue.size();i++){
             if(i==selected)index=local.size();
-            if(!queue.get(i).remote)local.add(queue.get(i));
+            if(!queue.get(i).remote||queue.get(i).mirrorHash!=null)local.add(queue.get(i));
         }
         queue=app.queue=local;
     }
     private void fail() {
         release();
-        Toast.makeText(this,t(track!=null&&track.remote?R.string.pc_offline:R.string.audio_failed),Toast.LENGTH_SHORT).show();
+        if(track!=null&&track.mirrorHash!=null)Toast.makeText(this,t(R.string.cache_failed),Toast.LENGTH_LONG).show();
+        else if(track!=null&&track.remote&&app.connectedPC!=null)app.connectedPC.verifyPlayback();
+        else Toast.makeText(this,t(track!=null&&track.remote?R.string.pc_offline:R.string.audio_failed),Toast.LENGTH_SHORT).show();
         stopSelf();
+    }
+    private void localFailure(MediaPlayer target,boolean retried){
+        if(target!=audio||converting!=null)return;
+        if(track.remote||ready||retried){fail();return;}
+        File file=new File(getDir("music",0),track.file);
+        try(DataInputStream data=new DataInputStream(new FileInputStream(file))){
+            if(data.readInt()!=0x4f676753){fail();return;}
+        }catch(IOException missing){fail();return;}
+        Toast.makeText(this,t(R.string.ogg_prepare),Toast.LENGTH_SHORT).show();
+        Handler main=new Handler(Looper.getMainLooper());
+        Track original=track;
+        converting=new Thread(()->{
+            File temp=null;
+            try{
+                temp=File.createTempFile("wave-vorbis-",".wav",getCacheDir());
+                VorbisAudio.decode(file,temp);
+                try{original.waveform=Peaks.decoded(temp,file.getName(),getCacheDir());}catch(IOException ignored){}
+                File result=temp;
+                main.post(()->{
+                    try{
+                        if(target!=audio)return;
+                        converting=null;
+                        boolean resume=playing;
+                        release();
+                        playing=resume;
+                        decodedAudio=result;prepare(result);
+                    }finally{if(decodedAudio!=result)result.delete();}
+                });
+                temp=null;
+            }catch(Exception error){
+                main.post(()->{if(target==audio){
+                    if(error instanceof Maps.LowSpace)Toast.makeText(this,t(R.string.low_space),Toast.LENGTH_SHORT).show();
+                    fail();
+                }});
+            }finally{if(temp!=null)temp.delete();}
+        },"vorbis-audio");
+        converting.start();
     }
     private void load() {
         release();
         track = queue.get(index);
-        if(track.remote){
+        if(inRoom()&&guest==null)app.activeRoom.beforeTrack(this);
+        if(track.remote&&track.mirrorHash==null){
             Track fresh=app.playable(track);
             if(fresh!=null)track=fresh;
         }
         playing = true;
         update();
+        prepare(null);
+    }
+    private void prepare(File decoded){
         audio = new MediaPlayer();
         audio.setAudioAttributes(attributes);
         audio.setWakeMode(this,PowerManager.PARTIAL_WAKE_LOCK);
-        audio.setOnErrorListener((p,what,extra) -> { if (audio == p) fail(); return true; });
+        audio.setOnErrorListener((p,what,extra) -> { if (audio == p) localFailure(p,decoded!=null); return true; });
         audio.setOnPreparedListener(p -> {
             if (audio != p) return;
             length = Math.max(0,p.getDuration());
@@ -217,6 +343,7 @@ public final class Player extends Service {
             android.content.SharedPreferences plays=getSharedPreferences("plays",0);
             plays.edit().putInt(track.file,plays.getInt(track.file,0)+1).putInt("ms/"+track.file,length).apply();
             if (playing) resumeAudio(); else update();
+            if(app.connectedPC!=null)app.connectedPC.refreshBackground();
         });
         audio.setOnSeekCompleteListener(p -> {
             if (audio != p) return;
@@ -226,9 +353,10 @@ public final class Player extends Service {
         audio.setOnCompletionListener(p -> {
             if (audio != p) return;
             if(repeatOne)load();
-            else if (shuffle||index+1 < queue.size()) move(1);
+            else if (repeatAll||shuffle||index+1 < queue.size()) move(1);
             else stopSelf();
         });
+        if(track.mirrorHash!=null){playMirror();return;}
         if(track.remote){
             WaveConnect.Audio channel=source=app.connectedPC==null?null:app.connectedPC.source(track);
             if(channel==null){fail();return;}
@@ -243,8 +371,10 @@ public final class Player extends Service {
                             target.setDataSource(channel);
                             target.prepareAsync();
                             if(channel.item.hasCover)MapArt.loadPC(app,channel,()->{
-                                if(target==audio&&app.home!=null){
-                                    app.home.sleeve.clear();
+                                if(target!=audio)return;
+                                requestArtwork();
+                                if(app.home!=null){
+                                    app.home.sleeve.reloadCover(this);
                                     app.home.now();
                                 }
                             });
@@ -255,11 +385,15 @@ public final class Player extends Service {
             return;
         }
         try {
-            audio.setDataSource(new File(getDir("music",0),track.file).getPath());
+            audio.setDataSource((decoded!=null?decoded:new File(getDir("music",0),track.file)).getPath());
             audio.prepareAsync();
-        } catch (IOException | RuntimeException e) { fail(); }
+        } catch (IOException | RuntimeException e) { localFailure(audio,decoded!=null); }
     }
 
+    Track nearby(int delta){
+        if(guest!=null||queue==null||queue.size()<2||shuffle)return null;
+        return queue.get((index+queue.size()+delta)%queue.size());
+    }
     void move(int delta) {
         if(guest!=null){guest.skip(delta);return;}
         if (queue == null) return;
@@ -318,17 +452,25 @@ public final class Player extends Service {
             .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE |
                 PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SKIP_TO_NEXT |
                 (guest==null?PlaybackState.ACTION_SEEK_TO:0) | PlaybackState.ACTION_STOP)
-            .setState(state,position(),playing && ready ? (guest==null?speed:1f) : 0f).build());
+            .setState(state,position(),playing && ready ? speed : 0f).build());
     }
     Object mediaToken(){return audio;}
     private void update() {
         app.listening.wake();
         boolean redraw=published!=track||publishedPlaying!=playing||publishedLength!=length;
         if(published!=track||publishedLength!=length){
-            session.setMetadata(new MediaMetadata.Builder()
+            if(artTrack!=track){
+                artwork=null;
+                requestArtwork();
+            }
+            MediaMetadata.Builder metadata=new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE,track.title)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST,track.artist)
-                .putLong(MediaMetadata.METADATA_KEY_DURATION,duration()).build());
+                .putLong(MediaMetadata.METADATA_KEY_DURATION,duration());
+            if(artwork!=null)metadata.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART,artwork)
+                .putBitmap(MediaMetadata.METADATA_KEY_ART,artwork)
+                .putBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON,artwork);
+            session.setMetadata(metadata.build());
             published=track;
             publishedLength=length;
         }
@@ -342,6 +484,7 @@ public final class Player extends Service {
         Notification.Builder builder = new Notification.Builder(this,"music").setSmallIcon(android.R.drawable.ic_media_play)
             .setContentTitle(track.title).setContentText(track.artist).setContentIntent(open())
             .setOnlyAlertOnce(true).setOngoing(playing||inRoom());
+        if(artwork!=null)builder.setLargeIcon(artwork);
         if(inRoom())builder.setSubText(t(R.string.room));
         builder.addAction(button("prev",android.R.drawable.ic_media_previous));
         builder.addAction(button("toggle",playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play));
@@ -354,27 +497,70 @@ public final class Player extends Service {
         overlay();
     }
 
+    private boolean expandedIsland,allIsland;
+    private final Runnable collapseIsland=this::closeIsland;
+    void closeIsland(){expandedIsland=allIsland=false;overlay();}
+    void expandIsland(){expandedIsland=true;allIsland=false;overlay();}
+    void fullIsland(){expandedIsland=allIsland=true;overlay();}
+    private android.widget.FrameLayout islandHost;
+    private void detachIsland(){
+        if(overlay!=null){overlay.removeCallbacks(collapseIsland);overlay.animate().cancel();}
+        if(islandHost!=null&&islandHost.isAttachedToWindow())windows.removeView(islandHost);
+        islandHost=null;overlay=null;expandedIsland=allIsland=false;
+    }
     void overlay() {
-        if (overlay != null) {
-            windows.removeView(overlay);
-            overlay = null;
-        }
         if (track == null || app.visible || !app.getSharedPreferences("wave",0).getBoolean("overlay",false)
-                || !Settings.canDrawOverlays(this)) return;
+                || !Settings.canDrawOverlays(this)){detachIsland();return;}
         Capsule style = new Capsule(this);
-        View pill = style.bar(this,this,true,false);
+        boolean full=expandedIsland&&(allIsland||style.controls()==4);
+        View pill = full?style.bar(this,this,true,false):expandedIsland?new Island(this,style,this,false,true):style.compact(this,this,false);
         int screen = getResources().getDisplayMetrics().widthPixels;
-        int width = Math.min(Home.dp(this,style.width(true)),screen-Home.dp(this,24));
-        WindowManager.LayoutParams params = new WindowManager.LayoutParams(width,Home.dp(this,style.height(this)),
+        int width = Math.min(Home.dp(this,full?style.width(true):expandedIsland?style.openWidth():style.compactWidth()),screen-Home.dp(this,24));
+        WindowManager.LayoutParams params = new WindowManager.LayoutParams(width,Home.dp(this,full?style.height(this):expandedIsland?style.openHeight():style.compactHeight()),
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT);
-        params.gravity = Gravity.TOP | Gravity.LEFT;
-        int margin = Home.dp(this,12), travel = Math.max(0,screen-width-2*margin);
-        params.x = margin + Math.round(style.position*travel/100f);
+        params.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        params.x = 0;
         params.y = Home.dp(this,style.offset);
-        style.drag(pill,windows,params,margin,travel);
-        try { windows.addView(pill,params); overlay = pill; }
-        catch (RuntimeException e) { app.getSharedPreferences("wave",0).edit().remove("overlay").apply(); }
+        try {
+            View prior=overlay;
+            if(prior!=null)prior.removeCallbacks(collapseIsland);
+            if(islandHost==null)islandHost=new android.widget.FrameLayout(this);
+            android.widget.FrameLayout host=islandHost;
+            style.drag(pill,windows,params,host);
+            int height=params.height;
+            boolean resize=prior!=null&&(prior.getWidth()!=width||prior.getHeight()!=height)
+                &&prior.getWidth()>0&&android.animation.ValueAnimator.areAnimatorsEnabled();
+            for(int i=host.getChildCount()-1;i>=0;i--){
+                View child=host.getChildAt(i);
+                child.animate().cancel();
+                if(!resize||child!=prior)host.removeViewAt(i);
+            }
+            if(resize){
+                params.width=Math.max(width,prior.getWidth());
+                params.height=Math.max(height,prior.getHeight());
+                prior.setVisibility(View.VISIBLE);
+                prior.setClickable(false);
+                prior.setEnabled(false);
+            }
+            host.addView(pill,new android.widget.FrameLayout.LayoutParams(width,height,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
+            if(prior==null)windows.addView(host,params);else windows.updateViewLayout(host,params);
+            overlay=pill;
+            if(resize){
+                float scale=Math.max(.55f,Math.min(1f,prior.getWidth()/(float)width));
+                pill.setAlpha(0f);pill.setScaleX(scale);pill.setScaleY(.87f);
+                prior.animate().alpha(0f).scaleX(Math.min(1f,width/(float)prior.getWidth())).scaleY(.87f).setDuration(125).start();
+                pill.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(185).withEndAction(()->{
+                    if(overlay!=pill||islandHost!=host)return;
+                    host.removeView(prior);
+                    if(params.width!=width||params.height!=height){
+                        params.width=width;params.height=height;
+                        if(host.isAttachedToWindow())windows.updateViewLayout(host,params);
+                    }
+                }).start();
+            }
+            if(expandedIsland)pill.postDelayed(collapseIsland,5000); }
+        catch (RuntimeException e) { detachIsland();app.getSharedPreferences("wave",0).edit().remove("overlay").apply(); }
     }
     @Override public void onConfigurationChanged(android.content.res.Configuration config) {
         super.onConfigurationChanged(config);

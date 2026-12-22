@@ -9,7 +9,13 @@ function identity(directory,storage,open,login=identify,lookup=connect,siteLogin
     if(fs.existsSync(file))account=JSON.parse(storage.decryptString(fs.readFileSync(file)))
   }catch{account=null}
   function save(data){
-    const encrypted=storage.encryptString(JSON.stringify(data))
+    if(!storage.isEncryptionAvailable()||storage.getSelectedStorageBackend?.()==='basic_text'){
+      account=data
+      return {account,temporary:true}
+    }
+    let encrypted
+    try{encrypted=storage.encryptString(JSON.stringify(data))}
+    catch{account=data;return {account,temporary:true}}
     fs.writeFileSync(file+'.tmp',encrypted)
     fs.renameSync(file+'.tmp',file)
     account=data
@@ -29,7 +35,7 @@ function identity(directory,storage,open,login=identify,lookup=connect,siteLogin
       return {account:null}
     }
     if((action==='login'||action==='site')&&!pending&&!account){
-      if(!storage.isEncryptionAvailable())return {error:'storage'}
+      if(action!=='site'&&!storage.isEncryptionAvailable())return {error:'storage'}
       const controller=pending=new AbortController()
       const timer=setTimeout(()=>controller.abort(),300000)
       try{
@@ -41,7 +47,7 @@ function identity(directory,storage,open,login=identify,lookup=connect,siteLogin
         // Persist the verified identity before the renderer starts the optional public sync.
         return save({id,username,avatar:'https://a.ppy.sh/'+id,favorites:[],played:[],updated:0})
       }catch(e){
-        return {error:['port','denied','client','cancelled'].includes(e.message)?e.message:'failed'}
+        return {error:['port','denied','client','cancelled','browser','network'].includes(e.message)?e.message:'failed'}
       }finally{clearTimeout(timer);pending=null}
     }
     if(action==='refresh'&&account&&!refreshing){

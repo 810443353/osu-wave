@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>osu!wave — бесплатный плеер для музыки из карт osu!</title>
-<meta name="description" content="osu!wave v2.1 · Подключи телефон или планшет к ПК и сохрани любимые треки для прослушивания без интернета.">
+<meta name="description" content="osu!wave v2.21 · Выберите DT, NC, HT, DC или свою скорость для одного трека или всей очереди. Гость тоже может менять скорость с разрешения ведущего.">
 <link rel="canonical" href="https://tohrumeow.github.io/osu-wave/ru/">
 <link rel="alternate" hreflang="en" href="https://tohrumeow.github.io/osu-wave/">
 <link rel="alternate" hreflang="ru" href="https://tohrumeow.github.io/osu-wave/ru/">
@@ -16,8 +16,8 @@
 <meta property="og:site_name" content="osu!wave">
 <meta property="og:url" content="https://tohrumeow.github.io/osu-wave/ru/">
 <meta property="og:title" content="osu!wave — бесплатный плеер для музыки из карт osu!">
-<meta property="og:description" content="osu!wave v2.1 · Подключи телефон или планшет к ПК и сохрани любимые треки для прослушивания без интернета.">
-<meta property="og:image" content="https://tohrumeow.github.io/osu-wave/site/tablet-player.jpg">
+<meta property="og:description" content="osu!wave v2.21 · Выберите DT, NC, HT, DC или свою скорость для одного трека или всей очереди. Гость тоже может менять скорость с разрешения ведущего.">
+<meta property="og:image" content="https://tohrumeow.github.io/osu-wave/release-v2.21.png">
 <meta property="og:image:alt" content="В очереди osu!wave трек absolute от nuphory и оба тайбрейкера OWC 2026">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" sizes="96x96" href="../favicon.png">
@@ -26,7 +26,7 @@
 <link rel="preload" href="../site/manrope.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../site/style.css?v=7b25640af73c">
 
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"osu!wave","operatingSystem":["Windows x64","Linux","macOS","Android","iOS","iPadOS"],"applicationCategory":"MultimediaApplication","description":"osu!wave v2.1 · Подключи телефон или планшет к ПК и сохрани любимые треки для прослушивания без интернета.","url":"https://tohrumeow.github.io/osu-wave/ru/","inLanguage":"ru","downloadUrl":"https://github.com/tohrumeow/osu-wave/releases/latest/download/osu-wave.exe","image":"https://tohrumeow.github.io/osu-wave/site/tablet-player.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"tohrumeow","url":"https://osu.ppy.sh/users/12764986"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"osu!wave","operatingSystem":["Windows x64","Linux","macOS","Android","iOS","iPadOS"],"applicationCategory":"MultimediaApplication","description":"osu!wave v2.21 · Выберите DT, NC, HT, DC или свою скорость для одного трека или всей очереди. Гость тоже может менять скорость с разрешения ведущего.","url":"https://tohrumeow.github.io/osu-wave/ru/","inLanguage":"ru","downloadUrl":"https://github.com/tohrumeow/osu-wave/releases/latest/download/osu-wave.exe","image":"https://tohrumeow.github.io/osu-wave/release-v2.21.png","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"tohrumeow","url":"https://osu.ppy.sh/users/12764986"}}</script>
 <script defer src="../site/shared.js?v=86db027aaf3d"></script>
 <script defer src="../site/preview.js?v=8c5c283f223e"></script>
 </head>
@@ -52,7 +52,7 @@
     <canvas id="dots" aria-hidden="true"></canvas>
     <div class="wrap intro">
       <div class="copy">
-        <a class="v2-link" href="#v2">Что нового в v2.1<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></a>
+        <a class="v2-link" href="#v2">Что нового в v2.21<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></a>
         <h1>Музыка из osu!<br>на повторе<span>.</span></h1>
         <p>Слушай треки из скачанных карт osu!stable и osu!lazer без запуска игры.</p>
         <div class="actions">
@@ -60,17 +60,17 @@
           <a class="github" href="https://github.com/tohrumeow/osu-wave"><img width="21" height="21" src="../site/github.svg" alt="">Код на GitHub</a>
           <a class="giveAction" href="./support/"><svg class="icon heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.8 13A5.6 5.6 0 0 1 12 5.4 5.6 5.6 0 0 1 20.2 13Z"/></svg>Поддержать</a>
         </div>
-        <div class="meta"><a href="./updates/" data-version>v2.1</a><i></i>Windows x64<i></i>Бесплатно, с открытым кодом</div>
+        <div class="meta"><a href="./updates/" data-version>v2.21</a><i></i>Windows x64<i></i>Бесплатно, с открытым кодом</div>
         <details class="platform-files">
-          <summary>Android · iOS · Linux · macOS<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></summary>
+          <summary>Android · iOS · Linux · macOS (iOS / Linux / macOS · v2.1)<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></summary>
           <div>
-            <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.1/osu-wave-android-v2.1.0-94.apk">Android <b>.apk</b></a>
+            <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.21/osu-wave-android-v2.21-160.apk">Android <b>.apk</b></a>
             <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.1/osu-wave-ios-v2.1.93-93-unsigned.ipa">iPhone &amp; iPad · 16+ <b>.ipa</b></a>
             <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.1/osu-wave-linux-x64.AppImage">Linux x64 <b>.AppImage</b></a>
             <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.1/osu-wave-macos-arm64.dmg">macOS · Apple silicon <b>.dmg</b></a>
             <a href="https://github.com/tohrumeow/osu-wave/releases/download/v2.1/osu-wave-macos-x64.dmg">macOS · Intel <b>.dmg</b></a>
           </div>
-          <a href="https://github.com/tohrumeow/osu-wave/releases/tag/v2.1#sha256">SHA-256</a> · <a href="https://github.com/tohrumeow/osu-wave/blob/main/mobile/ios/README.md#ru">Как подписать IPA перед установкой</a>
+          <a href="https://github.com/tohrumeow/osu-wave/releases/tag/v2.21#sha256">SHA-256</a> · <a href="https://github.com/tohrumeow/osu-wave/blob/main/mobile/ios/README.md#ru">Как подписать IPA перед установкой</a>
         </details>
       </div>
       <div class="player" aria-label="Превью карты" role="group">
@@ -103,10 +103,10 @@
   </section>
   <section class="wrap release" id="v2">
     <div>
-      <div class="stamp"><a href="#v2">Что нового в v2.1</a></div>
+      <div class="stamp"><a href="#v2">Что нового в v2.21</a></div>
       <h2>Connect &amp; Listen Together</h2>
-      <ul><li>Подключи телефон или планшет к ПК и сохрани любимые треки для прослушивания без интернета.</li><li>В сборке 94 для Android музыка продолжает играть, когда закрываешь клавиатуру или возвращаешься к плееру. Выход из комнаты теперь нужно подтвердить. Улучшили синхронизацию после перемотки.</li><li>В комнате видна вся очередь. Ведущий может разрешить гостю выбирать музыку. Недостающие карты загружаются автоматически, если они доступны.</li></ul>
-      <a class="source" href="./updates/#v2.1">Обновления<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></a>
+      <ul><li>Выберите DT, NC, HT, DC или свою скорость для одного трека или всей очереди. Гость тоже может менять скорость с разрешения ведущего.</li><li>В комнате видны обложка, исполнитель и очередь ведущего. На Android полностью полученные треки остаются в «Скачанных». Нажмите на сердце, чтобы добавить песню ещё и в «Любимые».</li><li>На широком экране слева остаются плеер и пластинка, справа — библиотека. На главной волна статична. Для анимации откройте полноэкранный визуализатор.</li></ul>
+      <a class="source" href="./updates/#v2.21">Обновления<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></a>
     </div>
     <div class="device-pair"><a class="release-image" href="../site/tablet-player.jpg"><img class="shot" loading="lazy" src="../site/tablet-player.jpg" alt="osu!wave · Connect"></a><a class="release-image" href="../site/phone-room.jpg"><img class="shot" loading="lazy" src="../site/phone-room.jpg" alt="osu!wave · Listen Together"></a></div>
   </section>
@@ -142,7 +142,7 @@
   </section>
   <a class="recent wrap" href="./updates/">
     <span>Обновления</span>
-    <strong><b data-version>v2.1</b><span data-latest>Connect и общая очередь</span></strong>
+    <strong><b data-version>v2.21</b><span data-latest>Общие моды и конструктор капсулы</span></strong>
     <svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg>
   </a>
   <section id="faq" class="wrap faq">

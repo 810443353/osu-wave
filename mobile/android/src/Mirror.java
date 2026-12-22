@@ -9,13 +9,15 @@ final class Mirror {
     interface Access { boolean allowed() throws Exception; }
     private static final String[] sources={"https://mirror.hinamizawa.ai/api/v1/hinai/d/","https://catboy.best/d/"};
     Maps.ColorReader colors;
+    private final int allowed;
+    Mirror(int allowed){this.allowed=allowed&3;}
     private int preferred;
     private final boolean[] unavailable=new boolean[sources.length];
     interface Attempt { String download(String url)throws Exception; }
     String choose(int set,Access access,Attempt attempt)throws Exception{
         for(int i=0;i<sources.length;i++){
             int index=(preferred+i)%sources.length;
-            if(unavailable[index])continue;
+            if((allowed&(1<<index))==0||unavailable[index])continue;
             if(!access.allowed())throw new Pause();
             try{
                 String result=attempt.download(sources[index]+set+"n");
@@ -25,7 +27,7 @@ final class Mirror {
             catch(Unavailable e){unavailable[index]=true;}
             catch(IOException retry){ /* Try the other mirror once. */ }
         }
-        for(boolean blocked:unavailable)if(!blocked)throw new IOException();
+        for(int i=0;i<sources.length;i++)if((allowed&(1<<i))!=0&&!unavailable[i])throw new IOException();
         throw new Pause();
     }
     static final class Unavailable extends IOException {}

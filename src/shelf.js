@@ -1,5 +1,9 @@
 const shelf=(()=>{
-  const playlists=JSON.parse(localStorage.playlists||'[]')
+  let playlists=[]
+  try{
+    const rows=JSON.parse(localStorage.playlists||'[]')
+    if(Array.isArray(rows))playlists=rows.filter(p=>typeof p?.name==='string'&&Array.isArray(p.songs))
+  }catch{console.warn('Invalid playlist storage')}
   let selected,adding,editing,snapshot,confirmDelete=false,localOnly=false,scroll=0
   let collections=[],collectionSearch='',collectionsLoaded=false
   let art,replacing,artistView
@@ -12,7 +16,12 @@ const shelf=(()=>{
     ['unplayed','Ещё не слушал','play','Вы всё послушали']
   ]
   function save(next){
-    try{localStorage.playlists=JSON.stringify(next);window.dispatchEvent(new Event('connect-library'));return true}
+    try{
+      localStorage.playlists=JSON.stringify(next)
+      window.dispatchEvent(new Event('wave-playlists-saved'))
+      window.dispatchEvent(new Event('connect-library'))
+      return true
+    }
     catch{
       if($('nameList').open)$('artError').textContent=tr('Недостаточно места')
       else toast(tr('Недостаточно места'))

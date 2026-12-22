@@ -4,6 +4,101 @@ document.querySelectorAll('[data-win]').forEach(el=>el.onclick=()=>player.window
 document.querySelectorAll('.exit').forEach(el=>el.onclick=()=>el.parentNode.close())
 
 let all=[],visible=[],current,filter='Все',busy=false,pending=false,timer
+let phoneRows=[],phoneRevision='',phoneLive=false,phoneObject='',phoneLoading
+const phoneCache=new Map(),phoneArt=new Map()
+let fetchingArt=false
+function phoneProgress(progress){
+  const status=$('phoneTransfer')
+  status.hidden=!phoneLoading
+  if(!phoneLoading)return
+  const loaded=progress?.id===phoneLoading.phoneId&&progress.total
+  status.textContent=loaded?tr('Загрузка с телефона…')+' '+Math.round(100*progress.loaded/progress.total)+'% · '+(progress.total/1048576).toFixed(1)+' MB':
+    tr('Ожидание телефона…')
+}
+async function fetchPhoneArt(){
+  if(fetchingArt||!phoneRevision)return
+  const version=phoneRevision
+  const wanted=[...new Set([current,...Array.from(rows.children,row=>row.track)].filter(t=>
+    t?.phoneVersion===version&&!t.artChecked&&!t.cover))].slice(0,6)
+  if(!wanted.length)return
+  fetchingArt=true
+  try{
+    const result=await player.connect('phoneCovers',{version,ids:wanted.map(t=>t.phoneId)})
+    if(version!==phoneRevision)return
+    wanted.forEach((t,i)=>{
+      t.artChecked=true
+      const jpeg=result?.[i]
+      if(!jpeg)return
+      t.cover='data:image/jpeg;base64,'+jpeg
+      phoneArt.set(t,true)
+      if(phoneArt.size>120){
+        const old=phoneArt.keys().next().value
+        phoneArt.delete(old)
+        old.cover='';old.artChecked=false
+      }
+      for(const row of rows.children)if(row.track===t){
+        const img=new Image()
+        img.alt='';img.src=t.cover
+        row.querySelector('.thumb')?.replaceChildren(img)
+      }
+      if(current===t)caption()
+    })
+  }catch{for(const t of wanted)t.artChecked=true}
+  finally{fetchingArt=false;setTimeout(fetchPhoneArt,100)}
+}
+async function phoneCatalog(state){
+  phoneProgress(state.phoneProgress)
+  const version=state.connected&&state.phoneVersion||''
+  const live=!!state.recent
+  if(version===phoneRevision&&live===phoneLive)return
+  phoneLive=live
+  phoneCache.clear();phoneArt.clear()
+  phoneRevision=version
+  phoneRows=[]
+  if(current?.phoneVersion&&current.phoneVersion!==version)select(undefined)
+  if(version){
+    const songs=await player.connect('phoneTracks',{version}).catch(()=>null)
+    if(version!==phoneRevision)return
+    if(Array.isArray(songs)){
+      const match=music.index(all)
+      phoneRows=songs.map((t,id)=>{
+        const local=t.setId&&t.mapId&&match(t)
+        const exact=local?.audio?.startsWith('file:')&&music.copies(local).some(copy=>
+          copy.setId===t.setId&&(copy.mapId===t.mapId||copy.charts?.some(c=>c.mapId===t.mapId)))
+        return {...t,phoneVersion:version,phoneId:id,localAudio:exact?local.audio:null,
+          cover:exact?local.cover:null,audio:'phone:'+version+'/'+id,source:'На телефоне',
+          charts:[0,1,2,3].filter(m=>t.modes&(1<<m)).map(mode=>({mode,mapId:t.mapId}))}
+      })
+    }
+  }
+  if(filter==='phone'||filter==='fav')render(true)
+}
+async function loadPhone(t){
+  if(phoneLoading===t)return false
+  if(t.phoneVersion!==phoneRevision)return false
+  if(t.localAudio){
+    phoneObject=t.localAudio
+    audio.src=phoneObject
+    audio.playbackRate=speeds[speed]
+    return true
+  }
+  phoneLoading=t
+  phoneProgress()
+  try{
+    const bytes=phoneCache.get(t.audio)||await player.connect('phoneAudio',{version:t.phoneVersion,id:t.phoneId})
+    if(current!==t||phoneLoading!==t||phoneRevision!==t.phoneVersion)return false
+    if(!(bytes instanceof Uint8Array)||!bytes.length)throw Error()
+    if(bytes.length<=16*1048576){
+      if(phoneCache.size>=3)phoneCache.delete(phoneCache.keys().next().value)
+      phoneCache.set(t.audio,bytes)
+    }
+    phoneObject=URL.createObjectURL(new Blob([bytes]))
+    audio.src=phoneObject
+    audio.playbackRate=speeds[speed]
+    return true
+  }catch{if(current===t)toast(tr('Не удалось получить трек с телефона'));return false}
+  finally{if(phoneLoading===t){phoneLoading=null;phoneProgress()}}
+}
 let handleMedia,roomSession
 const journal=createListening(localStorage,music,()=>toast(tr('Не удалось сохранить изменения')))
 const chartFilters=bindChartFilters()
@@ -168,7 +263,7 @@ function drawRow(t,index){
     if(e.key==='Enter')row.click()
     if(e.key==='ArrowDown'||e.key==='ArrowUp'){
       e.preventDefault()
-      const next=index+(e.key==='ArrowDown'?1:-1)
+      const next=Number(row.dataset.index)+(e.key==='ArrowDown'?1:-1)
       if(!visible[next])return
       list.querySelector('[data-index="'+next+'"]')?.focus()
     }
@@ -178,6 +273,8 @@ function drawRow(t,index){
     if(t.ref?.count&&filter==='profile')meta.lastChild.textContent+=' · ×'+t.ref.count
     const source=(t.stableCopy||t.lazerCopy)&&!['lazer','stable'].includes(filter)?'stable · lazer':tr(t.source)
     row.append(meta,tag('small',source))
+    if(t.phoneVersion&&t.setId&&!t.localAudio&&!installedPhoneSets.has(t.setId))
+      row.append(tournaments.button('import','Скачать на osu!',()=>mapCommand('official',t.setId)))
     if(t.source==='превью'&&t.setId)row.append(tournaments.button('site','Открыть на osu!',()=>player.map('set',t.setId)))
     if(t.featureId)row.append(tournaments.button('site','Открыть на osu!',()=>player.artistData('open',t.artist,{group:'profile',label:'osu! Featured Artist'})))
     heart.classList.add('heart')
@@ -209,10 +306,11 @@ function viewport(){
     if(Number(rows.firstChild?.dataset.index)>i)rows.prepend(row)
     else rows.append(row)
   }
+  if(phoneRevision)queueMicrotask(fetchPhoneArt)
 }
 list.onscroll=viewport
 new ResizeObserver(viewport).observe(list)
-function render(preserve=false,locate=false){
+function render(preserve=false,locate=false,incremental=false){
   const q=$('query').value.toLowerCase().trim()
   const top=list.scrollTop
   const anchor=visible[Math.floor(top/rowHeight)]?.audio
@@ -224,7 +322,12 @@ function render(preserve=false,locate=false){
   }
   const pool=tournaments.active()
   const bySource=filter==='stable'||filter==='lazer'
-  const songs=filter==='hidden'?journal.list():pool?tournaments.tracks():shelf.tracks()
+  let songs=filter==='phone'?phoneRows:filter==='hidden'?journal.list():pool?tournaments.tracks():shelf.tracks()
+  if(filter==='fav'&&phoneRows.length){
+    const local=new Set(songs.map(music.favoriteKey))
+    songs=songs.concat(phoneRows.filter(t=>music.contains(fav,t)&&!local.has(music.favoriteKey(t))))
+  }
+  if(filter==='phone'&&order!=='recent')songs=songs.slice().sort((a,b)=>collator.compare(music.title(a),music.title(b)))
   const alias=filter==='Все'&&artists.search(q,[])
   const performer=alias&&artists.identify(alias)
   visible=music.distinct((bySource?songs.map(t=>music.forSource(t,filter)):songs)
@@ -235,9 +338,21 @@ function render(preserve=false,locate=false){
   $('playList').disabled=!visible.length
   $('saveMix').disabled=!visible.length
   $('count').textContent=visible.length.toLocaleString(language())
-  rows.replaceChildren()
+  const keep=incremental&&rows.parentNode===list&&filter==='Все'&&!pool&&visible.length
+  if(keep){
+    const mounted=new Map([...rows.children].map(row=>[row.track,row]))
+    visible.forEach((track,index)=>{
+      const row=mounted.get(track)
+      if(!row)return
+      mounted.delete(track)
+      row.dataset.index=index
+      row.style.top=index*rowHeight+'px'
+      row.querySelector('.index').textContent=String(track.albumNumber||index+1).padStart(2,'0')
+    })
+    for(const row of mounted.values())row.remove()
+  }else rows.replaceChildren()
   rows.style.height=visible.length*rowHeight+'px'
-  list.replaceChildren(rows)
+  if(!keep)list.replaceChildren(rows)
   // Find the playing file before mounting rows. It can be thousands of
   // rows away, and multiple recordings can share a title or a beatmap set.
   const target=locate&&current?visible.findIndex(t=>music.sameTrack(t,current)):-1
@@ -247,10 +362,16 @@ function render(preserve=false,locate=false){
   viewport()
   if(target>=0)rows.querySelector('[data-index="'+target+'"]')?.classList.add('located')
   if(!visible.length){
-    if(!all.length&&(waitingForDrive||busy)&&filter==='Все'&&libraryUI.scanning())return
+    if(filter!=='phone'&&!all.length&&(waitingForDrive||busy)&&filter==='Все'&&libraryUI.scanning())return
     if(!all.length&&waitingForDrive&&filter==='Все')return
+    if(filter==='phone'&&!phoneRevision){
+      list.append(tag('p',tr(phoneLive?'Ждём библиотеку телефона. Если передача выключена, включите её в «На компьютере».':'Подключитесь через Connect, чтобы увидеть треки на телефоне.')))
+      if(!phoneLive)list.append(Object.assign(tag('button','Connect','pink'),{onclick:()=>$('phoneConnect').click()}))
+      return
+    }
     let message='Треков не найдено'
-    if(filter==='hidden'&&!q)message='Скрывайте треки через меню «…». Вернуть их можно здесь.'
+    if(filter==='phone'&&!phoneRows.length)message='На телефоне нет скачанных треков'
+    else if(filter==='hidden'&&!q)message='Скрывайте треки через меню «…». Вернуть их можно здесь.'
     else if(filter==='collections'&&!q)message='В этой коллекции нет доступных треков'
     else if(shelf.emptyList())message='Добавьте треки из библиотеки'
     else if(shelf.group()==='Все'&&!all.length)message='Укажите папку с картами osu!'
@@ -276,13 +397,22 @@ $('locateTrack').onclick=()=>{
   if(undo)toast(tr('Чтобы показать трек, фильтры сброшены'),undo)
 }
 const collator=new Intl.Collator('ru',{numeric:true,sensitivity:'base'})
+const installedPhoneSets=new Set()
 function sortLibrary(){
+  installedPhoneSets.clear()
+  for(const t of all)if(t.audio?.startsWith('file:')){
+    for(const copy of music.copies(t)){
+      installedPhoneSets.add(copy.setId)
+      for(const c of copy.charts||[])if(c.setId)installedPhoneSets.add(c.setId)
+    }
+  }
   $('sort').querySelector('span').textContent=order==='recent'?tr('Сначала новые'):tr('По названию')
   all.sort((a,b)=>(order==='recent' && (b.added||0)-(a.added||0))||collator.compare(music.title(a),music.title(b)))
 }
 $('sort').onclick=()=>{
   localStorage.order=order=order==='recent'?'title':'recent'
   sortLibrary()
+  window.dispatchEvent(new Event('connect-library'))
   render()
 }
 sortLibrary()
@@ -373,19 +503,34 @@ async function load(action){
     return
   }
   busy=true
-  libraryUI.begin(action,all.length)
+  const background=automatic||action===undefined&&!!lastResult?.revision
+  libraryUI.begin(background?'auto':action,all.length)
   $('resumeRetry').disabled=true
-  $('refresh').classList.add('busy')
+  if(!background)$('refresh').classList.add('busy')
   if(!automatic&&!regroup)sourcesPanel.reset()
   sourcesPanel.lock(true)
   try{
     let result=regroup?lastResult:await player.library(action,lastResult?.revision)
     if(!result)return
+    if(result.deferred){
+      window.dispatchEvent(new Event('connect-library'))
+      return
+    }
     if(result.notice)return sourcesPanel.message(result.notice)
     const unchanged=!regroup&&result.revision&&result.revision===lastResult?.revision
     if(!regroup&&result.revision){
       const {data,...status}=result
       const payload=unchanged?{tracks:lastResult.tracks,collections:lastResult.collections}:JSON.parse(data)
+      if(!unchanged&&result.delta){
+        // A deferred first verification has no scanner positions yet. Keep
+        // existing rows mounted if the verified metadata is identical.
+        const old=result.verified&&new Map(lastResult.tracks.map(t=>[t.audio,t]))
+        payload.tracks=payload.tracks.map(t=>{
+          if(typeof t==='number')return lastResult.tracks[t]
+          const previous=old&&old.get(t.audio)
+          return previous&&JSON.stringify(previous)===JSON.stringify(t)?previous:t
+        })
+      }
       result={...status,...payload}
     }
     if(action==='cache'&&result.tracks.length&&!result.tracks.some(t=>t.charts)){
@@ -397,12 +542,12 @@ async function load(action){
     if(!regroup&&action!=='cache'){
       window.dispatchEvent(new CustomEvent('wave-skins',{detail:{automatic}}))
       // First verification may be identical to the cached list.
-      if(unchanged&&!automatic)window.dispatchEvent(new Event('connect-library'))
+      if(unchanged&&(!automatic||result.verified))window.dispatchEvent(new Event('connect-library'))
     }
     const {errors}=result
     hasDownloads=!!result.hasDownloads
     sourcesPanel.update(result)
-    libraryUI.group(result)
+    if(!background||errors.length)libraryUI.group(result)
     if(errors.length&&!automatic&&!regroup)toast(tr('Не все папки прочитаны. Подробности в настройках папок.'))
     if(sameSources&&loaded&&!waitingForDrive&&(automatic||action===undefined))return
     const local=music.dedupe(result.tracks,versionChoices)
@@ -463,7 +608,7 @@ async function load(action){
       sessionReady=false
     }
     const replacement=current&&!disconnected&&lineup.refresh(refreshed)
-    render(loaded)
+    render(loaded,false,automatic)
     if(disconnected||!current&&(all.length||waitingForDrive||offline(localStorage.last)))restoreSession()
     else if(!current){caption();update();queuePanel.draw(true)}
     else if(!replacement)select(undefined)
@@ -507,9 +652,44 @@ $('settings').onclick=$('librarySettings').onclick=()=>{sourcesPanel.draw();$('f
 $('rescan').onclick=()=>load('refresh')
 $('add').onclick=()=>load('add')
 $('online').onclick=()=>$('web').showModal()
+function mapStatus({state,name,bytes,total,left}){
+  const labels={cancelled:'Загрузка отменена',loading:'Загрузка',importing:'Импорт',error:'Не удалось загрузить карту. Попробуйте импорт .osz.',
+    exists:'Уже в библиотеке',added:'Добавлено в библиотеку',busy:'Дождитесь завершения загрузки'}
+  const status=tr(labels[state])
+  const jobs=$('mapJobs')
+  const last=jobs.firstElementChild
+  const row=last?.dataset.name===name?last:tag('article')
+  row.dataset.name=name
+  row.replaceChildren(tag('b',name),tag('small',status+(left?' · '+tr('В очереди')+' '+left:'')))
+  if(state==='loading'){
+    const bar=tag('progress')
+    if(total>0){bar.max=total;bar.value=bytes}
+    row.append(bar)
+  }
+  jobs.prepend(row)
+  if(jobs.childElementCount>30)jobs.lastElementChild.remove()
+  if(state==='loading')$('stopMap').hidden=false
+  else if(state!=='busy'&&state!=='exists')$('stopMap').hidden=true
+  if(!$('web').open&&['error','exists','added'].includes(state))toast(status)
+}
+function mapCommand(action,id){
+  return player.mapStore(action,id).catch(()=>mapStatus({state:'error',name:'osu!'}))
+}
+$('pickMaps').onclick=()=>mapCommand('files')
+$('stopMap').onclick=()=>mapCommand('cancel')
+function mapSetNumber(text){
+  return text.match(/^(?:https?:\/\/osu\.ppy\.sh\/(?:beatmapsets|s)\/)?(\d{1,10})(?:[/?#].*)?$/i)?.[1]
+}
+$('openMaps').onclick=()=>{
+  const text=$('url').value.trim()
+  const id=mapSetNumber(text)
+  if(text&&!(Number(id)>0))return $('message').textContent=tr('Проверьте ссылку или номер набора карт.')
+  $('message').textContent=''
+  mapCommand('official',id?Number(id):undefined)
+}
 document.querySelector('#web form').onsubmit=async e=>{
   e.preventDefault()
-  const id=$('url').value.trim().match(/^(?:https?:\/\/osu\.ppy\.sh\/(?:beatmapsets|s)\/)?(\d{1,10})(?:[/?#].*)?$/i)?.[1]
+  const id=mapSetNumber($('url').value.trim())
   $('message').textContent=tr('Ищем превью…')
   try{
     const existing=Number(id)>0&&all.find(x=>x.source!=='превью'&&music.copies(x).some(row=>row.setId===Number(id)))
@@ -565,7 +745,7 @@ function saveOrder(){
   roomSession?.queueChanged()
   audio.reconcile()
   drawTone()
-  if(!sessionReady||!current||current.source==='превью')return
+  if(!sessionReady||!current||current.phoneVersion||current.source==='превью')return
   try{
     // The two clients can identify the same recording by different difficulties.
     const alternate=current.source==='stable'?all.find(t=>t.stableCopy?.audio===current.audio)?.audio:undefined
@@ -579,7 +759,7 @@ function saveOrder(){
 let restoringData=false
 function savePosition(){
   if(restoringData)return
-  if(!sessionReady||!current||current.source==='превью'||restorePosition!=null||!audio.readyState||audio.error)return
+  if(!sessionReady||!current||current.phoneVersion||current.source==='превью'||restorePosition!=null||!audio.readyState||audio.error)return
   try{
     localStorage.wavePosition=JSON.stringify({id:music.key(current),map:current.mapId,audio:current.audio,title:music.title(current),
       family:current.rate?.id,bpm:current.rate?.bpm,
@@ -642,13 +822,22 @@ function select(t,play=false,position){
   }
   account.tick()
   segment.clear()
+  phoneLoading=null
+  phoneProgress()
+  if(phoneObject.startsWith('blob:'))URL.revokeObjectURL(phoneObject)
+  phoneObject=''
   current=t
+  if(t?.phoneVersion)queueMicrotask(fetchPhoneArt)
   restorePosition=position
   account.reset()
   caption()
   if(t){
-    if(t.source!=='превью')localStorage.last=t.audio
-    audio.src=t.audio
+    if(!t.phoneVersion&&t.source!=='превью')localStorage.last=t.audio
+    if(t.phoneVersion){
+      audio.pause()
+      audio.removeAttribute('src')
+      audio.load()
+    }else audio.src=t.audio
     audio.playbackRate=speeds[speed]
     if(play)start()
   }else{
@@ -693,6 +882,7 @@ function update(){
   publish()
 }
 function publish(){
+  window.dispatchEvent(new Event('capsule-track'))
   if(navigator.mediaSession){
     const session=navigator.mediaSession
     const title=music.title(current),artist=music.artist(current)
@@ -703,6 +893,8 @@ function publish(){
     session.playbackState=!current?'none':audio.paused?'paused':'playing'
   }
   player.status({
+    liked:current?music.contains(fav,current):null,
+    title:current?music.title(current):null,artist:current?music.artist(current):null,
     label:current?music.artist(current)+' — '+music.title(current):'osu!wave',
     playing:!audio.paused,saving:surface.saving(),still:document.documentElement.classList.contains('still'),speed,rate:audio.playbackRate,cover:current?.cover,
     volume:audio.muted?0:Math.round(audio.volume*100)
@@ -734,6 +926,7 @@ audio.addEventListener('timeupdate',()=>{
 async function start(){
   if(roomSession?.following())return roomSession.control('play')
   const track=current
+  if(track?.phoneVersion&&!phoneObject&&!await loadPhone(track))return
   const {blocked,busy,suspended}=outputs.state()
   if(suspended)return
   if(blocked||busy){
@@ -797,9 +990,15 @@ function progress(){
 for(const name of ['timeupdate','durationchange','emptied'])audio.addEventListener(name,progress)
 window.addEventListener('wave-visibility',progress)
 $('seek').oninput=()=>{if(audio.duration)audio.currentTime=audio.duration*$('seek').value/1000}
-function setSpeed(id){
-  localStorage.speed=speed=id
-  audio.preservesPitch=id==='custom'?localStorage.keepPitch!=='false':id!=='nc'&&id!=='dc'
+function setSpeed(id,roomPitch){
+  const keep=id==='custom'?localStorage.keepPitch!=='false':id!=='nc'&&id!=='dc'
+  if(roomPitch===undefined&&roomSession?.following())return roomSession.requestRate(speeds[id],keep)
+  if(roomPitch===undefined){
+    roomSession?.clearRate()
+    localStorage.speed=id
+  }
+  speed=id
+  audio.preservesPitch=roomPitch??keep
   audio.defaultPlaybackRate=audio.playbackRate=speeds[id]
   nightcore.enable(id==='nc'||id==='custom'&&!audio.preservesPitch&&speeds[id]>1)
   for(const key of ['ht','nm','dt','nc']){
@@ -820,6 +1019,14 @@ function drawSound(){
   const value=audio.muted?0:Math.round(audio.volume*100)
   $('mute').innerHTML=icon(audio.muted?'silent':'volume')
   $('mute').title=tr(audio.muted?'Включить весь звук':'Отключить весь звук')
+  const mute=$('theaterMute'),level=$('theaterVolume')
+  mute.innerHTML=icon(value?'volume':'silent')
+  mute.title=$('mute').title
+  mute.setAttribute('aria-label',mute.title)
+  level.value=value
+  level.title=tr('Громкость')+' '+value+'%'
+  level.setAttribute('aria-valuetext',value+'%')
+  paint(level)
   miniSound.innerHTML=icon(value?'volume':'silent')
   miniVolume.value=value
   miniVolume.title=tr('Громкость')+' '+value+'%'
@@ -839,7 +1046,9 @@ function changeVolume(value,keepMute=false){
   applyMusicVolume(keepMute)
 }
 miniVolume.oninput=()=>changeVolume(miniVolume.value)
-for(const control of [miniSound,miniVolume]){
+$('theaterMute').onclick=()=>$('mute').click()
+$('theaterVolume').oninput=e=>changeVolume(e.target.value)
+for(const control of [miniSound,miniVolume,$('theaterSound')]){
   control.onwheel=e=>{
     if(!e.deltaY||e.ctrlKey)return
     e.preventDefault()
@@ -935,7 +1144,12 @@ player.listen((id,value)=>{
   else if(id==='roomJoin')roomSession?.invite(value)
   else if(id==='lastfm')scrobbler.update(value)
   else if(id==='libraryProgress')libraryUI.progress(value)
+  else if(id==='mapProgress')mapStatus(value)
   else if(id==='sync')load('auto')
+  else if(id==='plasmaStarting')toast(tr('Подключение капсулы к панели KDE…'))
+  else if(id==='plasmaSetup')toast(tr('Добавьте виджет osu!wave на панель KDE в режиме редактирования'))
+  else if(id==='plasmaFailed')toast(tr('Не удалось запустить виджет KDE'))
+  else if(id==='panelUnavailable')toast(tr('Для капсулы нужна горизонтальная панель X11'))
   else if(id==='capsuleAlign'){
     Array.from($('capsuleAlign').children).find(button=>button.dataset.align===value)?.click()
   }
@@ -943,6 +1157,7 @@ player.listen((id,value)=>{
     $('capsulePosition').value=value
     $('capsulePosition').oninput()
   }
+  else if(id==='capsuleVisible')window.dispatchEvent(new CustomEvent('capsule-visible',{detail:value}))
   else if(id==='barState'){
     $('bar').setAttribute('aria-pressed',String(value))
     $('bar').title=tr(value?'Скрыть с панели задач':'Показать на панели задач')

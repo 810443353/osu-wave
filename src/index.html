@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' file: wss://0.peerjs.com/peerjs wss://connect.osuwave.app/api/room; img-src https://osu.ppy.sh/wiki/images/shared/news/ file: data: https://assets.ppy.sh https://a.ppy.sh; media-src file: https://b.ppy.sh https://assets.ppy.sh/artists/; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' file: wss://0.peerjs.com/peerjs wss://connect.osuwave.app/api/room; img-src https://osu.ppy.sh/wiki/images/shared/news/ file: data: https://assets.ppy.sh https://a.ppy.sh; media-src blob: file: https://b.ppy.sh https://assets.ppy.sh/artists/; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
   <title>osu!wave</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="shelf.css">
@@ -76,7 +76,7 @@
   <button id="home" title="Библиотека"><img class="logo" src="../dist/wave.png" alt="">osu!wave</button>
   <button id="telegram" data-win="telegram" data-icon="telegram" title="Telegram · @osuwave"></button>
   <button id="tiktok" data-win="tiktok" data-icon="tiktok" title="TikTok · @osuwaveuwu"></button>
-  <button id="online" data-icon="link" title="Открыть превью по ссылке на osu!">Превью</button>
+  <button id="online" data-icon="link" title="Карты и загрузки">Карты</button>
   <button id="settings" data-icon="folder" title="Управление папками">Папки</button>
   <button id="phoneConnect" hidden data-icon="phone" aria-haspopup="dialog" aria-controls="phoneDialog" title="Подключить телефон">Connect</button>
   <div class="spacer"></div>
@@ -122,10 +122,9 @@
   <p id="roomPath" class="roomNote" hidden></p>
   <p id="roomStatus" role="status"></p>
   <p id="roomMember" hidden></p>
-  <label id="roomShareControl" hidden><input type="checkbox" id="roomAllowSkip"> Разрешить гостю переключать треки</label>
+  <label id="roomShareControl" hidden><input type="checkbox" id="roomAllowSkip"> Разрешить гостю менять треки и скорость</label>
   <label id="roomListControl" hidden><input type="checkbox" id="roomShareList"> Показывать всю очередь, включая треки из библиотеки</label>
-  <label id="roomAutoControl"><input type="checkbox" id="roomAuto" checked> Загружать недостающие треки с зеркала</label>
-  <p id="roomGuide" class="roomNote">Гость видит активный плейлист и добавленные в очередь треки. Зеркало получает ID карты и ваш IP.</p>
+  <p id="roomGuide" class="roomNote">Гость видит активный плейлист и добавленные в очередь треки.</p>
   <div id="roomLogin" hidden>
     <p>Чтобы создать комнату или войти, подключите аккаунт osu!. Друг увидит ваш ник и ID.</p>
     <button id="roomSignIn" class="pink">Войти через osu!</button>
@@ -135,6 +134,7 @@
       <div class="roomDiscs" aria-hidden="true"><i></i><i></i></div>
       <div><strong>Слушайте вдвоём</strong><p>Ведущий может разрешить гостю выбирать музыку.</p></div>
     </div>
+    <p class="roomNote">После подтверждения возможна прямая связь. Друг и Google STUN могут видеть ваш IP.</p>
     <details id="roomNetwork">
       <summary>Реле osu!wave и прямое соединение</summary>
       <label><input id="roomDirect" type="checkbox"> Создать комнату через PeerJS (ow1)</label>
@@ -149,7 +149,7 @@
       <label for="roomInput">Приглашение друга</label>
       <div class="line"><input id="roomInput" maxlength="64" required autocomplete="off" spellcheck="false" placeholder="Код комнаты"><button class="pink" type="submit">Войти</button></div>
     </form>
-    <p class="roomNote">По умолчанию команды идут через реле osu!wave (ow2). Для кодов с префиксом P- или ow1- используются PeerJS и Google STUN, собеседник может видеть ваш IP. Музыка остаётся на устройстве.</p>
+    <p class="roomNote">По умолчанию команды идут через реле osu!wave (ow2). Для кодов с префиксом P- или ow1- используются PeerJS и Google STUN, собеседник может видеть ваш IP.</p>
     <p class="roomNote">Плавные переходы у ведущего временно отключаются. Если карты нет, плеер дождётся следующей.</p>
     <p class="roomNote">Во время подключения вы обменяетесь никами и ID osu!. После подтверждения друг увидит текущую карту и добавленные вручную треки.</p>
   </div>
@@ -224,6 +224,7 @@
       <div class="details">
         <h1 id="title">osu!wave</h1>
         <div id="originalLine" hidden></div>
+        <div id="phoneTransfer" role="status" hidden></div>
         <div class="byline"><button id="artist" disabled>Выберите трек</button><span id="currentVersions"></span></div>
       </div>
       <button id="locateTrack" data-icon="locate" title="Показать в библиотеке" hidden></button>
@@ -338,6 +339,7 @@
       <button data-filter="lazer">lazer</button>
       <button data-filter="fav" data-icon="heart">Любимые</button>
       <button data-filter="hidden" data-icon="hide" title="Скрытые треки"><span>Скрытые</span></button>
+      <button data-filter="phone" id="phoneLibrary" data-icon="phone" hidden>На телефоне</button>
     </div>
     <div id="libraryStatus" hidden role="status" aria-live="polite">
       <i aria-hidden="true"></i><div><strong></strong><small></small></div><button hidden></button>
@@ -557,6 +559,10 @@
       <button id="theaterPrev" data-icon="prev" title="Предыдущий"></button>
       <button id="theaterPlay" data-icon="play" title="Играть / пауза"></button>
       <button id="theaterNext" data-icon="next" title="Следующий"></button>
+      <div id="theaterSound">
+        <button id="theaterMute" data-icon="volume" title="Отключить весь звук"></button>
+        <input id="theaterVolume" type="range" min="0" max="100" aria-label="Громкость музыки">
+      </div>
     </div>
     <div id="theaterTimeline">
       <span id="theaterElapsed">0:00</span>
@@ -670,7 +676,7 @@
   <h3>osu.ppy.sh</h3>
   <p>Галерея загружает изображения с osu! при просмотре. Поиск по художникам работает на устройстве. Ссылки на архив сообщества открывают Google Drive в браузере.</p>
   <p>Вход открывает osu.ppy.sh в браузере. Сервис osu!wave проверяет профиль через OAuth и возвращает в плеер ID и ник. Вводите пароль только на osu.ppy.sh.</p>
-  <p id="cloudPrivacy" hidden>В Preview после входа через osu! сервер выдаёт ключ синхронизации. В Supabase сохраняются ID карт, названия, исполнители, размеры, контрольные суммы и отметки частых прослушиваний. Аудио и пути остаются на ПК. Удалить список можно в Connect.</p>
+  <p id="cloudPrivacy" hidden>В Preview после входа через osu! сервер выдаёт ключ синхронизации. На сервере сохраняются ID карт, названия, исполнители, размеры, контрольные суммы, частые прослушивания, любимые и плейлисты с названиями. Аудио и пути остаются на ПК. Удалить список можно в Connect.</p>
     <button id="oauthAlternative" data-icon="link">Другой способ входа (OAuth)</button>
     <p>Для OAuth вход проходит в браузере. Локальный адрес 127.0.0.1 принимает одноразовый ответ. Плеер отправляет Client ID и Client Secret только на osu.ppy.sh, не сохраняет их и токены. Плеер запрашивает отзыв токена после проверки ID.</p>
   <p>Поиск отправляет ник или ID на osu!. Плеер хранит на устройстве копию профиля и публичных подборок. Чтобы удалить её, откройте меню профиля и выйдите из osu!wave. При запуске данные старше суток обновляются автоматически.</p>
@@ -707,6 +713,19 @@
   </div>
   <input type="range" id="capsulePosition" min="0" max="100">
   <p>Потяните за обложку на панели задач или переместите капсулу в примере. Размер зависит от свободного места.</p>
+  <div id="capsuleParts">
+    <div data-part="frame" role="group" aria-label="Рамка"><strong>Рамка</strong><button value="pill">Капсула</button><button value="soft">Скруглённая</button><button value="square">Прямоугольник</button></div>
+    <div data-part="backdrop" role="group" aria-label="Фон"><strong>Фон</strong><button value="plain">Тема</button><button value="fade">С затемнением</button><button value="full">На весь фон</button></div>
+    <div data-part="jacket" role="group" aria-label="Превью"><strong>Превью</strong><button value="none">Выкл.</button><button value="cover">Обложка</button><button value="record">С пластинкой</button></div>
+    <div data-part="wave" role="group" aria-label="Волна"><strong>Волна</strong><button value="off">Выкл.</button><button value="static">Статика</button><button value="meter">Визуализатор</button><button value="progress">Прогресс</button></div>
+    <div data-part="text" role="group" aria-label="Текст"><strong>Текст</strong><button value="off">Выкл.</button><button value="title">Название</button><button value="both">С автором</button></div>
+    <button id="capsulePreset">Вернуть вид темы</button>
+  </div>
+  <div id="capsuleFinishes" role="group" aria-labelledby="finishHeading">
+    <strong id="finishHeading">Монохром</strong>
+    <button data-finish="">Выкл.</button><button data-finish="auto">Авто</button>
+    <button data-finish="Desktop">Desktop</button><button data-finish="Classic">Classic</button><button data-finish="Vinyl">Vinyl</button>
+  </div>
   <div id="capsuleThemes" role="group" aria-label="Темы">
     <button data-theme="cover">Обложка</button>
     <button data-theme="graphite">Графит</button>
@@ -716,6 +735,11 @@
     <button data-theme="system">Системная</button>
     <button data-theme="custom">Свой цвет</button>
     <label id="capsuleTint" hidden>Цвет фона<input id="capsuleColor" type="color"></label>
+    <button data-theme="pulse">Волна</button>
+    <button data-theme="groove">Винил</button>
+    <button data-theme="duet">Две строки</button>
+    <button data-theme="caption">Название</button>
+    <button data-theme="artwork">Только фон</button>
   </div>
   <div class="capsuleSetting"><button id="capsuleReset">По умолчанию</button><button class="exitDone" id="capsuleDone">Готово</button></div>
   </div>
@@ -955,7 +979,7 @@
         <h3 id="phoneHeading"></h3>
         <p id="phoneIntro"></p>
         <div id="phoneSetup" hidden>
-          <label><input id="phoneRemember" type="checkbox" checked>Запомнить телефон на этом ПК</label>
+          <label><input id="phoneRemember" type="checkbox" checked>Запомнить телефон и запускать Connect вместе с плеером</label>
           <p id="phoneTemporary" hidden>На этом ПК доступен только один сеанс.</p>
           <button id="phoneStart" class="connectPrimary" data-icon="qr" disabled>Подключить телефон</button>
         </div>
@@ -972,6 +996,14 @@
             <p id="phoneNearbyHint" hidden>Ещё можно выбрать поиск ПК по профилю osu! на телефоне.</p>
             <button id="phoneCopy" data-icon="link" hidden>Скопировать приглашение</button>
           </div>
+          <div id="lanAccess" hidden>
+            <button type="button" class="connectPrimary" id="lanAllow"></button>
+            <p id="lanStatus"></p>
+          </div>
+          <details id="lanHelp" hidden>
+            <summary id="lanTitle"></summary>
+            <p id="lanNote"></p>
+          </details>
           <div id="phoneApprove" hidden>
             <p id="phonePeer"></p>
             <input id="phoneCode" inputmode="numeric" maxlength="6" placeholder="Код с телефона" aria-label="Код с телефона" autocomplete="off" spellcheck="false">
@@ -985,6 +1017,8 @@
               <button id="phoneRoute" class="connectPrimary" hidden></button>
               <button id="phoneSync" data-icon="refresh" hidden>Обновить каталог</button>
             </div>
+            <button type="button" id="lanRemember" hidden></button>
+            <p id="lanResult" hidden></p>
             <label id="phoneSharing" hidden><input id="phoneShare" type="checkbox">Разрешить доступ вне дома</label>
           </div>
           <div class="connectRow" id="phoneManage">
@@ -1022,7 +1056,7 @@
     </details>
     <details id="phoneCloud" hidden>
       <summary>Библиотека через аккаунт osu!</summary>
-      <p>Войдите на обоих устройствах. Синхронизируется список карт без аудио. На телефоне откройте «Моя библиотека с ПК» и выберите треки.</p>
+      <p>Войдите в один аккаунт osu! на обоих устройствах. Песни, любимые и плейлисты с ПК появятся на телефоне автоматически. Для аудио нужен Connect или скачанная карта.</p>
       <p id="cloudState" role="status"></p>
       <button id="cloudDelete" hidden>Удалить облачный список</button>
     </details>
@@ -1150,9 +1184,13 @@
 </dialog>
 <dialog id="web">
   <button class="exit" data-icon="close" title="Закрыть"></button>
-  <h2>Превью с osu!</h2><p>Вставьте ссылку на набор карт или его номер, чтобы послушать фрагмент без установки карты.</p>
+  <h2>Карты и загрузки</h2>
+  <p>Откройте каталог osu! или вставьте ссылку на набор карт. Скачанные карты добавятся в плеер. Для загрузки может потребоваться вход на сайте.</p>
   <form><input required id="url" aria-label="Ссылка на карту" placeholder="https://osu.ppy.sh/beatmapsets/41823"><button class="pink">Слушать</button></form>
   <p id="message"></p>
+  <div class="mapActions"><button id="openMaps" data-icon="import">Скачать на osu!</button><button id="pickMaps" data-icon="folder">Импорт .osz</button></div>
+  <div id="mapJobs" aria-live="polite"></div>
+  <button id="stopMap" hidden>Отмена</button>
 </dialog>
 <dialog id="studio">
   <button class="exit" data-icon="close" title="Закрыть"></button>

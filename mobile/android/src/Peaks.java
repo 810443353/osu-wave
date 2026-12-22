@@ -13,6 +13,28 @@ final class Peaks {
             file.write(data);
         }catch(IOException ignored){}
     }
+    static byte[] decoded(File wav,String key,File cache)throws IOException{
+        double[] energy=new double[COUNT];
+        int[] counts=new int[COUNT];
+        try(InputStream in=new BufferedInputStream(new FileInputStream(wav))){
+            long length=wav.length()-44;
+            if(length<2||in.skip(44)!=44)return null;
+            byte[] data=new byte[32768];
+            long total=0;
+            for(int n;(n=in.read(data))>0;total+=n){
+                if(Thread.currentThread().isInterrupted())return null;
+                for(int i=0;i+1<n;i+=32){
+                    int bin=(int)Math.min(COUNT-1,(total+i)*COUNT/length);
+                    int value=(data[i]&255)|(data[i+1]<<8);
+                    energy[bin]+=(double)value*value;
+                    counts[bin]++;
+                }
+            }
+        }
+        byte[] peaks=levels(energy,counts);
+        save(cache,key,peaks);
+        return peaks;
+    }
     private static byte[] levels(double[] energy,int[] counts){
         byte[] result=new byte[COUNT];
         double max=1;
@@ -22,6 +44,9 @@ final class Peaks {
         return result;
     }
     static byte[] read(File audio,File cache,int duration,java.util.function.Consumer<byte[]> progress)throws Exception{
+        return read(audio,null,cache,duration,progress);
+    }
+    static byte[] read(File audio,MediaDataSource stream,File cache,int duration,java.util.function.Consumer<byte[]> progress)throws Exception{
         if(duration<=0||duration>6*3600000)return null;
         File saved=new File(cache,"peaks2-"+audio.getName());
         if(saved.length()==COUNT)try(DataInputStream in=new DataInputStream(new FileInputStream(saved))){
@@ -30,7 +55,7 @@ final class Peaks {
         MediaExtractor input=new MediaExtractor();
         MediaCodec decoder=null;
         try{
-            input.setDataSource(audio.getAbsolutePath());
+            if(stream!=null)input.setDataSource(stream);else input.setDataSource(audio.getAbsolutePath());
             for(int i=0;i<input.getTrackCount();i++){
                 MediaFormat f=input.getTrackFormat(i);
                 String mime=f.getString(MediaFormat.KEY_MIME);

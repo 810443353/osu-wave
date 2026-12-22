@@ -74,7 +74,7 @@ final class Listening implements Runnable {
         boolean connected=prefs.contains("session");
         if(connected)design.paragraph(body,prefs.getString("name",""));
         TextView action=h.button(t(connected?R.string.sign_out:prefs.contains("grant")?R.string.confirm_fm:R.string.link_fm),null);
-        action.setBackground(bg(h,0x24ff80ab,14));body.addView(action,-1,-2);
+        WaveUI.select(action,false,14);body.addView(action,-1,-2);
         action.setOnClickListener(v->{
             if(connected){prefs.edit().remove("session").remove("name").apply();announced=false;page.dismiss();return;}
             action.setEnabled(false);

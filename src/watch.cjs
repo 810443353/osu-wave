@@ -7,6 +7,7 @@ function watchLibrary(root, changed, {quiet=1600, maxWait=10000, poll=12000}={})
   const database = join(root,'client.realm')
   const songs = join(root,'Songs')
   let timer, deadline, watcher, target, closed=false, stamp, observed
+  let folders=new Set()
   function modifiedTime(){
     try{return fs.statSync(observed).mtimeMs}
     catch{return undefined}
@@ -16,9 +17,13 @@ function watchLibrary(root, changed, {quiet=1600, maxWait=10000, poll=12000}={})
     clearTimeout(timer)
     timer=deadline=undefined
     stamp=modifiedTime()
-    if(!closed)changed(root)
+    const changes=folders && [...folders]
+    folders=new Set()
+    if(!closed)changed(root,changes)
   }
-  function mark(){
+  function mark(name){
+    if(name===undefined)folders=null
+    else if(name)folders?.add(name.split(/[\\/]/)[0])
     if(closed)return
     clearTimeout(timer)
     timer=setTimeout(flush,quiet)
@@ -42,9 +47,13 @@ function watchLibrary(root, changed, {quiet=1600, maxWait=10000, poll=12000}={})
         if(!name)return mark()
         if(lazer){
           // Windows may not update the mtime of a memory-mapped Realm until osu! exits.
-          if(name==='client.realm' || (event==='rename' && /^files[\\/]/i.test(name)))mark()
-        }else if(event==='rename'||/\.(osu|mp3|ogg|flac|wav|m4a|aac|opus|jpg|jpeg|png|webp)$/i.test(name)){
-          mark()
+          if(name==='client.realm')mark('')
+          else if(event==='rename' && /^files[\\/]/i.test(name)){
+            const hash=require('node:path').basename(name)
+            mark(/^[a-f0-9]{64}$/i.test(hash)?hash:'files')
+          }
+        }else if((event==='rename'&&!/[\\/]/.test(name))||/\.(osu|mp3|ogg|flac|wav|m4a|aac|opus|jpg|jpeg|png|webp)$/i.test(name)){
+          mark(name)
         }
       })
       watcher.on('error',()=>{
@@ -57,7 +66,7 @@ function watchLibrary(root, changed, {quiet=1600, maxWait=10000, poll=12000}={})
   }
   // collection.db is next to Songs and is often replaced with a new file.
   const collections=fs.existsSync(database)?null:stableFile(root)
-  const onCollections=(now,before)=>{if(now.nlink||before.nlink)mark()}
+  const onCollections=(now,before)=>{if(now.nlink||before.nlink)mark('')}
   const beatmaps=collections&&join(require('node:path').dirname(collections),'osu!.db')
   if(beatmaps)fs.watchFile(beatmaps,{interval:Math.min(poll,1500)},onCollections)
   if(collections)fs.watchFile(collections,{interval:Math.min(poll,1500)},onCollections)

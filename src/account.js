@@ -25,9 +25,15 @@ const account=(()=>{
     state={seconds:0,counted:false}
     baseline()
   }
+  // A repeat starts a new play for statistics, but continues the same history entry.
+  function restartLoop(){
+    const logged=state.logged
+    reset()
+    state.logged=logged
+  }
   function tick(){
     if(!state||!current||current.source==='превью'||audio.paused||audio.seeking||!Number.isFinite(audio.duration))return
-    if(audio.loop&&state.position>audio.duration-1&&audio.currentTime<1&&state.position>audio.currentTime)reset()
+    if(audio.loop&&state.position>audio.duration-1&&audio.currentTime<1&&state.position>audio.currentTime)restartLoop()
     const sample=music.sample(state,audio.currentTime,performance.now(),audio.playbackRate,audio.duration)
     if(!sample)return
     scrobbler.tick(state,current,sample.seconds,audio.duration)
@@ -47,21 +53,36 @@ const account=(()=>{
       if((profile||mixes)&&!$('landing').matches(':focus-within')&&!document.querySelector(':popover-open,dialog[open]'))render(true)
     }
   }
-  let lastCheck=0,checkedProfile
-  function refreshSupporter(){
-    if(checkedProfile!==owner){
-      checkedProfile=owner
-      lastCheck=0
-      $('supportBadge').hidden=true
-    }
-    if(!owner||Date.now()-lastCheck<30000)return
-    const profile=owner
-    lastCheck=Date.now()
-    player.connect('supporter').then(active=>{
-      if(profile===owner)$('supportBadge').hidden=active!==true
-    }).catch(()=>{})
+  let lastCheck=0,checkedId,checkVersion=0,badgeState=false,inFlight=false
+  function showSupporter(){
+    $('supportBadge').hidden=badgeState!==true
+    const badge=$('profileSupporter')
+    if(!badge)return
+    badge.hidden=!badgeState
+    badge.classList.toggle('verifiedSupport',badgeState===true)
+    badge.textContent=badgeState===true?'♥ osu!wave Supporter':
+      badgeState==='login'?tr('Для проверки Supporter войдите в osu!wave заново.'):
+      badgeState==='offline'?tr('Не удалось проверить Supporter. Обновите профиль.'):''
   }
-  window.addEventListener('focus',refreshSupporter)
+  async function refreshSupporter(explicit=false){
+    if(checkedId!==owner?.id){
+      checkedId=owner?.id
+      checkVersion++
+      lastCheck=0
+      inFlight=badgeState=false
+      showSupporter()
+    }
+    if(!owner||inFlight||Date.now()-lastCheck<(explicit?2000:30000))return
+    const job=++checkVersion
+    lastCheck=Date.now()
+    inFlight=true
+    const result=await player.connect('supporter').catch(()=>'offline')
+    if(job!==checkVersion)return
+    inFlight=false
+    badgeState=result===true||result==='login'||result==='offline'?result:false
+    showSupporter()
+  }
+  window.addEventListener('focus',()=>refreshSupporter(local()&&!guest))
   function updateMenu(){
     refreshSupporter()
     $('profileName').textContent=owner?.username||tr('Профиль')
@@ -87,6 +108,7 @@ const account=(()=>{
   function visit(person=null,history=false){
     historyLimit=history?50:0
     guest=person
+    if(!guest&&!history)refreshSupporter(true)
     shelf.navigate('profile')
   }
   async function disconnect(){
@@ -98,6 +120,7 @@ const account=(()=>{
     visit()
   }
   async function refresh(manual){
+    if(manual)refreshSupporter(true)
     if(syncing||!owner)return
     syncing=true
     const old=owner
@@ -125,15 +148,16 @@ const account=(()=>{
     refresh(false)
   }
   async function signIn(){
-    if(loggingIn)return identity('resume')
+    if(loggingIn){await identity('resume');return}
     loggingIn=true
     if(local())render(true)
     const result=await identity('site')
     loggingIn=false
     if(!result?.account){
       if(local())render(true)
-      toast(tr(result?.error==='cancelled'?'Время ожидания истекло или вход отменён.':'Войти не удалось. Попробуйте ещё раз.'))
-      return
+      const error=tr(({port:'Порт 42819 занят. Закройте вторую копию плеера.',browser:'Не удалось открыть браузер. Проверьте браузер по умолчанию.',cancelled:'Время ожидания истекло или вход отменён.'})[result?.error]||'Войти не удалось. Попробуйте ещё раз.')
+      toast(error)
+      return error
     }
     connected(result.account)
   }
@@ -209,7 +233,7 @@ const account=(()=>{
       if(owner&&Date.now()-owner.updated>86400000)refresh(false)
     })
     audio.addEventListener('seeking',()=>{
-      if(audio.loop&&state?.position>audio.duration-1&&audio.currentTime<0.15)reset()
+      if(audio.loop&&state?.position>audio.duration-1&&audio.currentTime<0.15)restartLoop()
       else baseline()
     })
     for(const event of ['playing','seeked','ratechange'])audio.addEventListener(event,baseline)
@@ -318,6 +342,11 @@ const account=(()=>{
       name.append(tag('small',tr('Публичный профиль')))
       hero.append(tournaments.button('site','Открыть на osu!',()=>identity('visit',profile.id)))
     }else if(profile){
+      const badge=tag('div','','profileSupporter')
+      badge.id='profileSupporter'
+      badge.hidden=true
+      badge.setAttribute('role','status')
+      name.append(badge)
       const updated=new Date(profile.updated).toLocaleString(language(),{dateStyle:'short',timeStyle:'short'})
       name.append(tag('small',syncing?tr('Синхронизация…'):profile.updated?tr('Обновлено')+' '+updated:tr('Войти удалось. Обновите подборки.')))
       const reload=tournaments.button('refresh','Обновить профиль',()=>refresh(true))
@@ -330,6 +359,7 @@ const account=(()=>{
       name.append(link)
     }
     root.append(hero)
+    if(!guest&&profile)showSupporter()
     if(profile){
       const links=tag('div','','osuLists')
       for(const [name,shape,songs] of [['Избранное osu!','heart',profile.favorites],['Часто играемые','cup',profile.played]]){

@@ -6,8 +6,10 @@ const surface=(()=>{
   const style=root.style
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   // Follow the OS until the user explicitly chooses a motion setting.
-  const defaults={taskbar:true,customCursor:true,liveWave:false,powerSave:false,animations:null,spin:!reduced.matches,grain:38,dots:55}
+  const defaults={taskbar:player.platform!=='linux',customCursor:true,liveWave:false,powerSave:false,animations:null,spin:!reduced.matches,grain:38,dots:55}
   const prefs={...defaults,...JSON.parse(localStorage.appearance||'{}')}
+  // Linux used to persist the hidden Windows checkbox as enabled.
+  if(player.platform==='linux')prefs.taskbar=localStorage.floatingCapsule==='true'
   // Older builds stored true even when the OS blocked the switch.
   if(prefs.animations===true&&!prefs.motionChosen)prefs.animations=null
   const saving=()=>prefs.powerSave===true
@@ -66,6 +68,7 @@ const surface=(()=>{
     const input=el(key)
     input.oninput=()=>{
       prefs[key]=input.type==='range'?Number(input.value):input.checked
+      if(key==='taskbar'&&player.platform==='linux')localStorage.floatingCapsule=String(prefs.taskbar)
       appearance()
     }
   }

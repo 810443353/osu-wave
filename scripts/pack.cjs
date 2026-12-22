@@ -84,7 +84,7 @@ const files=[
   'i18n.js','shortcuts.js','settings.js','tournaments.js','owc.json','packs.cjs',
   'main.cjs','mini-window.cjs','mini-fullscreen.cjs','preload.cjs','updates.cjs','discord.cjs','scan.cjs','rates.cjs','collections.cjs','library.cjs','watch.cjs','taskbar.cjs',
   'launch.html','launch.js','index.html','ui.js','style.css','vinyl.js','vinyl.css','guide.js','guide.css','themes.js','surface.js','nightcore.js','icons.js',
-  'pill.html','pill.js','pill-preload.cjs','capsule.js',
+  'map-store.cjs','map-import.cjs','plasma.cjs','plasma.qml','pill.html','pill.js','pill-preload.cjs','capsule.js',
   'assets/cursor.svg','assets/target.svg','assets/scrub.svg'
 ]
 for(const file of files)copy(join('src',file),join(app,'src',file))

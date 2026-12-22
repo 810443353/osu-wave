@@ -47,6 +47,8 @@ final class BrowserLogin {
     void logout(){
         prefs.edit().clear().apply();
         RestorePC.clearCloud(app);
+        if(app.player!=null)app.player.stopMirror();
+        if(app.home!=null)app.home.clearAccountLibrary();
         JSONObject saved=PairedPC.read(app);
         if(saved!=null&&saved.optInt("owner")!=0)PairedPC.forget(app);
         if(app.home!=null&&app.home.connect!=null)app.home.connect.close();

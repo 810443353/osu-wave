@@ -6,7 +6,8 @@ import android.app.Dialog;
 import android.content.*;
 import android.content.res.*;
 import android.graphics.*;
-import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.provider.Settings;
 import android.text.*;
@@ -18,13 +19,30 @@ import static com.tohrumeow.osuwave.preview.Home.*;
 final class Capsule {
     private static final int PINK=0xffff80ab, WHITE=0xfff7f6f7, MUTED=0xffb5b3be;
     private final SharedPreferences prefs;
-    int size,theme,position,offset,opacity,custom;
+    int motion,transport;
+    // -1 inherits the preset. Overrides survive changes of theme and size.
+    int frame,backdrop,jacket,labels,wave,finish;
+    private int option(String key,int max){return clamp(prefs.getInt("islandPart"+key,-1),-1,max);}
+    void clearParts(){frame=backdrop=jacket=labels=wave=finish=-1;}
+    boolean composed(){return backdrop>=0||jacket>=0||labels>=0||wave>=0||finish>0;}
+    int shape(){return frame>=0?frame:layout>=4||design()==1?1:0;}
+    int radius(int height){return shape()==0?(height+1)/2:shape()==1?Math.round(height/4f):0;}
+    int backgroundMode(){return backdrop>=0?backdrop:layout==8?2:layout==5||layout<4?0:1;}
+    int previewMode(){return jacket>=0?jacket:layout==5||layout<4&&design()!=2?2:layout<4?1:0;}
+    int textMode(){return labels>=0?labels:layout==6?2:layout==7?1:0;}
+    int waveMode(){return wave>=0?wave:layout<=5?motion+1:0;}
+    int mono(){return finish==1?appDesign():Math.max(0,finish-1);}
+    int size,layout,theme,offset,opacity,custom;
     boolean hidden;
 
     Capsule(Context c) {
         prefs = c.getSharedPreferences("wave",0);
+        frame=option("Frame",2);backdrop=option("Backdrop",2);jacket=option("Jacket",2);
+        labels=option("Labels",2);wave=option("Wave",3);finish=option("Finish",4);
+        layout=clamp(prefs.getInt("islandLayout",4),0,8);
+        motion=clamp(prefs.getInt("islandMotion",1),0,2);
+        transport=clamp(prefs.getInt("islandTransport",0),0,4);
         size = clamp(prefs.getInt("pillSize",1),0,2);
-        position = clamp(prefs.getInt("pillPosition",50),0,100);
         offset = clamp(prefs.getInt("pillOffset",8),0,120);
         opacity = clamp(prefs.getInt("pillOpacity",100),40,100);
         theme = clamp(prefs.getInt("pillTheme",0),0,6);
@@ -32,18 +50,32 @@ final class Capsule {
         hidden = prefs.getBoolean("pillHidden",false);
     }
     void save() {
-        prefs.edit().putInt("pillSize",size).putInt("pillPosition",position).putInt("pillOffset",offset)
+        prefs.edit().putInt("islandPartFrame",frame).putInt("islandPartBackdrop",backdrop)
+            .putInt("islandPartJacket",jacket).putInt("islandPartLabels",labels)
+            .putInt("islandPartWave",wave).putInt("islandPartFinish",finish).putInt("islandLayout",layout).putInt("islandMotion",motion).putInt("islandTransport",transport).putInt("pillSize",size).putInt("pillOffset",offset)
             .putInt("pillOpacity",opacity).putInt("pillTheme",theme).putInt("pillColor",custom)
             .putBoolean("pillHidden",hidden).apply();
     }
     private static int clamp(int x,int min,int max) { return Math.min(max,Math.max(min,x)); }
+    int design(){
+        return layout==0?appDesign():layout;
+    }
+    private int appDesign(){
+        if(prefs.getBoolean("desktopStyle",!prefs.contains("vinylStyle")&&prefs.getInt("background",0)==0))return 1;
+        return prefs.getBoolean("vinylStyle",false)?3:2;
+    }
+    int compactHeight(){return size==0?28:size==1?32:40;}
+    int controls(){return transport==0?(layout==5?3:layout==4?2:layout<4?4:1):transport;}
+    int openHeight(){return size==0?44:size==1?50:58;}
+    int openWidth(){return Math.round(100*openHeight()/32f);}
+    int compactWidth(){return Math.round((composed()||layout>=4||design()==1?100:design()==2?90:80)*compactHeight()/32f);}
     int width(boolean floating) {
         // The extra action in the overlay needs room on both sides of the transport.
         return floating ? 232+26*size : 194+22*size;
     }
     int height() { return new int[]{40,46,50}[size]; }
     int height(Player p) { return height()+(p!=null&&p.inRoom()?18:0); }
-    private int background(Context c,Player p) {
+    int background(Context c,Player p) {
         int graphite=0xf624222c, light=0xfff3eff6;
         switch (theme) {
             case 1: return light;
@@ -81,9 +113,9 @@ final class Capsule {
         LinearLayout bar=line(c,true),row=line(c,false);
         int color=background(c,p), ink=Color.luminance(color)>.35f?0xff221e29:WHITE;
         int accent=ink==WHITE?PINK:0xffa5124c;
-        android.graphics.drawable.GradientDrawable surface=bg(c,color,32);
+        android.graphics.drawable.GradientDrawable surface=bg(c,color,floating&&frame>=0?radius(height(p)):32);
         surface.setStroke(1,ink==WHITE?0x40ffffff:0x24000000);
-        bar.setBackground(surface);
+        bar.setBackground(surface);if(floating)bar.setClipToOutline(true);
         bar.setAlpha(opacity/100f);
         boolean haveSong=p!=null&&p.track!=null,room=haveSong&&p.inRoom();
         bar.addView(row,-1,dp(c,height()));
@@ -138,48 +170,125 @@ final class Capsule {
         return bar;
     }
 
-    // Only the bar occupies a window outside the app. A rail is for in-app layout.
-    View rail(Context c,Player p,boolean preview) {
-        LinearLayout rail = line(c,false);
-        View pill = bar(c,p,false,preview);
-        rail.addView(pill,dp(c,width(false)),dp(c,height(p)));
-        rail.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
-            int w=Math.min(r-l,dp(c,width(false)));
-            if (w<=0) return;
-            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams)pill.getLayoutParams();
-            int left=Math.round((r-l-w)*position/100f);
-            if (lp.width!=w || lp.leftMargin!=left) {
-                lp.width=w;
-                lp.leftMargin=left;
-                pill.setLayoutParams(lp);
+    // The full transport stays available on tap. Keep this view independent
+    // of the activity so the player service can also show it in the background.
+    View compact(Context c,Player p,boolean preview){
+        if(composed()||layout>=4)return new Island(c,this,p,preview,false);
+        int mode=design(),h=compactHeight();
+        int fill=theme!=0?background(c,p):mode==1?0xff141418:mode==2?0xff09090c:0xff19171d;
+        int ink=Color.luminance(fill)>.35f?0xff211d27:WHITE;
+        int accent=ink==WHITE?PINK:0xffa5124c;
+        LinearLayout row=line(c,false);
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        android.graphics.drawable.GradientDrawable surface=bg(c,fill,radius(h));
+        surface.setStroke(Math.max(1,dp(c,1)/2),ink==WHITE?0x38ffffff:0x24000000);
+        row.setBackground(surface);row.setClipToOutline(true);
+        row.setAlpha(opacity/100f);
+        boolean playing=p==null||p.playing;
+        Maps.Track track=p==null?null:p.track;
+        FrameLayout grip=new FrameLayout(c);
+        grip.setTag("grip");
+        grip.setContentDescription(track==null?t(R.string.capsule):track.title);
+        View detail=new View(c){
+            final Paint brush=new Paint(Paint.ANTI_ALIAS_FLAG);
+            final int[] levels={4,9,15,7,11,5,8,3};
+            protected void onDraw(Canvas canvas){
+                float scale=getHeight()/32f;
+                canvas.save();canvas.scale(scale,scale);
+                float cx=mode==1?25:16;
+                if(mode!=2){
+                    brush.setStyle(Paint.Style.FILL);brush.setColor(0xff08080b);
+                    canvas.drawCircle(cx,16,12,brush);
+                    brush.setStyle(Paint.Style.STROKE);brush.setStrokeWidth(.55f);
+                    brush.setColor(0xff514d59);
+                    for(float r=6;r<=12;r+=1.35f)canvas.drawCircle(cx,16,r,brush);
+                    brush.setStyle(Paint.Style.FILL);brush.setColor(accent);canvas.drawCircle(cx,16,4,brush);
+                    if(mode==3){
+                        brush.setStyle(Paint.Style.STROKE);brush.setStrokeWidth(1.45f);
+                        float fraction=preview ? .36f : p.duration()>0 ? Math.min(1f,(float)p.position()/p.duration()) : 0;
+                        canvas.drawArc(3,3,29,29,-90,360*fraction,false,brush);
+                    }
+                }
+                brush.setStyle(Paint.Style.FILL);
+                int count=mode==3?5:8;
+                float start=mode==1?42:mode==2?33:32;
+                long step=android.os.SystemClock.uptimeMillis()/150;
+                for(int i=0;i<count;i++){
+                    float a=playing?levels[(i+(preview?0:(int)(step%8)))%8]/2f:1.5f;
+                    brush.setColor(i<count/2?accent:ink);brush.setAlpha(i<count/2?255:174);
+                    float x=start+i*2.85f;
+                    canvas.drawRoundRect(x,16-a,x+1.55f,16+a,1,1,brush);
+                }
+                if(mode==1){brush.setColor(ink);brush.setAlpha(50);canvas.drawRect(67,9,67.6f,23,brush);}
+                canvas.restore();
+                if(!preview&&playing&&isShown())postInvalidateDelayed(150);
             }
-        });
-        return rail;
+        };
+        grip.addView(detail,-1,-1);
+        ImageView art=new ImageView(c){
+            final Path mask=new Path();
+            protected void onSizeChanged(int w,int h,int oldW,int oldH){
+                super.onSizeChanged(w,h,oldW,oldH);
+                mask.reset();
+                float radius=mode==3?w*.5f:w*.14f;
+                mask.addRoundRect(0,0,w,h,radius,radius,Path.Direction.CW);
+            }
+            public void draw(Canvas canvas){
+                canvas.save();canvas.clipPath(mask);super.draw(canvas);canvas.restore();
+            }
+        };
+        art.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        int edge=dp(c,mode==3?h*3/8:h*2/3);
+        art.setBackgroundColor(0xff34313b);
+        FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(edge,edge,Gravity.LEFT|Gravity.CENTER_VERTICAL);
+        lp.leftMargin=(dp(c,h)-edge)/2;
+        grip.addView(art,lp);
+        if(track==null)art.setImageResource(R.drawable.absolute);
+        else MapArt.bindIsland(art,track);
+        if(!preview){
+            grip.setOnClickListener(v->p.expandIsland());
+            grip.setOnLongClickListener(v->{p.fullIsland();return true;});
+        }
+        row.addView(grip,new LinearLayout.LayoutParams(0,-1,1));
+        FrameLayout toggle=new FrameLayout(c);
+        toggle.setTag("toggle");toggle.setContentDescription(t(playing?R.string.pause:R.string.play));
+        ImageView glyph=new ImageView(c);
+        glyph.setImageResource(playing?R.drawable.pause:R.drawable.play);
+        glyph.setColorFilter(mode==2?fill:ink);
+        if(mode==2)glyph.setBackground(bg(c,ink,h));
+        int d=dp(c,h*2/3),pad=dp(c,h/8);
+        glyph.setPadding(pad,pad,pad,pad);
+        toggle.addView(glyph,new FrameLayout.LayoutParams(d,d,Gravity.CENTER));
+        if(!preview)toggle.setOnClickListener(v->p.toggle());
+        row.addView(toggle,dp(c,h),-1);
+        return row;
     }
 
-    void drag(View pill,WindowManager windows,WindowManager.LayoutParams params,int margin,int travel) {
+    // The same artwork, waveform and controls as the overlay, without opening a service window.
+    void drag(View pill,WindowManager windows,WindowManager.LayoutParams params,View host) {
         View handle=pill.findViewWithTag("grip");
-        handle.setContentDescription((handle.isClickable()?t(R.string.room)+" · ":"")+t(R.string.drag));
+        handle.setContentDescription((handle.getContentDescription()!=null?handle.getContentDescription()+" · ":handle.isClickable()?t(R.string.room)+" · ":"")+t(R.string.drag));
         handle.setOnTouchListener(new View.OnTouchListener() {
             float x,y;
-            int left,top;
+            int top;
             boolean moved;
             public boolean onTouch(View v,MotionEvent e) {
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
-                        x=e.getRawX(); y=e.getRawY(); left=params.x; top=params.y;moved=false;
+                        x=e.getRawX(); y=e.getRawY(); top=params.y;moved=false;
                         return true;
                     case MotionEvent.ACTION_MOVE:
                         if(!moved&&Math.hypot(e.getRawX()-x,e.getRawY()-y)<ViewConfiguration.get(v.getContext()).getScaledTouchSlop())return true;
                         moved=true;
-                        params.x=clamp(left+Math.round(e.getRawX()-x),margin,margin+travel);
                         params.y=clamp(top+Math.round(e.getRawY()-y),0,dp(v.getContext(),120));
-                        if (pill.isAttachedToWindow()) windows.updateViewLayout(pill,params);
+                        if (host.isAttachedToWindow()) windows.updateViewLayout(host,params);
                         return true;
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
-                        if(!moved){if(e.getActionMasked()==MotionEvent.ACTION_UP)v.performClick();return true;}
-                        if (travel>0) position=Math.round((params.x-margin)*100f/travel);
+                        if(!moved){if(e.getActionMasked()==MotionEvent.ACTION_UP){
+                            if(e.getEventTime()-e.getDownTime()<ViewConfiguration.getLongPressTimeout()||!v.isLongClickable())v.performClick();
+                            else v.performLongClick();
+                        }return true;}
                         offset=Math.round(params.y/v.getResources().getDisplayMetrics().density);
                         save();
                         return true;
@@ -193,31 +302,107 @@ final class Capsule {
         private final Home home;
         private final Player player;
         private final Capsule style;
-        private final LinearLayout body,preview;
-        private TextView align,alpha,inset;
+        private final LinearLayout body;
+        private final FrameLayout preview;
+        private final boolean narrow;
+        private final TextView previewLabel;
+        private TextView alpha,inset;
+        private boolean openPreview;
+        private int previewWidth,previewHeight;
         private static final int FULL=-1, WRAP=-2;
+        private int px(int n){return dp(home,n);}
         Options(Home home,Player player) {
             super(home,android.R.style.Theme_Material_NoActionBar);
             this.home=home;
             this.player=player;
             style=new Capsule(home);
-            getWindow().setBackgroundDrawable(new ColorDrawable(0xff141418));
+            narrow=home.getResources().getConfiguration().smallestScreenWidthDp<600;
             LinearLayout page=line(home,true);
+            page.setBackground(home.design.surface());
             page.setGravity(Gravity.TOP);
-            int side=Math.max(dp(home,18),(home.getResources().getDisplayMetrics().widthPixels-dp(home,540))/2);
-            page.setPadding(side,dp(home,20),side,dp(home,8));
-            LinearLayout heading=line(home,false);
-            TextView label=text(home,t(R.string.capsule),24,WHITE);
-            label.setTypeface(Typeface.DEFAULT_BOLD);
-            heading.addView(label,stretch());
-            heading.addView(home.button(t(R.string.done),this::dismiss),dp(home,80),WRAP);
+            WaveUI.edge(getWindow());
+            LinearLayout heading=WaveUI.header(home,this,t(R.string.capsule));
+            TextView done=home.button(t(R.string.done),this::dismiss);
+            done.setBackground(bg(home,0x24ff80ab,12));
+            heading.addView(done,px(88),px(40));
             page.addView(heading,FULL,WRAP);
-            preview=line(home,true);
-            page.addView(preview,FULL,dp(home,80));
+            LinearLayout columns=line(home,narrow);
+            columns.setGravity(Gravity.TOP);
+            columns.setPadding(0,px(2),0,0);
+            page.addView(columns,new LinearLayout.LayoutParams(FULL,0,1));
+            LinearLayout footer=line(home,true);
+            LinearLayout left=new LinearLayout(home){
+                @Override protected void onMeasure(int widthSpec,int heightSpec){
+                    int width=MeasureSpec.getSize(widthSpec);
+                    int height=MeasureSpec.getSize(heightSpec);
+                    previewLabel.measure(MeasureSpec.makeMeasureSpec(width,MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
+                    int clearance=previewLabel.getMeasuredHeight()+px(8)+footer.getPaddingBottom();
+                    preview.getLayoutParams().height=Math.max(0,narrow?height-clearance:Math.min(width,height-2*clearance));
+                    super.onMeasure(widthSpec,heightSpec);
+                }
+            };
+            left.setOrientation(LinearLayout.VERTICAL);
+            left.setGravity(Gravity.TOP|Gravity.CENTER_HORIZONTAL);
+            columns.addView(left,narrow?new LinearLayout.LayoutParams(FULL,0,.32f):new LinearLayout.LayoutParams(0,FULL,.42f));
+            columns.addView(new Space(home),narrow?1:px(24),narrow?px(8):1);
+            preview=new FrameLayout(home){
+                private final Path mask=new Path();
+                @Override protected void onMeasure(int widthSpec,int heightSpec){
+                    if(narrow){super.onMeasure(widthSpec,heightSpec);return;}
+                    int side=Math.min(MeasureSpec.getSize(widthSpec),MeasureSpec.getSize(heightSpec));
+                    int square=MeasureSpec.makeMeasureSpec(side,MeasureSpec.EXACTLY);
+                    super.onMeasure(square,square);
+                }
+                @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
+                    super.onSizeChanged(w,h,oldW,oldH);
+                    int radius=px(narrow?16:24);
+                    mask.reset();mask.addRoundRect(0,0,w,h,radius,radius,Path.Direction.CW);
+                }
+                @Override public void draw(Canvas canvas){
+                    if(canvas.isHardwareAccelerated()){super.draw(canvas);return;}
+                    int saved=canvas.save();canvas.clipPath(mask);super.draw(canvas);canvas.restoreToCount(saved);
+                }
+            };
+            preview.setTag("island-preview");
+            preview.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+            preview.setBackground(home.design.hero(true,0));
+
+            preview.setOutlineProvider(new ViewOutlineProvider(){
+                public void getOutline(View view,Outline out){out.setRoundRect(0,0,view.getWidth(),view.getHeight(),px(narrow?16:24));}
+            });
+            preview.setClipToOutline(true);
+            preview.setContentDescription(t(R.string.island_controls));
+            if(!narrow)left.addView(new Space(home),new LinearLayout.LayoutParams(FULL,0,1));
+            left.addView(preview,FULL,WRAP);
+            preview.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->positionPreview());
+            preview.setOnClickListener(v->{openPreview=!openPreview;update();});
+            previewLabel=home.button("",()->preview.performClick());
+            previewLabel.setSingleLine(false);
+            previewLabel.setTextSize(14);previewLabel.setTag("island-preview-action");
+            previewLabel.setBackground(bg(home,0x13ff80ab,12));
+            footer.setGravity(Gravity.TOP);
+            left.addView(footer,new LinearLayout.LayoutParams(FULL,0,1));
+            footer.addView(new Space(home),1,px(8));
+            footer.addView(previewLabel,FULL,WRAP);
             ScrollView scroll=new ScrollView(home);
-            body=line(home,true);
+            scroll.setTag("island-settings-scroll");
+            scroll.setVerticalScrollBarEnabled(false);
+            body=line(home,true);body.setGravity(Gravity.TOP);
+            if(android.os.Build.VERSION.SDK_INT>=29)getWindow().setNavigationBarContrastEnforced(false);
+            scroll.setVerticalFadingEdgeEnabled(false);
+            // Keep the viewport full height. Only the end of the list needs navigation clearance.
+            page.setOnApplyWindowInsetsListener((view,insets)->{
+                int gap=px(narrow?10:22);
+                view.setPadding(gap+insets.getSystemWindowInsetLeft(),0,
+                    gap+insets.getSystemWindowInsetRight(),0);
+                heading.setPadding(0,insets.getSystemWindowInsetTop(),0,0);
+                footer.setPadding(0,0,0,narrow?0:WaveUI.bottom(home,insets));
+                body.setPadding(0,0,0,WaveUI.bottom(home,insets)+px(6));
+                return insets;
+            });
             scroll.addView(body,FULL,WRAP);
-            page.addView(scroll,new LinearLayout.LayoutParams(FULL,0,1));
+            columns.addView(scroll,narrow?new LinearLayout.LayoutParams(FULL,0,.68f):new LinearLayout.LayoutParams(0,FULL,.58f));
             setContentView(page);
             setOnDismissListener(d -> {
                 home.options=null;
@@ -228,31 +413,61 @@ final class Capsule {
         }
 
         private TextView section(String name) {
-            TextView t=text(home,name,14,MUTED);
-            t.setPadding(0,dp(home,12),0,dp(home,6));
-            body.addView(t,FULL,WRAP);
-            return t;
+            TextView label=text(home,name,narrow?13:15,WHITE);
+            label.setTypeface(face(home,true));
+            label.setPadding(px(3),px(16),0,px(7));
+            body.addView(label,FULL,WRAP);
+            return label;
         }
-        private void update() {
-            style.save();
+        private void positionPreview(){
+            if(preview.getChildCount()==0||preview.getWidth()==0)return;
+            View island=preview.getChildAt(0);
+            float room=preview.getWidth()-px(narrow?8:24);
+            float scale=Math.min(1.75f,Math.min(room/previewWidth,(preview.getHeight()-px(8))/(float)previewHeight));
+            island.setPivotX(0);island.setPivotY(0);
+            island.setScaleX(scale);island.setScaleY(scale);
+            island.setTranslationX((preview.getWidth()-previewWidth*scale)/2f);
+            island.setTranslationY((preview.getHeight()-previewHeight*scale)/2f);
+        }
+        private void update(){
             preview.removeAllViews();
-            preview.addView(style.rail(home,player,true),FULL,dp(home,style.height(player)));
-            align.setText(t(R.string.position)+style.position+"%");
+            boolean all=openPreview&&style.controls()==4;
+            View island=!openPreview?style.compact(home,player,true):
+                all?style.bar(home,player,true,true):new Island(home,style,player,true,true);
+            previewWidth=px(!openPreview?style.compactWidth():all?style.width(true):style.openWidth());
+            previewHeight=px(!openPreview?style.compactHeight():all?style.height(player):style.openHeight());
+            preview.addView(island,previewWidth,previewHeight);
+            refreshValues();
+        }
+        private void refreshValues(){
+            style.save();
+            preview.getChildAt(0).setAlpha(style.opacity/100f);
+            positionPreview();
+            previewLabel.setText(t(openPreview?R.string.capsule:R.string.island_controls)+"  ›");
             alpha.setText(t(R.string.opacity)+style.opacity+"%");
             inset.setText(t(R.string.offset)+style.offset+" dp");
         }
         interface Choice { void choose(int value); }
-        private void choices(String[] names,int start,int selected,Choice change) {
+        private String partTag;
+        private void choices(String[] names,int start,int chosen,Choice change) {
+            int count=names.length;
+            if(narrow&&count>2&&home.getResources().getConfiguration().screenWidthDp<96*count){
+                int split=count==3&&names[0].length()>=names[2].length()?1:2;
+                choices(java.util.Arrays.copyOfRange(names,0,split),start,chosen,change);
+                choices(java.util.Arrays.copyOfRange(names,split,count),start+split,chosen,change);
+                return;
+            }
             LinearLayout row=line(home,false);
-            row.setBackground(bg(home,0xff212127,14));
             for (int i=0;i<names.length;i++) {
                 int k=i+start;
                 TextView b=home.button(names[i],() -> change.choose(k));
-                b.setTag(names[i]);
-                b.setTextSize(13);
-                b.setTextColor(k==selected ? 0xff211821 : WHITE);
-                if (k==selected) b.setBackground(bg(home,PINK,14));
-                row.addView(b,stretch());
+                b.setTag(partTag==null?names[i]:partTag+k);
+                b.setTextSize(narrow?13:14);
+                b.setSingleLine(false);b.setMaxLines(names[i].contains(" ")?2:1);b.setPadding(px(3),0,px(3),0);
+                b.setAutoSizeTextTypeUniformWithConfiguration(narrow?9:10,narrow?13:14,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+                WaveUI.select(b,k==chosen,11);
+                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,px(45),1);
+                lp.setMargins(px(2),px(3),px(2),px(3));row.addView(b,lp);
             }
             body.addView(row,FULL,WRAP);
         }
@@ -267,7 +482,7 @@ final class Capsule {
                 public void onStartTrackingTouch(SeekBar s) {}
                 public void onStopTrackingTouch(SeekBar s) {}
                 public void onProgressChanged(SeekBar s,int n,boolean user) {
-                    if (user) { change.choose(n); update(); }
+                    if (user) { change.choose(n); refreshValues(); }
                 }
             });
             body.addView(slider,FULL,dp(home,40));
@@ -276,14 +491,18 @@ final class Capsule {
             Switch s=new Switch(home);
             s.setText(label);
             s.setTag(label);
-            s.setTextSize(15);
+            s.setTextSize(narrow?12:14);s.setTypeface(face(home,true));s.setSingleLine(false);
+            s.setPadding(px(10),px(6),px(8),px(6));s.setSwitchPadding(px(6));
+            s.setBackground(bg(home,0x0dffffff,12));
             s.setTextColor(WHITE);
             s.setChecked(checked);
             s.setThumbTintList(ColorStateList.valueOf(checked ? PINK : MUTED));
             s.setTrackTintList(ColorStateList.valueOf(checked ? 0xff944669 : 0xff47454f));
             s.setOnClickListener(v -> action.run());
-            body.addView(s,FULL,dp(home,46));
+            s.setMinHeight(px(50));
+            body.addView(s,FULL,WRAP);body.addView(new Space(home),1,px(6));
         }
+        private void customize(){openPreview=false;build();}
         private void build() {
             body.removeAllViews();
             toggle(t(R.string.inside),!style.hidden,() -> { style.hidden=!style.hidden; build(); });
@@ -292,6 +511,31 @@ final class Capsule {
                 home.toggleOverlay();
                 if (isShowing()) build();
             });
+            section(t(R.string.design));
+            Choice appearance=n->{style.layout=n;openPreview=false;build();};
+            choices(new String[]{t(R.string.island_wave),t(R.string.graphite),t(R.string.island_titleartist)},4,style.layout,appearance);
+            choices(new String[]{t(R.string.island_title),t(R.string.cover_mode)},7,style.layout,appearance);
+            choices(new String[]{t(R.string.island_auto),"Desktop","Classic","Vinyl"},0,style.layout,appearance);
+            String off=t(R.string.part_off);
+            section(t(R.string.part_frame));
+            choices(new String[]{t(R.string.capsule),t(R.string.part_round),t(R.string.part_rect)},0,style.shape(),n->{style.frame=n;customize();});
+            section(t(R.string.part_background));
+            choices(new String[]{t(R.string.theme),t(R.string.part_fade),t(R.string.part_full)},0,style.backgroundMode(),n->{style.backdrop=n;customize();});
+            section(t(R.string.part_preview));
+            choices(new String[]{off,t(R.string.cover_mode),t(R.string.part_record)},0,style.previewMode(),n->{style.jacket=n;customize();});
+            section(t(R.string.island_wave));
+            choices(new String[]{off,t(R.string.island_still),t(R.string.island_progress),t(R.string.spectrum_mode)},0,style.waveMode(),n->{style.wave=n;customize();});
+            section(t(R.string.part_text));partTag="part-text-";
+            choices(new String[]{off,t(R.string.island_title),t(R.string.island_titleartist)},0,style.textMode(),n->{style.labels=n;customize();});
+            partTag=null;section(t(R.string.part_mono));
+            Choice finish=n->{style.finish=n;customize();};
+            choices(new String[]{off,t(R.string.island_auto)},0,Math.max(0,style.finish),finish);
+            choices(new String[]{"Desktop","Classic","Vinyl"},2,style.finish,finish);
+            body.addView(home.button(t(R.string.part_restore),()->{style.clearParts();customize();}),FULL,WRAP);
+            section(t(R.string.island_controls));
+            Choice controls=n->{style.transport=n;openPreview=true;build();};
+            choices(new String[]{t(R.string.island_auto),t(R.string.center),t(R.string.right)},0,style.transport,controls);
+            choices(new String[]{t(R.string.graphite),t(R.string.island_full)},3,style.transport,controls);
             section(t(R.string.size));
             choices(new String[]{t(R.string.small),t(R.string.normal),t(R.string.large)},0,style.size,n -> { style.size=n; build(); });
             section(t(R.string.theme));
@@ -322,27 +566,15 @@ final class Capsule {
                 });
                 body.addView(color,FULL,WRAP);
             }
-            align=section("");
-            choices(new String[]{t(R.string.left),t(R.string.center),t(R.string.right)},0,style.position%50==0 ? style.position/50 : -1,
-                n -> { style.position=n*50; build(); });
-            LinearLayout presets=(LinearLayout)body.getChildAt(body.getChildCount()-1);
-            slider(style.position,0,100,n -> {
-                style.position=n;
-                for (int i=0;i<3;i++) {
-                    TextView b=(TextView)presets.getChildAt(i);
-                    b.setTextColor(n==i*50 ? 0xff211821 : WHITE);
-                    b.setBackground(n==i*50 ? bg(home,PINK,14) : null);
-                }
-            });
             alpha=section("");
             slider(style.opacity,40,100,n -> style.opacity=n);
             inset=section("");
             slider(style.offset,0,120,n -> style.offset=n);
-            TextView help=section(t(R.string.drag_help));
-            help.setSingleLine(false);
+            TextView help=section(t(style.composed()||style.layout>=4?R.string.island_help:R.string.drag_help));
+            help.setSingleLine(false);help.setTextColor(MUTED);help.setTypeface(face(home,false));
             body.addView(home.button(t(R.string.reset),() -> {
-                style.hidden=false; style.size=1; style.position=50; style.offset=8;
-                style.theme=0; style.opacity=100; style.custom=0xff584873;
+                style.hidden=false; style.size=1; style.offset=8;
+                style.clearParts();style.layout=4; style.motion=1; style.transport=0; openPreview=false; style.theme=0; style.opacity=100; style.custom=0xff584873;
                 style.prefs.edit().remove("overlay").apply();
                 build();
             }),FULL,WRAP);

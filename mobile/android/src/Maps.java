@@ -34,14 +34,23 @@ final class Maps {
         if (parts != null) for (File part : parts) if (part.isFile()) part.delete();
     }
     interface Source { InputStream open() throws IOException; }
-    interface ColorReader { int read(Source source, File dest); }
+    interface ColorReader {
+        int read(Source source, File dest);
+        default int original(Source source,File dest){return read(source,dest);}
+    }
     private static final java.util.regex.Pattern COVER = java.util.regex.Pattern.compile(
         "^(?:0|Background),\\s*0,\\s*\"([^\"]+\\.(?:png|jpe?g|webp))\"",java.util.regex.Pattern.CASE_INSENSITIVE);
 
+    static String officialPage(int set){
+        return "https://osu.ppy.sh/beatmapsets"+(set>0?"/"+set:"");
+    }
     static final class Track {
         String title, artist, file;
         // A catalog entry has a stable preference key but never a local audio file.
         boolean remote;
+        String mirrorHash;
+        boolean mirrorOnline;
+        int mirrorSet,mirrorMap,mirrorSize;
         int modes;
         String chartLabel;
         volatile byte[] waveform;
@@ -184,7 +193,9 @@ final class Maps {
             }
             String image = data.get("cover");
             if (image != null && !image.isEmpty() && files.containsKey(prefix+image) && attempted.add(track.file)) {
-                track.tint = colors.read(files.get(prefix+image),new File(dir,track.file+".jpg"));
+                File dest=new File(dir,track.file+".jpg");
+                track.tint="1".equals(data.get("WaveCompact"))?colors.read(files.get(prefix+image),dest)
+                    :colors.original(files.get(prefix+image),dest);
             }
             String mode=data.getOrDefault("Mode",data.containsKey("WaveCompact")?"":"0");
             if(mode.length()==1&&"0123".contains(mode))track.modes|=1<<(mode.charAt(0)-'0');
@@ -234,10 +245,10 @@ final class Maps {
                 String match=save(()->zip.getInputStream(e),dir,hash);
                 if(match!=null){
                     chartData(dir,match,m);
-                    if(colors!=null&&m.containsKey("cover")){
+                    if(colors!=null&&m.containsKey("cover")&&!"1".equals(m.get("WaveCompact"))){
                         ZipEntry cover=entries.get(item.getKey().substring(0,item.getKey().lastIndexOf('/')+1)+m.get("cover"));
                         if(cover!=null&&cover.getSize()>0&&cover.getSize()<=12*MB)
-                            colors.read(()->zip.getInputStream(cover),new File(dir,match+".jpg"));
+                            colors.original(()->zip.getInputStream(cover),new File(dir,match+".jpg"));
                     }
                     return match;
                 }
@@ -246,6 +257,13 @@ final class Maps {
         throw new IOException("No matching PC audio");
     }
 
+    static String cachedAudio(File cache,File dir,String expected)throws IOException{
+        if(expected==null||!expected.matches("[a-f0-9]{64}"))return null;
+        File audio=new File(cache,expected);
+        if(!audio.isFile())return null;
+        try{return save(()->new FileInputStream(audio),dir,expected);}
+        catch(FileNotFoundException evicted){return null;}
+    }
     static String save(Source source, File dir) throws IOException {return save(source,dir,null);}
     static String save(Source source, File dir,String expected) throws IOException {
         MessageDigest sha;

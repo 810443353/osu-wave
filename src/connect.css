@@ -79,6 +79,8 @@ header #openRoom:hover{background:#ff80ab14;border-color:#ff80ab58}
 #phoneDialog .connectBody button.connectPrimary:focus-visible{outline-color:white}
 #phoneDialog #phoneStart{width:100%;min-height:47px;font-size:14px;margin-top:17px}
 #phoneDialog #phoneCopy{width:100%}
+#phoneDialog #lanHelp{margin-top:12px}
+#phoneDialog #lanTitle{color:var(--pink)}
 #phoneDialog #phoneMissing,#phoneSaved,.connectRow{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
 #phoneDialog .connectRow button{flex:1 1 auto}
 #phoneDialog #phoneManage{margin-top:11px}
@@ -113,3 +115,11 @@ header #openRoom:hover{background:#ff80ab14;border-color:#ff80ab58}
   .connectBody{padding-inline:16px}
   #phoneTitle{font-size:18px;padding-left:16px}
 }
+
+#phoneDialog #lanAccess{margin-top:12px}
+#phoneDialog #lanStatus{font-size:12px;margin:6px 0;color:var(--sub)}
+
+#sources:has(#phoneLibrary:not([hidden])){gap:5px;flex-wrap:wrap}
+#sources #phoneLibrary{white-space:nowrap}
+
+#phoneTransfer{color:var(--pink);font-size:13px;margin:4px 0;font-variant-numeric:tabular-nums}

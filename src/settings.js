@@ -3,7 +3,7 @@
     nm:'1×',dt:'DT · Double Time',nc:'NC · Nightcore',mini:'Мини-плеер',bar:'Капсула на панели задач',full:'Библиотека'}
   let bindings={...shortcuts.defaults,...JSON.parse(localStorage.keys||'{}')}
   let openStudioCapsule
-  if(player.platform!=='win32'){
+  if(!['win32','linux'].includes(player.platform)){
     $('studioBar').hidden=true
     delete names.bar
     $('bar').hidden=$('barFromMini').hidden=$('taskbarRow').hidden=$('capsuleTab').hidden=true
@@ -12,10 +12,26 @@
     try{display=capsuleView.read(JSON.parse(localStorage.capsuleDisplay))}catch{}
     const dialog=$('capsuleOptions'),slider=$('capsulePosition'),rail=$('capsuleRail')
     const sizes=$('capsuleSizes').querySelectorAll('button')
+    const finishes=$('capsuleFinishes').querySelectorAll('button')
+    function publishCapsule(){
+      player.capsuleDisplay(display.finish==='auto'?{...display,finish:document.documentElement.dataset.look||'Desktop'}:display)
+    }
     const themes=$('capsuleThemes').querySelectorAll('button')
     const alignment=$('capsuleAlign').querySelectorAll('button')
+    const partButtons=$('capsuleParts').querySelectorAll('[data-part] button')
+    for(const b of partButtons)b.onclick=()=>change({parts:{...display.parts,[b.parentNode.dataset.part]:b.value}})
+    $('capsulePreset').onclick=()=>change({parts:display.parts?.frame?{frame:display.parts.frame}:null})
     function renderCapsule(){
-      capsuleView.draw(display,true)
+      if(player.plasma){
+        $('capsuleAlign').parentElement.hidden=slider.hidden=true
+        slider.nextElementSibling.textContent=tr('Капсула появится автоматически. Переместить её можно в режиме редактирования панели KDE.')
+      }
+      capsuleView.draw(player.plasma?{...display,position:50}:display,true)
+      const parts=capsuleView.parts(display)
+      for(const b of partButtons)b.setAttribute('aria-pressed',String(parts[b.parentNode.dataset.part]===b.value))
+      $('capsulePreset').disabled=!Object.keys(display.parts||{}).some(key=>key!=='frame')
+      refreshSignal()
+      for(const b of finishes)b.setAttribute('aria-pressed',String(b.dataset.finish===(display.finish||'')))
       for(const b of sizes)b.setAttribute('aria-pressed',String(b.dataset.size===display.size))
       for(const b of themes)b.setAttribute('aria-pressed',String(b.dataset.theme===display.theme))
       for(const b of alignment)b.setAttribute('aria-pressed',String(b.dataset.align===display.align))
@@ -29,37 +45,84 @@
     function change(next){
       display=capsuleView.read({...display,...next})
       localStorage.capsuleDisplay=JSON.stringify(display)
-      player.capsuleDisplay(display)
+      publishCapsule()
       renderCapsule()
     }
     for(const button of sizes)button.onclick=()=>change({size:button.dataset.size})
-    for(const button of themes)button.onclick=()=>change({theme:button.dataset.theme})
+    for(const button of themes)button.onclick=()=>change({theme:button.dataset.theme,finish:null})
     for(const button of alignment)button.onclick=()=>{
       change({align:button.dataset.align})
       if(display.align==='free')slider.focus()
     }
     slider.oninput=()=>change({position:slider.valueAsNumber,align:'free'})
-    $('capsuleColor').oninput=()=>change({color:$('capsuleColor').value})
-    $('capsuleReset').onclick=()=>change(capsuleView.read())
+    $('capsuleColor').oninput=()=>change({color:$('capsuleColor').value,finish:null})
+    $('capsuleReset').onclick=()=>change({...capsuleView.read(),parts:null,finish:null})
     $('capsuleDone').onclick=()=>$('capsuleControls').closest('dialog').close()
     // Share one live preview, including its drag handler, across all three views.
     function showCapsule(panel){
       panel.append($('capsuleControls'))
       renderCapsule()
       if(panel===dialog&&!dialog.open)dialog.showModal()
+      syncSample()
+    }
+    function syncSample(){
+      capsuleView.track(current?music.title(current):'osu!wave',current?music.artist(current):'osu!')
       rail.classList.toggle('playing',!audio.paused)
       $('barPlay').innerHTML=icon(audio.paused?'play':'pause')
       for(const img of [$('barGlow'),$('barCover')]){
-        if(current?.cover)img.src=current.cover
-        else img.removeAttribute('src')
+        const src=current?.cover||'../mobile/android/res/drawable-nodpi/jacket0.png'
+        if(img.getAttribute('src')!==src)img.src=src
       }
     }
+    window.addEventListener('capsule-track',()=>{if(previewVisible)syncSample()})
     $('capsuleOpen').onclick=()=>showCapsule(dialog)
     $('capsuleTab').addEventListener('click',()=>showCapsule($('capsulePane')))
     openStudioCapsule=()=>showCapsule($('studioCapsule'))
-    capsuleView.drag(rail,()=>({travel:rail.clientWidth-$('pill').offsetWidth,position:display.position}),
+    if(!player.plasma)capsuleView.drag(rail,()=>({travel:rail.clientWidth-$('pill').offsetWidth,position:display.position}),
       position=>change({position,align:'free'}))
-    player.capsuleDisplay(display)
+    // Sample the music bus only while a visible face needs a live spectrum.
+    let hostVisible=false,previewVisible=false,meter,timer
+    function sendSignal(){
+      const progress=audio.duration>0?Math.max(0,Math.min(1,audio.currentTime/audio.duration)):0
+      const bins=meter?.read()
+      // Remote previews bypass Web Audio. Indicate playback without routing them through a silent analyser.
+      const levels=bins?capsuleView.bands(bins):!audio.paused&&!surface.saving()&&capsuleView.needsMeter(display)
+        ?Array.from({length:19},(_,i)=>Math.round(140+95*Math.sin(i*1.6+audio.currentTime*6))):null
+      if(previewVisible)capsuleView.signal(progress,levels)
+      if(hostVisible)player.capsuleSignal(progress,levels)
+    }
+    function refreshSignal(){
+      const active=previewVisible||hostVisible
+      const wantMeter=active&&capsuleView.needsMeter(display)&&!audio.paused&&!surface.saving()
+      if(wantMeter&&meter){sendSignal();return}
+      clearInterval(timer)
+      timer=null
+      meter?.close()
+      meter=null
+      if(!active)return
+      if(wantMeter){
+        try{meter=audio.spectrum()}catch{}
+        if(meter)timer=setInterval(sendSignal,80)
+      }
+      sendSignal()
+    }
+    new ResizeObserver(()=>{
+      previewVisible=rail.offsetWidth>0&&!surface.hidden()
+      if(previewVisible)syncSample()
+      refreshSignal()
+    }).observe(rail)
+    window.addEventListener('wave-visibility',()=>{previewVisible=rail.offsetWidth>0&&!surface.hidden();refreshSignal()})
+    window.addEventListener('capsule-visible',e=>{hostVisible=e.detail;refreshSignal()})
+    window.addEventListener('wave-appearance',refreshSignal)
+    for(const name of ['playing','pause','ended','emptied'])audio.addEventListener(name,refreshSignal)
+    for(const name of ['timeupdate','seeked','durationchange'])audio.addEventListener(name,()=>{
+      if((previewVisible||hostVisible)&&(display.parts?.wave==='progress'||(!meter&&capsuleView.needsMeter(display)&&!audio.paused&&!surface.saving())))sendSignal()
+    })
+    for(const button of finishes)button.onclick=()=>change({finish:button.dataset.finish})
+    window.addEventListener('wave-look',()=>{
+      if(display.finish==='auto'){publishCapsule();renderCapsule()}
+    })
+    publishCapsule()
   }
   const studioTabs=['studioPlayer','studioMini','studioBar']
   function studioTab(id){
@@ -167,7 +230,7 @@
     queuePanel.draw()
     apply()
   }
-  const initial={pinned:true,fullscreen:false,auto:true,delay:1.6,text:true,position:'bottom-center',opacity:80,width:420,alpha:100}
+  const initial={pinned:false,fullscreen:false,auto:true,delay:1.6,text:true,position:'bottom-center',opacity:80,width:420,alpha:100}
   let mini={...initial}
   try{Object.assign(mini,JSON.parse(localStorage.miniDisplay||'{}'))}catch{}
   for(const key of ['width','alpha','delay','opacity']){
@@ -494,7 +557,7 @@
   })
   let release,checkState='',timer
   const startupToggle=$('startup'),startupView=$('startupView')
-  if(player.platform!=='win32')startupView.querySelector('[value=bar]').remove()
+  if(!['win32','linux'].includes(player.platform))startupView.querySelector('[value=bar]').remove()
   let startupState
   function drawStartup(){
     if(!startupState?.supported)return

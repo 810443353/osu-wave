@@ -238,6 +238,9 @@ test('localised pages, screenshots and paths agree with the site map', () => {
       } else {
         assert.ok(html.includes('data-version>'+latest.tag+'</a>'))
         assert.ok(html.includes('href="./updates/"'))
+        if(latest.tag==='v2.21'){
+          for(const link of ['/download/v2.21/osu-wave-android-v2.21-160.apk','/tag/v2.21#sha256','./updates/#v2.21','/download/v2.1/osu-wave-linux-x64.AppImage'])assert.ok(html.includes(link),link)
+        }
         if(latest.tag==='v2.1'){
           assert.ok(html.includes('href="https://github.com/tohrumeow/osu-wave/releases/tag/v2.1#sha256"'))
           assert.doesNotMatch(html,/SHA256SUMS\.txt/)

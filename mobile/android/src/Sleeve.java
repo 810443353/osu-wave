@@ -19,6 +19,10 @@ final class Sleeve extends FrameLayout {
     private final ImageView square;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final Handler timer=new Handler(Looper.getMainLooper());
+    private final ExecutorService previews=Executors.newSingleThreadExecutor();
+    private final ExecutorService posters=new ThreadPoolExecutor(2,2,15,TimeUnit.SECONDS,
+        new ArrayBlockingQueue<>(1),new ThreadPoolExecutor.DiscardOldestPolicy());
+    private Runnable pendingPoster;
     private volatile int generation;
     private String key;
     private Bitmap art;
@@ -27,11 +31,11 @@ final class Sleeve extends FrameLayout {
     private TextView title,artist,time,total,modButton;
     private void updateMod(Player p){
         if(modButton==null)return;
-        String label=p.guest!=null||p.speed==1?t(R.string.wave_mods):
+        String label=p.speed==1?t(R.string.wave_mods):
             !p.preserve&&p.speed==1.5f?"Nightcore":!p.preserve&&p.speed==.75f?"Daycore":
             String.format(java.util.Locale.ROOT,"%.2f×",p.speed);
         modButton.setText(label);
-        modButton.setTextColor(p.speed==1||p.guest!=null?MUTED:PINK);
+        modButton.setTextColor(p.speed==1?MUTED:PINK);
     }
     private ImageButton play,heart;
     private SeekBar seek;
@@ -62,10 +66,12 @@ final class Sleeve extends FrameLayout {
             });
         });
         if(ms<=0||p.guest!=null)return;
+        android.media.MediaDataSource stream=track.remote?p.analysisStream():null;
         analysis=analysisPool.submit(()->{
             try{
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
-                byte[] data=track.remote?track.waveform:Peaks.read(new File(app.getDir("music",0),audio),home.getCacheDir(),ms,
+                byte[] data=track.remote&&stream==null?track.waveform:Peaks.read(
+                    stream==null?new File(app.getDir("music",0),audio):new File(Player.musicCache(home),track.mirrorHash),stream,home.getCacheDir(),ms,
                     partial->home.runOnUiThread(()->{
                         if(id==generation&&dialog!=null){peaks=partial;seek.invalidate();}
                     }));
@@ -110,15 +116,64 @@ final class Sleeve extends FrameLayout {
 
     }
     private ImageView image(){
-        ImageView v=new ImageView(home);
+        // Software captures do not apply hardware outline clipping.
+        ImageView v=new ImageView(home){
+            final Path corners=new Path();
+            @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
+                super.onSizeChanged(w,h,oldW,oldH);
+                float r=dp(home,14);
+                corners.reset();corners.addRoundRect(0,0,w,h,r,r,Path.Direction.CW);
+            }
+            @Override public void draw(Canvas canvas){
+                int save=canvas.save();
+                canvas.clipPath(corners);
+                super.draw(canvas);
+                canvas.restoreToCount(save);
+            }
+        };
         v.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        v.setBackground(bg(home,0xff211d28,10));
+        v.setBackground(bg(home,0xff211d28,14));
         v.setClipToOutline(true);
         return v;
     }
+    ImageView miniImage(){return image();}
+    void bindMini(ImageView v){bind(v);}
+    LinearLayout miniStrip(){
+        return new LinearLayout(home){
+            {setGravity(Gravity.CENTER_VERTICAL);}
+            final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+            final float radius=dp(home,16),inset=dp(home,1);
+            Bitmap painted;
+            int width,height;
+            private void prepare(Bitmap image,int w,int h){
+                painted=image;width=w;height=h;
+                float k=Math.max(w*.64f/image.getWidth(),h/(float)image.getHeight());
+                Matrix matrix=new Matrix();
+                matrix.setScale(k,k);
+                matrix.postTranslate(w*.68f-k*image.getWidth()/2,(h-k*image.getHeight())/2);
+                BitmapShader picture=new BitmapShader(image,Shader.TileMode.CLAMP,Shader.TileMode.CLAMP);
+                picture.setLocalMatrix(matrix);
+                // Reveal the artwork through the graphite, without an opaque seam.
+                LinearGradient fade=new LinearGradient(0,0,w,0,
+                    new int[]{0,0,0x12ffffff,0x64ffffff,0x82ffffff},
+                    new float[]{0,.36f,.49f,.72f,1},Shader.TileMode.CLAMP);
+                paint.setShader(new ComposeShader(picture,fade,PorterDuff.Mode.DST_IN));
+            }
+            @Override protected void dispatchDraw(Canvas canvas){
+                Drawable d=square.getDrawable();
+                if(d instanceof BitmapDrawable){
+                    Bitmap image=((BitmapDrawable)d).getBitmap();
+                    if(painted!=image||width!=getWidth()||height!=getHeight())prepare(image,getWidth(),getHeight());
+                    canvas.drawRoundRect(inset,inset,width-inset,height-inset,radius,radius,paint);
+                }else{painted=null;paint.setShader(null);}
+                super.dispatchDraw(canvas);
+            }
+        };
+    }
     private void bind(ImageView v){
-        if(art==null)v.setImageResource(WaveUI.jacket(app.player==null||app.player.track==null?"":app.player.track.title));
+        if(art==null)v.setImageResource(R.drawable.wave_logo);
         else v.setImageBitmap(art);
+        if(v==square&&getParent() instanceof View)((View)getParent()).invalidate();
     }
     // Blur a small copy twice along each axis. The CSS blur is 30/607 of the backdrop.
     Bitmap artwork(){return art;}
@@ -168,6 +223,49 @@ final class Sleeve extends FrameLayout {
         }
         stage.setBackground(backdrop);
     }
+    void preview(String file,Bitmap image){
+        if(art==null&&file.equals(key)&&app.visible)showCover(image);
+    }
+    private void showCover(Bitmap image){
+        if(image==null||image==art)return;
+        art=image;backdrop=null;
+        bind(square);
+        if(home.tablet!=null)home.tablet.sync();
+        if(home.syncMini!=null)home.syncMini.run();
+        if(dialog!=null){bind(large);background();}
+    }
+    private void loadCover(Maps.Track song,int id){
+        if(pendingPoster!=null)timer.removeCallbacks(pendingPoster);
+        if(art==null)previews.execute(()->{
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+            if(id!=generation)return;
+            Bitmap small=MapArt.localPreview(app,song);
+            if(small!=null)home.runOnUiThread(()->{
+                if(id==generation)preview(song.file,small);
+            });
+        });
+        // Only promote the settled selection to full resolution.
+        pendingPoster=()->{
+            Player current=app.player;
+            if(current==null||current.track!=song||id!=generation)return;
+            Maps.Track next=current.nearby(1),previous=current.nearby(-1);
+            previews.execute(()->{
+                android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+                if(id==generation&&next!=null)MapArt.localPreview(app,next);
+                if(id==generation&&previous!=null&&next!=previous)MapArt.localPreview(app,previous);
+            });
+            posters.execute(()->{
+                if(id!=generation)return;
+                android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+                Bitmap full=MapArt.cover(app,song,true);
+                home.runOnUiThread(()->{
+                    if(id==generation&&app.visible)showCover(full);
+                });
+            });
+        };
+        timer.postDelayed(pendingPoster,140);
+    }
+    void reloadCover(Player p){key=null;update(p);}
     void update(Player p){
         if(p==null||p.track==null||p.track.file==null){
             setVisibility(GONE);
@@ -179,24 +277,11 @@ final class Sleeve extends FrameLayout {
         String file=p.track.file;
         boolean changed=!file.equals(key);
         if(changed){
-            art=null;key=file;
+            art=MapArt.cached(p.track);key=file;
             backdrop=null;
-            int id=++generation;
             bind(square);
-            Maps.Track coverTrack=p.track;
-            worker.execute(()->{
-                if(id!=generation)return;
-                android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
-                Bitmap result=MapArt.cover(app,coverTrack,true);
-                home.runOnUiThread(()->{
-                    if(id!=generation||!app.visible)return;
-                    art=result;backdrop=null;
-                    if(home.tablet!=null)home.tablet.sync();
-                    bind(square);
-                    if(dialog!=null){bind(large);background();}
-                });
-            });
-        }
+            loadCover(p.track,++generation);
+        }else if(art==null)showCover(MapArt.cached(p.track));
         if(dialog==null)return;
         if(changed||!file.equals(chart.getTag())||analysis==null&&p.duration()>0){
             chart.setTag(file);analyze(p);
@@ -230,6 +315,7 @@ final class Sleeve extends FrameLayout {
         }
     };
     void clear(){
+        if(pendingPoster!=null)timer.removeCallbacks(pendingPoster);
         ++generation;key=null;art=null;backdrop=null;
         square.setImageDrawable(null);
         if(dialog!=null)large.setImageDrawable(null);
@@ -238,7 +324,7 @@ final class Sleeve extends FrameLayout {
     void destroy(){
         clear();
         if(dialog!=null)dialog.dismiss();
-        worker.shutdownNow();analysisPool.shutdownNow();
+        worker.shutdownNow();previews.shutdownNow();posters.shutdownNow();analysisPool.shutdownNow();
     }
     private ImageButton icon(LinearLayout row,int res,int label,Runnable action,int side){
         int size=side==67?30:res==R.drawable.glyph_chevron?26:res==R.drawable.glyph_dots?25:
@@ -252,7 +338,7 @@ final class Sleeve extends FrameLayout {
         sheet.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout body=line(home,true);
         int pad=dp(home,18);
-        body.setPadding(pad,pad,pad,pad);body.setBackground(bg(home,0xff211e26,21));
+        body.setPadding(pad,pad,pad,pad);body.setBackground(WaveUI.panel(home,21));
         LinearLayout header=line(home,false);
         TextView heading=text(home,t(R.string.rate_speed),19,WHITE);
         heading.setTypeface(face(home,true));header.addView(heading,stretch());
@@ -267,9 +353,17 @@ final class Sleeve extends FrameLayout {
         pitch.setThumbTintList(ColorStateList.valueOf(PINK));pitch.setTrackTintList(ColorStateList.valueOf(0x55ff80ab));
         TextView less=home.button("−",()->slider.setProgress(slider.getProgress()-1));
         TextView more=home.button("+",()->slider.setProgress(slider.getProgress()+1));
-        for(TextView step:new TextView[]{less,more}){step.setBackground(bg(home,0x14ffffff,12));step.setTextSize(21);}
+        for(TextView step:new TextView[]{less,more}){WaveUI.select(step,false,12);step.setTextSize(21);}
         change.addView(less,dp(home,48),dp(home,48));change.addView(value,stretch());change.addView(more,dp(home,48),dp(home,48));
         body.addView(change,-1,dp(home,62));body.addView(slider,-1,dp(home,44));body.addView(pitch,-1,dp(home,48));
+        Room room=app.activeRoom;
+        if(room!=null){
+            Switch scope=new Switch(home);
+            scope.setText(t(R.string.room_all_rates));scope.setTextColor(WHITE);
+            scope.setChecked(room.allTracks);
+            scope.setOnCheckedChangeListener((b,on)->{room.allTracks=on;p.rate(p.speed,p.preserve);});
+            body.addView(scope,-1,dp(home,46));
+        }
         float[] rates={.75f,1.5f,.75f,1.5f};
         String[] labels={"Half Time","Double Time","Daycore","Nightcore"};
         TextView[] presets=new TextView[4];
@@ -287,8 +381,7 @@ final class Sleeve extends FrameLayout {
             value.setText(String.format(java.util.Locale.ROOT,"%.2f×",p.speed));
             for(int i=0;i<4;i++){
                 boolean on=p.preserve==(i<2)&&Math.abs(p.speed-rates[i])<.001;
-                presets[i].setBackground(bg(home,on?0x33ff80ab:0x0effffff,11));
-                presets[i].setTextColor(on?PINK:WHITE);
+                WaveUI.select(presets[i],on,11);
             }
             if(home.tablet!=null)home.tablet.sync();
         };
@@ -313,7 +406,7 @@ final class Sleeve extends FrameLayout {
         });
         sync.run();
         body.addView(home.button(t(R.string.back),sheet::dismiss),-1,-2);
-        ScrollView scroll=new ScrollView(home);scroll.addView(body);sheet.setContentView(scroll);
+        ScrollView scroll=new ScrollView(home);scroll.setVerticalScrollBarEnabled(false);scroll.addView(body);sheet.setContentView(scroll);
         sheet.getWindow().setBackgroundDrawable(new ColorDrawable(0));sheet.show();
         sheet.getWindow().setLayout(Math.min(home.getResources().getDisplayMetrics().widthPixels-dp(home,32),dp(home,420)),-2);
         return sheet;
@@ -347,8 +440,7 @@ final class Sleeve extends FrameLayout {
             Runnable render=()->{
                 for(int i=0;i<presets.length;i++){
                     boolean on=i==eq.preset;
-                    TextView b=presets[i];b.setSelected(on);b.setTextColor(on?PINK:WHITE);
-                    b.setBackground(bg(home,on?0x33ff80ab:0x10ffffff,11));
+                    WaveUI.select(presets[i],on,11);
                 }
                 for(int i=0;i<values.length;i++){
                     int db=eq.levels[i];
@@ -388,7 +480,7 @@ final class Sleeve extends FrameLayout {
             render.run();
         }
         body.addView(home.button(t(R.string.done),sheet::dismiss),-1,-2);
-        ScrollView scroll=new ScrollView(home);scroll.addView(body);scroll.setBackground(bg(home,0xff211e26,21));
+        ScrollView scroll=new ScrollView(home);scroll.setVerticalScrollBarEnabled(false);scroll.addView(body);scroll.setBackground(WaveUI.panel(home,21));
         scroll.setClipToOutline(true);sheet.setContentView(scroll);
         sheet.getWindow().setBackgroundDrawable(new ColorDrawable(0));sheet.show();
         sheet.getWindow().setLayout(Math.min(home.getResources().getDisplayMetrics().widthPixels-dp(home,32),dp(home,440)),-2);
@@ -408,7 +500,7 @@ final class Sleeve extends FrameLayout {
     void tools(Player p,int which,int label){
         if(p.track==null)return;
         if(which==0){mixerSheet(p);return;}
-        if(p.guest!=null)return;
+        if(p.guest!=null&&(which!=1||!p.guest.canRate())){home.toast(t(R.string.skip_locked));return;}
         if(which==3){p.showQueue(home);return;}
         if(which==1){
             speedSheet(p);
@@ -431,6 +523,7 @@ final class Sleeve extends FrameLayout {
         sheet.setContentView(body);sheet.show();
     }
     void expand(){
+        if(home.tablet!=null)return;
         Player p=app.player;
         if(dialog!=null||p==null||p.track==null||p.track.file==null)return;
         dialog=new PlayerDialog(home);
@@ -452,8 +545,13 @@ final class Sleeve extends FrameLayout {
         ImageButton spectrum=icon(head,R.drawable.glyph_bars,R.string.spectrum_mode,()->{},44);
         icon(head,R.drawable.glyph_dots,R.string.pc_more,()->{
             if(p.guest!=null){home.openRoom();return;}
-            WaveUI.choices(home,t(R.string.pc_more),java.util.Arrays.asList(t(R.string.wave_queue),t(R.string.wave_mods),t(R.string.wave_mix)),i->{
-                int[] tools={3,1,0},labels={R.string.wave_queue,R.string.wave_mods,R.string.wave_mix};tools(p,tools[i],labels[i]);
+            Maps.Track selected=p.track;
+            java.util.List<String> actions=new java.util.ArrayList<>(java.util.Arrays.asList(t(R.string.add_to),t(R.string.wave_mods),t(R.string.wave_mix)));
+            if(home.backgroundFor(selected)!=null)actions.add(t(R.string.bg_save));
+            WaveUI.choices(home,t(R.string.pc_more),actions,i->{
+                if(i==3){home.saveBackground(selected);return;}
+                if(i==0){if(p.track!=null)home.editList(p.track,p.track);return;}
+                tools(p,i==1?1:0,i==1?R.string.wave_mods:R.string.wave_mix);
             });
         },48);
         LinearLayout.LayoutParams headParams=new LinearLayout.LayoutParams(-1,dp(home,54));
@@ -462,13 +560,16 @@ final class Sleeve extends FrameLayout {
         middle.setGravity(Gravity.CENTER);middle.setPadding(0,dp(home,12),0,0);
         ScrollView viewport=new ScrollView(home);viewport.setFillViewport(true);viewport.setVerticalScrollBarEnabled(false);
         viewport.setClipChildren(false);viewport.addView(middle,-1,-2);
-        stage.addView(viewport,new LinearLayout.LayoutParams(-1,0,1));
-        large=image();
-        FrameLayout deck=WaveUI.deck(home,large,1);
+        boolean original=WaveUI.originalCover(home);
+        LinearLayout.LayoutParams bounds=new LinearLayout.LayoutParams(-1,0,1);
+        if(original){stage.setClipToPadding(false);bounds.leftMargin=bounds.rightMargin=-pad;}
+        stage.addView(viewport,bounds);
+        large=new WaveUI.PlayerCover(home);
+        FrameLayout deck=WaveUI.deck(home,large,1);deck.setTag("cover-column");
         View disc=deck.getChildAt(0);middle.setClipChildren(false);stage.setClipChildren(false);
         middle.addView(deck,1,1);
         LinearLayout controls=line(home,true);
-        controls.setGravity(Gravity.CENTER);controls.setClipChildren(false);
+        controls.setGravity(Gravity.CENTER);controls.setClipChildren(false);controls.setTag("controls-column");
         middle.addView(controls,-1,-2);
         title=text(home,"",getResources().getConfiguration().screenWidthDp<360?22:27,WHITE);title.setLetterSpacing(-.0415f);
         title.setTypeface(face(home,true));
@@ -500,34 +601,44 @@ final class Sleeve extends FrameLayout {
         int gap=dp(home,8);
         ImageButton shuffle=icon(buttons,R.drawable.glyph_shuffle,R.string.wave_shuffle,()->{},44);
         shuffle.setColorFilter(p.shuffle?PINK:MUTED);
-        shuffle.setOnClickListener(v->{p.shuffle=!p.shuffle;shuffle.setColorFilter(p.shuffle?PINK:MUTED);});
         shuffle.setEnabled(p.guest==null);
         icon(buttons,R.drawable.glyph_next,R.string.back,()->p.move(-1),60).setScaleX(-1);
         play=icon(buttons,R.drawable.glyph_play,R.string.play,p::toggle,67);
         play.setBackground(bg(home,0xffffffff,34));play.setColorFilter(0xff16161c);
         icon(buttons,R.drawable.glyph_next,R.string.next_song,()->p.move(1),60);
         ImageButton repeat=icon(buttons,R.drawable.glyph_repeat,R.string.wave_repeat,()->{},44);
-        repeat.setColorFilter(p.repeatOne?PINK:MUTED);
-        repeat.setOnClickListener(v->{p.repeatOne=!p.repeatOne;repeat.setColorFilter(p.repeatOne?PINK:MUTED);});
+        Runnable modes=()->{
+            shuffle.setColorFilter(p.shuffle?PINK:MUTED);
+            repeat.setColorFilter(p.repeatOne?WHITE:p.repeatAll?PINK:MUTED);
+            repeat.setContentDescription(t(p.repeatAll?R.string.repeat_all:p.repeatOne?R.string.wave_repeat:R.string.repeat_off));
+        };
+        modes.run();
+        shuffle.setOnClickListener(v->{p.toggleShuffle();modes.run();});
+        repeat.setOnClickListener(v->{p.cycleRepeat();modes.run();});
         repeat.setEnabled(p.guest==null);
         viewport.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
             int w=r-l,h=b-t-middle.getPaddingTop();
             if(w<=0||h<=0)return;
             boolean horizontal=w>=dp(home,600)&&w>h*1.14f;
             middle.setOrientation(horizontal?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
-            int side=Math.max(dp(home,94),Math.min(dp(home,438),horizontal?Math.min(w*29/100,h-gap):Math.min(home.design.desktop()?w*320/471:w*246/352,h-Math.max(dp(home,274),controls.getMeasuredHeight()-controls.getPaddingTop())-dp(home,50))));
-            int span=WaveUI.deckWidth(home,side);
+            int free=h-Math.max(dp(home,274),controls.getMeasuredHeight()-controls.getPaddingTop())-dp(home,28);
+            int side=Math.max(dp(home,94),horizontal?Math.min(w*29/100,h-gap):
+                Math.min(original?w*81/100:home.design.desktop()?w*320/471:w*246/352,free));
+            int span=original&&!horizontal?w:WaveUI.deckWidth(home,side);
             int spacing=horizontal?0:Math.min(dp(home,43),Math.max(0,(h-side-Math.max(dp(home,274),controls.getMeasuredHeight()-controls.getPaddingTop()))/2));
             if(controls.getPaddingTop()!=spacing)controls.setPadding(0,spacing,0,0);
-            if(large.getLayoutParams().width!=side){
+            if(deck.getLayoutParams().height!=side||deck.getLayoutParams().width!=span){
                 deck.setLayoutParams(new LinearLayout.LayoutParams(span,side));
                 disc.setLayoutParams(WaveUI.plateSize(home,side));
-                large.setLayoutParams(new LayoutParams(side,side,Gravity.START|Gravity.CENTER_VERTICAL));
+                ((WaveUI.PlayerCover)large).fit(WaveUI.originalCover(home),side);
                 bind(large);
             }
-            int cw=horizontal?w-span-dp(home,28):Math.min(w,dp(home,590));
-            if(horizontal)controls.setTranslationX(dp(home,14));else controls.setTranslationX(0);
-            if(controls.getLayoutParams().width!=cw)controls.setLayoutParams(new LinearLayout.LayoutParams(cw,-2));
+            int cw=horizontal?w-span-dp(home,28):w-(original?2*pad:0);
+            int gutter=horizontal?dp(home,28):0;
+            LinearLayout.LayoutParams col=(LinearLayout.LayoutParams)controls.getLayoutParams();
+            if(col.width!=cw||col.leftMargin!=gutter){
+                col.width=cw;col.leftMargin=gutter;controls.setLayoutParams(col);
+            }
         });
         seek=new SeekBar(home){
             final Paint bars=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -585,17 +696,26 @@ final class Sleeve extends FrameLayout {
         LinearLayout.LayoutParams buttonParams=new LinearLayout.LayoutParams(-1,-2);
         buttonParams.leftMargin=buttonParams.rightMargin=-dp(home,12);
         controls.addView(buttons,buttonParams);
-        LinearLayout tray=line(home,false);
+        LinearLayout tray=line(home,false);tray.setTag("player-tools");
         int[] icons={R.drawable.glyph_sliders,R.drawable.glyph_bars,R.drawable.glyph_lyrics,R.drawable.glyph_queue};
         int[] names={R.string.wave_mix,R.string.wave_mods,R.string.wave_lyrics,R.string.wave_queue};
         for(int i=0;i<names.length;i++){
             int n=i;
-            TextView link=home.button(t(names[n]),()->tools(p,n,names[n]));
-            link.setTextColor(MUTED);link.setTextSize(12);link.setMinHeight(dp(home,60));
-            link.setCompoundDrawables(null,WaveUI.glyph(home,icons[n],22,0xffc5c1cb),null,null);
-            link.setCompoundDrawablePadding(dp(home,7));link.setEnabled(n==0||p.guest==null);
-            if(n==1){modButton=link;link.setSingleLine(true);link.setAutoSizeTextTypeUniformWithConfiguration(9,12,1,android.util.TypedValue.COMPLEX_UNIT_SP);updateMod(p);}
-            tray.addView(link,stretch());
+            TextView link=home.button(t(names[n]),null);
+            LinearLayout cell=line(home,true);
+            cell.setGravity(Gravity.CENTER);
+            ImageView glyph=new ImageView(home);
+            glyph.setImageResource(icons[n]);glyph.setColorFilter(0xffc5c1cb);
+            cell.addView(glyph,dp(home,22),dp(home,22));
+            link.setTextColor(MUTED);link.setTextSize(12);link.setMinHeight(0);
+            link.setSingleLine(true);link.setAutoSizeTextTypeUniformWithConfiguration(9,12,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+            link.setClickable(false);link.setFocusable(false);
+            if(n==1){modButton=link;updateMod(p);}
+            LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(-1,dp(home,19));
+            slot.topMargin=dp(home,7);cell.addView(link,slot);
+            cell.setOnClickListener(v->tools(p,n,names[n]));
+            cell.setEnabled(n<=1||p.guest==null);
+            tray.addView(cell,new LinearLayout.LayoutParams(0,dp(home,60),1));
         }
         View rule=new View(home);rule.setBackgroundColor(0x20ffffff);
         tray.setPadding(0,dp(home,15),0,0);
@@ -607,9 +727,10 @@ final class Sleeve extends FrameLayout {
             if(analysis!=null)analysis.cancel(true);analysis=null;peaks=null;
             backdrop=null;dialog=null;timer.removeCallbacks(pulse);stage=null;large=null;seek=null;
             title=artist=time=total=modButton=null;play=heart=null;dragging=false;
-            home.syncPosition();
+            home.now();home.syncPosition();
         });
         dialog.show();
+        home.suspendMini();
         home.syncPosition();
         update(p);
     }
