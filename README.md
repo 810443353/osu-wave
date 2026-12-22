@@ -22,9 +22,13 @@ If you have hundreds of beatmaps, finding one song among all those folders and d
 
 Queue songs from stable and lazer together, close both games and use the mini player or the Windows taskbar capsule. In v2.0, invite a friend to **Listen Together**. When you replay a section, your friend hears it too. You each control your own EQ and hitsounds. Connect **Last.fm** to save your listening history.
 
-Choose your build on the [release page](https://github.com/tohrumeow/osu-wave/releases). Windows x64 uses a portable .exe file. Linux x64 uses AppImage. On macOS choose the Apple silicon or Intel DMG. Download the [Android APK](https://github.com/tohrumeow/osu-wave/releases/download/v2.21/osu-wave-android-v2.21-160.apk) for phones and tablets. For iPhone and iPad, download the [unsigned IPA](https://github.com/tohrumeow/osu-wave/releases/download/v2.1/osu-wave-ios-v2.1.93-93-unsigned.ipa) and [sign it on your computer](mobile/ios/README.md#english).
+**v2.21** · [Windows x64](https://github.com/tohrumeow/osu-wave/releases/download/v2.21/osu-wave.exe) ([ZIP](https://github.com/tohrumeow/osu-wave/releases/download/v2.21/osu-wave-windows-x64.zip)) · [Android phones and tablets](https://github.com/tohrumeow/osu-wave/releases/download/v2.21/osu-wave-android-v2.21.apk)
 
-The Windows build is unsigned, the macOS images are not notarized and the Android APK uses a test certificate. [Windows and Android SHA-256 digests](https://github.com/tohrumeow/osu-wave/releases/tag/v2.21#sha256)
+**Builds from v2.1** · [Linux x64](https://github.com/tohrumeow/osu-wave/releases/download/v2.21/osu-wave-linux-x64.AppImage) · [macOS Apple silicon](https://github.com/tohrumeow/osu-wave/releases/download/v2.21/osu-wave-macos-arm64.dmg) · [macOS Intel](https://github.com/tohrumeow/osu-wave/releases/download/v2.21/osu-wave-macos-x64.dmg) · [iPhone / iPad](https://github.com/tohrumeow/osu-wave/releases/download/v2.21/osu-wave-ios-v2.1.93-93-unsigned.ipa) ([sign the IPA](mobile/ios/README.md#english))
+
+If Android doesn’t offer the update, download the APK and install it over the app signed with the same key.
+
+The Windows build is unsigned, the macOS images are not notarized and the Android APK uses a test certificate. [SHA-256 digests for all downloads](https://github.com/tohrumeow/osu-wave/releases/tag/v2.21#sha256)
 
 ![OWC 2026 queue with absolute and both tiebreakers](docs/release-v2.0-en.png)
 
@@ -229,6 +233,80 @@ Both sharing options start disabled. **Now playing** sends the artist, title and
 
 ## Phones and tablets
 
+### Your library and player, side by side
+
+On a wide Android tablet, you can browse your library on the right while the player stays open on the left. Search for the next track, check a playlist or switch to **From PC** without covering the playback controls. A mini-player takes over when the main player is hidden.
+
+<p align="center">
+<img src="docs/site/v221/tablet-player.png" width="100%" alt="Desktop theme on Android. A Camellia track on the left and six library filters on the right.">
+<br><em>Desktop theme on Android. A Camellia track on the left and six library filters on the right.</em>
+</p>
+
+### Finding music with osu!wave Connect
+
+After pairing your phone or tablet, open **On PC** to browse the library in the same order as on your computer. You can also play songs from the paired phone on Windows.
+
+Use **Downloaded** for songs you’ve saved and **Cache** for temporary copies. If you want to keep a cached song, open its menu and choose **Save from cache**.
+
+### From the phone library to Now playing
+
+Like, pause or skip a track from the mini-player at the bottom of the library. Tap the cover to open **Now playing**. The difficulty, star rating and BPM sit above the waveform, with **Mixer**, **Mods**, **Lyrics** and **Queue** below the controls.
+
+In **Playlists**, use the cover mosaics to spot a collection, tap **+ New playlist** to start one or use the import button in the top right.
+
+<p align="center">
+<img src="docs/site/v221/phone-library.png" width="31%" alt="Library and mini-player">
+<img src="docs/site/v221/phone-player.png" width="31%" alt="“absolute” by nuphory">
+<img src="docs/site/v221/phone-playlists.png" width="31%" alt="Playlist covers">
+<br><em>Library and mini-player　·　“absolute” by nuphory　·　Playlist covers</em>
+</p>
+
+<details>
+<summary><strong>Android settings, appearance and capsule designer</strong></summary>
+
+### From a still waveform to a live visualizer
+
+The main tablet player keeps the shape of the waveform still as the playhead moves. For animation, open full screen and switch from **Cover** to **Visualizer**. You can still skip songs or drag the timeline at the bottom to replay a section.
+
+<p align="center">
+<img src="docs/site/v221/tablet-visualizer.png" width="100%" alt="Full-screen visualizer with “I Am The One” by Kneel Before The Death.">
+<br><em>Full-screen visualizer with “I Am The One” by Kneel Before The Death.</em>
+</p>
+
+### Where to find your settings
+
+Open **Settings** to search for a control. On tablets, **Player** groups sound, appearance, the capsule and storage on the left. Connect, Last.fm and app updates are on the right. **Support** sits beside **Room** in the top bar. On phones, look under **Settings → Application** to support the creator.
+
+<p align="center">
+<img src="docs/site/v221/tablet-preferences.png" width="100%" alt="Tablet settings with search and the installed version under Updates.">
+<br><em>Tablet settings with search and the installed version under Updates.</em>
+</p>
+
+### Choose how your cover looks
+
+Under **Appearance**, compare **Desktop**, **Classic** and **Vinyl**. Use **Square** for a record sleeve or **Original** to keep wide artwork intact. You can fetch backgrounds from the paired PC or choose your own wallpaper.
+
+<p align="center">
+<img src="docs/site/v221/tablet-themes.png" width="100%" alt="Desktop selected with a square cover and automatic PC backgrounds.">
+<br><em>Desktop selected with a square cover and automatic PC backgrounds.</em>
+</p>
+
+### Build your own capsule
+
+Open **Settings → Capsule** to customize the Windows taskbar player. Pick a pill, rounded rectangle or square corners. Choose a background, then decide whether to show the cover on its own, add a vinyl record or hide the artwork.
+
+For a compact layout, keep just the song title and progress. For a live view, show the artist on a second line and switch the wave to **Visualizer**. You can also use a static wave or turn it off.
+
+On Android, the preview stays above the controls on a phone and to the left on a wide tablet. Set what happens **On tap**, then choose whether the capsule appears inside the player, over other apps or both.
+
+<p align="center">
+<img src="docs/site/v221/tablet-capsule.png" width="73%" alt="Tablet · Faded artwork with the text and wave hidden">
+<img src="docs/site/v221/phone-capsule.png" width="21%" alt="Phone · Cover preset">
+<br><em>Tablet · Faded artwork with the text and wave hidden　·　Phone · Cover preset</em>
+</p>
+
+</details>
+
 [Android APK](mobile/android/README.md#english) supports phones and tablets. Choose **Import → first option → Downloads** and select the .osz or your ZIP containing .osz files directly. The floating capsule is optional. Desktop playback uses the game library.
 
 [osu!wave for iPhone and iPad](mobile/ios/README.md#english) supports iOS and iPadOS 16 or later. Tap **EN** or **РУ** next to Wallpaper to switch between English and Russian. Listening Room uses the same relay as Android and desktop. Sign in with osu! in your browser and choose **Create room** or **Join room**. Both devices need the same audio file. Missing recordings link to the beatmap on osu!. iPhone uses system playback controls. The IPA requires personal signing before installation.
@@ -239,7 +317,31 @@ Both sharing options start disabled. **Now playing** sends the artist, title and
 
 Captured with sample beatmaps on an Android emulator and an iPhone simulator. [Android tablet](guide/screens/tablet-player.jpg) · [iPad](guide/screens/ipad.png)
 
-## Listen Together in v2.0
+## Listen Together in v2.21
+
+Sign in with osu!, open **Room** and create an invitation. Share the code privately with a friend. Check their profile before you accept the connection.
+
+### Listen Together
+
+You and a friend can now change playback speed without leaving the room. Open **Mods** on Android and pick **Double Time**, **Nightcore**, **Half Time** or **Daycore**. For a smaller change, drag the speed slider and choose whether to keep the original pitch.
+
+Want to hear just one song in Nightcore? Turn off **Apply to all tracks in this room**. Leave it on to keep the same setting as the queue advances. On Windows, the host can enable **Allow track and speed changes** so the guest can choose songs and adjust the speed too.
+
+The room shows the cover, title, artist and playback position. Start a playlist to share its running order, or add individual songs to the queue.
+
+<p align="center">
+<img src="docs/site/v221/tablet-room.png" width="100%" alt="Listening together on a tablet. Open Mods below the current song or choose the next track from the host’s queue.">
+<br><em>Listening together on a tablet. Open Mods below the current song or choose the next track from the host’s queue.</em>
+</p>
+
+### Keep a song after the room closes
+
+On Android, enable **Auto-download missing songs** to look for a matching copy while you listen. When the download finishes, the song appears in **Downloaded** and plays offline. You can leave the room and come back to it later.
+
+Tap the heart to add the track to **Favorites**. You can like a song while it streams. A live stream alone doesn’t save a complete file, so check **Downloaded** before going offline.
+
+<details>
+<summary><strong>Listen Together in v2.0</strong></summary>
 
 In v2.0 both participants sign in to osu! for rooms. Local playback still works without an account. Update both apps. The new client recognizes older code formats, but clients without profile exchange cannot connect. The osu!wave relay is the default. Type four groups of four characters, with or without hyphens, in either case. The `P-` prefix indicates direct PeerJS mode.
 
@@ -254,6 +356,8 @@ The host can use **… → Play next** or **Add to end of queue** in the library
 Joining through Discord is experimental. Enable Discord track sharing on both players, then allow joining from the host’s room while playing. Discord receives the temporary invitation code. Anyone who can see that activity can request access. If the desktop client supports [Join](https://docs.discord.com/developers/topics/rpc#activity-join), the running player asks you to confirm. Otherwise, use the code.
 
 With `ow2-`, the app encrypts messages before sending them to the relay over WebSocket. The relay sees the connection IP and a derived room identifier. Encrypted packets can be cached for up to eight seconds to reach another server instance. Keep the invitation private. With `ow1-`, [PeerJS Cloud](https://peerjs.com/client/faq), Google STUN, your optional TURN server and the other participant may see your IP. After approval, the app shares details of the current map and manually queued maps, a recording checksum and playback controls. Files, local paths, login credentials and automatic library order stay on each device. The player allows 25 seconds to reconnect after losing contact.
+
+</details>
 
 ## Discord Rich Presence
 

@@ -2,6 +2,8 @@ const fs = require('node:fs')
 const path = require('node:path')
 const v2 = require('./site-v2.cjs')
 
+const v221 = require('./site-v221.cjs')
+
 const words = {
   en: {
     heading:'Updates', latest:'Latest', link:'Release on GitHub', history:'All releases on GitHub',
@@ -94,24 +96,18 @@ function updates({entries,lang,repo,root,icon,zoom,previewLabel}) {
       const rows=tag==='v1.0' ? t.first : [notes[lang],notes.en,notes.other,notes.ru,notes.ja].find(list=>list.length) || []
       const heading=escape(title(entry,lang))
       const badge=entry.preview ? {en:'Pre-release',ru:'Предрелиз',ja:'プレビュー'}[lang] : t.latest
-      const image=screenshot(entry,lang,root)
+      const detailed=tag==='v2.21'
+      const image=detailed?'':screenshot(entry,lang,root)
       const formatted=new Date(date).toLocaleDateString(lang,{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})
-      return `<article id="${tag}" class="release">
+      return `<article id="${tag}" class="release${detailed?' release-detail':''}">
       <div>
         <div class="stamp"><a href="#${tag}">${tag}</a><time datetime="${date}">${formatted}</time>${entry.preview||i===0?'<strong>'+badge+'</strong>':''}</div>
         <h2>${heading}</h2>
-        ${rows.length?'<ul>'+rows.map(line=>'<li>'+escape(line)+'</li>').join('')+'</ul>':''}${tag==='v2.0'?`
+        ${detailed?v221.article(lang,root,escape,zoom):rows.length?'<ul>'+rows.map(line=>'<li>'+escape(line)+'</li>').join('')+'</ul>':''}${tag==='v2.0'?`
         <a class="source" href="../v2/">${v2.labels[lang].link}${icon('down')}</a>`:''}
         <a class="source" href="${repo}/releases/tag/${entry.releaseTag}">${t.link}${icon('external')}</a>
-      </div>
-      ${tag==='v2.21'?`<div class="release-gallery">
-        <a class="release-image" href="${image}"><img class="shot" src="${image}" alt="osu!wave v2.21 · Listen Together"></a>
-        ${['tablet','capsules','maps','settings'].map((file,index)=>{
-          const label={en:['Tablet player','Capsule styles','Beatmap import','Tablet settings'],ru:['Плеер на планшете','Стили капсулы','Импорт карт','Настройки планшета'],ja:['タブレットプレイヤー','カプセルのスタイル','マップのインポート','タブレットの設定']}[lang][index]
-          const url=root+'site/v221/'+file+'.png'
-          return '<figure><a class="release-image" href="'+url+'"><img class="shot" loading="lazy" src="'+url+'" alt="'+label+'"></a><figcaption>'+label+'</figcaption></figure>'
-        }).join('')}
-      </div>`:image?`<a class="release-image" href="${image}" aria-label="${zoom} · ${tag}"><img class="shot" ${i?'loading="lazy" ':''}src="${image}" alt="osu!wave ${tag} · ${heading}"></a>`:''}
+      </div>${image?`
+      <a class="release-image" href="${image}" aria-label="${zoom} · ${tag}"><img class="shot" ${i?'loading="lazy" ':''}src="${image}" alt="osu!wave ${tag} · ${heading}"></a>`:''}
     </article>`
     }).join('\n    ')}
   </main>`

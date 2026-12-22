@@ -1,0 +1,340 @@
+{
+  "intro": [
+    [
+      "Set the speed for a whole room or try a mod on just one song.",
+      "Keep downloaded room tracks on Android and play them offline.",
+      "Customize the capsule and import beatmaps while you listen on Windows."
+    ],
+    [
+      "Задайте скорость для всей комнаты или попробуйте мод на одной песне.",
+      "Слушайте скачанные в комнате треки на Android без интернета.",
+      "На Windows настройте капсулу и добавляйте карты, пока играет музыка."
+    ],
+    [
+      "ルーム全体の速度を設定したり、1曲だけ Mod を試したりできます。",
+      "Android ではルームで保存した曲をオフラインでも聴けます。",
+      "Windows ではカプセルをカスタマイズし、音楽を聴きながらマップを追加できます。"
+    ]
+  ],
+  "sections": [
+    {
+      "titles": [
+        "Listen Together",
+        "Совместное прослушивание",
+        "Listen Together"
+      ],
+      "p": [
+        [
+          "You and a friend can now change playback speed without leaving the room. Open **Mods** on Android and pick **Double Time**, **Nightcore**, **Half Time** or **Daycore**. For a smaller change, drag the speed slider and choose whether to keep the original pitch.",
+          "Want to hear just one song in Nightcore? Turn off **Apply to all tracks in this room**. Leave it on to keep the same setting as the queue advances. On Windows, the host can enable **Allow track and speed changes** so the guest can choose songs and adjust the speed too.",
+          "The room shows the cover, title, artist and playback position. Start a playlist to share its running order, or add individual songs to the queue."
+        ],
+        [
+          "Теперь скорость можно менять прямо в комнате. На Android откройте **«Моды»** и выберите **Double Time**, **Nightcore**, **Half Time** или **Daycore**. Чтобы чуть ускорить песню, передвиньте ползунок. Высоту тона можно сохранить.",
+          "Хотите послушать в Nightcore только одну песню? Отключите **«Для всех треков комнаты»**. Если оставить переключатель включённым, следующие треки продолжат играть с теми же настройками. На Windows ведущий может включить **«Разрешить гостю менять треки и скорость»**.",
+          "В комнате видны обложка, название трека, исполнитель и позиция воспроизведения. Запустите плейлист, чтобы показать другу весь список, или добавляйте песни в очередь по одной."
+        ],
+        [
+          "ルームに参加したまま再生速度を変更できます。Android の **Mods** で **Double Time**、**Nightcore**、**Half Time**、**Daycore** を選べます。スライダーで速度を微調整したり、音程を維持したりすることもできます。",
+          "1曲だけ Nightcore で聴くなら、**「ルームの全曲に適用」**をオフにします。オンにすると次の曲にも設定が引き継がれます。Windows のホストは**「曲と速度の変更を許可」**からゲストに操作を許可できます。",
+          "ルームにはジャケット、曲名、アーティスト、再生位置が表示されます。プレイリストの曲順を共有したり、キューに1曲ずつ追加したりできます。"
+        ]
+      ],
+      "images": [
+        {
+          "file": "tablet-room",
+          "caption": [
+            "Listening together on a tablet. Open Mods below the current song or choose the next track from the host’s queue.",
+            "Комната на планшете. Под текущим треком открываются моды, а ниже можно выбрать песню из очереди ведущего.",
+            "タブレットのルーム画面。再生中の曲の下にある Mods で速度を変え、ホストのキューから次の曲を選べます。"
+          ]
+        }
+      ]
+    },
+    {
+      "titles": [
+        "Keep a song after the room closes",
+        "Как сохранить песню из комнаты",
+        "ルームで聴いた曲を保存"
+      ],
+      "p": [
+        [
+          "On Android, enable **Auto-download missing songs** to look for a matching copy while you listen. When the download finishes, the song appears in **Downloaded** and plays offline. You can leave the room and come back to it later.",
+          "Tap the heart to add the track to **Favorites**. You can like a song while it streams. A live stream alone doesn’t save a complete file, so check **Downloaded** before going offline."
+        ],
+        [
+          "На Android включите **«Автозагрузка треков»**. Пока вы слушаете музыку, плеер попытается найти совпадающую запись. После успешной загрузки трек появится в **«Скачанных»**. Его можно слушать без интернета даже после выхода из комнаты.",
+          "Нажмите на сердце во время прослушивания, чтобы песня осталась в **«Любимых»**. Лайк сохраняет выбор. Для прослушивания без сети нужна полная копия, поэтому перед поездкой проверьте **«Скачанные»**."
+        ],
+        [
+          "Android で**「不足曲を自動ダウンロード」**をオンにすると、再生中に同じ音源を探します。保存が完了した曲はダウンロード一覧に入り、ルームを退出した後もオフラインで聴けます。",
+          "ストリーミング中でもハートをタップするとお気に入りに登録できます。オフラインで聴くには音源の保存が必要です。外出前にダウンロード一覧をご確認ください。"
+        ]
+      ]
+    },
+    {
+      "titles": [
+        "Your library and player, side by side",
+        "Плеер и библиотека на одном экране",
+        "プレイヤーとライブラリを並べて表示"
+      ],
+      "p": [
+        [
+          "On a wide Android tablet, you can browse your library on the right while the player stays open on the left. Search for the next track, check a playlist or switch to **From PC** without covering the playback controls. A mini-player takes over when the main player is hidden."
+        ],
+        [
+          "На планшете в альбомной ориентации плеер остаётся слева. Справа можно искать следующую песню, открывать плейлисты или переключаться на **«С ПК»**. Обложка и управление остаются на виду. Когда основной плеер скрыт, его заменяет мини-плеер."
+        ],
+        [
+          "Android タブレットを横向きにすると、左側にプレイヤーが表示されます。再生ボタンを隠さず、右側で曲やプレイリストを探したり、**「PC から」**に切り替えたりできます。メインプレイヤーを隠すとミニプレイヤーが表示されます。"
+        ]
+      ],
+      "images": [
+        {
+          "file": "tablet-player",
+          "caption": [
+            "Desktop theme on Android. A Camellia track on the left and six library filters on the right.",
+            "Тема Desktop на Android. Слева выбран трек Camellia, справа видны библиотека и шесть фильтров.",
+            "Android の Desktop テーマ。左に Camellia の楽曲、右にライブラリと6つの絞り込みボタン。"
+          ]
+        }
+      ]
+    },
+    {
+      "titles": [
+        "From a still waveform to a live visualizer",
+        "Статичная волна и живой визуализатор",
+        "波形表示とビジュアライザー"
+      ],
+      "p": [
+        [
+          "The main tablet player keeps the shape of the waveform still as the playhead moves. For animation, open full screen and switch from **Cover** to **Visualizer**. You can still skip songs or drag the timeline at the bottom to replay a section."
+        ],
+        [
+          "На главном экране планшета форма волны остаётся неподвижной, по ней движется только указатель позиции. Чтобы увидеть анимацию в такт музыке, разверните плеер и выберите **«Визуализатор»**. Внизу можно переключить песню или перемотать её на любимый момент."
+        ],
+        [
+          "タブレットのメイン画面では波形を固定し、再生位置だけが動きます。音楽に合わせて動く波形を楽しむには、全画面で **Visualizer** を選択してください。画面下で曲送りやシークもできます。"
+        ]
+      ],
+      "images": [
+        {
+          "file": "tablet-visualizer",
+          "caption": [
+            "Full-screen visualizer with “I Am The One” by Kneel Before The Death.",
+            "Трек «I Am The One» от Kneel Before The Death в полноэкранном режиме.",
+            "Kneel Before The Death の「I Am The One」を全画面で再生。"
+          ]
+        }
+      ]
+    },
+    {
+      "titles": [
+        "Finding music with osu!wave Connect",
+        "Где искать музыку в osu!wave Connect",
+        "osu!wave Connect で曲を探す"
+      ],
+      "p": [
+        [
+          "After pairing your phone or tablet, open **On PC** to browse the library in the same order as on your computer. You can also play songs from the paired phone on Windows.",
+          "Use **Downloaded** for songs you’ve saved and **Cache** for temporary copies. If you want to keep a cached song, open its menu and choose **Save from cache**."
+        ],
+        [
+          "После подключения телефона или планшета откройте **«На ПК»**. Песни появятся в том же порядке, что и на компьютере. В обратную сторону это тоже работает — на Windows можно слушать музыку с подключённого телефона.",
+          "В **«Скачанных»** хранятся сохранённые треки, в **«Кэше»** — временные копии. Чтобы оставить песню у себя, откройте её меню и выберите **«Сохранить из кэша»**."
+        ],
+        [
+          "スマートフォンやタブレットを接続し、**「PC上」**を開くと、パソコンと同じ曲順でライブラリを閲覧できます。Windows からも、接続したスマートフォンの曲を再生できます。",
+          "ダウンロード一覧には保存した曲、**「キャッシュ」**には一時ファイルが入ります。残しておきたい曲はメニューから**「キャッシュから保存」**を選択してください。"
+        ]
+      ]
+    },
+    {
+      "titles": [
+        "From the phone library to Now playing",
+        "От библиотеки до экрана воспроизведения",
+        "スマートフォンのライブラリと再生画面"
+      ],
+      "p": [
+        [
+          "Like, pause or skip a track from the mini-player at the bottom of the library. Tap the cover to open **Now playing**. The difficulty, star rating and BPM sit above the waveform, with **Mixer**, **Mods**, **Lyrics** and **Queue** below the controls.",
+          "In **Playlists**, use the cover mosaics to spot a collection, tap **+ New playlist** to start one or use the import button in the top right."
+        ],
+        [
+          "В мини-плеере внизу библиотеки можно поставить лайк, сделать паузу или переключить трек. Коснитесь обложки, чтобы развернуть плеер. Над волной видны сложность карты, звёзды и BPM. Внизу открываются микшер, моды, текст песни и очередь.",
+          "В **«Плейлистах»** подборки можно узнать по коллажам из обложек. Нажмите **«Новый плейлист»**, чтобы собрать свой, или используйте кнопку импорта в правом верхнем углу."
+        ],
+        [
+          "ライブラリ下部のミニプレイヤーから、お気に入り登録、一時停止、曲送りができます。ジャケットをタップすると再生画面が開き、波形の上に難易度、星の数、BPM が表示されます。画面下にはミキサー、Mod、歌詞、キューがあります。",
+          "プレイリストはジャケットの組み合わせで見分けられます。新規作成や右上のボタンからのインポートもできます。"
+        ]
+      ],
+      "images": [
+        {
+          "file": "phone-library",
+          "caption": [
+            "Library and mini-player",
+            "Библиотека и мини-плеер",
+            "ライブラリとミニプレイヤー"
+          ]
+        },
+        {
+          "file": "phone-player",
+          "caption": [
+            "“absolute” by nuphory",
+            "«absolute» от nuphory",
+            "nuphory の「absolute」"
+          ]
+        },
+        {
+          "file": "phone-playlists",
+          "caption": [
+            "Playlist covers",
+            "Обложки плейлистов",
+            "プレイリストのカバー"
+          ]
+        }
+      ]
+    },
+    {
+      "titles": [
+        "Where to find your settings",
+        "Где искать настройки",
+        "設定の探し方"
+      ],
+      "p": [
+        [
+          "Open **Settings** to search for a control. On tablets, **Player** groups sound, appearance, the capsule and storage on the left. Connect, Last.fm and app updates are on the right. **Support** sits beside **Room** in the top bar. On phones, look under **Settings → Application** to support the creator."
+        ],
+        [
+          "На планшете слева собраны настройки звука, оформления, капсулы и памяти. Справа находятся Connect, Last.fm и проверка обновлений. Нужный пункт можно найти через лупу вверху. Кнопка поддержки автора на планшете расположена слева от **«Комнаты»**, на телефоне — в **«Настройки» → «Приложение»**."
+        ],
+        [
+          "タブレットでは左に音声、外観、カプセル、ストレージ、右に Connect、Last.fm、更新の設定が並びます。右上の虫眼鏡から検索できます。作者への支援はタブレットでは Room の左、スマートフォンでは設定の「アプリ」欄にあります。"
+        ]
+      ],
+      "images": [
+        {
+          "file": "tablet-preferences",
+          "caption": [
+            "Tablet settings with search and the installed version under Updates.",
+            "Настройки на планшете. Версия приложения указана в строке обновлений.",
+            "タブレットの設定。更新の項目でインストール済みのバージョンを確認できます。"
+          ]
+        }
+      ]
+    },
+    {
+      "titles": [
+        "Choose how your cover looks",
+        "Темы и обложки",
+        "テーマとジャケット"
+      ],
+      "p": [
+        [
+          "Under **Appearance**, compare **Desktop**, **Classic** and **Vinyl**. Use **Square** for a record sleeve or **Original** to keep wide artwork intact. You can fetch backgrounds from the paired PC or choose your own wallpaper."
+        ],
+        [
+          "В **«Оформлении»** сравните темы **Desktop**, **Classic** и **Vinyl**. Выберите квадратную обложку для пластинки или сохраните исходные пропорции широкой картинки. Фоны можно получать с подключённого ПК или поставить свои обои."
+        ],
+        [
+          "外観設定では **Desktop**、**Classic**、**Vinyl** を見比べられます。ジャケットは正方形と元の比率から選択できます。ペアリングした PC から背景を取得したり、自分の壁紙を設定したりできます。"
+        ]
+      ],
+      "images": [
+        {
+          "file": "tablet-themes",
+          "caption": [
+            "Desktop selected with a square cover and automatic PC backgrounds.",
+            "Выбрана тема Desktop с квадратной обложкой и автозагрузкой фонов с ПК.",
+            "Desktop テーマ、正方形のジャケット、PC からの背景取得を選択した例。"
+          ]
+        }
+      ]
+    },
+    {
+      "titles": [
+        "Build your own capsule",
+        "Настройка капсулы",
+        "カプセルを好みに合わせる"
+      ],
+      "p": [
+        [
+          "Open **Settings → Capsule** to customize the Windows taskbar player. Pick a pill, rounded rectangle or square corners. Choose a background, then decide whether to show the cover on its own, add a vinyl record or hide the artwork.",
+          "For a compact layout, keep just the song title and progress. For a live view, show the artist on a second line and switch the wave to **Visualizer**. You can also use a static wave or turn it off.",
+          "On Android, the preview stays above the controls on a phone and to the left on a wide tablet. Set what happens **On tap**, then choose whether the capsule appears inside the player, over other apps or both."
+        ],
+        [
+          "На Windows откройте **«Настройки» → «Капсула»**. Для плеера на панели задач можно выбрать форму капсулы, прямоугольник со скруглениями или прямыми углами. Фон и обложка настраиваются отдельно. Оставьте одну обложку, добавьте пластинку или скройте обе.",
+          "Для компактного вида оставьте название трека и прогресс. Для более подробного добавьте исполнителя второй строкой и включите **«Визуализатор»**. Волну также можно сделать статичной или отключить.",
+          "На телефоне результат виден над настройками, на широком планшете — слева. Выберите действие при касании и укажите, где показывать капсулу. Для работы поверх других приложений понадобится разрешение Android."
+        ],
+        [
+          "Windows の**「設定」→「カプセル」**でタスクバーのプレイヤーを変更できます。形はカプセル、角丸、長方形の3種類。背景とジャケットは別々に設定でき、レコードの表示も選べます。",
+          "曲名と進捗だけに絞ることも、2行目にアーティスト名を表示してビジュアライザーを動かすこともできます。波形は固定や非表示にもできます。",
+          "Android のプレビューはスマートフォンでは設定の上、横向きタブレットでは左側です。タップ時の動作を選び、アプリ内表示と他のアプリの上への表示を個別に切り替えられます。"
+        ]
+      ],
+      "images": [
+        {
+          "file": "tablet-capsule",
+          "caption": [
+            "Tablet · Faded artwork with the text and wave hidden",
+            "Планшет · Затемнённая обложка без текста и волны",
+            "タブレット · 文字と波形を隠して背景をフェード"
+          ]
+        },
+        {
+          "file": "phone-capsule",
+          "caption": [
+            "Phone · Cover preset",
+            "Телефон · Стиль «Обложка»",
+            "スマートフォン · Cover"
+          ]
+        }
+      ]
+    },
+    {
+      "titles": [
+        "Add beatmaps on Windows",
+        "Как добавить карты на Windows",
+        "Windows でマップを追加"
+      ],
+      "p": [
+        [
+          "Open **Beatmaps and downloads** and paste a beatmapset link to listen to a preview. Choose **Get on osu!** to open the official catalog in the player. Sign in if prompted and download the map. osu!wave imports it into your library.",
+          "Already have the files? Choose **Import .osz** and select one or several archives. The player processes them in order while you keep listening."
+        ],
+        [
+          "Откройте **«Карты и загрузки»**. Вставьте ссылку на набор карт и нажмите **«Слушать»**, чтобы оценить превью. Кнопка **«Скачать на osu!»** открывает официальный каталог в окне плеера. При необходимости войдите на сайт. После загрузки плеер сам добавит карту в библиотеку.",
+          "Если архивы уже на компьютере, нажмите **«Импорт .osz»** и выберите сразу несколько файлов. Плеер обработает их по очереди, пока вы слушаете музыку."
+        ],
+        [
+          "**「マップとダウンロード」**にマップセットのリンクを貼ると試聴できます。**「osu! で入手」**で公式カタログを開き、必要に応じてログインしてください。ダウンロードが完了するとライブラリに追加されます。",
+          "保存済みのファイルは**「.osz をインポート」**から複数選択できます。音楽を聴きながら順番に取り込めます。"
+        ]
+      ]
+    },
+    {
+      "titles": [
+        "Library and full-screen controls",
+        "Библиотека и полноэкранный режим",
+        "ライブラリと全画面操作"
+      ],
+      "p": [
+        [
+          "The Windows player opens your saved library and checks for changes. When you add a beatmap, it can update that entry without rebuilding the entire collection. If a scan reports **Beatmaps with missing audio**, expand the count to see the affected difficulties and the filenames they expect.",
+          "In **Playlists**, **osu! Featured Artists** and **My favorite artists** now have separate sections. In full screen, the volume slider sits just above the playback buttons. Move the pointer to bring the controls back after they fade."
+        ],
+        [
+          "На Windows плеер открывает сохранённую библиотеку и проверяет, что изменилось. При добавлении карты он может обновить одну запись без повторного разбора всей коллекции. Если сканер показывает **«Карты без доступного аудио»**, нажмите на счётчик. Вы увидите названия карт, сложности и имена отсутствующих файлов.",
+          "В **«Плейлистах»** подборка **osu! Featured Artists** и **«Мои любимые артисты»** теперь расположены отдельно. В полноэкранном режиме ползунок громкости находится над кнопками воспроизведения. Управление плавно скрывается и возвращается при движении мыши."
+        ],
+        [
+          "Windows では保存済みのライブラリを開いて変更点を確認します。マップの追加時には該当する項目だけを更新できます。**「音源のないマップ」**の件数を開くと、該当する難易度と必要なファイル名を確認できます。",
+          "**「プレイリスト」**に **osu! Featured Artists** と**「お気に入りのアーティスト」**の欄を分けました。全画面では再生ボタンの上で音量を調整できます。操作パネルが消えたらマウスを動かすと再表示されます。"
+        ]
+      ]
+    }
+  ]
+}

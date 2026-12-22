@@ -239,7 +239,7 @@ test('localised pages, screenshots and paths agree with the site map', () => {
         assert.ok(html.includes('data-version>'+latest.tag+'</a>'))
         assert.ok(html.includes('href="./updates/"'))
         if(latest.tag==='v2.21'){
-          for(const link of ['/download/v2.21/osu-wave-android-v2.21-160.apk','/tag/v2.21#sha256','./updates/#v2.21','/download/v2.1/osu-wave-linux-x64.AppImage'])assert.ok(html.includes(link),link)
+          for(const link of ['/download/v2.21/osu-wave-android-v2.21.apk','/tag/v2.21#sha256','./updates/#v2.21','/download/v2.21/osu-wave-linux-x64.AppImage'])assert.ok(html.includes(link),link)
         }
         if(latest.tag==='v2.1'){
           assert.ok(html.includes('href="https://github.com/tohrumeow/osu-wave/releases/tag/v2.1#sha256"'))
@@ -277,6 +277,48 @@ test('localised pages, screenshots and paths agree with the site map', () => {
         const file=path.join(root,target.pathname.slice('/osu-wave/'.length),target.pathname.endsWith('/')?'index.html':'')
         assert.ok(fs.existsSync(file),file)
       }
+    }
+  }
+})
+
+test('v2.21 uses the same captioned screenshots, update summaries and downloads everywhere',()=>{
+  const base=path.resolve(__dirname,'..')
+  const read=file=>fs.readFileSync(path.join(base,file),'utf8').replaceAll('\r\n','\n')
+  const {sections,intro}=require('../preview/v2.21/changes.json')
+  const assets=require('../preview/v2.21/downloads.json')
+  const body=read('preview/v2.21/release.md')
+  const files=sections.flatMap(row=>row.images||[])
+  assert.equal(new Set(files.map(img=>img.file)).size,10)
+  assert.equal(assets.length,7)
+  assert.equal(body,require('../scripts/site-v221.cjs').markdown(assets))
+  assert.equal(body,require('../scripts/releases.json').find(r=>r.tag_name==='v2.21').body)
+  assert.doesNotMatch(body,/desktop\.png|release-v2\.21\.png|-160\.apk/)
+  const summary=require('../src/updates.cjs').notes(body)
+  for(const [i,lang] of ['en','ru','ja'].entries()){
+    const root='docs/'+(i?lang+'/':'')
+    const html=read(root+'updates/index.html').split('<article id="v2.21"')[1].split('</article>')[0]
+    const home=read(root+'index.html')
+    const guide=i===2?'':read(i?'README.ru.md':'README.md')
+    assert.deepEqual(summary[lang],intro[i])
+    assert.equal(html.match(/<figcaption>/g).length,10)
+    assert.doesNotMatch(html,/release-gallery|release-v2\.21\.png/)
+    for(const row of sections){
+      const section=html.split('<h3>'+row.titles[i]+'</h3>')[1].split('</section>')[0]
+      for(const img of row.images||[]){
+        const file='docs/site/v221/'+img.file+'.png'
+        assert.ok(section.includes('site/v221/'+img.file+'.png'))
+        assert.ok(section.includes('<figcaption>'+img.caption[i]+'</figcaption>'))
+        assert.ok(body.includes(file)&&body.includes(img.caption[i]))
+        if(guide)assert.ok(guide.includes(file))
+        const data=fs.readFileSync(path.join(base,file))
+        assert.deepEqual([data.readUInt32BE(16),data.readUInt32BE(20)],img.file.startsWith('phone')?[1080,2340]:[1280,800])
+      }
+    }
+    for(const {file,hash} of assets){
+      const link='/download/v2.21/'+file
+      assert.ok(body.includes(link)&&body.includes(hash))
+      if(guide)assert.ok(guide.includes(link))
+      if (home.includes('data-version>v2.21'))assert.ok(home.includes(file==='osu-wave.exe'?'/latest/download/'+file:link))
     }
   }
 })

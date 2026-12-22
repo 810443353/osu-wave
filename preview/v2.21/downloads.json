@@ -1,0 +1,44 @@
+[
+  {
+    "platform": "Windows x64 · EXE",
+    "version": "2.21",
+    "file": "osu-wave.exe",
+    "hash": "4594cf29652f8fe254b2bcce998f07a087ea79bd729ec305de18edf17e1f460c"
+  },
+  {
+    "platform": "Windows x64 · ZIP",
+    "version": "2.21",
+    "file": "osu-wave-windows-x64.zip",
+    "hash": "4166fb16b49d2b9d0c03672119bd9b6a00faaeecb2c93d7190d390ca2a4fd3fa"
+  },
+  {
+    "platform": "Android · phones and tablets",
+    "version": "2.21",
+    "file": "osu-wave-android-v2.21.apk",
+    "hash": "99a57ba703b7f90af23fe49f544544e2d760da799f525d4d512769b061e93d1f"
+  },
+  {
+    "platform": "Linux x64 · AppImage",
+    "version": "2.1",
+    "file": "osu-wave-linux-x64.AppImage",
+    "hash": "094420beeffb247b24a2af0660a9127120f63bc0e1320b800e869a042dd04acd"
+  },
+  {
+    "platform": "macOS · Apple silicon",
+    "version": "2.1",
+    "file": "osu-wave-macos-arm64.dmg",
+    "hash": "197cdd5e7c8b4f10e2b06d32ea73ef5548b1a05fb9715d15b7ae05da0507c256"
+  },
+  {
+    "platform": "macOS · Intel",
+    "version": "2.1",
+    "file": "osu-wave-macos-x64.dmg",
+    "hash": "27d6d420ef1f3aa7fea683bba72a91d1e84719daf6a9ffa005f455e691a359a2"
+  },
+  {
+    "platform": "iPhone and iPad · unsigned",
+    "version": "2.1",
+    "file": "osu-wave-ios-v2.1.93-93-unsigned.ipa",
+    "hash": "b1639c8fea035fdf0996ccd294c3cde6096e21254ab3a64e93df306e6427611e"
+  }
+]

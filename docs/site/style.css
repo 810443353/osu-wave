@@ -68,6 +68,7 @@ h1 span{color:var(--pink)}
 .platform-files[open] .icon{transform:rotate(180deg)}
 .platform-files div{display:grid;margin:10px 0 16px;max-width:340px}
 .platform-files div a{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);text-decoration:none}
+.platform-files p{max-width:38ch;margin-bottom:12px}
 .platform-files b{color:var(--pink);font-weight:680}
 .platform-files a{text-decoration:underline;text-underline-offset:4px;text-decoration-color:#ff80ab77}
 :lang(ru) h1{font-size:clamp(47px,5.57vw,77px)}
@@ -353,8 +354,21 @@ body:has(dialog[open]){overflow:hidden}
   *,*:before,*:after{animation:none!important;transition:none!important}
 }
 
-.release-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
-.release-gallery>a{grid-column:1/-1}
-.release-gallery figure{margin:0}
-.release-gallery figure img{aspect-ratio:1.55;object-fit:contain;background:#151419}
-.release-gallery figcaption{font-size:13px;color:var(--sub);margin-top:8px}
+
+.release-detail{display:block}
+.release-detail>div{max-width:900px;margin-inline:auto}
+.feature-note{margin-top:clamp(28px,4vw,48px)}
+.feature-note+.feature-note{padding-top:clamp(24px,3vw,40px);border-top:1px solid var(--line)}
+.feature-note h3{margin:0 0 14px;font-size:clamp(21px,2.4vw,28px);line-height:1.26;letter-spacing:-.03em;text-wrap:balance}
+.feature-note p{max-width:76ch;font-size:clamp(15px,1.55vw,17px);margin:0;line-height:1.7;color:var(--sub);text-wrap:pretty}
+.feature-note p+p{margin-top:12px}
+.feature-note strong{color:var(--ink);font-weight:680}
+.feature-shots{display:grid;align-items:start;gap:clamp(12px,2vw,22px);margin-top:22px}
+.feature-shots figure{margin:0;min-width:0}
+.feature-shots figcaption{color:var(--muted);font-size:14px;line-height:1.5;text-align:center;margin-top:12px}
+.shots-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.shots-2{grid-template-columns:3.47fr 1fr}
+@media(max-width:640px){
+  .shots-2,.shots-3{grid-template-columns:1fr;gap:24px}
+  .shots-3 figure,.shots-2 figure+figure{width:min(100%,290px);justify-self:center}
+}
