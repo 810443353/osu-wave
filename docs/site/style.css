@@ -352,3 +352,9 @@ body:has(dialog[open]){overflow:hidden}
   html{scroll-behavior:auto}
   *,*:before,*:after{animation:none!important;transition:none!important}
 }
+
+.release-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.release-gallery>a{grid-column:1/-1}
+.release-gallery figure{margin:0}
+.release-gallery figure img{aspect-ratio:1.55;object-fit:contain;background:#151419}
+.release-gallery figcaption{font-size:13px;color:var(--sub);margin-top:8px}

@@ -104,7 +104,14 @@ function updates({entries,lang,repo,root,icon,zoom,previewLabel}) {
         <a class="source" href="../v2/">${v2.labels[lang].link}${icon('down')}</a>`:''}
         <a class="source" href="${repo}/releases/tag/${entry.releaseTag}">${t.link}${icon('external')}</a>
       </div>
-      ${image?`<a class="release-image" href="${image}" aria-label="${zoom} · ${tag}"><img class="shot" ${i?'loading="lazy" ':''}src="${image}" alt="osu!wave ${tag} · ${heading}"></a>`:''}
+      ${tag==='v2.21'?`<div class="release-gallery">
+        <a class="release-image" href="${image}"><img class="shot" src="${image}" alt="osu!wave v2.21 · Listen Together"></a>
+        ${['tablet','capsules','maps','settings'].map((file,index)=>{
+          const label={en:['Tablet player','Capsule styles','Beatmap import','Tablet settings'],ru:['Плеер на планшете','Стили капсулы','Импорт карт','Настройки планшета'],ja:['タブレットプレイヤー','カプセルのスタイル','マップのインポート','タブレットの設定']}[lang][index]
+          const url=root+'site/v221/'+file+'.png'
+          return '<figure><a class="release-image" href="'+url+'"><img class="shot" loading="lazy" src="'+url+'" alt="'+label+'"></a><figcaption>'+label+'</figcaption></figure>'
+        }).join('')}
+      </div>`:image?`<a class="release-image" href="${image}" aria-label="${zoom} · ${tag}"><img class="shot" ${i?'loading="lazy" ':''}src="${image}" alt="osu!wave ${tag} · ${heading}"></a>`:''}
     </article>`
     }).join('\n    ')}
   </main>`
