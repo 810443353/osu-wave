@@ -293,7 +293,7 @@ ${communityPage ? community.render({lang,route,root,icon,repo,items}) : supportP
             <a href="${appleFiles}osu-wave-macos-x64.dmg">macOS · Intel <b>${current221?"v2.1 · ":""}.dmg</b></a>
             ${current221?`<a href="${files}osu-wave-windows-x64.zip">Windows x64 <b>.zip</b></a>`:""}
           </div>
-          ${current222?`<p>${escape(entries[0].notes[lang].find(line=>/вручную один раз|manually once|手動で/.test(line))||entries[0].notes[lang][0])}</p>`:current221?`<p>${({en:"If Android doesn’t show the update, install the APK over your existing app.",ru:"Если Android не предлагает обновление, установите APK поверх приложения.",ja:"Android で更新が表示されない場合は、既存のアプリに APK を上書きインストールしてください。"})[lang]}</p>`:""}
+          ${current222?`<p>${escape(entries[0].notes[lang][1])}</p>`:current221?`<p>${({en:"If Android doesn’t show the update, install the APK over your existing app.",ru:"Если Android не предлагает обновление, установите APK поверх приложения.",ja:"Android で更新が表示されない場合は、既存のアプリに APK を上書きインストールしてください。"})[lang]}</p>`:""}
           <a href="${current21?repo+'/releases/tag/'+version+'#sha256':report(lang)}">SHA-256</a> · <a href="${ios.guide}">${({en:'Sign the IPA before installing',ru:'Как подписать IPA перед установкой',ja:'IPA の署名とインストール'})[lang]}</a>
         </details>`:''}
       </div>
