@@ -547,6 +547,14 @@ select{height:34px;padding:0 6px;background:var(--base);cursor:var(--aim)}
 #startupInfo:empty{display:none}
 #startupInfo.warning{color:#fac98b}
 #discordRow input{flex-shrink:0}
+#localApi{margin:0 0 18px;font-size:13px}
+#localApi summary{cursor:pointer;font-weight:700}
+#localApi summary:hover,#localApi[open] summary,#apiIssue{color:var(--pink)}
+#localApi p,#apiNotice{color:var(--muted);line-height:1.5}
+#apiName{width:100%;padding:9px 12px;color:inherit;background:#ffffff09;border:1px solid var(--line);border-radius:8px}
+#apiNotice{display:block;margin:6px 0}
+#apiGrants>div{display:flex;align-items:center;justify-content:space-between;gap:8px;overflow-wrap:anywhere;border-top:1px solid var(--line);padding:6px 0}
+#apiGrants button{flex:none}
 #supportBadge:not([hidden]){display:inline-grid;place-items:center;min-width:21px;height:15px;background:var(--pink);border-radius:8px;color:#27151d;font-size:11px;line-height:1}
 #preferences #supportAuthor svg{color:var(--pink)}
 #preferences #lastButton,#preferences #phoneSettings,#preferences #supportAuthor{width:100%;justify-content:flex-start;background:#ffffff06;padding:0 12px;color:#fff;margin:-5px 0 15px}

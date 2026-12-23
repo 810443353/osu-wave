@@ -85,6 +85,8 @@ contextBridge.exposeInMainWorld('player',{
   listCursors:()=>ipc.invoke('list-cursors'),
   systemCursor:(action,value)=>ipc.invoke('system-cursor',action,value),
   pickCursor:index=>ipc.invoke('pick-cursor',index),
+  localApi:(action,data)=>ipc.invoke('local-api',action,data),
+  localStatus:state=>ipc.send('local-status',state),
   status:state=>ipc.send('status',state),
   presence:(track,receive=false)=>ipc.send('discord',track,receive),
   appearance:(enabled,cursor)=>ipc.send('appearance',enabled,cursor),

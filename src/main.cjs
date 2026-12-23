@@ -84,6 +84,31 @@ let cloud,cloudTicket,indexedLibrary,verifiedLibrary,identity,libraryIndex=new M
 let lastfm
 ipcMain.handle('lastfm',(event,action,value)=>trusted(event)&&lastfm?lastfm.handle(action,value):null)
 const trusted=event=>win&&!win.isDestroyed()&&event.sender===win.webContents&&event.senderFrame===win.webContents.mainFrame
+let localApi,localMedia={}
+ipcMain.handle('local-api',async(event,action,data)=>{
+  if(!trusted(event))return
+  if(action==='issue'){
+    localApi??=require('./local-api.cjs').createApi(()=>localMedia,send,state=>{
+      const cover=state.cover
+      if(cover?.startsWith('data:image/jpeg;base64,'))return cover
+      if(cover?.startsWith('file:///')&&libraryIndex.get(state.audio)?.cover===cover)return cover
+    })
+    const {id,key}=await localApi.issue(data.name,data.control)
+    if(!trusted(event)){localApi.revoke(id);return}
+    try{clipboard.writeText(key)}catch(error){localApi.revoke(id);throw error}
+  }
+  if(action==='revoke')localApi?.revoke(data)
+  const grants=localApi?.list()||[]
+  if(!grants.length)localMedia={}
+  if(action==='issue'||action==='revoke')send('apiActive',!!grants.length)
+  return grants
+})
+ipcMain.on('local-status',(event,state)=>{
+  if(!trusted(event)||!localApi?.active())return
+  localMedia=state
+  localApi.publish()
+})
+app.on('before-quit',()=>localApi?.stop())
 const phoneExport=require('./phone-export.cjs').controller()
 ipcMain.handle('phone-export',async(event,action,data)=>{
   if(!trusted(event))return
@@ -1044,6 +1069,10 @@ else app.whenReady().then(()=>{
   const visibility=()=>send('windowVisible',win.isVisible()&&!win.isMinimized())
   for(const name of ['show','restore','hide','minimize'])win.on(name,visibility)
   win.webContents.on('did-finish-load',visibility)
+  for(const name of ['did-start-loading','render-process-gone'])win.webContents.on(name,()=>{
+    localApi?.stop()
+    localMedia={}
+  })
   win.on('show',applyPin)
   win.on('show',watchFullscreen)
   win.on('restore',refit)

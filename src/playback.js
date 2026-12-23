@@ -261,6 +261,7 @@ function bindSoundMenus(){
     tonePrefs.edit(current,$('toneLocal').checked,n)
     audio.refreshPitch()
     drawTone()
+    publishLocal()
   }
   $('toneShift').oninput=e=>tone(e.target.valueAsNumber)
   $('toneUp').onclick=()=>tone(tonePrefs.value(current)+1)

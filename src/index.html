@@ -811,6 +811,15 @@
   </label>
   <button id="lastButton" data-icon="headphones" hidden>Last.fm</button>
   <button id="phoneSettings" data-icon="phone" hidden>osu!wave Connect</button>
+  <details id="localApi">
+    <summary>Локальный API</summary>
+    <p>Ключ действует до выхода из плеера. Передавайте его только доверенным приложениям.</p>
+    <input id="apiName" maxlength="40" placeholder="Название модуля" aria-label="Название модуля">
+    <label>Разрешить управление плеером<input type="checkbox" id="apiControl"></label>
+    <button type="button" id="apiIssue">Создать и скопировать ключ</button>
+    <small role="status" id="apiNotice"></small>
+    <div id="apiGrants"></div>
+  </details>
   <button id="supportAuthor" data-icon="heart">Поддержать автора</button>
   <div id="startupBlock" hidden>
     <label for="startup">Запускать при входе в систему<input id="startup" type="checkbox" aria-describedby="startupInfo"></label>

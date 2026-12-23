@@ -100,6 +100,7 @@ async function loadPhone(t){
   finally{if(phoneLoading===t){phoneLoading=null;phoneProgress()}}
 }
 let handleMedia,roomSession
+let apiActive=false,apiTrackId,apiSource,apiLast,apiRevision=0
 const journal=createListening(localStorage,music,()=>toast(tr('Не удалось сохранить изменения')))
 const chartFilters=bindChartFilters()
 const libraryUI=bindLibraryModes()
@@ -734,6 +735,7 @@ function caption(){
   const versions=versionButton(current)
   $('currentVersions').replaceChildren(...(versions?[versions]:[]))
   themes.setTrack(current)
+  if(apiActive)queueMicrotask(publishLocal)
 }
 let sessionReady=false,sessionWarning=false,lastPosition=0,restorePosition,waitingForDrive=false
 function offline(url){
@@ -827,6 +829,7 @@ function select(t,play=false,position){
   if(phoneObject.startsWith('blob:'))URL.revokeObjectURL(phoneObject)
   phoneObject=''
   current=t
+  apiRevision++
   if(t?.phoneVersion)queueMicrotask(fetchPhoneArt)
   restorePosition=position
   account.reset()
@@ -881,7 +884,42 @@ function update(){
   }
   publish()
 }
+function publishLocal(force=false){
+  if(!apiActive)return
+  const room=roomSession?.following()?roomSession.localState():null
+  const track=room?room.track:current
+  const song=room?room.song:current
+  const source=room?'room:'+room.key:apiRevision+':'+current?.audio
+  if(source!==apiSource||!song){
+    apiSource=source
+    apiTrackId=null
+  }
+  if(song&&!apiTrackId)apiTrackId=crypto.randomUUID()
+  const seconds=room?room.duration:audio.duration
+  const durationMs=song&&Number.isFinite(seconds)?Math.round(seconds*1000):0
+  const positionMs=song?Math.round(1000*((room?room.position:audio.currentTime)||0)):0
+  const state={
+    trackId:apiTrackId,audio:track?.audio,cover:track?.cover,
+    title:room?room.song?.title:current&&music.title(current),
+    artist:room?room.song?.artist:current&&music.artist(current),
+    liked:track?music.contains(fav,track):null,guest:!!room,
+    playing:room?room.playing:!!current&&!audio.paused&&!audio.ended&&!audio.error&&audio.readyState>=3,
+    volume:audio.muted?0:Math.round(audio.volume*100),
+    rate:room?room.rate:audio.playbackRate,speed:room?room.speed:speed,
+    preservesPitch:room?room.preserve:audio.preservesPitch,tone:room?room.tone:current?tonePrefs.value(current):0,
+    canSeek:!room&&durationMs>0&&!audio.error&&audio.readyState>=1,durationMs
+  }
+  const sampledAt=Date.now()
+  if(!force&&apiLast&&Object.keys(state).every(k=>state[k]===apiLast[k])){
+    const elapsed=sampledAt-apiLast.sampledAt
+    const expected=apiLast.positionMs+(state.playing?elapsed*state.rate:0)
+    if(Math.abs(positionMs-expected)<150&&(!state.playing||elapsed<5000))return
+  }
+  apiLast={...state,positionMs,sampledAt}
+  player.localStatus(apiLast)
+}
 function publish(){
+  publishLocal()
   window.dispatchEvent(new Event('capsule-track'))
   if(navigator.mediaSession){
     const session=navigator.mediaSession
@@ -922,7 +960,10 @@ for(const name of ['playing','pause','seeked','ratechange','durationchange','emp
   audio.addEventListener(name,publishPosition)
 audio.addEventListener('timeupdate',()=>{
   if(!audio.paused&&performance.now()-lastMediaPosition>=900)publishPosition()
+  if(apiActive&&apiLast&&!audio.paused&&Date.now()-apiLast.sampledAt>=1000)publishLocal()
 })
+for(const name of ['playing','waiting','seeked','ratechange','durationchange','emptied','ended','error'])
+  audio.addEventListener(name,()=>publishLocal(name==='seeked'))
 async function start(){
   if(roomSession?.following())return roomSession.control('play')
   const track=current
@@ -989,7 +1030,15 @@ function progress(){
 }
 for(const name of ['timeupdate','durationchange','emptied'])audio.addEventListener(name,progress)
 window.addEventListener('wave-visibility',progress)
-$('seek').oninput=()=>{if(audio.duration)audio.currentTime=audio.duration*$('seek').value/1000}
+function seekTo(seconds){
+  if(roomSession?.following()||!current||audio.error||!audio.readyState||!Number.isFinite(audio.duration)||
+     !Number.isFinite(seconds)||seconds<0||seconds>audio.duration+.0005)return
+  const time=Math.min(seconds,audio.duration)
+  if(segment.outside(time))segment.clear()
+  audio.currentTime=time
+  progress()
+}
+$('seek').oninput=()=>seekTo(audio.duration*$('seek').value/1000)
 function setSpeed(id,roomPitch){
   const keep=id==='custom'?localStorage.keepPitch!=='false':id!=='nc'&&id!=='dc'
   if(roomPitch===undefined&&roomSession?.following())return roomSession.requestRate(speeds[id],keep)
@@ -1167,6 +1216,19 @@ player.listen((id,value)=>{
     $('taskbar').checked=value
     $('taskbar').oninput()
   }
+  else if(id==='apiActive'){
+    apiActive=value
+    apiLast=null
+    publishLocal()
+  }
+  else if(id==='seek'){
+    if(value.trackId===apiTrackId&&apiSource===apiRevision+':'+current?.audio)seekTo(value.positionMs/1000)
+  }
+  else if(id==='apiPlay'||id==='apiPause'){
+    if(roomSession?.following())roomSession.control(id==='apiPlay'?'play':'pause')
+    else if(current&&(id==='apiPlay')===audio.paused)$('play').click()
+  }
+  else if(id==='like'&&roomSession?.following())favorite(roomSession.localState().track)
   else if(id==='volume')changeVolume(value)
   else if(Object.hasOwn(speeds,id))setSpeed(id)
   else $(id).click()
@@ -1191,5 +1253,4 @@ account.init()
 setSpeed(speed)
 // Show the last local snapshot first, then reconcile in the background.
 load('cache').then(()=>load()).then(()=>guide.auto())
-
 setTimeout(()=>player.updates('ready').catch(()=>{}),8000)

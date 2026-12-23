@@ -6,9 +6,18 @@ roomSession=(()=>{
   let frame,received=0,local,lookup,library,sequence=0,cache,reading=false
   const hosting=()=>!!session&&host&&live
   const following=()=>!!session&&!host&&live
-  let directState='off',receiver
+  let directState='off',receiver,heldPosition
   const guestPlaying=()=>following()&&(receiver?!!frame?.playing&&!held&&!receiver.muted:guest&&!guest.paused)
+  function localState(){
+    const rate=frame?.rate||1
+    const speed=rate===1?'nm':rate===1.5?(frame.preserve?'dt':'nc'):rate===.75?(frame.preserve?'ht':'dc'):'custom'
+    const remote=frame?.song?waveRoom.position(frame,performance.now()-received):0
+    const position=local?guest.currentTime:held&&heldPosition?.key===lookup?heldPosition.time:remote
+    return {key:lookup,track:local,song:frame?.song,playing:!!guestPlaying(),duration:frame?.duration,
+      position,rate,speed,preserve:frame?.preserve,tone:frame?.tone}
+  }
   function directChange(state,element){
+    queueMicrotask(publishLocal)
     directState=state
     receiver=element
     if(state==='off'&&!host&&!local)lookup=undefined
@@ -155,6 +164,7 @@ roomSession=(()=>{
       guest.init({context:()=>outputs.effects(),changed:()=>{},unavailable:()=>message('Обработка звука недоступна'),
         pitch:()=>guestTone,level:surface.level,analyze:surface.analyze,next:()=>undefined,segment:()=>true})
       guest.addEventListener('loadedmetadata',align)
+      for(const name of ['playing','pause','seeked','error'])guest.addEventListener(name,()=>publishLocal(name==='seeked'))
       guest.addEventListener('play',updatePlayButton)
       guest.addEventListener('pause',updatePlayButton)
       guest.addEventListener('error',()=>{if(following()&&guest.error)missing()})
@@ -164,7 +174,11 @@ roomSession=(()=>{
   }
   function control(action){
     if(!following()||action&&!['play','pause','stop','playpause'].includes(action))return
+    queueMicrotask(publishLocal)
+    const wasHeld=held
     held=action==='play'?false:action==='pause'||action==='stop'?true:!held
+    if(held&&!wasHeld&&frame?.song)heldPosition={key:lookup,time:waveRoom.position(frame,performance.now()-received)}
+    if(!held)heldPosition=undefined
     $('roomHold').textContent=tr(held?'Догнать':'Пауза')
     if(receiver){
       if(!held&&receiver.paused)receiver.play().catch(()=>control('pause'))
@@ -216,6 +230,7 @@ roomSession=(()=>{
     return 'https://assets.ppy.sh/beatmaps/'+Number(song.setId)+'/covers/'+(large?'cover':'list@2x')+'.jpg'
   }
   function display(s,cover){
+    if(following())queueMicrotask(publishLocal)
     const song=s?.song
     $('roomTitle').textContent=song?.title||tr('Ожидание локальной карты')
     if(live)badge(song)
@@ -395,6 +410,7 @@ roomSession=(()=>{
     }
   }
   function change(next,digits,member){
+    queueMicrotask(publishLocal)
     const wasHost=host
     if(next==='live'&&!host)outputs.pause()
     mode=next
@@ -563,5 +579,5 @@ roomSession=(()=>{
     $('roomDiscordHint').textContent=hint
     if(!dialog.open)toast(hint)
   }
-  return {requestRate,clearRate,following,guestPlaying,hosting,control,pick,skip,discordChanged,invitation,invite,stop,unsupported,queueChanged}
+  return {localState,requestRate,clearRate,following,guestPlaying,hosting,control,pick,skip,discordChanged,invitation,invite,stop,unsupported,queueChanged}
 })()

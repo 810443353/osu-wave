@@ -1,4 +1,14 @@
-const translations=new Map(`Отправить на телефон|Send to phone|スマホに送信
+const translations=new Map(`Локальный API|Local API|ローカルAPI
+Ключ действует до выхода из плеера. Передавайте его только доверенным приложениям.|The key expires when the player quits. Only share it with trusted apps.|キーはプレイヤー終了時に失効します。信頼できるアプリにのみ渡してください。
+Название модуля|Module name|モジュール名
+Разрешить управление плеером|Allow playback control|再生操作を許可
+Создать и скопировать ключ|Create and copy key|キーを作成してコピー
+Ключ скопирован|Key copied|キーをコピーしました
+Только чтение|Read only|読み取り専用
+Чтение и управление|Read and control|読み取りと操作
+Отозвать ключ|Revoke key|キーを失効
+Не удалось обновить доступ|Could not update access|アクセスを更新できませんでした
+Отправить на телефон|Send to phone|スマホに送信
 Подготовка музыки|Preparing music|音楽を準備中
 Подтвердите приём на телефоне|Accept the transfer on your phone|スマホで転送を承認してください
 Передача на телефон|Sending to phone|スマホに送信中

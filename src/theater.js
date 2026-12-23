@@ -81,10 +81,7 @@ const theater=(()=>{
     const seek=$('theaterSeek'),hint=$('theaterHint')
     function jump(seconds){
       if(!visible()||!duration()||roomSession?.following()||!Number.isFinite(seconds))return
-      const time=Math.max(0,Math.min(duration(),seconds))
-      if(segment.outside(time))segment.clear()
-      audio.currentTime=time
-      progress()
+      seekTo(Math.max(0,Math.min(duration(),seconds)))
       wake()
     }
     function preview(event){

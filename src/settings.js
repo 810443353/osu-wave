@@ -435,6 +435,34 @@
   }
   // Use the same names as the visible controls, and accept searches in all
   // three languages even when the interface uses a different one.
+  async function manageApi(action,data){
+    $('apiIssue').disabled=true
+    $('apiNotice').textContent=''
+    try{
+      const grants=await player.localApi(action,data)
+      $('apiGrants').replaceChildren(...grants.map(grant=>{
+        const row=document.createElement('div'),button=document.createElement('button')
+        row.textContent=grant.name+' · '+tr(grant.control?'Чтение и управление':'Только чтение')
+        button.type='button'
+        button.textContent=tr('Отозвать ключ')
+        button.onclick=()=>manageApi('revoke',grant.id)
+        row.append(button)
+        return row
+      }))
+      if(action==='issue'){
+        $('apiName').value=''
+        $('apiControl').checked=false
+        $('apiNotice').textContent=tr('Ключ скопирован')
+      }
+    }catch{$('apiNotice').textContent=tr('Не удалось обновить доступ')}
+    finally{$('apiIssue').disabled=false}
+  }
+  $('localApi').ontoggle=()=>{if($('localApi').open)manageApi('list')}
+  $('apiIssue').onclick=()=>{
+    const name=$('apiName').value.trim()
+    if(!name)return $('apiName').focus()
+    manageApi('issue',{name,control:$('apiControl').checked})
+  }
   $('supportAuthor').onclick=()=>player.window('support-'+language())
   const places={
     look:[
@@ -442,6 +470,7 @@
       ['helpOpen','Справка','обучение подсказки помощь guide tour help getting started 使い方 チュートリアル'],
       ['librarySettings','Папки и названия треков','stable lazer maps songs источники карты библиотека метаданные оригинал sources metadata library ライブラリ'],
       ['discord','Показывать трек в Discord','presence activity активность дискорд подключения connections 連携'],
+      ['localApi','Локальный API','plugins modules виджеты плагины websocket'],
       ['supportAuthor','Поддержать автора','supporter donate поддержка донат'],
       ['lastButton','Last.fm','lastfm scrobble scrobbling скробблинг подключения 連携'],
       ['capsuleOpen','Плеер на панели задач','капсула цвет размер темы положение capsule taskbar color position size themes'],
