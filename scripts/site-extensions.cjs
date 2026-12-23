@@ -105,7 +105,7 @@ function render({lang,route,root,icon,repo,items}){
   }[lang]
   const submit=dev?'#submit':'../developers/#submit'
   const sdk=root+'site/sdk/'
-  const requiresApi={ru:'Для подключения нужна сборка Desktop с локальным API. В v2.22 его нет.',en:'Requires a Desktop build with Local API. Version 2.22 does not include it.',ja:'接続にはローカル API 対応のデスクトップ版が必要です。v2.22 は未対応です。'}[lang]
+  const requiresApi={ru:'Нужна сборка v2.22 с Local API для Windows или Linux. Если пункта «Локальный API» нет в настройках, проверьте обновления в плеере.',en:'Use v2.22 with Local API on Windows or Linux. If Local API is missing in Settings, check for updates in the player.',ja:'Windows または Linux で Local API 対応版 v2.22 が必要です。設定に Local API がない場合は更新を確認してください。'}[lang]
   const examples=['vinyl','wave','mini']
   const names=[vinyl,wave,mini]
   const [download,heading,install,connect,privacy,thirdParty]={
