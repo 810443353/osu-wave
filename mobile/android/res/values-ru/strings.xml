@@ -113,7 +113,8 @@
     <string name="skipped">"Пропущено при импорте · "</string>
     <string name="low_space">"Мало места"</string>
     <string name="new_version">"Новая версия"</string>
-    <string name="view_release">"Открыть ↗"</string>
+    <string name="install_update">"Обновить"</string>
+    <string name="install_failed">"Не удалось обновить. Текущая версия сохранена."</string>
     <string name="hide_version">"Скрыть это обновление"</string>
     <string name="reselect_folder">"Выбери папку снова"</string>
     <string name="low_space_retry">"Импорт остановлен. Освободи место и выбери карты снова."</string>

@@ -43,7 +43,7 @@
 #roomActions,#roomDecision{flex-wrap:wrap}
 #roomActions{margin-top:16px}
 #roomActions button,#roomDecision button{flex:1 0 0;min-width:max-content}
-#roomCover{display:grid;place-items:center;flex:none;width:65px;height:65px;background:#ffffff0a center/cover;border-radius:7px;color:var(--pink)}
+#roomCover{display:grid;place-items:center;flex:none;width:82px;height:82px;background:#ffffff0a center/cover;border-radius:11px;overflow:hidden;color:var(--pink)}
 #roomCover img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
 #roomTrack .roomNow>div+div{min-width:0;flex:1}
 #room #roomMap{min-height:32px;height:32px;padding:0 10px;font-size:12px;color:var(--pink);background:#ff80ab0d}
@@ -92,18 +92,30 @@
 #roomSongs .playing b{color:var(--pink)}
 @media(max-width:600px){#roomBadge{display:none}}
 @media(max-height:630px){#room{padding:18px 22px}#room .roomLead{margin:12px 0;padding:10px}#roomJoin{margin:12px 0;padding-top:12px}}
-@media(max-height:680px){
+@media(max-height:800px){
   #roomTrack,#roomQueue,#roomSound{margin:10px 0 0;padding-top:10px}
+  #roomCover{width:65px;height:65px}
+  #room #roomActions{padding:4px 0;margin-top:10px}
+  #room .roomNow{padding:6px 8px}
+}
+@media(max-height:680px){
   #roomCover{width:50px;height:50px}
   #roomProgress{margin:9px 0 6px}
   #roomSongs{max-height:176px}
   #roomSongs li{height:44px}
-  #roomActions{margin-top:10px}
 }
 @media(max-height:621px){#roomSongs{max-height:132px}}
 @media(max-height:577px){#roomSongs{max-height:88px}}
 
 #room .roomThumb{width:36px;height:36px;flex:none;object-fit:cover;border-radius:7px}
-#roomCover{width:82px;height:82px;border-radius:11px;overflow:hidden}
 #roomCover img{min-width:0;min-height:0}
-#room .roomNow{padding:10px;background:#ffffff07;border:1px solid var(--line);border-radius:15px}
+#room .roomNow{background:#ffffff07;border:1px solid var(--line);border-radius:15px}
+@media(min-height:801px){#room .roomNow{padding:10px}}
+@media(max-height:630px){#room #roomActions{bottom:-18px}}
+@media(max-height:600px){
+  #room{padding:12px 20px}
+  #room p{margin:3px 0}
+  #room #roomGuide{margin-top:4px}
+  #roomTrack,#roomQueue,#roomSound{margin-top:6px;padding-top:6px}
+  #room #roomActions{bottom:-12px;margin-top:6px}
+}

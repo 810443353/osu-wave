@@ -238,6 +238,15 @@ test('localised pages, screenshots and paths agree with the site map', () => {
       } else {
         assert.ok(html.includes('data-version>'+latest.tag+'</a>'))
         assert.ok(html.includes('href="./updates/"'))
+        if(latest.tag==='v2.22'){
+          for(const file of ['osu-wave-android-v2.22-161.apk','osu-wave-linux-x64.AppImage','osu-wave-windows-x64.zip'])
+            assert.ok(html.includes('/download/v2.22/'+file),file)
+          for(const file of ['osu-wave-ios-v2.1.93-93-unsigned.ipa','osu-wave-macos-arm64.dmg','osu-wave-macos-x64.dmg'])
+            assert.ok(html.includes('/download/v2.21/'+file),file)
+          assert.ok(html.includes('/latest/download/osu-wave.exe'))
+          assert.match(html,/вручную один раз|manually once|手動で/)
+          assert.ok(html.includes('./updates/#v2.22'))
+        }
         if(latest.tag==='v2.21'){
           for(const link of ['/download/v2.21/osu-wave-android-v2.21.apk','/tag/v2.21#sha256','./updates/#v2.21','/download/v2.21/osu-wave-linux-x64.AppImage'])assert.ok(html.includes(link),link)
         }

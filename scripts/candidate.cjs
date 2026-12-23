@@ -1,4 +1,4 @@
-// Wrap the already tested native build. No upload, update, signing or publishing.
+// Wrap the already tested native build. No upload or publishing.
 const fs=require('node:fs')
 const {join,resolve,dirname,basename}=require('node:path')
 const {createHash}=require('node:crypto')
@@ -32,6 +32,8 @@ async function build(){
     assert.equal(await digest(file),await digest(src),src)
     count++
   }
+  for(const name of ['update-signature.cjs','update-key.pem'])
+    assert.equal(await digest(join(dir,name)),await digest(join('src',name)),name)
   console.log('Verified',count,'source files')
   fs.mkdirSync(output,{recursive:true})
   if(win){
@@ -40,7 +42,7 @@ async function build(){
     // normalize spaces and punctuation, so preserve the display name in a ZIP.
     fs.copyFileSync(portable,target)
     const zip=join(output,'osu-wave-windows-x64.zip')
-    run('tar.exe',['-a','-cf',zip,'--options','zip:compression=store','-C',dirname(portable),basename(portable)])
+    run(join(process.env.SystemRoot,'System32','tar.exe'),['-a','-cf',zip,'--options','zip:compression=store','-C',dirname(portable),basename(portable)])
     fs.writeFileSync(zip+'.sha256',await digest(zip)+'  '+basename(zip)+'\n')
     console.log('GitHub asset with label:',filename+'#'+basename(portable))
   }else if(mac){
@@ -54,12 +56,18 @@ async function build(){
     assert.equal(await digest(runtime),'617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46')
     fs.chmodSync(tool,0o755)
     fs.writeFileSync(join(root,'AppRun'),'#!/bin/sh\nexec "$(dirname "$0")/osu-wave" "$@"\n',{mode:0o755})
-    fs.writeFileSync(join(root,'osu-wave.desktop'),[
+    const id='io.github.tohrumeow.osuwave'
+    const launcher=id+'.desktop'
+    fs.writeFileSync(join(root,launcher),[
       '[Desktop Entry]','Name=osu!wave','Exec=osu-wave','Icon=osu-wave','Type=Application',
       'Categories=AudioVideo;Audio;Player;','Terminal=false',''].join('\n'))
     fs.copyFileSync('dist/wave.png',join(root,'osu-wave.png'))
-    const metadata='io.github.tohrumeow.osuwave.metainfo.xml'
-    const metainfo=join('usr','share','metainfo',metadata)
+    const metadata=id+'.metainfo.xml'
+    // appimagetool derives the AppStream filename from the root desktop entry.
+    const metainfo=join('usr','share','metainfo',id+'.appdata.xml')
+    const desktop=join('usr','share','applications',launcher)
+    fs.mkdirSync(dirname(join(root,desktop)),{recursive:true})
+    fs.copyFileSync(join(root,launcher),join(root,desktop))
     fs.mkdirSync(dirname(join(root,metainfo)),{recursive:true})
     fs.copyFileSync(join('packaging','linux',metadata),join(root,metainfo))
     run(tool,['--appimage-extract-and-run','--runtime-file',runtime,root,target],{env:{...process.env,ARCH:'x86_64'}})
@@ -67,11 +75,13 @@ async function build(){
     const check=fs.mkdtempSync(resolve('dist/verify-'))
     run(target,['--appimage-extract'],{cwd:check,stdio:'ignore'})
     const extracted=join(check,'squashfs-root')
-    for(const f of ['AppRun','osu-wave','osu-wave.desktop',metainfo,'resources/app/src/main.cjs','resources/app/package.json'])
+    for(const f of ['AppRun','osu-wave',launcher,desktop,metainfo,'resources/app/src/main.cjs','resources/app/package.json'])
       assert.equal(await digest(join(root,f)),await digest(join(extracted,f)),f)
   }
   const sha=await digest(target)
   fs.writeFileSync(target+'.sha256',sha+'  '+filename+'\n')
+  if(win&&!meta.preview&&!process.env.CI&&require('./update-signing.cjs').configured)
+    await require('./update-signing.cjs').signFile(target,meta)
   console.log(require('../src/updates.cjs').buildLabel(meta),filename,sha)
 }
 build().catch(err=>{console.error(err);process.exitCode=1})

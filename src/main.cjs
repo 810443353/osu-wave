@@ -197,13 +197,33 @@ ipcMain.handle('startup',(event,enabled,view)=>{
   if(!trusted(event))return {supported:false}
   return enabled===undefined?startup.read():startup.write(enabled,view)
 })
-const updates=createChecker({...require('../package.json'),platform:process.platform,arch:process.arch},process.env.OSUWAVE_LAUNCHER)
+const updater=require('./update-install.cjs')
+const launcher=app.isPackaged&&updater.target(process.platform,process.env)
+let confirmBoot=updater.handoff(launcher),offer
+const installation=updater.installer({file:launcher,platform:process.platform,quit:()=>app.quit(),progress:n=>send('updateProgress',n)})
+const updates=createChecker({...require('../package.json'),platform:process.platform,arch:process.arch},launcher,fetch,(result,release)=>{
+  offer=null
+  if(result.status!=='available'||!launcher)return
+  const name=process.platform==='linux'?'osu-wave-linux-'+process.arch+'.AppImage':'osu-wave.exe'
+  const asset=updater.artifact(release,name)
+  if(asset){
+    result.installable=true
+    offer={asset,revision:result.revision}
+  }else result.status='unavailable'
+})
 delete process.env.OSUWAVE_LAUNCHER
 ipcMain.handle('updates',async(event,action,revision)=>{
   if(!trusted(event))return
   if(action==='version')return buildLabel(require('../package.json'))
   if(action==='check')return updateAlerts.remember(await updates())
   if(action==='notify')return updateAlerts.notify(revision)
+  if(action==='install'&&offer&&revision===offer.revision)return installation.install(offer.asset)
+  if(action==='cancel')return installation.cancel()
+  if(action==='ready'&&confirmBoot){
+    const confirm=confirmBoot
+    confirmBoot=null
+    if(!win.webContents.isCrashed())confirm().catch(()=>app.quit())
+  }
   if(action==='open')return openRelease()
 })
 ipcMain.handle('identity',async(event,action,value)=>{
@@ -1037,7 +1057,7 @@ else app.whenReady().then(()=>{
   win.webContents.on('did-start-loading',()=>discord.stop())
   win.on('closed',()=>{stopProbe();library.close();app.quit()})
   tray=new Tray(icon)
-  updateAlerts=createUpdateAlerts({platform:process.platform,tray,Notification:require('electron').Notification,icon,tr,open:openRelease})
+  updateAlerts=createUpdateAlerts({platform:process.platform,tray,Notification:require('electron').Notification,icon,tr,open:()=>{mode('full');send('reviewUpdate')}})
   tray.on('click',()=>mode(win.isVisible() && view==='full'?'mini':'full'))
   updateTray()
   app.on('second-instance',(_,args)=>{if(!args.includes('--wave-login'))mode('full')})

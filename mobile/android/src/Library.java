@@ -63,6 +63,7 @@ public final class Library extends Application {
     long selected;
     Home home;
     MobileUpdate update;
+    final ApkUpdate installer=new ApkUpdate(this);
     private long nextCheck;
 
     void checkUpdates() {

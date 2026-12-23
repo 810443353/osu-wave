@@ -118,6 +118,9 @@ jobs:
       - name: Fetch AppImage tools (checked by SHA-256 before use)
         if: runner.os == 'Linux'
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends appstream
+          appstreamcli --version
           curl --retry 3 -fsSL https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o dist/appimagetool
           curl --retry 3 -fsSL https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64 -o dist/runtime-x86_64
       - name: Verify packaged sources and produce the desktop candidate

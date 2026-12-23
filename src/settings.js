@@ -587,13 +587,20 @@
   alerts.disabled=!auto.checked
   alerts.onchange=()=>{localStorage.updateAlerts=alerts.checked}
   player.updates('version').then(v=>{$('installedVersion').textContent=v}).catch(()=>{})
+  let installing=false
+  player.listen((id,value)=>{
+    if(id==='updateProgress'&&installing)$('updateStatus').textContent=tr('Загрузка…')+' '+value+'%'
+  })
   function drawUpdate(){
+    $('openRelease').textContent=tr(installing?'Отмена':release?.installable?'Обновить':'Открыть на GitHub')
+    if(installing){$('checkUpdate').disabled=true;return}
     const show=!!release&&localStorage.dismissedUpdate!==release.revision
     const label=tr(release?.sameVersion?'Доступна новая сборка':'Доступно обновление')
     $('updateLabel').textContent=label
     $('updateNotice').hidden=!show
     $('newVersion').textContent=release?.tag||''
     $('checkUpdate').disabled=checkState==='checking'
+    $('openRelease').disabled=checkState==='checking'
     $('updateStatus').textContent=checkState==='checking'?tr('Проверяем обновления…')
       :checkState==='unavailable'?tr('Не удалось проверить обновления. Попробуйте позже.')
       :release?label+' · '+release.tag
@@ -609,12 +616,12 @@
     if(auto.checked&&!surface.saving())timer=setTimeout(()=>check(true),ms)
   }
   async function check(automatic=false){
-    if(checkState==='checking')return
+    if(installing||checkState==='checking')return
     checkState='checking'
     drawUpdate()
     const result=await player.updates('check').catch(()=>null)
     checkState=result?.status||'unavailable'
-    if(checkState==='current')release=null
+    if(checkState!=='available')release=null
     if(checkState==='available'&&(!automatic||auto.checked))release=result
     drawUpdate()
     schedule(6*60*60*1000)
@@ -629,9 +636,21 @@
     schedule(0)
   }
   $('checkUpdate').onclick=()=>check()
-  $('reviewUpdate').onclick=()=>{tab('update');$('preferences').showModal()}
+  $('reviewUpdate').onclick=()=>{tab('update');if(!$('preferences').open)$('preferences').showModal()}
   $('dismissUpdate').onclick=()=>{localStorage.dismissedUpdate=release.revision;drawUpdate()}
-  $('openRelease').onclick=()=>player.updates('open')
+  $('openRelease').onclick=async()=>{
+    if(installing)return player.updates('cancel')
+    if(!release?.installable)return player.updates('open')
+    installing=true
+    drawUpdate()
+    $('updateStatus').textContent=tr('Загрузка…')
+    const result=await player.updates('install',release.revision).catch(()=>null)
+    if(result==='restart')return
+    installing=false
+    drawUpdate()
+    schedule(6*60*60*1000)
+    if(result!=='cancelled')$('updateStatus').textContent=tr('Не удалось установить обновление. Попробуйте ещё раз.')
+  }
   schedule(12000)
   window.addEventListener('wave-power',()=>schedule(12000))
   $('globalTyping').oninput=$('global').oninput=()=>{editing=null;apply()}

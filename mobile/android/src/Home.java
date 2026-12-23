@@ -308,13 +308,14 @@ public final class Home extends Activity {
         info.addView(title);
         info.addView(text(this,"v"+item.version+" · "+item.build,12,MUTED));
         updateBar.addView(info,stretch());
-        Runnable open = () -> {
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/tohrumeow/osu-wave/releases/tag/"+item.tag)));
-            } catch (ActivityNotFoundException e) { toast(t(R.string.no_browser)); }
-        };
-        info.setOnClickListener(v -> open.run());
-        updateBar.addView(button(t(R.string.view_release),open),dp(this,82),WRAP);
+        ApkUpdate install=app.installer;
+        boolean busy=install.progress>=0;
+        if(busy)title.setText(install.progress+" %");
+        String label=install.committed?"…":t(busy?R.string.cancel:R.string.install_update);
+        TextView action=button(label,()->install.start(item));
+        action.setEnabled(!install.committed);
+        updateBar.addView(action,dp(this,102),WRAP);
+        if(busy)return;
         TextView close = button("×",() -> {
             getSharedPreferences("wave",0).edit().putInt("hiddenBuild",item.build).apply();
             app.update = null;
@@ -854,6 +855,7 @@ public final class Home extends Activity {
     }
     @Override protected void onResume() {
         super.onResume();
+        app.installer.resume();
         if (requesting) {
             requesting = false;
             getSharedPreferences("wave",0).edit().putBoolean("overlay",Settings.canDrawOverlays(this)).apply();

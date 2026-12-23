@@ -17,14 +17,14 @@
     "rcedit": "4.0.1"
   },
   "name": "beatloop",
-  "version": "2.21.0",
+  "version": "2.22.0",
   "cloudLibrary": true,
   "main": "src/main.cjs",
   "scripts": {
     "start": "electron .",
     "pack:connect": "node scripts/mark.cjs && node scripts/pack.cjs --connect-preview",
     "test:connect": "electron tests/connect-preview.cjs",
-    "test": "node --test tests/connect.cjs tests/test.cjs tests/discord.cjs tests/queue.cjs tests/listening.cjs tests/playback.cjs tests/site.cjs tests/mini-window.cjs tests/room.cjs tests/shared-login.cjs tests/support.cjs",
+    "test": "node --test tests/update-install.cjs tests/connect.cjs tests/test.cjs tests/discord.cjs tests/queue.cjs tests/listening.cjs tests/playback.cjs tests/site.cjs tests/mini-window.cjs tests/room.cjs tests/shared-login.cjs tests/support.cjs",
     "test:ui": "electron tests/preview.cjs",
     "pretest:ui": "node scripts/stretch.cjs",
     "test:mini": "electron tests/mini-native.cjs",
@@ -32,6 +32,7 @@
     "sync:owc": "node scripts/owc.cjs",
     "pack": "node scripts/mark.cjs && node scripts/pack.cjs",
     "portable": "npm run pack && node scripts/portable.cjs",
+    "release:desktop": "node scripts/desktop-release.cjs",
     "candidate": "npm run pack -- --fresh && node scripts/candidate.cjs",
     "bench": "npm run test:ui -- --packed --bench-demo",
     "prestart": "node scripts/mark.cjs && node scripts/build-bar.cjs && node scripts/stretch.cjs"

@@ -20,7 +20,7 @@ fs.mkdirSync('out',{recursive:true})
 const zxing='libs/zxing-core-3.5.3.jar'
 if(require('node:crypto').createHash('sha256').update(fs.readFileSync(zxing)).digest('hex')!=='8d8064c1636fdaef7189dd9055c7d59950a8940a12f2293956446ec3c109fd82')throw Error('Unexpected ZXing Core')
 const tmp=fs.mkdtempSync('out/build-')
-const key=path.resolve('out/preview.keystore')
+const key=path.resolve(process.env.OSUWAVE_ANDROID_KEYSTORE||'out/preview.keystore')
 try {
   if(release&&!fs.existsSync(key))throw Error('Restore the original Android signing key to keep installed copies updatable')
   const assets=tmp+'/assets'

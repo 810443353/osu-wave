@@ -1,16 +1,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tohrumeow.osuwave.preview" android:versionCode="160" android:versionName="2.21">
+    package="com.tohrumeow.osuwave.preview" android:versionCode="161" android:versionName="2.22">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <application android:name=".Library" android:label="osu!wave" android:icon="@drawable/app_launcher"
         android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.NoActionBar">
+        <receiver android:name=".InstallResult" android:exported="false"/>
         <activity android:name=".ConnectScanner" android:exported="false"/>
         <activity android:name=".Home" android:exported="true" android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize">

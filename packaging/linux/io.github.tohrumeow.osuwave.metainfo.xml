@@ -8,7 +8,7 @@
   <description>
     <p>Browse the music in your osu!stable and osu!lazer libraries, build playlists and queue tracks for playback. This independent community player uses the beatmaps you already have on disk.</p>
   </description>
-  <launchable type="desktop-id">osu-wave.desktop</launchable>
+  <launchable type="desktop-id">io.github.tohrumeow.osuwave.desktop</launchable>
   <url type="homepage">https://tohrumeow.github.io/osu-wave/</url>
   <url type="bugtracker">https://github.com/tohrumeow/osu-wave/issues</url>
   <screenshots>

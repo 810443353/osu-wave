@@ -9,7 +9,8 @@ const releasesFile = process.env.RELEASES_FILE
 const entries = history(JSON.parse(fs.readFileSync(releasesFile || path.join(__dirname,'releases.json'),'utf8')))
 const version = entries[0].tag
 const v2Published = entries.some(entry=>entry.tag==='v2.0' && !entry.preview)
-const current221 = version==='v2.21'
+const current222 = version==='v2.22'
+const current221 = current222 || version==='v2.21'
 const current21 = current221 || version==='v2.1'
 const showV2 = current21 || version==='v2.0' || version.startsWith('v1.')
 const docs = path.join(__dirname, '../docs')
@@ -188,10 +189,11 @@ for(const [lang,t] of Object.entries(contents)) for(const route of routes){
   const communityPage=section==='developers'||section==='extensions'
   const v2Shot = current221?'site/v221/tablet-player.png':current21?'site/tablet-player.jpg':'release-v2.0-'+lang+'.png'
   const files = repo+'/releases/download/'+(current21?version:'v2.0')+'/'
-  const highlight=current21?entries[0].notes[lang].slice(0,3):t.v2.points
+  const appleFiles=current222?repo+'/releases/download/v2.21/':files
+  const highlight=current21?entries[0].notes[lang].slice(0,current222?4:3):t.v2.points
   const stamp=current21?t.v2.published.replace('v2.0',version):v2Published?t.v2.published:t.v2.preview
   const ios = {
-    file:current21&&!gallery?files+'osu-wave-ios-v2.1.93-93-unsigned.ipa':repo+'/releases/download/v2.0/osu-wave-ios-v2-42-unsigned.ipa',
+    file:current21&&!gallery?appleFiles+'osu-wave-ios-v2.1.93-93-unsigned.ipa':repo+'/releases/download/v2.0/osu-wave-ios-v2-42-unsigned.ipa',
     guide:repo+'/blob/main/mobile/ios/README.md#'+(lang==='en'?'english':lang),
     screens:repo+'/blob/main/mobile/ios/README.md#screenshots'
   }
@@ -284,14 +286,14 @@ ${communityPage ? community.render({lang,route,root,icon,repo,items}) : supportP
         <details class="platform-files">
           <summary>Android · iOS · Linux · macOS${current221?" · ZIP":""}${icon('down')}</summary>
           <div>
-            <a href="${current221?files+'osu-wave-android-v2.21.apk':files+(current21?'osu-wave-android-v2.1.0-94.apk':'osu-wave-android-v2-43.apk')}">Android <b>.apk</b></a>
+            <a href="${current222?files+"osu-wave-android-v2.22-161.apk":current221?files+'osu-wave-android-v2.21.apk':files+(current21?'osu-wave-android-v2.1.0-94.apk':'osu-wave-android-v2-43.apk')}">Android <b>.apk</b></a>
             <a href="${ios.file}">iPhone &amp; iPad · 16+ <b>${current221?"v2.1 · ":""}.ipa</b></a>
-            <a href="${files}osu-wave-linux-x64.AppImage">Linux x64 <b>${current221?"v2.1 · ":""}.AppImage</b></a>
-            <a href="${files}osu-wave-macos-arm64.dmg">macOS · Apple silicon <b>${current221?"v2.1 · ":""}.dmg</b></a>
-            <a href="${files}osu-wave-macos-x64.dmg">macOS · Intel <b>${current221?"v2.1 · ":""}.dmg</b></a>
+            <a href="${files}osu-wave-linux-x64.AppImage">Linux x64 <b>${current221&&!current222?"v2.1 · ":""}.AppImage</b></a>
+            <a href="${appleFiles}osu-wave-macos-arm64.dmg">macOS · Apple silicon <b>${current221?"v2.1 · ":""}.dmg</b></a>
+            <a href="${appleFiles}osu-wave-macos-x64.dmg">macOS · Intel <b>${current221?"v2.1 · ":""}.dmg</b></a>
             ${current221?`<a href="${files}osu-wave-windows-x64.zip">Windows x64 <b>.zip</b></a>`:""}
           </div>
-          ${current221?`<p>${({en:"If Android doesn’t show the update, install the APK over your existing app.",ru:"Если Android не предлагает обновление, установите APK поверх приложения.",ja:"Android で更新が表示されない場合は、既存のアプリに APK を上書きインストールしてください。"})[lang]}</p>`:""}
+          ${current221&&!current222?`<p>${({en:"If Android doesn’t show the update, install the APK over your existing app.",ru:"Если Android не предлагает обновление, установите APK поверх приложения.",ja:"Android で更新が表示されない場合は、既存のアプリに APK を上書きインストールしてください。"})[lang]}</p>`:""}
           <a href="${current21?repo+'/releases/tag/'+version+'#sha256':report(lang)}">SHA-256</a> · <a href="${ios.guide}">${({en:'Sign the IPA before installing',ru:'Как подписать IPA перед установкой',ja:'IPA の署名とインストール'})[lang]}</a>
         </details>`:''}
       </div>
@@ -328,7 +330,7 @@ ${communityPage ? community.render({lang,route,root,icon,repo,items}) : supportP
   ${showV2?`<section class="wrap release" id="v2">
     <div>
       <div class="stamp"><a href="#v2">${stamp}</a></div>
-      <h2>${current21?'Connect &amp; ':''}Listen Together</h2>
+      <h2>${current222?title(entries[0],lang):current21?'Connect &amp; Listen Together':'Listen Together'}</h2>
       <ul>${highlight.map(line=>'<li>'+escape(line)+'</li>').join('')}</ul>
       <a class="source" href="${current21?'./updates/#'+version:'./v2/'}">${current21?words[lang].heading:v2.labels[lang].link}${icon('down')}</a>
     </div>

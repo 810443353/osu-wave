@@ -113,7 +113,8 @@
     <string name="skipped">"Beim Import übersprungen · "</string>
     <string name="low_space">"Wenig Speicher"</string>
     <string name="new_version">"Update verfügbar"</string>
-    <string name="view_release">"Öffnen ↗"</string>
+    <string name="install_update">"Aktualisieren"</string>
+    <string name="install_failed">"Update fehlgeschlagen. Die bisherige Version bleibt installiert."</string>
     <string name="hide_version">"Dieses Update ausblenden"</string>
     <string name="reselect_folder">"Ordner erneut wählen"</string>
     <string name="low_space_retry">"Import gestoppt. Gib Speicher frei und wähle die Maps erneut aus."</string>

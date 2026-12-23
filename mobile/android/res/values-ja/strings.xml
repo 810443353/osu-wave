@@ -113,7 +113,8 @@
     <string name="skipped">"読み込み時にスキップ · "</string>
     <string name="low_space">"空き容量不足"</string>
     <string name="new_version">"新しいバージョン"</string>
-    <string name="view_release">"開く ↗"</string>
+    <string name="install_update">"更新"</string>
+    <string name="install_failed">"更新に失敗しました。現在のバージョンを維持します。"</string>
     <string name="hide_version">"この更新を非表示"</string>
     <string name="reselect_folder">"フォルダを再選択"</string>
     <string name="low_space_retry">"読み込みを停止しました。空き容量を増やしてマップを再選択してください。"</string>

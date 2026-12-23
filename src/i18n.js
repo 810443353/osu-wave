@@ -635,7 +635,10 @@ Discord не принял статус. Если ошибка повторитс
 Проверять автоматически|Check automatically|自動で確認する
 Уведомлять о новых версиях|Show desktop notifications for updates|新しいバージョンをデスクトップに通知
 Нажмите, чтобы открыть страницу обновления на GitHub.|Click to open the release on GitHub.|クリックして GitHub のリリースページを開きます。
-Проверка через GitHub при запуске и каждые 6 часов. Обновления скачиваются вручную.|Automatic checks run on GitHub at startup and every 6 hours. Downloads are manual.|自動確認は起動時と6時間ごとに GitHub で行います。ダウンロードは手動です。
+Проверка при запуске и каждые 6 часов. После установки плеер перезапустится.|Checks on startup and every 6 hours. The player restarts after installation.|起動時と6時間ごとに確認します。更新後はプレイヤーが再起動します。
+Обновить|Update|更新
+Не удалось установить обновление. Попробуйте ещё раз.|Update failed. Please try again.|更新できませんでした。もう一度お試しください。
+Нажмите, чтобы посмотреть обновление.|Click to review the update.|クリックして更新内容を表示します。
 Проверка обновлений запрашивает публичный релиз на api.github.com. GitHub видит ваш IP. Профиль, музыка и пути к файлам не передаются. Автопроверку можно отключить в настройках.|Update checks request public release information from api.github.com. GitHub sees your IP address. No profile, music or file paths are sent. You can turn off automatic checks in Settings.|更新確認では api.github.com の公開リリース情報を取得します。GitHub に IP アドレスが伝わります。プロフィール、音楽、パスは送信しません。自動確認は設定で無効にできます。
 Обновить профиль|Refresh profile|再同期
 Для проверки Supporter войдите в osu!wave заново.|Sign in to osu!wave again to check Supporter status.|Supporter の状態を確認するには osu!wave に再ログインしてください。

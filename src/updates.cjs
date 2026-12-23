@@ -70,7 +70,7 @@ async function compareRelease(release,installed,localHash){
   return {status:'available',tag,sameVersion:!diff&&!installed.preview,revision:tag+'-'+(asset.digest||asset.id),notes:notes(release.body)}
 }
 
-function createChecker(installed,launcher,request=fetch){
+function createChecker(installed,launcher,request=fetch,onRelease=()=>{}){
   let hash,pending
   const fingerprint=launcher&&installed.builtAt?async()=>hash??(hash=await digest(launcher)):null
   async function check(){
@@ -79,7 +79,10 @@ function createChecker(installed,launcher,request=fetch){
       redirect:'error',credentials:'omit',signal:AbortSignal.timeout(10000)
     })
     if(!response.ok)throw Error('Release unavailable')
-    return compareRelease(await response.json(),installed,fingerprint)
+    const release=await response.json()
+    const result=await compareRelease(release,installed,fingerprint)
+    onRelease(result,release)
+    return result
   }
   return ()=>pending??=check().catch(()=>({status:'unavailable'})).finally(()=>{pending=null})
 }
@@ -97,7 +100,7 @@ function createUpdateAlerts({platform,tray,Notification,icon,tr,open}){
   function notify(revision){
     if(!latest||!revision||revision!==latest.revision||announced===revision)return false
     const title='osu!wave · '+tr(latest.sameVersion?'Доступна новая сборка':'Доступно обновление')+' '+latest.tag
-    const body=tr('Нажмите, чтобы открыть страницу обновления на GitHub.')
+    const body=tr('Нажмите, чтобы посмотреть обновление.')
     try{
       if(platform==='win32'){
         // The portable EXE has no installer-created Start menu shortcut.
@@ -119,4 +122,4 @@ function createUpdateAlerts({platform,tray,Notification,icon,tr,open}){
   }
   return {remember,notify}
 }
-module.exports={createChecker,compareRelease,notes,releaseTag,buildLabel,createUpdateAlerts}
+module.exports={digest,createChecker,compareRelease,notes,releaseTag,buildLabel,createUpdateAlerts}

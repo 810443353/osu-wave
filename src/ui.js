@@ -1119,7 +1119,8 @@ for(const name of ['playing','pause','ended','error','emptied','seeked','ratecha
 drawDiscord()
 if(discordToggle.checked)shareTrack()
 player.listen((id,value)=>{
-  if(id==='windowVisible')surface.setVisible(value)
+  if(id==='reviewUpdate')$('reviewUpdate').click()
+  else if(id==='windowVisible')surface.setVisible(value)
   else if(id==='suspend'){
     roomSession?.stop()
     outputs.suspend()
@@ -1190,3 +1191,5 @@ account.init()
 setSpeed(speed)
 // Show the last local snapshot first, then reconcile in the background.
 load('cache').then(()=>load()).then(()=>guide.auto())
+
+setTimeout(()=>player.updates('ready').catch(()=>{}),8000)

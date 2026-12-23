@@ -191,12 +191,18 @@ async function run(){
     return result
   })
   let mockStory=false
-  let mockRelease,checks=0
+  let mockRelease,checks=0,finishInstall
+  const actions=[]
   const alerts=[]
   ipcMain.handle('updates',(_,action,revision)=>{
     if(!mockRelease)return null
     if(action==='check'){checks++;return mockRelease}
     if(action==='notify'){alerts.push(revision);return true}
+    if(action==='install'){
+      actions.push(revision)
+      return new Promise(resolve=>{finishInstall=resolve})
+    }
+    if(action==='cancel'){actions.push(action);finishInstall('cancelled')}
   })
   ipcMain.handle('identity',(event,action)=>{
     if(roomTest&&action==='info'){
@@ -373,7 +379,7 @@ async function run(){
   if(screenshots){
     await load()
     if(process.argv.includes('--dialogs')){
-      mockRelease={status:'available',revision:'r1',tag:'v2.1',notes:{en:['Offline notification test']}}
+      mockRelease={status:'available',installable:true,revision:'r1',tag:'v2.1',notes:{en:['Offline notification test']}}
       const autoCheck=async()=>{
         const n=checks
         await js("if($('autoUpdates').checked)$('autoUpdates').click();$('autoUpdates').click()")
@@ -384,6 +390,14 @@ async function run(){
       }
       await js("$('checkUpdate').click()")
       await until("!$('updateNotice').hidden")
+      await js("$('reviewUpdate').click()")
+      await until("$('preferences').open&&!$('releaseDetails').hidden&&$('openRelease').textContent===tr('Обновить')")
+      await js("$('openRelease').click()")
+      await until("$('checkUpdate').disabled&&$('openRelease').textContent===tr('Отмена')")
+      await js("$('openRelease').click()")
+      await until("!$('checkUpdate').disabled&&$('openRelease').textContent===tr('Обновить')")
+      assert.deepEqual(actions,['r1','cancel'])
+      await js("$('preferences').close()")
       assert.deepEqual(alerts,[])
       await autoCheck()
       await until("localStorage.lastUpdateAlert==='r1'")
@@ -1529,8 +1543,9 @@ async function run(){
   await js("$('miniPass').click()")
   await until("$('miniPass').disabled&&!$('miniKeys').hidden&&$('preferences').open")
   await js("$('preferences').close()")
-  await js("$('miniPin').click()")
   assert.equal(await js("$('miniPinned').checked"),false)
+  await js("$('miniPin').click()")
+  assert.equal(await js("$('miniPinned').checked"),true)
   await until("!audio.seeking&&Math.abs(JSON.parse(localStorage.wavePosition).time-16)<.2")
   await js("setSpeed('custom')")
   const before=await js('[current.audio,lineup.remaining(),lineup.at(0).audio]')
@@ -1545,11 +1560,11 @@ async function run(){
     assert.deepEqual(await js('JSON.parse(localStorage.capsuleDisplay)'),{size:'normal',theme:'cover',color:'#584873',position:100,align:'right'})
   }
   assert.ok(await js("speed==='custom'&&audio.playbackRate===1.11&&audio.preservesPitch&&$('abControls').hidden"))
-  assert.equal(await js("$('miniPin').getAttribute('aria-pressed')"),'false')
+  assert.equal(await js("$('miniPin').getAttribute('aria-pressed')"),'true')
   assert.equal(await js("$('miniFullscreen').checked"),process.platform==='win32')
   assert.ok(await js("$('miniWidth').value==='512'&&$('miniAlpha').value==='73'"))
   await js("$('miniDefaults').click()")
-  assert.ok(await js("$('miniWidth').value==='420'&&$('miniAlpha').value==='100'&&$('miniPinned').checked"))
+  assert.ok(await js("$('miniWidth').value==='420'&&$('miniAlpha').value==='100'&&!$('miniPinned').checked"))
   assert.ok(await js("!$('miniFullscreen').checked"))
   // At high DPI a frameless window can have one CSS pixel less usable
   // width than its native bounds. Check clipping against the actual viewport.

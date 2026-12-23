@@ -113,7 +113,8 @@
     <string name="skipped">"Skipped during import · "</string>
     <string name="low_space">"Low storage"</string>
     <string name="new_version">"Update available"</string>
-    <string name="view_release">"View ↗"</string>
+    <string name="install_update">"Update"</string>
+    <string name="install_failed">"Update failed. The installed version was kept."</string>
     <string name="hide_version">"Dismiss this update"</string>
     <string name="reselect_folder">"Select the folder again"</string>
     <string name="low_space_retry">"Import stopped. Free up space and select the maps again."</string>

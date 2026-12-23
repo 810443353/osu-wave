@@ -9,6 +9,8 @@ final class MobileUpdate {
         "osu-wave-android-v([0-9]+(?:\\.[0-9]+){0,2}(?:-preview[0-9]+)?)-([1-9][0-9]{0,8})\\.apk");
     final int build;
     final String version, tag;
+    String hash, name;
+    long size;
     private MobileUpdate(int build, String version, String tag) {
         this.build=build;
         this.version=version;
@@ -21,6 +23,8 @@ final class MobileUpdate {
         int build = Integer.parseInt(m.group(2));
         return build > current ? new MobileUpdate(build,m.group(1),tag) : null;
     }
+
+    String url() { return "https://github.com/tohrumeow/osu-wave/releases/download/"+tag+"/"+name; }
 
     static MobileUpdate check(int current) throws Exception {
         URL url = new URL("https://api.github.com/repos/tohrumeow/osu-wave/releases?per_page=20");
@@ -36,12 +40,19 @@ final class MobileUpdate {
             for (int i=0;i<releases.length();i++) {
                 JSONObject r = releases.getJSONObject(i);
                 JSONArray files = r.optJSONArray("assets");
-                if (r.optBoolean("draft",true) || files==null) continue;
+                if (r.optBoolean("draft",true) || r.optBoolean("prerelease",false) || files==null) continue;
                 for (int j=0;j<files.length();j++) {
                     JSONObject file = files.getJSONObject(j);
                     if (!"uploaded".equals(file.optString("state"))) continue;
                     MobileUpdate next = newer(file.optString("name"),r.optString("tag_name"),current);
-                    if (next!=null) { best=next; current=next.build; }
+                    if (next==null || next.version.contains("-preview")) continue;
+                    next.name=file.optString("name");
+                    next.size=file.optLong("size");
+                    next.hash=file.optString("digest");
+                    if (next.size<1024 || next.size>512L*1024*1024 || !next.hash.matches("sha256:[a-f0-9]{64}")) continue;
+                    if (!next.url().equals(file.optString("browser_download_url"))) continue;
+                    best=next;
+                    current=next.build;
                 }
             }
             return best;

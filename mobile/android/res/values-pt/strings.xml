@@ -113,7 +113,8 @@
     <string name="skipped">"Ignorados na importação · "</string>
     <string name="low_space">"Pouco espaço"</string>
     <string name="new_version">"Nova versão"</string>
-    <string name="view_release">"Abrir ↗"</string>
+    <string name="install_update">"Atualizar"</string>
+    <string name="install_failed">"Falha na atualização. A versão atual foi mantida."</string>
     <string name="hide_version">"Ocultar esta versão"</string>
     <string name="reselect_folder">"Selecione a pasta de novo"</string>
     <string name="low_space_retry">"Importação interrompida. Libere espaço e selecione os mapas novamente."</string>

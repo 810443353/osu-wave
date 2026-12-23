@@ -113,7 +113,8 @@
     <string name="skipped">"Éléments ignorés · "</string>
     <string name="low_space">"Espace insuffisant"</string>
     <string name="new_version">"Mise à jour"</string>
-    <string name="view_release">"Voir ↗"</string>
+    <string name="install_update">"Mettre à jour"</string>
+    <string name="install_failed">"Échec de la mise à jour. Version actuelle conservée."</string>
     <string name="hide_version">"Masquer cette version"</string>
     <string name="reselect_folder">"Resélectionne le dossier"</string>
     <string name="low_space_retry">"Import arrêté. Libère de l’espace et sélectionne à nouveau les maps."</string>

@@ -34,7 +34,7 @@ def check_sources(folder, root):
             continue
         def content(p):
             data = p.read_bytes()
-            return data.replace(b'\r\n', b'\n') if p.suffix in ('.js', '.cjs', '.css', '.html', '.json', '.svg') else data
+            return data.replace(b'\r\n', b'\n') if p.suffix in ('.js', '.cjs', '.css', '.html', '.json', '.svg', '.pem') else data
         if content(f) != content(root / 'src' / f.relative_to(src)):
             raise ValueError(f'Source mismatch in {f}')
         count += 1
