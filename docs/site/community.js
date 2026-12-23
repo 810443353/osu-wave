@@ -79,14 +79,39 @@ updateDemo()
 
 const form=byId('listing-form')
 if(form){
-  const card=byId('card-preview')
+  const card=byId('card-preview'),shots=byId('screenshots'),folder=byId('shot-path')
+  const images=byId('shot-preview')
+  shots.addEventListener('input',()=>{
+    for(const image of images.children)URL.revokeObjectURL(image.src)
+    images.replaceChildren()
+    const files=[...shots.files]
+    const valid=!files.length||files.every(file=>file.size>0&&file.size<=2*1024*1024)&&
+      validScreenshots(files.map(f=>f.name))
+    shots.setCustomValidity(valid?'':shots.nextElementSibling.textContent)
+    if(!valid){shots.reportValidity();return}
+    for(const file of files){
+      const image=new Image()
+      image.alt=file.name
+      image.onerror=()=>{
+        if(!images.contains(image))return
+        shots.setCustomValidity(shots.nextElementSibling.textContent)
+        shots.reportValidity()
+        preview()
+      }
+      image.src=URL.createObjectURL(file)
+      images.append(image)
+    }
+  })
   function preview(){
     byId('ready').hidden=byId('invalid').hidden=true
     const data=new FormData(form)
     const field=key=>data.get(key).trim()
     const item={name:field('name'),description:field('description'),repository:field('repository'),
       tag:field('tag'),platforms:data.getAll('platforms'),access:field('access')}
-    const file=extensionFile(item)
+    if(shots.files.length)item.screenshots=Array.from(shots.files,f=>f.name)
+    const file=shots.validity.valid&&extensionFile(item)
+    folder.hidden=!file||!item.screenshots
+    if(!folder.hidden)folder.querySelector('code').textContent='extensions/screens/'+file.slice(0,-5)+'/'
     card.hidden=!file
     if(file){
       card.querySelector('h3').textContent=item.name

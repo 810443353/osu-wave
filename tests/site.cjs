@@ -366,6 +366,21 @@ test('only reviewed JSON listings render, with pinned GitHub releases and escape
     {platforms:['Windows','other']},{name:'a'.repeat(64)},{url:'file:///private'}]){
     assert.equal(validate({...entry,...bad}),null)
   }
+  for(const screenshots of [[],['../cover.png'],['https://example.org/a.jpg'],['x.svg'],['a.jpg','A.jpg'],['1.png','2.png','3.png','4.png']])
+    assert.equal(validate({...entry,screenshots}),null)
+  fs.writeFileSync(file,JSON.stringify({...entry,screenshots:['cover.jpg']}))
+  assert.throws(()=>catalog(folder))
+  const project=path.join(folder,'screens','alice+widget')
+  fs.mkdirSync(project,{recursive:true})
+  const image=path.join(project,'cover.jpg')
+  try{
+    fs.writeFileSync(image,'invalid')
+    assert.throws(()=>catalog(folder),/format/)
+    fs.copyFileSync(path.join(__dirname,'../docs/site/absolute.jpg'),image)
+    assert.ok(page().includes('site/screens/alice+widget/cover.jpg'))
+    require('../scripts/site-extensions.cjs').publishShots(catalog(folder),path.join(folder,'screens','out'),folder)
+    assert.deepEqual(fs.readFileSync(image),fs.readFileSync(path.join(folder,'screens','out','alice+widget','cover.jpg')))
+  }finally{fs.rmSync(path.join(folder,'screens'),{recursive:true,force:true})}
   fs.writeFileSync(file,JSON.stringify({...entry,repository:'other/app'}))
   assert.throws(()=>read(file),/Invalid extension/)
   fs.writeFileSync(file,' '.repeat(4097))

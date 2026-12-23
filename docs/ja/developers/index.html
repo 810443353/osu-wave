@@ -25,9 +25,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png?v=disc">
 <link rel="preload" href="../../site/manrope.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../site/style.css?v=1770876ffa30">
-<link rel="stylesheet" href="../../site/community.css?v=1d3d0e91b71f">
-<script defer src="../../site/manifest.js?v=df78b49005c7"></script>
-<script defer src="../../site/community.js?v=d362ce91161e"></script>
+<link rel="stylesheet" href="../../site/community.css?v=c4d520c10260">
+<script defer src="../../site/manifest.js?v=3c361beae784"></script>
+<script defer src="../../site/community.js?v=3903a0664f5a"></script>
 
 <link rel="stylesheet" href="../../site/absolute.css?v=d901b9fa404f">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"Developers · osu!wave","description":"ローカル API でウィジェットを osu!wave Desktop に接続し、曲名やジャケットを取得したり、再生を操作したりできます。","url":"https://tohrumeow.github.io/osu-wave/ja/developers/","inLanguage":"ja"}</script>
@@ -118,6 +118,8 @@
       <label>GitHub リポジトリ<input name="repository" required maxlength="140" placeholder="author/desk-wave"></label>
       <label>リリースタグ<input name="tag" required maxlength="64" placeholder="v1.0.0"></label>
       <label>機能の説明<textarea name="description" rows="3" maxlength="240" required></textarea></label>
+      <label>スクリーンショット<input id="screenshots" type="file" multiple accept=".png,.jpg,.jpeg,.webp"><small>PNG、JPG、WebP を各 2 MB まで、最大3枚。ファイル名は英数字、ハイフン、アンダースコアのみ。</small></label>
+      <div id="shot-preview"></div><small id="shot-path" hidden>同じプルリクエストで元の画像を次のフォルダーに追加してください <code></code></small>
       <fieldset><legend>対応 OS</legend><label><input type="checkbox" name="platforms" value="Windows"> Windows</label><label><input type="checkbox" name="platforms" value="Linux"> Linux</label></fieldset>
       <label>権限<select name="access"><option value="read">読み取りのみ</option><option value="control">読み取りと操作</option></select></label>
       <article class="listing" id="card-preview" hidden><div><small>掲載プレビュー</small><h3></h3><span></span><p></p><small id="preview-meta"></small></div></article>

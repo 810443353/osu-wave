@@ -142,9 +142,25 @@ async function run(){
       item.setSavePath(path.join(temp,name))
       item.once('done',(_,state)=>state==='completed'?resolve(name):reject(Error(state)))
     }))
-    await js("document.querySelector('input[type=checkbox]').click();document.querySelector('form').requestSubmit()")
+    await js("document.querySelector('input[type=checkbox]').click()")
+    if(lang==='ru/'){
+      const folder=path.join(temp,'screens','owner+widget')
+      fs.mkdirSync(folder,{recursive:true})
+      fs.copyFileSync(path.resolve('docs/site/absolute.jpg'),path.join(folder,'cover.jpg'))
+      assert.ok(await js(`(async()=>{
+        const input=document.getElementById('screenshots'),transfer=new DataTransfer()
+        const blob=await (await fetch('../../site/absolute.jpg')).blob()
+        transfer.items.add(new File([blob],'cover.jpg',{type:blob.type}))
+        input.files=transfer.files
+        input.dispatchEvent(new Event('input',{bubbles:true}))
+        await document.querySelector('#shot-preview img').decode()
+        return document.querySelector('#shot-path code').textContent==='extensions/screens/owner+widget/'
+      })()`))
+    }
+    await js("document.querySelector('form').requestSubmit()")
     const file=await download
     const item=require('../scripts/site-extensions.cjs').read(path.join(temp,file))
+    if(lang==='ru/')assert.deepEqual(item.screenshots,['cover.jpg'])
     assert.equal(item.access,'read')
     assert.deepEqual(item.platforms,['Windows'])
     assert.ok(await js("!document.querySelector('#ready').hidden&&!document.querySelector('#card-preview').hidden"))

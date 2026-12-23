@@ -165,6 +165,7 @@ if (!releasesFile) {
 const giving=require('./site-support.cjs')
 const community=require('./site-extensions.cjs')
 const items=community.catalog()
+community.publishShots(items,path.join(docs,'site/screens'))
 require('./site-widgets.cjs')(docs)
 const sdk=path.join(docs,'site/sdk')
 fs.mkdirSync(sdk,{recursive:true})

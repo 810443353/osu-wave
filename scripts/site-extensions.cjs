@@ -8,10 +8,33 @@ function read(file){
   if(!stat.isFile()||stat.size>4096)throw Error('Expected a regular JSON file up to 4096 bytes')
   const item=JSON.parse(fs.readFileSync(file,'utf8'))
   if(extensionFile(item)!==path.basename(file))throw Error('Invalid extension or filename: '+path.basename(file))
+  if(item.screenshots)for(const name of item.screenshots)readShot(path.dirname(file),item,name)
   return item
 }
+function readShot(dir,item,name){
+  let folder=dir
+  for(const segment of ['screens',extensionFile(item).slice(0,-5)]){
+    folder=path.join(folder,segment)
+    if(!fs.lstatSync(folder).isDirectory())throw Error('Invalid screenshot directory')
+  }
+  const file=path.join(folder,name)
+  const stat=fs.lstatSync(file)
+  if(!stat.isFile()||stat.size>2*1024*1024)throw Error('Expected a screenshot up to 2 MiB')
+  const bytes=fs.readFileSync(file)
+  const type=path.extname(name).slice(1).toLowerCase().replace('jpeg','jpg')
+  if(require('../src/cover.cjs').format(bytes)!==type)throw Error('Invalid screenshot format')
+  return bytes
+}
+function publishShots(items,out,dir=path.join(__dirname,'../extensions')){
+  for(const item of items)for(const name of item.screenshots||[]){
+    const dest=path.join(out,extensionFile(item).slice(0,-5))
+    const bytes=readShot(dir,item,name)
+    fs.mkdirSync(dest,{recursive:true})
+    fs.writeFileSync(path.join(dest,name),bytes)
+  }
+}
 function catalog(dir=path.join(__dirname,'../extensions')){
-  return fs.readdirSync(dir).filter(name=>name!=='README.md').sort().map(name=>read(path.join(dir,name)))
+  return fs.readdirSync(dir).filter(name=>name!=='README.md'&&name!=='screens').sort().map(name=>read(path.join(dir,name)))
 }
 if(require.main===module){
   const items=process.argv[2]?[read(process.argv[2])]:catalog()
@@ -91,7 +114,16 @@ function render({lang,route,root,icon,repo,items}){
     ja:['ダウンロード','osu!wave ウィジェット','ZIP を個別のフォルダーに展開してください。npm 付きの Node.js 22.12 以上が必要です。初回起動時に Electron と ws をダウンロードします。','キー作成時に再生操作を許可してください。ウィジェット内のクリップボードボタンを押し、クリップボードと履歴を消去してください。','キーは取り消すかプレイヤーを終了すると無効になります。サイトには入力しないでください。','外部の拡張機能']
   }[lang]
   const zip=(view,i)=>`<a href="${root}site/widgets/osuwave-${view}.zip" data-zip="${view}" download>${download} · ${names[i]} ↓ ZIP</a>`
+  const [screens,help,upload]={
+    ru:['Скриншоты','До 3 файлов PNG, JPG или WebP по 2 МБ. Используйте латинские буквы, цифры, дефис или подчёркивание.','Приложите исходные изображения к тому же Pull Request в папку'],
+    en:['Screenshots','Up to 3 PNG, JPG or WebP files, 2 MB each. Use letters A–Z, digits, hyphens or underscores.','Add the original images in the same pull request under'],
+    ja:['スクリーンショット','PNG、JPG、WebP を各 2 MB まで、最大3枚。ファイル名は英数字、ハイフン、アンダースコアのみ。','同じプルリクエストで元の画像を次のフォルダーに追加してください']
+  }[lang]
   const listing=item=>`<article class="listing">
+    ${item.screenshots?`<div class="widget-gallery">${item.screenshots.map((name,i)=>{
+      const url=root+'site/screens/'+extensionFile(item).slice(0,-5)+'/'+name
+      return `<a class="release-image" href="${url}"><img class="shot" loading="lazy" src="${url}" alt="${escape(item.name)} · ${screens} ${i+1}"></a>`
+    }).join('')}</div>`:''}
     <div><h3>${escape(item.name)}</h3><span>${item.repository} · ${item.tag}</span>
     <p>${escape(item.description)}</p><small>${item.platforms.join(' · ')} · ${t[item.access]}</small></div>
     <a href="https://github.com/${item.repository}/releases/tag/${encodeURIComponent(item.tag)}">${t.release} ${icon('external')}</a>
@@ -160,6 +192,8 @@ function render({lang,route,root,icon,repo,items}){
       <label>${t.repo}<input name="repository" required maxlength="140" placeholder="author/desk-wave"></label>
       <label>${t.version}<input name="tag" required maxlength="64" placeholder="v1.0.0"></label>
       <label>${t.description}<textarea name="description" rows="3" maxlength="240" required></textarea></label>
+      <label>${screens}<input id="screenshots" type="file" multiple accept=".png,.jpg,.jpeg,.webp"><small>${help}</small></label>
+      <div id="shot-preview"></div><small id="shot-path" hidden>${upload} <code></code></small>
       <fieldset><legend>${t.platforms}</legend>${['Windows','Linux'].map(os=>`<label><input type="checkbox" name="platforms" value="${os}"> ${os}</label>`).join('')}</fieldset>
       <label>${t.access}<select name="access"><option value="read">${t.read}</option><option value="control">${t.control}</option></select></label>
       <article class="listing" id="card-preview" hidden><div><small>${t.preview}</small><h3></h3><span></span><p></p><small id="preview-meta"></small></div></article>
@@ -172,10 +206,11 @@ function render({lang,route,root,icon,repo,items}){
       <div class="all-widgets">${examples.map(zip).join('')}</div></div>
     <div><h3>${t.guide}</h3><ol><li>Windows · <code>start.cmd</code><br>Linux · <code>sh start.sh</code></li><li>${t.steps[1]}</li><li>${connect}</li></ol><p>${privacy}</p></div>
   </section>
-  <section class="community-row">
-    <div><h2>${t.list}</h2><p>${t.safety}</p></div>
-    <div>${items.length?items.map(listing).join(''):`<p class="catalog-empty">${t.empty}</p>`}
-      <article class="listing"><div><h3>${t.example}</h3><span>osu!wave · SDK</span><p>${t.exampleText}</p>
+  <section class="community-row community-catalog" id="community">
+    <div class="catalog-heading"><h2>${t.list}</h2><p>${t.safety}</p></div>
+    <div class="catalog-grid">${items.length?items.map(listing).join(''):`<p class="catalog-empty">${t.empty}</p>`}
+    </div>
+    <div><article class="listing"><div><h3>${t.example}</h3><span>osu!wave · SDK</span><p>${t.exampleText}</p>
       <a href="${sdk}widget.cjs" download>widget.cjs ↓</a> · <a href="${sdk}widget-preload.cjs" download>preload ↓</a> · <a href="${sdk}widget.html" download>HTML ↓</a> · <a href="${sdk}player.cjs" download>player.cjs ↓</a>
       </div></article>
     </div>
@@ -185,4 +220,4 @@ function render({lang,route,root,icon,repo,items}){
   </section>`}
   </div></main>`.replace(/^ +$/gm,'')
 }
-module.exports={render,catalog,read,copy}
+module.exports={render,catalog,read,copy,publishShots}

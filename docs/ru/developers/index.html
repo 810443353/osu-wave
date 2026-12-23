@@ -25,9 +25,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png?v=disc">
 <link rel="preload" href="../../site/manrope.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../site/style.css?v=1770876ffa30">
-<link rel="stylesheet" href="../../site/community.css?v=1d3d0e91b71f">
-<script defer src="../../site/manifest.js?v=df78b49005c7"></script>
-<script defer src="../../site/community.js?v=d362ce91161e"></script>
+<link rel="stylesheet" href="../../site/community.css?v=c4d520c10260">
+<script defer src="../../site/manifest.js?v=3c361beae784"></script>
+<script defer src="../../site/community.js?v=3903a0664f5a"></script>
 
 <link rel="stylesheet" href="../../site/absolute.css?v=d901b9fa404f">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"Developers · osu!wave","description":"Подключите свой виджет к osu!wave Desktop. Получайте трек и обложку, управляйте музыкой через локальный API.","url":"https://tohrumeow.github.io/osu-wave/ru/developers/","inLanguage":"ru"}</script>
@@ -118,6 +118,8 @@
       <label>Репозиторий GitHub<input name="repository" required maxlength="140" placeholder="author/desk-wave"></label>
       <label>Тег релиза<input name="tag" required maxlength="64" placeholder="v1.0.0"></label>
       <label>Что делает виджет<textarea name="description" rows="3" maxlength="240" required></textarea></label>
+      <label>Скриншоты<input id="screenshots" type="file" multiple accept=".png,.jpg,.jpeg,.webp"><small>До 3 файлов PNG, JPG или WebP по 2 МБ. Используйте латинские буквы, цифры, дефис или подчёркивание.</small></label>
+      <div id="shot-preview"></div><small id="shot-path" hidden>Приложите исходные изображения к тому же Pull Request в папку <code></code></small>
       <fieldset><legend>Системы</legend><label><input type="checkbox" name="platforms" value="Windows"> Windows</label><label><input type="checkbox" name="platforms" value="Linux"> Linux</label></fieldset>
       <label>Доступ<select name="access"><option value="read">Только чтение</option><option value="control">Чтение и управление</option></select></label>
       <article class="listing" id="card-preview" hidden><div><small>Ваша карточка</small><h3></h3><span></span><p></p><small id="preview-meta"></small></div></article>
