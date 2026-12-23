@@ -4,9 +4,12 @@ on:
     branches: [main]
     paths:
       - docs/**
+      - extensions/**
+      - sdk/**
       - scripts/site*.cjs
       - scripts/releases.json
       - preview/v2/changes.json
+      - preview/v2.21/changes.json
       - preview/v2/PATCH-NOTES.md
       - tests/site.cjs
       - .github/workflows/site.yml

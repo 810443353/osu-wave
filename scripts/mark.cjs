@@ -35,6 +35,7 @@ function bitmap(size){
 }
 
 module.exports=bitmap
+module.exports.render=render
 if(require.main===module){
   fs.mkdirSync('dist',{recursive:true})
   fs.writeFileSync('dist/wave.png',render(512).asPng())

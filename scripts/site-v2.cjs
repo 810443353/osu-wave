@@ -37,10 +37,13 @@ function gallery({lang,root,repo,ios,zoom,icon,escape,versionLabel,published}) {
   const t=labels[lang]
   const topics=['room','mixer','cursor','transfer','linux']
   const link=published ? repo+'/releases/tag/v2.0' : repo+'/releases'
-  return `<main id="top" class="wrap updates changes">
+  return `<main id="top" class="updates changes">
+    <div class="hero page-heading"><div class="wrap">
     <div class="stamp"><a href="../updates/">osu!wave</a><strong>${versionLabel}</strong></div>
     <h1>${t.title}<span>.</span></h1>
     <p>${t.intro}</p>
+    </div></div>
+    <div class="wrap">
     <div class="topics">${topics.map((id,i)=>`<a href="#${id}">${t.groups[i]}</a>`).join('')}</div>
     <div class="changes-grid">
       ${changes.map((row,i)=>{
@@ -58,6 +61,7 @@ function gallery({lang,root,repo,ios,zoom,icon,escape,versionLabel,published}) {
     <section class="upgrade"><h2>${t.upgrade}</h2><p>${t.steps}</p>
       <a class="source" href="${link}">GitHub Releases${icon('external')}</a>
     </section>
+    </div>
   </main>`
 }
 

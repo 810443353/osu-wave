@@ -10,7 +10,8 @@
 <link rel="alternate" hreflang="ru" href="https://tohrumeow.github.io/osu-wave/ru/">
 <link rel="alternate" hreflang="ja" href="https://tohrumeow.github.io/osu-wave/ja/">
 <link rel="alternate" hreflang="x-default" href="https://tohrumeow.github.io/osu-wave/">
-<meta name="theme-color" content="#111013">
+<meta name="theme-color" content="#f5f8ff">
+<script src="./site/theme.js?v=b353bbce3b84"></script>
 <meta name="referrer" content="no-referrer">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="osu!wave">
@@ -20,27 +21,34 @@
 <meta property="og:image" content="https://tohrumeow.github.io/osu-wave/site/v221/tablet-player.png">
 <meta property="og:image:alt" content="The osu!wave queue with absolute by nuphory and both OWC 2026 tiebreakers">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/png" sizes="96x96" href="./favicon.png">
-<link rel="icon" type="image/svg+xml" sizes="any" href="./site/wave.svg">
-<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="96x96" href="./favicon.png?v=disc">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=disc">
 <link rel="preload" href="./site/manrope.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./site/style.css?v=ad223c0d2855">
+<link rel="stylesheet" href="./site/style.css?v=1770876ffa30">
 
+
+<link rel="stylesheet" href="./site/absolute.css?v=d901b9fa404f">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"osu!wave","operatingSystem":["Windows x64","Linux","macOS","Android","iOS","iPadOS"],"applicationCategory":"MultimediaApplication","description":"osu!wave v2.21 · Set the speed for a whole room or try a mod on just one song.","url":"https://tohrumeow.github.io/osu-wave/","inLanguage":"en","downloadUrl":"https://github.com/tohrumeow/osu-wave/releases/latest/download/osu-wave.exe","image":"https://tohrumeow.github.io/osu-wave/site/v221/tablet-player.png","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"tohrumeow","url":"https://osu.ppy.sh/users/12764986"}}</script>
 <script defer src="./site/shared.js?v=86db027aaf3d"></script>
-<script defer src="./site/preview.js?v=8c5c283f223e"></script>
+<script defer src="./site/preview.js?v=801d442ca769"></script>
 </head>
-<body>
+<body class="absolute">
 <header>
   <div class="wrap mast">
-    <a class="brand" href="#top"><img src="./site/wave.svg" width="38" height="38" alt="">osu!wave</a>
+    <a class="brand" href="#top"><img src="./apple-touch-icon.png?v=disc" width="38" height="38" alt="">osu!wave</a>
     <nav aria-label="Main navigation">
       <a href="#features">Features</a>
       <a class="updates-link" href="./updates/">Updates</a>
+      <a class="community-link" href="./developers/">Developers</a>
+      <a class="community-link" href="./extensions/">Extensions</a>
       <a href="#faq">FAQ</a>
     </nav>
     <a class="support-link" href="./support/" aria-label="Support osu!wave"><svg class="icon heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.8 13A5.6 5.6 0 0 1 12 5.4 5.6 5.6 0 0 1 20.2 13Z"/></svg><span>Support</span></a>
     <a class="tg" href="https://t.me/osuwave" aria-label="Telegram"><svg class="icon telegram" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.1 20.6 4Q22 3.5 21.7 5L18.6 20Q18.4 21.3 17.2 20.5L9 14.4 3 12.5Q1.5 11.9 3 11.1ZM9 14.4 16.3 8.6M9 14.4 10 19.5 12.7 17.2"/></svg><span>Telegram</span></a>
+    <button id="theme-switch" hidden>
+      <svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 14.1A9 9 0 0 1 9.9 3.2a9 9 0 1 0 10.9 10.9Z"/></svg>
+      <svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+    </button>
     <details class="lang">
       <summary aria-label="Language"><svg class="icon globe" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2C6 8 6 16 12 22C18 16 18 8 12 2Z"/></svg>EN<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></summary>
       <div><a lang="en" hreflang="en" href="./" aria-current="page">English</a><a lang="ru" hreflang="ru" href="./ru/">Русский</a><a lang="ja" hreflang="ja" href="./ja/">日本語</a></div>
@@ -48,8 +56,7 @@
   </div>
 </header>
 <main id="top">
-  <section class="hero">
-    <canvas id="dots" aria-hidden="true"></canvas>
+  <section class="hero home-hero">
     <div class="wrap intro">
       <div class="copy">
         <a class="v2-link" href="#v2">New in v2.21<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></a>
@@ -78,14 +85,15 @@
       <div class="player" aria-label="Beatmap preview" role="group">
         <div class="jacket">
           <div class="vinyl" aria-hidden="true"><div class="label"></div></div>
-          <a class="sleeve" id="sleeve" href="https://osu.ppy.sh/beatmapsets/2665984" aria-label="Open beatmap on osu!" title="Open beatmap on osu!" target="_blank" rel="noopener noreferrer">
+          <a class="sleeve" id="sleeve" href="https://osu.ppy.sh/beatmapsets/2665952" aria-label="Open beatmap on osu!" title="Open beatmap on osu!" target="_blank" rel="noopener noreferrer">
             <img id="art" width="300" height="300" alt="" hidden>
-            <noscript><img width="300" height="300" alt="" src="https://assets.ppy.sh/beatmaps/2665984/covers/list@2x.jpg"></noscript>
+            <noscript><img width="300" height="300" alt="" src="./site/absolute.jpg"></noscript>
           </a>
         </div>
+        <div class="playback-panel">
         <div class="transport">
           <div class="song" aria-live="polite">
-            <strong id="track">A Capriccio in Blue</strong><span id="artist">BilliumMoto &amp; Silentroom</span>
+            <strong id="track">absolute</strong><span id="artist">nuphory</span>
           </div>
           <div class="buttons">
             <button id="prev" aria-label="Previous track"><svg class="icon next" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5Q4 3.8 5 4.5L16 11.5V5Q16 4 17 4H19Q20 4 20 5V19Q20 20 19 20H17Q16 20 16 19V12.5L5 19.5Q4 20.2 4 19Z"/></svg></button>
@@ -99,6 +107,7 @@
         </div>
         <div class="times"><span id="time">0:00</span><span id="end">0:10</span></div>
         <p id="error" role="status" hidden>Preview unavailable. Open the map on osu! or try the next track.</p>
+        </div>
         <audio id="audio" preload="none"></audio>
       </div>
     </div>
@@ -160,7 +169,11 @@
 </main>
 <footer>
   <div class="wrap bottom">
-    <div><p>An unofficial osu! music player by <a href="https://osu.ppy.sh/users/12764986">tohrumeow</a></p><p>Music and artwork belong to their creators.</p></div>
+    <div>
+      <p>An unofficial osu! music player by <a href="https://osu.ppy.sh/users/12764986">tohrumeow</a></p>
+
+      <p>Music and artwork belong to their creators.</p>
+    </div>
     <div class="links"><a class="support-link" href="./support/">Support osu!wave</a><a href="https://github.com/tohrumeow/osu-wave#profile-and-privacy">Privacy</a><a href="https://t.me/osuwave">Telegram</a><a href="https://github.com/tohrumeow/osu-wave">GitHub</a></div>
   </div>
 </footer>

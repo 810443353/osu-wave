@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 250" fill="none">
+  <g stroke="#2158e1" stroke-width=".65">
+    <path d="M0 44h128l22-22h137l22-22M9 47h120l22-22h47M204 0v34m-6-21h12m60 79h85l85-85M304 98h39l26-26h71M373 0v177l67 67"/>
+    <path stroke-dasharray="1 4" d="M44 40h396m-113-40v133M401 0v227"/>
+    <path d="M368 128h10m-5-5v10m-5 5h10m-5-5v10M81 38v11m4-8v6m4-6v6m4-6v6m4-9v11"/>
+  </g>
+  <g fill="#1749c8" font-family="Arial, sans-serif" font-size="9">
+    <text x="6" y="36" letter-spacing="4">RESONANCE</text>
+    <text x="214" y="18">[02] PHASE</text>
+    <text x="241" y="87">[03] FREQUENCY</text>
+    <text transform="translate(418 24) rotate(90)" letter-spacing="3">osu!wave / stereo</text>
+    <path d="M127 42h4v4h-4zM352 90h4v4h-4zM371 175h4v4h-4z"/>
+  </g>
+</svg>

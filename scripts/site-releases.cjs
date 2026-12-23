@@ -87,9 +87,10 @@ function screenshot(entry,lang,root) {
 
 function updates({entries,lang,repo,root,icon,zoom,previewLabel}) {
   const t=words[lang]
-  return `<main id="top" class="updates wrap">
-    <div class="section-top"><h1>${t.heading}<span>.</span></h1>
-      <a href="${repo}/releases">${t.history}${icon('external')}</a></div>${previewLabel?`
+  return `<main id="top" class="updates">
+    <div class="hero page-heading"><div class="wrap section-top"><h1>${t.heading}<span>.</span></h1>
+      <a href="${repo}/releases">${t.history}${icon('external')}</a></div></div>
+    <div class="wrap">${previewLabel?`
     <a class="v2-link" href="../v2/">${previewLabel} · ${v2.labels[lang].link}${icon('down')}</a>`:''}
     ${entries.map((entry,i)=>{
       const {notes,tag,date}=entry
@@ -110,6 +111,7 @@ function updates({entries,lang,repo,root,icon,zoom,previewLabel}) {
       <a class="release-image" href="${image}" aria-label="${zoom} · ${tag}"><img class="shot" ${i?'loading="lazy" ':''}src="${image}" alt="osu!wave ${tag} · ${heading}"></a>`:''}
     </article>`
     }).join('\n    ')}
+    </div>
   </main>`
 }
 

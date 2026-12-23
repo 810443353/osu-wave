@@ -10,7 +10,8 @@
 <link rel="alternate" hreflang="ru" href="https://tohrumeow.github.io/osu-wave/ru/support/">
 <link rel="alternate" hreflang="ja" href="https://tohrumeow.github.io/osu-wave/ja/support/">
 <link rel="alternate" hreflang="x-default" href="https://tohrumeow.github.io/osu-wave/support/">
-<meta name="theme-color" content="#111013">
+<meta name="theme-color" content="#f5f8ff">
+<script src="../../site/theme.js?v=b353bbce3b84"></script>
 <meta name="referrer" content="no-referrer">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="osu!wave">
@@ -20,34 +21,41 @@
 <meta property="og:image" content="https://tohrumeow.github.io/osu-wave/site/v221/tablet-player.png">
 <meta property="og:image:alt" content="В очереди osu!wave трек absolute от nuphory и оба тайбрейкера OWC 2026">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/png" sizes="96x96" href="../../favicon.png">
-<link rel="icon" type="image/svg+xml" sizes="any" href="../../site/wave.svg">
-<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="96x96" href="../../favicon.png?v=disc">
+<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png?v=disc">
 <link rel="preload" href="../../site/manrope.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../site/style.css?v=ad223c0d2855">
+<link rel="stylesheet" href="../../site/style.css?v=1770876ffa30">
+
 <link rel="stylesheet" href="../../site/support.css?v=3e557eea59d8">
 <script defer src="../../site/support.js?v=889a4af766eb"></script>
+<link rel="stylesheet" href="../../site/absolute.css?v=d901b9fa404f">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"Поддержать osu!wave","description":"Я один разрабатываю этот неофициальный плеер. Ваших отзывов и сообщений об ошибках уже достаточно, чтобы вместе сделать osu!wave лучше.","url":"https://tohrumeow.github.io/osu-wave/ru/support/","inLanguage":"ru"}</script>
 <script defer src="../../site/shared.js?v=86db027aaf3d"></script>
 </head>
-<body>
+<body class="absolute">
 <header>
   <div class="wrap mast">
-    <a class="brand" href="../"><img src="../../site/wave.svg" width="38" height="38" alt="">osu!wave</a>
+    <a class="brand" href="../"><img src="../../apple-touch-icon.png?v=disc" width="38" height="38" alt="">osu!wave</a>
     <nav aria-label="Навигация">
       <a href="../#features">Возможности</a>
       <a class="updates-link" href="../updates/">Обновления</a>
+      <a class="community-link" href="../developers/">Developers</a>
+      <a class="community-link" href="../extensions/">Extensions</a>
       <a href="../#faq">Вопросы</a>
     </nav>
     <a class="support-link" href="../support/" aria-label="Поддержать osu!wave" aria-current="page"><svg class="icon heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.8 13A5.6 5.6 0 0 1 12 5.4 5.6 5.6 0 0 1 20.2 13Z"/></svg><span>Поддержать</span></a>
     <a class="tg" href="https://t.me/osuwave" aria-label="Telegram"><svg class="icon telegram" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.1 20.6 4Q22 3.5 21.7 5L18.6 20Q18.4 21.3 17.2 20.5L9 14.4 3 12.5Q1.5 11.9 3 11.1ZM9 14.4 16.3 8.6M9 14.4 10 19.5 12.7 17.2"/></svg><span>Telegram</span></a>
+    <button id="theme-switch" hidden>
+      <svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 14.1A9 9 0 0 1 9.9 3.2a9 9 0 1 0 10.9 10.9Z"/></svg>
+      <svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+    </button>
     <details class="lang">
       <summary aria-label="Язык"><svg class="icon globe" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2C6 8 6 16 12 22C18 16 18 8 12 2Z"/></svg>RU<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></summary>
       <div><a lang="en" hreflang="en" href="../../support/">English</a><a lang="ru" hreflang="ru" href="../../ru/support/" aria-current="page">Русский</a><a lang="ja" hreflang="ja" href="../../ja/support/">日本語</a></div>
     </details>
   </div>
 </header>
-<main class="giving wrap" id="top">
+<div class="hero support-stage"><main class="giving wrap" id="top">
   <article>
     <details class="story" open>
       <summary>Об авторе и значке Supporter<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></summary>
@@ -115,10 +123,14 @@
     </div>
   </section>
   <script type="application/json" id="supportStrings">{"exact":"Для значка отправьте точную сумму после комиссии. Зачисление должно пройти за 24 часа. Не округляйте. Если уже отправили, не платите повторно.","until":"Зачислить до","expired":"Срок заявки истёк. Не переводите по этим реквизитам.","quote":"Получить сумму в криптовалюте","problem":"Не удалось проверить адрес, сеть или минимальную сумму Bybit. Не отправляйте перевод.","anonymousCrypto":"Без значка","withCrypto":"Получить значок","chooseCrypto":"Выберите монету. Сумма указана в долларах США. Для распознавания платежа добавится до 0,05 $ по курсу в USDT.","named":"Со значком","anon":"Анонимно","crypto":"Криптовалюта","noAccount":"Без входа в osu!wave и без значка. Перевод не привязывается к профилю. Банк или платёжный сервис может показать получателю данные отправителя.","direct":"Укажите сумму на странице оплаты. Если сервис просит ник, используйте псевдоним.","chain":"Сверьте сеть и сумму после комиссии. Минимум Bybit может быть выше. Перевод виден в блокчейне. Без привязки к профилю и без значка.","cryptoMin":"Минимум поддержки — эквивалент 1,50 $","address":"Адрес пополнения","network":"Сеть","copyAddress":"Скопировать адрес","copied":"Адрес скопирован","offline":"Реквизиты пока не добавлены. Выберите другой способ поддержки.","star":"Поставить звезду на GitHub","more":"Об авторе и значке Supporter","title":"Поддержать osu!wave","heading":"Спасибо, что слушаете","intro":"Я один разрабатываю этот неофициальный плеер. Ваших отзывов и сообщений об ошибках уже достаточно, чтобы вместе сделать osu!wave лучше.","feedback":"Оставить отзыв в Telegram","about":"Если хотите поддержать меня деньгами, буду рад. Это добровольно. Все функции плеера всегда будут бесплатными для всех.","badge":"Выберите «Со значком» и войдите через osu!. После подтверждения перевода значок Supporter появится в профиле osu!wave. Статус на osu.ppy.sh останется прежним.","amount":"Сумма поддержки","currency":"Валюта","login":"Войти через osu!","logout":"Сменить аккаунт","create":"Поддержать автора","hint":"Чтобы получить значок, войдите в тот же аккаунт osu!, что и в плеере.","usd":"Перевод подтвердится автоматически по коду в сообщении.","rub":"Я проверяю переводы в Т‑Банке вручную. Сохраните чек и код заявки.","pay":"Перейти к оплате","again":"Изменить сумму","copy":"Скопировать код","sent":"Код скопирован","min":"Минимум","wait":"Ожидаем подтверждения","use":"На странице оплаты укажите ту же сумму и валюту. Вставьте этот код в текст сообщения без других слов.","manual":"Укажите код в комментарии к переводу. Если поля нет, сообщите мне код, время и сумму в Telegram. Не публикуйте чек и данные карты.","error":"Не удалось связаться с сервисом. Попробуйте позже.","againLogin":"Войдите в osu! ещё раз, чтобы продолжить.","thanks":"Спасибо за поддержку!","check":"Проверить статус","privacy":"Для подтверждения сохраняются ID osu!, сумма, валюта и номер операции. Платёжные данные остаются у выбранного сервиса."}</script>
-</main>
+</main></div>
 <footer>
   <div class="wrap bottom">
-    <div><p>Неофициальный плеер для osu! от <a href="https://osu.ppy.sh/users/12764986">tohrumeow</a></p><p>Права на музыку и иллюстрации принадлежат их авторам.</p></div>
+    <div>
+      <p>Неофициальный плеер для osu! от <a href="https://osu.ppy.sh/users/12764986">tohrumeow</a></p>
+
+      <p>Права на музыку и иллюстрации принадлежат их авторам.</p>
+    </div>
     <div class="links"><a class="support-link" href="../support/">Поддержать osu!wave</a><a href="https://github.com/tohrumeow/osu-wave/blob/main/README.ru.md#данные-и-подключения">Конфиденциальность</a><a href="https://t.me/osuwave">Telegram</a><a href="https://github.com/tohrumeow/osu-wave">GitHub</a></div>
   </div>
 </footer>

@@ -10,7 +10,8 @@
 <link rel="alternate" hreflang="ru" href="https://tohrumeow.github.io/osu-wave/ru/updates/">
 <link rel="alternate" hreflang="ja" href="https://tohrumeow.github.io/osu-wave/ja/updates/">
 <link rel="alternate" hreflang="x-default" href="https://tohrumeow.github.io/osu-wave/updates/">
-<meta name="theme-color" content="#111013">
+<meta name="theme-color" content="#f5f8ff">
+<script src="../../site/theme.js?v=b353bbce3b84"></script>
 <meta name="referrer" content="no-referrer">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="osu!wave">
@@ -20,35 +21,43 @@
 <meta property="og:image" content="https://tohrumeow.github.io/osu-wave/site/v221/tablet-player.png">
 <meta property="og:image:alt" content="osu!wave の再生キューに並ぶ nuphory の absolute と OWC 2026 のタイブレーカー2曲">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/png" sizes="96x96" href="../../favicon.png">
-<link rel="icon" type="image/svg+xml" sizes="any" href="../../site/wave.svg">
-<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="96x96" href="../../favicon.png?v=disc">
+<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png?v=disc">
 <link rel="preload" href="../../site/manrope.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../site/style.css?v=ad223c0d2855">
+<link rel="stylesheet" href="../../site/style.css?v=1770876ffa30">
 
+
+<link rel="stylesheet" href="../../site/absolute.css?v=d901b9fa404f">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"アップデート · osu!wave","description":"osu!wave の新機能、スクリーンショットとバージョンごとの変更点。","url":"https://tohrumeow.github.io/osu-wave/ja/updates/","inLanguage":"ja"}</script>
 <script defer src="../../site/shared.js?v=86db027aaf3d"></script>
 </head>
-<body>
+<body class="absolute">
 <header>
   <div class="wrap mast">
-    <a class="brand" href="../"><img src="../../site/wave.svg" width="38" height="38" alt="">osu!wave</a>
+    <a class="brand" href="../"><img src="../../apple-touch-icon.png?v=disc" width="38" height="38" alt="">osu!wave</a>
     <nav aria-label="ナビゲーション">
       <a href="../#features">機能</a>
       <a class="updates-link" href="./" aria-current="page">アップデート</a>
+      <a class="community-link" href="../developers/">Developers</a>
+      <a class="community-link" href="../extensions/">Extensions</a>
       <a href="../#faq">よくある質問</a>
     </nav>
     <a class="support-link" href="../support/" aria-label="osu!wave を応援"><svg class="icon heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.8 13A5.6 5.6 0 0 1 12 5.4 5.6 5.6 0 0 1 20.2 13Z"/></svg><span>応援する</span></a>
     <a class="tg" href="https://t.me/osuwave" aria-label="Telegram"><svg class="icon telegram" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.1 20.6 4Q22 3.5 21.7 5L18.6 20Q18.4 21.3 17.2 20.5L9 14.4 3 12.5Q1.5 11.9 3 11.1ZM9 14.4 16.3 8.6M9 14.4 10 19.5 12.7 17.2"/></svg><span>Telegram</span></a>
+    <button id="theme-switch" hidden>
+      <svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 14.1A9 9 0 0 1 9.9 3.2a9 9 0 1 0 10.9 10.9Z"/></svg>
+      <svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+    </button>
     <details class="lang">
       <summary aria-label="言語"><svg class="icon globe" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2C6 8 6 16 12 22C18 16 18 8 12 2Z"/></svg>JA<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></summary>
       <div><a lang="en" hreflang="en" href="../../updates/">English</a><a lang="ru" hreflang="ru" href="../../ru/updates/">Русский</a><a lang="ja" hreflang="ja" href="../../ja/updates/" aria-current="page">日本語</a></div>
     </details>
   </div>
 </header>
-<main id="top" class="updates wrap">
-    <div class="section-top"><h1>アップデート<span>.</span></h1>
-      <a href="https://github.com/tohrumeow/osu-wave/releases">すべてのリリース<svg class="icon external" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6H18V17"/></svg></a></div>
+<main id="top" class="updates">
+    <div class="hero page-heading"><div class="wrap section-top"><h1>アップデート<span>.</span></h1>
+      <a href="https://github.com/tohrumeow/osu-wave/releases">すべてのリリース<svg class="icon external" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6H18V17"/></svg></a></div></div>
+    <div class="wrap">
     <article id="v2.21" class="release release-detail">
       <div>
         <div class="stamp"><a href="#v2.21">v2.21</a><time datetime="2026-12-22">2026年12月22日</time><strong>最新版</strong></div>
@@ -152,10 +161,15 @@
       </div>
       <a class="release-image" href="../../library.png" aria-label="画像を拡大 · v1.0"><img class="shot" loading="lazy" src="../../library.png" alt="osu!wave v1.0 · 初回リリース"></a>
     </article>
+    </div>
   </main>
 <footer>
   <div class="wrap bottom">
-    <div><p>非公式 osu! 音楽プレイヤー　制作 <a href="https://osu.ppy.sh/users/12764986">tohrumeow</a></p><p>楽曲とイラストの権利は各制作者に帰属します。</p></div>
+    <div>
+      <p>非公式 osu! 音楽プレイヤー　制作 <a href="https://osu.ppy.sh/users/12764986">tohrumeow</a></p>
+
+      <p>楽曲とイラストの権利は各制作者に帰属します。</p>
+    </div>
     <div class="links"><a class="support-link" href="../support/">osu!wave を応援</a><a href="https://github.com/tohrumeow/osu-wave#profile-and-privacy">プライバシー（英語）</a><a href="https://t.me/osuwave">Telegram</a><a href="https://github.com/tohrumeow/osu-wave">GitHub</a></div>
   </div>
 </footer>

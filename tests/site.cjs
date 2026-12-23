@@ -322,3 +322,52 @@ test('v2.21 uses the same captioned screenshots, update summaries and downloads 
     }
   }
 })
+
+test('community routes, SDK files and review links are available in every language',()=>{
+  const root=path.resolve(__dirname,'../docs')
+  const sitemap=fs.readFileSync(path.join(root,'sitemap.xml'),'utf8')
+  for(const lang of ['','ru/','ja/'])for(const section of ['developers','extensions']){
+    const url='https://tohrumeow.github.io/osu-wave/'+lang+section+'/'
+    const html=fs.readFileSync(path.join(root,lang,section,'index.html'),'utf8')
+    assert.ok(sitemap.includes('<loc>'+url+'</loc>'))
+    assert.ok(html.includes('href="../'+section+'/" aria-current="page"'))
+    assert.equal((html.match(/<a [^>]+aria-current="page"/g)||[]).length,2)
+    if(section==='developers'){
+      assert.ok(html.includes('id="submit"')&&html.includes('href="https://github.com/tohrumeow/osu-wave/fork"'))
+      assert.ok(html.includes('method="dialog"'))
+    }else assert.ok(html.includes('href="../developers/#submit"'))
+    for(const [,value] of html.matchAll(/(?:src|href)="([^"]+)"/g)){
+      const target=new URL(value,url)
+      if(target.host!=='tohrumeow.github.io')continue
+      const file=path.join(root,target.pathname.slice('/osu-wave/'.length),target.pathname.endsWith('/')?'index.html':'')
+      assert.ok(fs.existsSync(file),file)
+    }
+  }
+  for(const name of fs.readdirSync(path.join(root,'site/sdk')))
+    assert.deepEqual(fs.readFileSync(path.join(root,'site/sdk',name)),fs.readFileSync(path.join(root,'../sdk',name)))
+})
+
+test('only reviewed JSON listings render, with pinned GitHub releases and escaped text',t=>{
+  const {catalog,render,read}=require('../scripts/site-extensions.cjs')
+  const validate=require('../docs/site/manifest.js')
+  const folder=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'wave-listing-'))
+  const file=path.join(folder,'alice+widget.json')
+  t.after(()=>{fs.unlinkSync(file);fs.rmdirSync(folder)})
+  const entry={name:'Music & "Light"',description:'Now playing',repository:'Alice/widget',tag:'v2.0+1',
+    access:'read',platforms:['Linux','Windows']}
+  const page=()=>render({lang:'ru',route:'extensions/',root:'../../',icon:()=>'',repo:'',items:catalog(folder)})
+  assert.ok(!page().includes('Alice/widget'))
+  fs.writeFileSync(file,JSON.stringify(entry))
+  assert.ok(page().includes('https://github.com/Alice/widget/releases/tag/v2.0%2B1'))
+  assert.ok(page().includes('Music &amp; &quot;Light&quot;'))
+  assert.equal(validate(entry),path.basename(file))
+  for(const bad of [{repository:'../bad'},{repository:'a/b?url=a'},{description:'<img onerror=alert(1)>'},
+    {tag:'../latest'},{tag:'v1#tag'},{access:'admin'},{platforms:[]},{platforms:['Linux','Linux']},
+    {platforms:['Windows','other']},{name:'a'.repeat(64)},{url:'file:///private'}]){
+    assert.equal(validate({...entry,...bad}),null)
+  }
+  fs.writeFileSync(file,JSON.stringify({...entry,repository:'other/app'}))
+  assert.throws(()=>read(file),/Invalid extension/)
+  fs.writeFileSync(file,' '.repeat(4097))
+  assert.throws(()=>catalog(folder),/4096/)
+})

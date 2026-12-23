@@ -82,11 +82,12 @@ function remember(song) {
   seen.add(song.id)
   try { localStorage.setItem(storageKey, JSON.stringify([...seen])) } catch {}
 }
+const localArtwork=new URL('absolute.jpg',document.currentScript.src).href
 function cover(song) {
   const img = new Image(300,300)
   img.alt = ''
   img.onerror = () => { img.hidden = true }
-  img.src = 'https://assets.ppy.sh/beatmaps/'+song.id+'/covers/list@2x.jpg'
+  img.src = song.id===2665952 ? localArtwork : 'https://assets.ppy.sh/beatmaps/'+song.id+'/covers/list@2x.jpg'
   return img
 }
 function details(song, autoplay) {
@@ -113,7 +114,12 @@ function smooth(value) {
 async function showRecord(song, image, autoplay, first) {
   cancelAnimationFrame(fadeFrame)
   art = image
-  if (first) details(song, autoplay)
+  if (first) {
+    details(song, autoplay)
+    image.id = 'art'
+    find('#art').replaceWith(image)
+    return
+  }
   try {
     await image.decode()
   } catch {
@@ -130,23 +136,21 @@ async function showRecord(song, image, autoplay, first) {
   image.id = 'art'
   image.style.opacity = '0'
   sleeve.append(image)
-  let switched = first
+  let switched = false
   let start
   function draw(now) {
     start ??= now
-    const t = Math.min(1, (now-start)/(first ? 600 : 1200))
+    const t = Math.min(1, (now-start)/1200)
     image.style.opacity = smooth(t)
     for (const {img,opacity} of outgoing) {
       img.style.opacity = opacity * (1-smooth((t-.35)/.65))
     }
-    if (!first) {
-      // Switch the text, link and bars together while the caption is invisible.
-      const alpha = t < .5 ? from*(1-smooth(t/.48)) : smooth((t-.52)/.48)
-      caption.style.opacity = waveform.style.opacity = alpha
-      if (!switched && t >= .5) {
-        details(song, autoplay)
-        switched = true
-      }
+    // Switch the text, link and bars together while the caption is invisible.
+    const alpha = t < .5 ? from*(1-smooth(t/.48)) : smooth((t-.52)/.48)
+    caption.style.opacity = waveform.style.opacity = alpha
+    if (!switched && t >= .5) {
+      details(song, autoplay)
+      switched = true
     }
     if (t < 1) fadeFrame = requestAnimationFrame(draw)
     else {
@@ -284,7 +288,7 @@ seek.oninput = () => {
   if(audio.hasAttribute('src')) audio.currentTime=value
   if(audio.paused) schedule(idleDelay)
 }
-select(randomTrack())
+select(seen.size ? randomTrack() : tracks.find(song=>song.id===2665952))
 
 const items = Array.from(document.querySelectorAll('.view-list button'))
 const shots = Array.from(document.querySelectorAll('.screen .shot'))
@@ -297,35 +301,3 @@ items.forEach((item,index) => {
     shots.forEach((shot,i) => {shot.hidden = i !== index})
   }
 })
-
-// Print-like halftone behind the record. Draw just once per layout change.
-const dots = find('#dots')
-function printDots() {
-  const w = dots.clientWidth, h = dots.clientHeight
-  const scale = Math.min(2,window.devicePixelRatio || 1)
-  dots.width = w * scale
-  dots.height = h * scale
-  const ctx = dots.getContext('2d')
-  ctx.scale(scale,scale)
-  const gap = w < 800 ? 6 : 8
-  const start = w < 800 ? .37 : 0
-  ctx.fillStyle = '#ff8cb4'
-  for(let x=0;x<w;x+=gap) {
-    const u = x/w
-    const t = 0.8 - 0.52*u + .13*Math.sin(u*6.9-.35)
-    for(let y=0;y<h;y+=gap) {
-      const v = (y/h - start)/(1-start)
-      const band = Math.exp(-Math.pow((t-v)*4.7,2))
-      const weight = band * Math.min(1,u*2) * (w<800?1:Math.pow(u,2.1))
-      const side = Math.exp(-((1-u)**2*24+v*v*6))
-      const edge = Math.exp(-(u*u*50+(v-1)**2*20))
-      const a = .84*weight + .35*side + .22*edge
-      if(a<.03) continue
-      ctx.globalAlpha = a*.57
-      ctx.beginPath()
-      ctx.arc(x,y,gap*(.08+a*.25),0,Math.PI*2)
-      ctx.fill()
-    }
-  }
-}
-new ResizeObserver(printDots).observe(dots.parentElement)

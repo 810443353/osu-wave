@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Developers · osu!wave</title>
+<meta name="description" content="Подключите свой виджет к osu!wave Desktop. Получайте трек и обложку, управляйте музыкой через локальный API.">
+<link rel="canonical" href="https://tohrumeow.github.io/osu-wave/ru/developers/">
+<link rel="alternate" hreflang="en" href="https://tohrumeow.github.io/osu-wave/developers/">
+<link rel="alternate" hreflang="ru" href="https://tohrumeow.github.io/osu-wave/ru/developers/">
+<link rel="alternate" hreflang="ja" href="https://tohrumeow.github.io/osu-wave/ja/developers/">
+<link rel="alternate" hreflang="x-default" href="https://tohrumeow.github.io/osu-wave/developers/">
+<meta name="theme-color" content="#f5f8ff">
+<script src="../../site/theme.js?v=b353bbce3b84"></script>
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="osu!wave">
+<meta property="og:url" content="https://tohrumeow.github.io/osu-wave/ru/developers/">
+<meta property="og:title" content="Developers · osu!wave">
+<meta property="og:description" content="Подключите свой виджет к osu!wave Desktop. Получайте трек и обложку, управляйте музыкой через локальный API.">
+<meta property="og:image" content="https://tohrumeow.github.io/osu-wave/site/v221/tablet-player.png">
+<meta property="og:image:alt" content="В очереди osu!wave трек absolute от nuphory и оба тайбрейкера OWC 2026">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="96x96" href="../../favicon.png?v=disc">
+<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png?v=disc">
+<link rel="preload" href="../../site/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site/style.css?v=1770876ffa30">
+<link rel="stylesheet" href="../../site/community.css?v=1d3d0e91b71f">
+<script defer src="../../site/manifest.js?v=df78b49005c7"></script>
+<script defer src="../../site/community.js?v=d362ce91161e"></script>
+
+<link rel="stylesheet" href="../../site/absolute.css?v=d901b9fa404f">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"Developers · osu!wave","description":"Подключите свой виджет к osu!wave Desktop. Получайте трек и обложку, управляйте музыкой через локальный API.","url":"https://tohrumeow.github.io/osu-wave/ru/developers/","inLanguage":"ru"}</script>
+<script defer src="../../site/shared.js?v=86db027aaf3d"></script>
+</head>
+<body class="absolute">
+<header>
+  <div class="wrap mast">
+    <a class="brand" href="../"><img src="../../apple-touch-icon.png?v=disc" width="38" height="38" alt="">osu!wave</a>
+    <nav aria-label="Навигация">
+      <a href="../#features">Возможности</a>
+      <a class="updates-link" href="../updates/">Обновления</a>
+      <a class="community-link" href="../developers/" aria-current="page">Developers</a>
+      <a class="community-link" href="../extensions/">Extensions</a>
+      <a href="../#faq">Вопросы</a>
+    </nav>
+    <a class="support-link" href="../support/" aria-label="Поддержать osu!wave"><svg class="icon heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.8 13A5.6 5.6 0 0 1 12 5.4 5.6 5.6 0 0 1 20.2 13Z"/></svg><span>Поддержать</span></a>
+    <a class="tg" href="https://t.me/osuwave" aria-label="Telegram"><svg class="icon telegram" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.1 20.6 4Q22 3.5 21.7 5L18.6 20Q18.4 21.3 17.2 20.5L9 14.4 3 12.5Q1.5 11.9 3 11.1ZM9 14.4 16.3 8.6M9 14.4 10 19.5 12.7 17.2"/></svg><span>Telegram</span></a>
+    <button id="theme-switch" hidden>
+      <svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 14.1A9 9 0 0 1 9.9 3.2a9 9 0 1 0 10.9 10.9Z"/></svg>
+      <svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+    </button>
+    <details class="lang">
+      <summary aria-label="Язык"><svg class="icon globe" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2C6 8 6 16 12 22C18 16 18 8 12 2Z"/></svg>RU<svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></summary>
+      <div><a lang="en" hreflang="en" href="../../developers/">English</a><a lang="ru" hreflang="ru" href="../../ru/developers/" aria-current="page">Русский</a><a lang="ja" hreflang="ja" href="../../ja/developers/">日本語</a></div>
+    </details>
+  </div>
+</header>
+<main class="community">
+  <section class="hero"><div class="wrap community-intro">
+    <div><div class="api-version">osu!wave <span>/</span> Local API v1</div><h1>Developers</h1>
+      <p>Подключите свой виджет к osu!wave Desktop. Получайте трек и обложку, управляйте музыкой через локальный API.</p>
+      <div class="actions community-actions">
+        <a class="download" href="../../site/sdk/player.cjs" download><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Скачать SDK для Node.js</a>
+        <a class="github" href="#submit">Добавить виджет <svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></a>
+
+      </div>
+    </div>
+    <div class="widget-stage" data-view="api">
+      <div class="api-inspector">
+        <div class="api-source"><code>WS /v1/events</code><span>Демо без подключения к плееру</span></div>
+        <code id="sample-event"></code>
+      </div>
+      <div class="demo-strip" role="group" aria-label="Демо без подключения к плееру">
+        <div class="record-disc" aria-hidden="true"></div>
+        <img id="demo-glow" src="../../site/absolute.jpg" alt="">
+        <div class="demo-bars" aria-hidden="true"><i style="height:15%"></i><i style="height:35%"></i><i style="height:57%"></i><i style="height:38%"></i><i style="height:77%"></i><i style="height:98%"></i><i style="height:61%"></i><i style="height:44%"></i><i style="height:66%"></i><i style="height:34%"></i><i style="height:21%"></i><i style="height:50%"></i><i style="height:87%"></i><i style="height:68%"></i><i style="height:31%"></i><i style="height:42%"></i><i style="height:18%"></i><i style="height:33%"></i><i style="height:12%"></i></div>
+        <div class="demo-label" aria-live="polite"><strong id="song-name">absolute</strong><span id="song-artist">nuphory</span></div>
+        <div class="demo-controls">
+          <img id="demo-cover" src="../../site/absolute.jpg" alt="">
+          <div class="demo-media">
+            <button id="demo-prev" aria-label="Предыдущий трек"><svg class="icon next" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5Q4 3.8 5 4.5L16 11.5V5Q16 4 17 4H19Q20 4 20 5V19Q20 20 19 20H17Q16 20 16 19V12.5L5 19.5Q4 20.2 4 19Z"/></svg></button>
+            <button id="demo-play" aria-label="Пуск или пауза" aria-pressed="false"><svg class="icon play" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.2Q6 2.4 7.7 3.3L21 11Q22.7 12 21 13L7.7 20.7Q6 21.6 6 19.8Z"/></svg><svg class="icon pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4Q5 3 6 3H9Q10 3 10 4V20Q10 21 9 21H6Q5 21 5 20ZM14 4Q14 3 15 3H18Q19 3 19 4V20Q19 21 18 21H15Q14 21 14 20Z"/></svg></button>
+            <button id="demo-next" aria-label="Следующий трек"><svg class="icon next" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5Q4 3.8 5 4.5L16 11.5V5Q16 4 17 4H19Q20 4 20 5V19Q20 20 19 20H17Q16 20 16 19V12.5L5 19.5Q4 20.2 4 19Z"/></svg></button>
+            <button id="demo-like" aria-label="В избранное" aria-pressed="false"><svg class="icon heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.8 13A5.6 5.6 0 0 1 12 5.4 5.6 5.6 0 0 1 20.2 13Z"/></svg></button>
+          </div>
+          <input type="range" id="demo-level" aria-label="Уровень громкости" value="50" hidden>
+          <button id="demo-volume" aria-expanded="false" aria-controls="demo-level" aria-label="Громкость"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9H7L12 5V19L7 15H3ZM16 9Q19 12 16 15M19 6Q25 12 19 18"/></svg></button>
+        </div>
+
+      </div>
+      <span class="demo-note">Нажимайте кнопки и следите за изменениями в данных.</span>
+    </div>
+  </div></section>
+  <div class="wrap">
+  <section class="community-row">
+    <div><h2>Первое подключение</h2><p>Нужна сборка с пунктом «Локальный API». Сохраните player.cjs рядом со своим кодом и выполните npm install ws в проекте на Node.js 22+. Введите ключ в приложении, не передавайте его сайту.</p><a href="https://github.com/tohrumeow/osu-wave/tree/main/sdk">SDK · GitHub <svg class="icon external" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6H18V17"/></svg></a></div>
+    <div><pre><code><b>const</b> connect = require('./player.cjs')
+
+<b>function</b> <em>bindWidget</em>(key, render) {
+  <b>const</b> player = connect(key)
+  <b>return</b> player.<em>subscribe</em>(state =&gt; {
+    render(state.artist, state.title)
+  })
+}</code></pre>
+    </div>
+  </section>
+  <section class="community-row">
+    <div><h2>Справочник API</h2><p>Local API v1 · 127.0.0.1</p><a href="../../site/sdk/README.md" download>README.md ↓</a> · <a href="../../site/sdk/WaveLocal.h" download>Qt / C++ ↓</a></div>
+    <dl><div><dt><code>GET /v1/state</code></dt><dd>Данные трека и позиция в миллисекундах</dd></div><div><dt><code>GET /v1/artwork</code></dt><dd>Обложка текущего трека</dd></div><div><dt><code>WS /v1/events</code></dt><dd>Снимок при подключении и обновления</dd></div><div><dt><code>POST /v1/command</code></dt><dd>Команды с правом управления</dd></div></dl>
+  </section>
+  <section id="submit" class="community-row">
+    <div><h2>Заявка на публикацию</h2><p>Разместите программу в GitHub Releases своего проекта. Здесь укажите данные для карточки. Форма работает в браузере и ничего не отправляет.</p><p>На GitHub нажмите Create fork, затем в папке extensions выберите Add file → Upload files. Загрузите JSON, сохраните изменения и нажмите Contribute → Open pull request в main. Владелец проверит заявку и сможет принять её, попросить изменения или отклонить. Для новой версии обновите тег отдельной заявкой.</p>
+      <a href="https://github.com/tohrumeow/osu-wave/tree/main/extensions">Инструкция для автора <svg class="icon external" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6H18V17"/></svg></a>
+    </div>
+    <form id="listing-form" method="dialog" autocomplete="off">
+      <label>Название виджета<input name="name" required maxlength="60" placeholder="Desk Wave"></label>
+      <label>Репозиторий GitHub<input name="repository" required maxlength="140" placeholder="author/desk-wave"></label>
+      <label>Тег релиза<input name="tag" required maxlength="64" placeholder="v1.0.0"></label>
+      <label>Что делает виджет<textarea name="description" rows="3" maxlength="240" required></textarea></label>
+      <fieldset><legend>Системы</legend><label><input type="checkbox" name="platforms" value="Windows"> Windows</label><label><input type="checkbox" name="platforms" value="Linux"> Linux</label></fieldset>
+      <label>Доступ<select name="access"><option value="read">Только чтение</option><option value="control">Чтение и управление</option></select></label>
+      <article class="listing" id="card-preview" hidden><div><small>Ваша карточка</small><h3></h3><span></span><p></p><small id="preview-meta"></small></div></article>
+      <button class="download" disabled>Скачать заявку .json</button>
+      <div role="status"><p id="invalid" hidden>Проверьте поля и выберите систему. Укажите репозиторий в формате автор/проект и тег без пробелов. Не вставляйте ссылки, HTML или ключи.</p>
+      <div id="ready" hidden><p>Файл подготовлен. Заявка ещё не отправлена.</p><a href="https://github.com/tohrumeow/osu-wave/fork">Перейти на GitHub <svg class="icon external" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6H18V17"/></svg></a></div></div>
+    </form>
+  </section>
+  </div></main>
+<footer>
+  <div class="wrap bottom">
+    <div>
+      <p>Неофициальный плеер для osu! от <a href="https://osu.ppy.sh/users/12764986">tohrumeow</a></p>
+
+      <p>Права на музыку и иллюстрации принадлежат их авторам.</p>
+    </div>
+    <div class="links"><a class="support-link" href="../support/">Поддержать osu!wave</a><a href="https://github.com/tohrumeow/osu-wave/blob/main/README.ru.md#данные-и-подключения">Конфиденциальность</a><a href="https://t.me/osuwave">Telegram</a><a href="https://github.com/tohrumeow/osu-wave">GitHub</a></div>
+  </div>
+</footer>
+<dialog id="lightbox" aria-label="Увеличить скриншот"><button aria-label="Закрыть"><svg class="icon close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M6 18L18 6"/></svg></button><div></div></dialog>
+</body>
+</html>

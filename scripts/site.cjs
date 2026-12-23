@@ -157,17 +157,20 @@ const report = lang => repo+'/blob/main/SECURITY-CHECK'+(lang==='ru'?'.ru':'')+'
 const views = [['library','library'],['mini','mini-hd'],['capsule','capsule-hd'],['movie','owc']]
 // Keep the site icons in sync with the artwork used by the desktop player.
 if (!releasesFile) {
-  const { Resvg } = require('@resvg/resvg-js')
-  const artwork = fs.readFileSync(path.join(__dirname, '../src/assets/wave.svg'))
-  fs.writeFileSync(path.join(docs, 'site/wave.svg'), artwork)
-  for (const [file, width] of [['favicon.png', 96], ['apple-touch-icon.png', 180]]) {
-    const image = new Resvg(artwork, { fitTo: { mode: 'width', value: width }, font: { loadSystemFonts: false } })
-    fs.writeFileSync(path.join(docs, file), image.render().asPng())
-  }
+  const {render}=require('./mark.cjs')
+  for(const [file,width] of [['favicon.png',96],['apple-touch-icon.png',180]])
+    fs.writeFileSync(path.join(docs,file),render(width).asPng())
 }
 
 const giving=require('./site-support.cjs')
-const routes=['','updates/','v2/','support/']
+const community=require('./site-extensions.cjs')
+const items=community.catalog()
+require('./site-widgets.cjs')(docs)
+const sdk=path.join(docs,'site/sdk')
+fs.mkdirSync(sdk,{recursive:true})
+for(const file of ['player.cjs','widget.cjs','widget-preload.cjs','widget.html','README.md','WaveLocal.h','KOTSY.md','now-playing.cjs'])
+  fs.copyFileSync(path.join(__dirname,'../sdk',file),path.join(sdk,file))
+const routes=['','updates/','v2/','support/','developers/','extensions/']
 for(const [lang,t] of Object.entries(contents)) for(const route of routes){
   const root = route ? (lang==='en'?'../':'../../') : (lang==='en'?'./':'../')
   const home = route ? '../' : ''
@@ -179,7 +182,9 @@ for(const [lang,t] of Object.entries(contents)) for(const route of routes){
   const supportPage=route==='support/'
   const support=giving.copy[lang].title
   const supportUrl=route?'../support/':'./support/'
-  const updateLink = gallery||supportPage ? '../updates/' : route ? './' : './updates/'
+  const updateLink=route==='updates/'?'./':(home||'./')+'updates/'
+  const section=route.slice(0,-1)
+  const communityPage=section==='developers'||section==='extensions'
   const v2Shot = current221?'site/v221/tablet-player.png':current21?'site/tablet-player.jpg':'release-v2.0-'+lang+'.png'
   const files = repo+'/releases/download/'+(current21?version:'v2.0')+'/'
   const highlight=current21?entries[0].notes[lang].slice(0,3):t.v2.points
@@ -190,8 +195,8 @@ for(const [lang,t] of Object.entries(contents)) for(const route of routes){
     screens:repo+'/blob/main/mobile/ios/README.md#screenshots'
   }
   const localeLinks = [...locales,'x-default'].map(l=>`<link rel="alternate" hreflang="${l}" href="${url(l==='x-default'?'en':l)+route}">`).join('\n')
-  const name=supportPage ? support : gallery ? v2.labels[lang].title+' · osu!wave' : route ? words[lang].heading+' · osu!wave' : t.title
-  const description=supportPage ? giving.copy[lang].intro : gallery ? v2.labels[lang].intro : route ? words[lang].description : current21?'osu!wave '+version+' · '+highlight[0]:t.description
+  const name=communityPage ? (section==='developers'?'Developers':'Extensions')+' · osu!wave' : supportPage ? support : gallery ? v2.labels[lang].title+' · osu!wave' : route ? words[lang].heading+' · osu!wave' : t.title
+  const description=communityPage ? community.copy[lang][section] : supportPage ? giving.copy[lang].intro : gallery ? v2.labels[lang].intro : route ? words[lang].description : current21?'osu!wave '+version+' · '+highlight[0]:t.description
   const readme = lang==='ru'?repo+'/blob/main/README.ru.md':repo+'#readme'
   const privacy = lang==='ru'?readme+'#данные-и-подключения':repo+'#profile-and-privacy'
   const schema = route ? {
@@ -214,7 +219,8 @@ for(const [lang,t] of Object.entries(contents)) for(const route of routes){
 <meta name="description" content="${description}">
 <link rel="canonical" href="${current}">
 ${localeLinks}
-<meta name="theme-color" content="#111013">
+<meta name="theme-color" content="#f5f8ff">
+<script src="${root}${asset('theme.js')}"></script>
 <meta name="referrer" content="no-referrer">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="osu!wave">
@@ -224,38 +230,45 @@ ${localeLinks}
 <meta property="og:image" content="${site}${v2Shot}">
 <meta property="og:image:alt" content="${t.v2.alt}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/png" sizes="96x96" href="${root}favicon.png">
-<link rel="icon" type="image/svg+xml" sizes="any" href="${root}site/wave.svg">
-<link rel="apple-touch-icon" sizes="180x180" href="${root}apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="96x96" href="${root}favicon.png?v=disc">
+<link rel="apple-touch-icon" sizes="180x180" href="${root}apple-touch-icon.png?v=disc">
 <link rel="preload" href="${root}site/manrope.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${root}${asset('style.css')}">
+${communityPage?`<link rel="stylesheet" href="${root}${asset('community.css')}">
+<script defer src="${root}${asset('manifest.js')}"></script>
+<script defer src="${root}${asset('community.js')}"></script>`:''}
 ${supportPage?`<link rel="stylesheet" href="${root}${asset('support.css')}">
 <script defer src="${root}${asset('support.js')}"></script>`:''}
+<link rel="stylesheet" href="${root}${asset('absolute.css')}">
 <script type="application/ld+json">${JSON.stringify(schema)}</script>
 <script defer src="${root}${asset('shared.js')}"></script>${route?'':`
 <script defer src="${root}${asset('preview.js')}"></script>`}
 </head>
-<body>
+<body class="absolute">
 <header>
   <div class="wrap mast">
-    <a class="brand" href="${home || '#top'}"><img src="${root}site/wave.svg" width="38" height="38" alt="">osu!wave</a>
+    <a class="brand" href="${home || '#top'}"><img src="${root}apple-touch-icon.png?v=disc" width="38" height="38" alt="">osu!wave</a>
     <nav aria-label="${t.nav}">
       <a href="${home}#features">${t.features}</a>
-      <a class="updates-link" href="${updateLink}"${route&&!supportPage?' aria-current="page"':''}>${words[lang].heading}</a>
+      <a class="updates-link" href="${updateLink}"${route==='updates/'?' aria-current="page"':''}>${words[lang].heading}</a>
+      ${['Developers','Extensions'].map(label=>`<a class="community-link" href="${home||'./'}${label.toLowerCase()}/"${section===label.toLowerCase()?' aria-current="page"':''}>${label}</a>`).join('\n      ')}
       <a href="${home}#faq">${t.faq}</a>
     </nav>
     <a class="support-link" href="${supportUrl}" aria-label="${support}"${supportPage?' aria-current="page"':''}>${icon('heart')}<span>${supportLabel}</span></a>
     <a class="tg" href="${telegram}" aria-label="Telegram">${icon('telegram')}<span>Telegram</span></a>
+    <button id="theme-switch" hidden>
+      <svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 14.1A9 9 0 0 1 9.9 3.2a9 9 0 1 0 10.9 10.9Z"/></svg>
+      <svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+    </button>
     <details class="lang">
       <summary aria-label="${t.language}">${icon('globe')}${lang.toUpperCase()}${icon('down')}</summary>
       <div>${locales.map(l=>`<a lang="${l}" hreflang="${l}" href="${root}${page(l)}${route}"${lang===l?' aria-current="page"':''}>${langNames[l]}</a>`).join('')}</div>
     </details>
   </div>
 </header>
-${supportPage ? giving.page(lang,icon,telegram,repo) : gallery ? v2.gallery({lang,root,repo,ios,zoom:t.zoom,icon,escape,published:v2Published,versionLabel:v2Published?'v2.0':t.v2.preview}) :
+${communityPage ? community.render({lang,route,root,icon,repo,items}) : supportPage ? giving.page(lang,icon,telegram,repo) : gallery ? v2.gallery({lang,root,repo,ios,zoom:t.zoom,icon,escape,published:v2Published,versionLabel:v2Published?'v2.0':t.v2.preview}) :
   route ? updates({entries,lang,repo,root,icon,zoom:t.zoom,previewLabel:showV2&&!v2Published&&t.v2.preview}) : `<main id="top">
-  <section class="hero">
-    <canvas id="dots" aria-hidden="true"></canvas>
+  <section class="hero home-hero">
     <div class="wrap intro">
       <div class="copy">
         ${showV2?`<a class="v2-link" href="#v2">${stamp}${icon('down')}</a>`:''}
@@ -284,14 +297,15 @@ ${supportPage ? giving.page(lang,icon,telegram,repo) : gallery ? v2.gallery({lan
       <div class="player" aria-label="${t.demo}" role="group">
         <div class="jacket">
           <div class="vinyl" aria-hidden="true"><div class="label"></div></div>
-          <a class="sleeve" id="sleeve" href="https://osu.ppy.sh/beatmapsets/2665984" aria-label="${t.map}" title="${t.map}" target="_blank" rel="noopener noreferrer">
+          <a class="sleeve" id="sleeve" href="https://osu.ppy.sh/beatmapsets/2665952" aria-label="${t.map}" title="${t.map}" target="_blank" rel="noopener noreferrer">
             <img id="art" width="300" height="300" alt="" hidden>
-            <noscript><img width="300" height="300" alt="" src="https://assets.ppy.sh/beatmaps/2665984/covers/list@2x.jpg"></noscript>
+            <noscript><img width="300" height="300" alt="" src="${root}site/absolute.jpg"></noscript>
           </a>
         </div>
+        <div class="playback-panel">
         <div class="transport">
           <div class="song" aria-live="polite">
-            <strong id="track">A Capriccio in Blue</strong><span id="artist">BilliumMoto &amp; Silentroom</span>
+            <strong id="track">absolute</strong><span id="artist">nuphory</span>
           </div>
           <div class="buttons">
             <button id="prev" aria-label="${t.prev}">${icon('next')}</button>
@@ -305,6 +319,7 @@ ${supportPage ? giving.page(lang,icon,telegram,repo) : gallery ? v2.gallery({lan
         </div>
         <div class="times"><span id="time">0:00</span><span id="end">0:10</span></div>
         <p id="error" role="status" hidden>${t.error}</p>
+        </div>
         <audio id="audio" preload="none"></audio>
       </div>
     </div>
@@ -347,7 +362,11 @@ ${supportPage ? giving.page(lang,icon,telegram,repo) : gallery ? v2.gallery({lan
 </main>`}
 <footer>
   <div class="wrap bottom">
-    <div><p>${t.footer} <a href="${author}">tohrumeow</a></p><p>${t.credits}</p></div>
+    <div>
+      <p>${t.footer} <a href="${author}">tohrumeow</a></p>
+
+      <p>${t.credits}</p>
+    </div>
     <div class="links"><a class="support-link" href="${supportUrl}">${support}</a><a href="${privacy}">${t.privacy}</a><a href="${telegram}">Telegram</a><a href="${repo}">GitHub</a></div>
   </div>
 </footer>

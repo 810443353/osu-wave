@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru" data-view="mini">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<title>osu!wave · Mini</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light dark;--paper:#f5f8ff;--ink:#172e62;--sub:#435f89;--accent:#2354c9;--soft:#dfebff}
+@media(prefers-color-scheme:dark){:root{--paper:#0e1930;--ink:#edf5ff;--sub:#b1c6ed;--accent:#94baff;--soft:#20365a}}
+body{margin:0;padding:13px 15px;background:var(--paper);color:var(--ink);font:14px system-ui;accent-color:var(--accent);user-select:none}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+header,footer,section,.caption{display:flex;align-items:center;gap:8px}
+header{gap:14px}
+#cover{width:64px;height:64px;background:var(--soft) center/cover;border-radius:9px}
+article{min-width:0;flex:1}
+b,small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+b{font-size:18px}small,footer,span{color:var(--sub);font-variant-numeric:tabular-nums;font-size:12px}
+input{min-width:0;flex:1;cursor:pointer;margin:0}#seek{width:100%;margin:7px 0}
+button{color:var(--ink);border:0;border-radius:9px;padding:0 7px;height:31px;background:none;cursor:pointer;font:600 13px system-ui}
+button:hover,#connect{background:var(--soft)}button:disabled{opacity:.55}
+#play{background:var(--accent);color:var(--paper);width:32px;border-radius:50%}
+#like{color:var(--accent);font-size:20px}
+footer{justify-content:space-between;margin-top:8px;gap:4px}
+#connect{font-size:12px;flex-shrink:0}#notice{overflow-wrap:anywhere}
+#bars{display:none}
+[data-view=vinyl] #disc{flex:none;display:grid;place-items:center;width:108px;aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(circle,#fff1 0 .4px,transparent 1px 2px),conic-gradient(#101019,#565565,#101019 22%,#080812 43%,#4a4952 55%,#090a0d 74%,#101019);box-shadow:0 3px 6px #0004}
+[data-view=vinyl] #cover{width:50px;height:50px;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){
+  [data-view=vinyl] #cover{animation:spin 5s linear infinite paused}
+  [data-view=vinyl] .playing #cover{animation-play-state:running}
+}
+@keyframes spin{to{transform:rotate(1turn)}}
+[data-view=vinyl] section{gap:3px}
+[data-view=wave] #cover{border-radius:50%}
+[data-view=wave] .timeline{position:relative;margin:7px 0;height:32px}
+[data-view=wave] #bars{display:flex;align-items:center;gap:3px;height:100%}
+#bars i{flex:1;border-radius:4px;background:var(--sub);opacity:.4}
+#bars i.heard{background:var(--accent);opacity:1}
+[data-view=wave] #seek{position:absolute;inset:0;height:100%;margin:0;opacity:0}
+.timeline:focus-within{outline:2px solid var(--accent)}
+[data-view=wave] header{background:var(--soft);border-radius:40px;padding:5px 15px 5px 5px}
+[data-view=wave] #cover{height:52px;width:52px}
+</style>
+<fieldset id="controls" disabled>
+<header><div id="disc"><div id="cover"></div></div>
+<article><div class="caption"><b id="title">osu!wave</b><span id="time" style="margin-left:auto;white-space:nowrap"></span></div>
+<small id="artist"></small>
+<div class="timeline"><div id="bars" aria-hidden="true"></div><input type="range" id="seek" value="0" aria-label="Позиция"></div>
+<section>
+<button id="previous" aria-label="Назад">◀◀</button><button id="play" aria-label="Пуск или пауза">▶</button>
+<button id="next" aria-label="Дальше">▶▶</button><button id="like" aria-label="Избранное">♡</button>
+<input type="range" id="volume" aria-label="Громкость" value="0">
+</section></article></header></fieldset>
+<footer><button id="connect">Взять ключ из буфера</button><span id="notice" role="status">Нет подключения</span></footer>
+</html>

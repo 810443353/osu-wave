@@ -97,7 +97,7 @@ function deposit(t){
 function page(lang,icon,telegram,repo){
   const t=copy[lang]
   const minimum=lang==='ru'?'1,50':'1.50'
-  return `<main class="giving wrap" id="top">
+  return `<div class="hero support-stage"><main class="giving wrap" id="top">
   <article>
     <details class="story" open>
       <summary>${t.more}${icon('down')}</summary>
@@ -149,6 +149,6 @@ function page(lang,icon,telegram,repo){
     </div>
   </section>
   <script type="application/json" id="supportStrings">${JSON.stringify(t)}</script>
-</main>`
+</main></div>`
 }
 module.exports={page,copy}

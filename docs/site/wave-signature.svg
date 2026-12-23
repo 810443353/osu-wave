@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 310 78" fill="none" stroke="#285be1">
+  <g stroke-width=".65">
+    <path d="M0 56h141l15-15h120l34-34M15 61h91m9 0h22m24-23h76M4 23h21m-10-10v20"/>
+    <ellipse cx="85" cy="37" rx="79" ry="15" transform="rotate(-17 85 37)"/>
+    <circle cx="41" cy="37" r="15"/>
+    <path d="M41 16v42M20 37h43M0 66h133" stroke-dasharray="1 3"/>
+  </g>
+  <path fill="#285be1" stroke="none" d="m41 19 2 15 11-8-10 10 16 1-16 2 9 10-10-9-2 15-2-15-10 9 9-10-15-2 15-1-9-10 10 8z"/>
+  <g fill="#285be1" stroke="none">
+    <text transform="translate(55 54) scale(.5 1)" font-family="Times New Roman, serif" font-size="54" letter-spacing="-5">WAVE</text>
+    <g font-family="Arial, sans-serif" font-size="8">
+      <text x="146" y="12" letter-spacing="3">osu!wave</text>
+      <text x="162" y="35">[01] STEREO FIELD</text>
+      <text x="159" y="52" letter-spacing="1">L / R</text>
+    </g>
+    <path d="M148 38h4v4h-4zM232 43h31v1h-31zm33 0h6v1h-6z"/>
+  </g>
+</svg>

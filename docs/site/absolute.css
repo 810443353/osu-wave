@@ -1,0 +1,200 @@
+/* nuphory / absolute. Keep the system palette and the application demo independent. */
+body.absolute{background:var(--base)}
+
+
+.absolute .hero{position:relative}
+.absolute .hero:before,.absolute .hero:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1}
+.absolute .hero:before{
+  background:linear-gradient(95deg,#fcfdff 2%,#f8fbfffa 24%,#f3f8ffde 38%,#e0ebff29 69%,#ecf3ff12),
+    url(crystal-wave.png) center 58% / cover no-repeat;
+  filter:saturate(1.2)
+}
+.absolute .hero:after{
+  background:url(wave-signature.svg) 4% 98% / min(23vw,310px) auto no-repeat,
+    url(wave-detail.svg) right top / min(33vw,440px) auto no-repeat
+}
+.absolute .community-intro{padding-block:clamp(72px,7vw,114px);gap:5%}
+.api-version{font:600 12px/1.5 Consolas,monospace;letter-spacing:.07em;color:#3b5f9a;margin-bottom:12px}
+.api-version span{color:#86a7ef;padding:0 6px}
+.absolute .community-intro h1{font-size:clamp(46px,5.9vw,85px);letter-spacing:-.07em;font-weight:720;color:#162e6c}
+.absolute .community-intro p{max-width:29em;color:#334d79;line-height:1.55;margin-block:20px 26px}
+.absolute .community .community-actions .download,.absolute #listing-form .download{
+  background:#e4eeffbd;border:1px solid #9db9f5;color:#1645ad;border-radius:6px
+}
+.absolute .community .community-actions .download:hover,.absolute #listing-form .download:hover{background:#d7e5ff;border-color:#759ce9}
+.absolute .community-actions .github{color:#21478a}
+.absolute .community-actions .github:hover{color:#0a3fbd}
+.absolute .demo-strip{box-shadow:0 1px 3px #26439324,0 13px 32px #3754a938,0 0 0 1px #7f9dda55}
+.absolute .community-row{padding-block:52px}
+.absolute .community-row h2{font-weight:730;font-size:clamp(28px,2.7vw,38px)}
+.absolute .community-row p{max-width:31em;font-weight:520}
+.absolute .community-row pre,.absolute .community #card-preview{
+  background:linear-gradient(110deg,#edf4ff,#f3f7ff);border:1px solid #cfddf8;border-radius:5px;color:#243869
+}
+.absolute pre b,.absolute .community dt,.absolute #sample-event{color:#234fb9}
+.absolute pre em{font-style:normal;color:#096a87}
+.absolute #sample-event{font-size:13px}
+.absolute #listing-form :is(input:not([type=checkbox]),textarea,select){background:white;border-color:#b9c9eb;border-radius:5px}
+.absolute #listing-form ::placeholder{color:#68799c}
+.absolute #invalid{color:#ac2047}
+@media(max-width:1050px){
+  .absolute .community-intro{padding-block:56px}
+}
+@media(max-width:850px){
+  .absolute .hero:before{background:linear-gradient(#fbfdff 5%,#f7fafff5 34%,#f4f9ff2e 75%),url(crystal-wave.png) 72% 65%/cover}
+  .absolute .hero:after{opacity:.6}
+  .absolute .community-intro{padding-block:42px 50px;gap:38px}
+  .absolute .community-row{padding-block:34px}
+}
+@media(max-width:500px){
+  .absolute .community-intro{padding-block:32px 38px;gap:30px}
+  .absolute .community-intro p{font-size:16px;margin:14px 0}
+  .absolute .community-intro h1{font-size:clamp(42px,12vw,56px)}
+}
+/* Keep the cover's blue shards and the line work on deep navy paper. */
+[data-mode=dark] .absolute{
+  --base:#0a1121;--ink:#eff5ff;--sub:#bacbeb;--muted:#a0b5db;--pink:#99bbff;--line:#25395c
+}
+[data-mode=dark] .absolute :is(header,footer){background:#0c1428}
+[data-mode=dark] .absolute .brand{text-shadow:none}
+[data-mode=dark] .absolute :is(nav a,.mast .tg){color:#d8e6ff}
+[data-mode=dark] .absolute :is(nav [aria-current],.mast a:hover){color:var(--pink)}
+[data-mode=dark] .absolute .lang div{background:#16233e}
+[data-mode=dark] .absolute .lang :is(a:hover,[aria-current]){background:#223760}
+[data-mode=dark] .absolute .hero{background:linear-gradient(110deg,#0b1429 10%,#142b59 87%)}
+[data-mode=dark] .absolute .hero:before{
+  background:url(crystal-wave.png) center 58% / cover no-repeat;
+  filter:invert(1) hue-rotate(180deg) saturate(1.7) brightness(1.6);
+  mix-blend-mode:screen;mask-image:linear-gradient(95deg,transparent 32%,#0002 43%,#000 85%)
+}
+[data-mode=dark] .absolute .hero:after{opacity:.56;filter:brightness(1.7);mix-blend-mode:screen}
+[data-mode=dark] .absolute .community-intro h1{color:#f0f6ff}
+[data-mode=dark] .absolute .community-intro p{color:#c6d9fc}
+[data-mode=dark] .absolute :is(.api-version,pre b,.community dt,#sample-event){color:var(--pink)}
+[data-mode=dark] .absolute :is(.community .community-actions .download,#listing-form .download){background:#81adff18;color:#c0d8ff;border-color:#587bb7}
+[data-mode=dark] .absolute :is(.community .community-actions .download,#listing-form .download):hover{background:#81adff32;border-color:#a1c5ff}
+[data-mode=dark] .absolute .community-actions .github{color:#c0d8ff}
+[data-mode=dark] .absolute .community-actions .github:hover{color:white}
+[data-mode=dark] .absolute .demo-strip{box-shadow:0 12px 34px #050f26a6,0 0 0 1px #98b7ed55}
+[data-mode=dark] .absolute :is(.community-row pre,.community #card-preview){color:#dbe8ff;background:linear-gradient(115deg,#101d36,#0c172d);border-color:#293f66}
+[data-mode=dark] .absolute pre em{color:#88dbff}
+[data-mode=dark] .absolute #listing-form :is(input:not([type=checkbox]),textarea,select){background:#101c35;border-color:#38537e}
+[data-mode=dark] .absolute #listing-form ::placeholder{color:#93a9d0}
+[data-mode=dark] .absolute #invalid{color:#ffaecb}
+@media(max-width:850px){
+  [data-mode=dark] .absolute .hero:before{background-position:72% 65%;background-size:cover;mask-image:linear-gradient(transparent 8%,#0001 40%,#000 93%)}
+}
+
+/* Common surfaces for the player, release history, gallery and support. */
+.absolute{
+  --sheet:#f8fbfff2;--panel:#edf4ff;--edge:#b9cff1;--heading:#162e6c;
+  --soft:#e4eeffbd;--hover:#d7e5ff;--button:#1645ad;--stroke:#9db9f5;
+  --shadow:0 12px 32px -12px #264f9933
+}
+[data-mode=dark] .absolute{
+  --sheet:#101e38f5;--panel:#0b152a;--edge:#324b72;--heading:#f0f6ff;
+  --soft:#81adff18;--hover:#81adff32;--button:#c0d8ff;--stroke:#587bb7;
+  --shadow:0 16px 38px -12px #0007
+}
+.absolute :is(.copy h1,.page-heading h1,.giving h1){color:var(--heading);font-weight:720;letter-spacing:-.062em}
+.absolute :is(.copy p,.story>div>p,.changes p){font-weight:520;color:var(--sub)}
+.absolute :is(.topics a,.platform-files a,.meta a){text-decoration-color:var(--stroke)}
+.absolute :is(.release-image,.shot.library,.shot.movie){border-radius:8px;box-shadow:var(--shadow);outline:1px solid var(--line)}
+.absolute .release-image:hover{outline-color:var(--pink)}
+.absolute .view-list button:is(:hover,[aria-expanded=true],:focus-visible){color:var(--pink);border-color:var(--stroke);background:var(--soft)}
+@media(min-width:851px){
+  [data-mode=light] .absolute .home-hero:before{mask-image:linear-gradient(to right,transparent 32%,black 56%)}
+}
+/* Blend the artwork into the same surface on both sides of every hero. */
+body.absolute > header,body.absolute:has(.support-stage) > footer{background:var(--base);border-block:0}
+.absolute .hero{border-bottom:0}
+.absolute .home-hero + .release{border-top:0}
+.absolute .hero:before{z-index:-2}
+.absolute .hero > .wrap:after{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:-2;
+  background:url(absolute-lines.svg) center/100% 100% no-repeat
+}
+[data-mode=dark] .absolute .hero > .wrap:after{opacity:.36;mix-blend-mode:screen}
+.absolute .hero > .wrap:before{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:var(--base);
+  mask-image:linear-gradient(black,rgba(0,0,0,.94) 4%,rgba(0,0,0,.5) 14%,rgba(0,0,0,.06) 24%,transparent 28%,
+    transparent 68%,rgba(0,0,0,.06) 73%,rgba(0,0,0,.5) 84%,rgba(0,0,0,.94) 96%,black)
+}
+.absolute .hero:after{
+  mask-image:linear-gradient(transparent,black 52px,black calc(100% - 55px),transparent)
+}
+@media(min-width:851px){
+  .absolute .hero:not(.home-hero):after{background-size:min(18vw,225px) auto,min(33vw,440px) auto}
+}
+.absolute .home-hero .intro{padding-block:clamp(54px,5.6vw,88px)}
+.absolute .v2-link,.absolute .page-heading .stamp{font:600 14px/1.5 Consolas,monospace;letter-spacing:.025em}
+.absolute .home-hero .actions a{height:44px;font-size:15px;gap:8px;padding-inline:14px;border-radius:6px;box-shadow:none}
+.absolute .home-hero .actions{gap:10px}
+.absolute .home-hero .download,.absolute .giving .continue{
+  background:var(--soft);border:1px solid var(--stroke);color:var(--button);border-radius:6px
+}
+.absolute .home-hero .download:hover,.absolute .giving .continue:hover{background:var(--hover);border-color:var(--pink);color:var(--ink)}
+.absolute .home-hero .github{border-color:var(--edge);background:var(--sheet);color:var(--sub)}
+.absolute .home-hero .github:hover{color:var(--pink);border-color:var(--stroke)}
+.absolute .home-hero .giveAction{padding-inline:4px}
+.absolute .jacket{width:93%;margin-bottom:34px}
+.absolute .sleeve{box-shadow:0 15px 32px -10px #081e5690,3px 4px 12px -5px #11265967}
+.absolute .label{background:radial-gradient(circle,#11162a 0 5%,transparent 6% 33%,#242c5533 34% 35%,transparent 36% 63%,#242c5555 64% 65%,transparent 66%),conic-gradient(#709bf0 25%,#c2ddff 25% 52%,#82abff 52%)}
+.absolute .playback-panel{padding:16px 20px 12px;background:var(--sheet);border:1px solid var(--edge);border-radius:12px;box-shadow:var(--shadow)}
+.absolute #play{background:var(--pink);color:var(--base);height:44px;width:44px}
+.absolute #play:hover{background:var(--ink)}
+.absolute #waveform i:not(.heard){background:var(--stroke)}
+.absolute :is(#time,#error){color:var(--pink)}
+.absolute .updates{padding-top:0}
+.absolute .page-heading{padding-block:clamp(42px,5vw,76px)}
+.absolute .page-heading .section-top{margin:0 auto;flex-direction:column;align-items:flex-start;gap:20px}
+.absolute .page-heading .section-top a{color:var(--button)}
+.absolute .changes .page-heading p{max-width:min(54%,650px)}
+.absolute .release:first-of-type{border-top:none}
+.absolute .changes-grid .release-image{background:var(--panel)}
+.absolute .catalog-empty{background:var(--panel);border-color:var(--line)}
+.absolute .support-stage{flex:1;display:grid;align-content:center;border-bottom:0}
+.absolute .support-stage:before{opacity:.64}
+.absolute .support-stage:after{opacity:.3}
+.absolute .giving{min-width:0}
+.absolute .giving .pledge{background:var(--sheet);border:1px solid var(--edge);border-radius:12px;box-shadow:var(--shadow)}
+.absolute .pledge:before{display:none}
+.absolute .pledge :is(.methods,.wallet,.sumLine,.sumLine div,#copy){background:var(--panel);border-radius:7px;border-color:var(--line)}
+.absolute .pledge .methods button[aria-pressed=true]{background:var(--sheet);box-shadow:0 0 0 1px var(--stroke)}
+.absolute .pledge .sumLine:focus-within{border-color:var(--pink)}
+.absolute .pledge .sumLine [aria-pressed=true]{background:var(--pink);color:var(--base);border-radius:5px}
+.absolute :is(.fan,.recordHeart) .heart{fill:var(--base)}
+.absolute .story>div>p{color:var(--sub)}
+@media(max-width:1050px){
+  .absolute .home-hero .actions a{font-size:14px;padding-inline:10px}
+  .absolute .home-hero .giveAction{padding-inline:3px}
+  .absolute .playback-panel{padding:13px 15px 10px}
+}
+@media(max-width:860px){
+  .absolute .support-stage:before{opacity:.35}
+  .absolute .giving article{background:var(--sheet);border:1px solid var(--edge);border-radius:10px;padding:8px 14px}
+  .absolute .giving .starLink{margin-block:0}
+}
+@media(max-width:850px){
+  .absolute .changes .page-heading p{max-width:100%}
+  .absolute .page-heading:before{opacity:.3}
+  .absolute .page-heading:after{opacity:.22}
+  .absolute .page-heading{padding-block:36px}
+  .absolute .page-heading .section-top{gap:12px}
+  .absolute .hero > .wrap:after{background-size:auto 100%;background-position:66% center;opacity:.38}
+  .absolute .hero:after{background-size:0 0,186px auto;background-position:left bottom,right top}
+  .absolute .home-hero:after{background-size:180px auto,186px auto;background-position:left 10px bottom -2px,right top}
+  .absolute .home-hero .intro{padding-block:42px}
+  .absolute .home-hero .platform-files[open]{background:var(--sheet);padding:12px;border-radius:8px}
+}
+@media(max-width:560px){
+  .absolute .home-hero .actions .github{font-size:0;width:42px;gap:0}
+  .absolute .home-hero .actions{gap:6px}
+  .absolute .home-hero .actions a{font-size:13px;padding-inline:8px;gap:5px}
+  .absolute .home-hero .player{margin-top:32px}
+  .absolute .jacket{margin-bottom:24px}
+  .absolute #play{width:37px;height:37px}
+  .absolute .playback-panel{padding:12px}
+  .absolute .home-hero .transport{gap:6px}
+}
