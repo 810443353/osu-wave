@@ -34,6 +34,22 @@ The Windows build is unsigned, the macOS images are not notarized and the Androi
 
 Windows RC7 playing [nuphory — absolute](https://osu.ppy.sh/beatmapsets/2665952#osu/6042751), the HD3 pick from the OWC 2026 Grand Finals. Both tiebreakers are next in the queue. These tracks come from a local osu!lazer library.
 
+### Desktop widgets and local API
+
+Put the current track on your stream, build a taskbar capsule or connect an existing app to osu!wave. **Local API v1** is available in development builds of osu!wave Desktop for Windows and Linux. Widgets communicate directly with the player on the same computer.
+
+![Developers demo showing the current track, playback status, favorite and volume alongside the widget controls](guide/screens/developers-en.png)
+
+**Developers** shows how pressing a button changes the data a widget receives. The website uses sample data. In your app, subscribe over WebSocket for track changes, fetch the cover and follow playback position, duration, mods and speed. A separate control permission lets a widget pause, skip, seek, adjust volume and manage favorites.
+
+![Extensions preview showing the Vinyl widget, layout switcher and ZIP download button](guide/screens/extensions-en.png)
+
+**Try the Extensions examples** · [Vinyl](sdk/widgets/osuwave-vinyl.zip?raw=true) · [Wave](sdk/widgets/osuwave-wave.zip?raw=true) · [Mini player](sdk/widgets/osuwave-mini.zip?raw=true)
+
+**Vinyl** spins the artwork while the track plays. **Wave** shows progress in a compact capsule. **Mini player** puts the cover, playback controls and seek bar together. These examples require a desktop build with **Settings → General → Connections → Local API**. The screenshots show a preview of the website.
+
+Each ZIP includes source code and launch scripts for Node.js 22.12+. [Run a widget](sdk/widgets/readme.md#english) · [Local API and SDK](sdk/README.md) · [Submit an extension for review](extensions/README.md)
+
 ### Playback resource use
 
 One Windows 11 PC with a Core i7-10700F, playing Laur — Sound Chimera. Each measurement covered the process tree for three consecutive 20-second windows.
