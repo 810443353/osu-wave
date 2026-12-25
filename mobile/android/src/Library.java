@@ -133,10 +133,46 @@ public final class Library extends Application {
     }
     List<Track> queue = new ArrayList<>();
     int start;
+    int restorePosMs;
+    boolean restoredPlayback;
     boolean visible;
     boolean busy;
     private final ArrayDeque<Runnable> pendingImports = new ArrayDeque<>();
     String status = "";
+
+    void maybeRestorePlayback(){
+        if(restoredPlayback||player!=null||activeRoom!=null||busy||!visible||home==null||tracks.isEmpty())return;
+        restoredPlayback=true;
+        android.content.SharedPreferences prefs=getSharedPreferences("wave",0);
+        String lastFile=prefs.getString("lastTrackFile","");
+        if(lastFile.isEmpty())return;
+        Track saved=tracks.get(lastFile);
+        if(saved==null)return;
+        int lastPos=Math.max(0,prefs.getInt("lastTrackPosMs",0));
+        String queueRaw=prefs.getString("lastQueueFiles","");
+        List<Track> restored=new ArrayList<>();
+        Set<String> seen=new HashSet<>();
+        if(!queueRaw.isEmpty()){
+            for(String h:queueRaw.split("\n")){
+                if(h.isEmpty()||!seen.add(h))continue;
+                Track item=tracks.get(h);
+                if(item!=null)restored.add(item);
+                if(restored.size()>=200)break;
+            }
+        }
+        int idx=restored.indexOf(saved);
+        if(idx<0){
+            restored.clear();
+            restored.addAll(tracks.values());
+            idx=restored.indexOf(saved);
+            if(idx<0){restored.clear();restored.add(saved);idx=0;}
+        }
+        queue=restored;
+        start=idx;
+        restorePosMs=lastPos;
+        try{home.startForegroundService(new android.content.Intent(home,Player.class).setAction("restore"));}
+        catch(RuntimeException ignored){}
+    }
 
     @Override public void onConfigurationChanged(android.content.res.Configuration config){
         super.onConfigurationChanged(config);
@@ -179,7 +215,57 @@ public final class Library extends Application {
     }
 
     interface Job { long run() throws Exception; }
-    void work(Job job) {
+    Track findBySetId(int setId){
+        if(setId<=0)return null;
+        Track first=index.lookup.get("s"+setId);
+        if(first!=null||!index.lookup.containsKey("s"+setId))return first;
+        for(Track track:tracks.values())if(track.ids.containsKey(setId))return track;
+        return null;
+    }
+
+    void importDownloadedOsz(File file,Map<Integer,Float> ratings,java.util.function.Consumer<Track> done){
+        importDownloadedOsz(file,0,ratings,done);
+    }
+
+    void importDownloadedOsz(File file,int expected,Map<Integer,Float> ratings,java.util.function.Consumer<Track> done){
+        importSelectedOsz(()->new FileInputStream(file),expected,ratings,track->{
+            file.delete();
+            done.accept(track);
+        });
+    }
+
+    void importSelectedOsz(Source source,int expected,Map<Integer,Float> ratings,java.util.function.Consumer<Track> done){
+        if(busy){done.accept(null);return;}
+        Track[] result=new Track[1];
+        work(()->{
+            ImportReport report=new ImportReport();
+            report.expectedSetId=expected;
+            report.starRatings=ratings;
+            List<Track> songs=archive(source,getCacheDir(),dir,chartArt,report);
+            storeImport(songs,report);
+            for(Track song:songs){
+                if(expected>0&&!song.ids.containsKey(expected))continue;
+                result[0]=tracks.get(song.file);
+                if(result[0]==null||expected>0&&!result[0].ids.containsKey(expected))result[0]=song;
+                break;
+            }
+            return selected;
+        },()->{
+            Track song=result[0];
+            done.accept(song!=null&&tracks.containsKey(song.file)?song:null);
+        });
+    }
+
+    void playWithRatings(Track song,Map<Integer,Float> ratings,Runnable ready){
+        worker.execute(()->{
+            try{Maps.updateRatings(new File(dir,song.file+".hits"),ratings);}
+            catch(IOException ignored){}
+            main.post(ready);
+        });
+    }
+
+    void work(Job job) { work(job,null); }
+    private void work(Job job,Runnable done) {
         if (busy) return;
         busy = true;
         progress = "";
@@ -203,6 +289,7 @@ public final class Library extends Application {
                 status = t(R.string.library_error);
                 if (home != null) home.refresh();
             }); }
+            if(done!=null)main.post(done);
         });
     }
 
@@ -294,6 +381,7 @@ public final class Library extends Application {
                 home.refresh();
                 if (lowSpace) home.toast(t(R.string.low_space_retry));
             }
+            maybeRestorePlayback();
             if (!pendingImports.isEmpty()) pendingImports.removeFirst().run();
         });
     }
@@ -304,9 +392,9 @@ public final class Library extends Application {
         if(busy){pendingImports.addLast(()->addRoomSong(owner,track,stage));return;}
         work(()->{
             try{
-                for(String suffix:new String[]{"",".jpg",".chart",".bg.jpg",".bg.png",".bg.webp"}){
+                for(String suffix:new String[]{"",".jpg",".chart",".hits",".samples",".bg.jpg",".bg.png",".bg.webp"}){
                     File src=new File(stage,hash+suffix),dst=new File(dir,hash+suffix);
-                    if(src.isFile()&&!dst.exists())java.nio.file.Files.move(src.toPath(),dst.toPath());
+                    if((src.isFile()||suffix.equals(".samples")&&src.isDirectory())&&!dst.exists())java.nio.file.Files.move(src.toPath(),dst.toPath());
                 }
                 store(Collections.singletonList(track));
                 return selected;
@@ -742,6 +830,12 @@ public final class Library extends Application {
     }
 
     private void storeImport(List<Track> songs, ImportReport report) throws LowSpace {
+        if(!songs.isEmpty())main.post(()->{
+            if(player==null||player.hits==null||player.track==null)return;
+            for(Track song:songs)if(song.file.equals(player.track.file)){
+                player.refreshHits();break;
+            }
+        });
         skipped += report.skipped;
         if (!songs.isEmpty() || (!report.alreadyLocal && !report.lowSpace && report.skipped==0 && report.playlists.isEmpty())) store(songs);
         if (report.lowSpace) throw new LowSpace();

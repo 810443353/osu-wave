@@ -108,7 +108,9 @@ function stable(root, add, warnings,skipped,skins,index) {
           ...names(get('Artist'),get('Title')||get('TitleUnicode')||name,get('ArtistUnicode'),get('TitleUnicode')),
           mapper:get('Creator'),source:'stable',added,map,
           charts:[{name:get('Version')||'',file:name,mode:Number(get('Mode')||0),
-            ...(Number(get('BeatmapID'))>0?{mapId:Number(get('BeatmapID'))}:{}),...rates.tempo(data),
+            ...(Number(get('BeatmapID'))>0?{mapId:Number(get('BeatmapID'))}:{}),
+            ...(Number(get('WaveStars'))>0?{stars:Math.round(Number(get('WaveStars'))*100)/100}:{}),
+            ...rates.tempo(data),
             ...chartTags([get('Tags'),get('Genre'),get('Language')].join(' '))}]}
         records.push({track,checksum})
         emit({track,checksum})

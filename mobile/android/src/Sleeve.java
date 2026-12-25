@@ -422,12 +422,35 @@ final class Sleeve extends FrameLayout {
         title.setTypeface(face(home,true));top.addView(title,stretch());
         TextView percent=text(home,"",15,PINK);
         top.addView(percent);body.addView(top,-1,dp(home,34));
-        SeekBar volume=level(t(R.string.wave_mix),100,Math.round(p.gain*100),n->{
+        body.addView(text(home,t(R.string.hits_music_volume),14,MUTED),-1,-2);
+        SeekBar volume=level(t(R.string.hits_music_volume),100,Math.round(p.gain*100),n->{
             p.volume(n/100f);percent.setText(n+"%");
             if(home.tablet!=null)home.tablet.sync();
         });
         percent.setText(Math.round(p.gain*100)+"%");
         body.addView(volume,-1,dp(home,46));
+        android.content.SharedPreferences wavePrefs=home.getSharedPreferences("wave",0);
+        LinearLayout hitHead=line(home,false);
+        Switch hitOn=new Switch(home);
+        hitOn.setText(t(R.string.hits_enabled));hitOn.setTextColor(WHITE);hitOn.setTypeface(face(home,true));
+        hitOn.setChecked(wavePrefs.getBoolean("hitsEnabled",true));
+        hitOn.setOnCheckedChangeListener((b,on)->{
+            wavePrefs.edit().putBoolean("hitsEnabled",on).apply();
+            p.refreshHits();
+        });
+        hitHead.addView(hitOn,stretch());
+        int hitLevel=Math.max(0,Math.min(200,Math.round(wavePrefs.getFloat("hitsVolume",.5f)*100)));
+        TextView hitPct=text(home,hitLevel+"%",15,PINK);
+        hitHead.addView(hitPct);
+        body.addView(hitHead,-1,dp(home,44));
+        SeekBar hitBar=level(t(R.string.hits_volume),200,hitLevel,n->{
+            wavePrefs.edit().putFloat("hitsVolume",n/100f).apply();
+            p.setHitsVolume(n/100f);
+            hitPct.setText(n+"%");
+        });
+        body.addView(hitBar,-1,dp(home,46));
+        TextView hitMore=home.button(t(R.string.hits_more),()->{sheet.dismiss();HitDialog.show(home);});
+        body.addView(hitMore,-1,-2);
         View divider=new View(home);divider.setBackgroundColor(0x20ffffff);body.addView(divider,-1,1);
         TextView heading=text(home,t(R.string.eq_title),16,WHITE);
         heading.setTypeface(face(home,true));heading.setGravity(Gravity.CENTER_VERTICAL);body.addView(heading,-1,dp(home,48));
@@ -546,10 +569,11 @@ final class Sleeve extends FrameLayout {
         icon(head,R.drawable.glyph_dots,R.string.pc_more,()->{
             if(p.guest!=null){home.openRoom();return;}
             Maps.Track selected=p.track;
-            java.util.List<String> actions=new java.util.ArrayList<>(java.util.Arrays.asList(t(R.string.add_to),t(R.string.wave_mods),t(R.string.wave_mix)));
+            java.util.List<String> actions=new java.util.ArrayList<>(java.util.Arrays.asList(t(R.string.add_to),t(R.string.wave_mods),t(R.string.wave_mix),t(R.string.hits_title)));
             if(home.backgroundFor(selected)!=null)actions.add(t(R.string.bg_save));
             WaveUI.choices(home,t(R.string.pc_more),actions,i->{
-                if(i==3){home.saveBackground(selected);return;}
+                if(i==3){HitDialog.show(home);return;}
+                if(i==4){home.saveBackground(selected);return;}
                 if(i==0){if(p.track!=null)home.editList(p.track,p.track);return;}
                 tools(p,i==1?1:0,i==1?R.string.wave_mods:R.string.wave_mix);
             });

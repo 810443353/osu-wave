@@ -61,7 +61,7 @@ function mapEntries(row,audio,cover){
         section=s
         if(['[Metadata]','[Difficulty]','[TimingPoints]','[HitObjects]'].includes(section))lines.push(s)
         if(section==='[Metadata]'&&cover)lines.splice(-1,0,'[Events]','0,0,"'+cover+'",0,0')
-      }else if(section==='[General]'&&/^Mode:\s*\d$/.test(s)||
+      }else if(section==='[General]'&&/^Mode:\s*\d$|^SampleSet:\s*\w+$/i.test(s)||
                section==='[Metadata]'&&/^(Title(Unicode)?|Artist(Unicode)?|Creator|Version|Beatmap(Set)?ID):/.test(s)||
                section==='[Difficulty]'&&/^\w+:\s*[\d.]+$/.test(s)||
                (section==='[TimingPoints]'||section==='[HitObjects]')&&/^-?\d/.test(s))lines.push(s)

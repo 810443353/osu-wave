@@ -130,6 +130,7 @@ final class TabletPlayer extends FrameLayout {
             rates.addView(speed,new LinearLayout.LayoutParams(0,px(40),tag.equals("1×")?1.25f:1));
         }
         tools.addView(rates,px(Math.max(144,Math.min(206,width*6/10-46))),px(40));
+        tools.addView(icon(R.drawable.wave_disc,20,R.string.hits_title,()->HitDialog.show(h)),px(42),px(44));
         tools.addView(icon(R.drawable.glyph_headphones,19,R.string.wave_mix,()->run(p->h.sleeve.tools(p,0,R.string.wave_mix))),px(43),px(44));
         volume=new SeekBar(h);volume.setMax(100);volume.setProgressTintList(ColorStateList.valueOf(PINK));
         volume.setThumbTintList(ColorStateList.valueOf(WHITE));

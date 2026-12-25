@@ -41,7 +41,8 @@
 #exportBottom{flex-wrap:wrap;justify-content:flex-end;gap:8px}
 #exportSummary{flex:1 0 145px}
 #exportBottom button{gap:7px;padding-inline:12px}
-#exportSave{background:#ffffff0b;border:1px solid var(--line)}
+#exportSave,#exportPc{background:#ffffff0b;border:1px solid var(--line)}
+#exportPc svg{width:16px}
 #exportSend svg{width:17px}
 
 #exportRows .exportArt{width:37px;height:37px;display:grid;place-items:center;flex:none;border-radius:6px;overflow:hidden;background:var(--base);color:var(--muted)}

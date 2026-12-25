@@ -82,7 +82,7 @@ function parse(text){
 }
 // Resolve skins in the main process. The renderer can only select a name
 // returned by the last discovery, never supply a directory or a sample path.
-async function installed(roots,lazer=[]){
+async function installed(roots,lazer=[],extraSkins=null){
   const index=require('./skin-index.cjs')
   const found=new Map(),seen=new Set()
   for(const root of roots){
@@ -107,6 +107,11 @@ async function installed(roots,lazer=[]){
     if(!files.size)continue
     const name=index.unique(item.name,found)
     found.set(name,files)
+  }
+  if(extraSkins instanceof Map)for(const [name,files] of extraSkins){
+    if(found.has(name)||!files?.size)continue
+    const filtered=new Map([...files].filter(([key])=>index.sample.test(key)))
+    if(filtered.size)found.set(name,filtered)
   }
   return found
 }

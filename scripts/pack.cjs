@@ -71,19 +71,20 @@ for(const file of ['LICENSE','README.md','README.ru.md'])
   copy(file,join(app,file))
 copy('src/assets/owc',join(app,'src/assets/owc'))
 const files=[
-  'phone-export.cjs','phone-export.js','phone-export.css','connect-view.js','connect-peer.js','play-order.js','queue.js','queue.css','backup.cjs','audio-output.js','playback.js','playback.css',
+  'phone-export.cjs','pc-export.cjs','phone-export.js','phone-export.css','connect-view.js','connect-peer.js','play-order.js','queue.js','queue.css','backup.cjs','audio-output.js','playback.js','playback.css',
   'chart-tags.cjs','media-index.cjs','filters.js','filters.css','mode-scenes.js','library-modes.js','library-modes.css','assets/catch-girl.png','sources.cjs','sources.js',
   'sound.js','pitch.js','decks.js','skin-index.cjs','skin-cursor.cjs','system-cursor.cjs','cursor.js','cursor.css','tempo-index.cjs',
-  'lyrics-file.cjs','lyrics-online.cjs','lyrics.js','lyrics-view.js','title-lookup.cjs','startup.cjs','hitsounds.cjs','hit-player.js','transfer.js','transfer-view.js',
+  'lyrics-file.cjs','lyrics-online.cjs','lyrics.js','lyrics-view.js','title-lookup.cjs','startup.cjs','hitsounds.cjs','hit-skins.cjs','hit-player.js','transfer.js','transfer-view.js',
   'cover.cjs','share.cjs','identity.cjs','oauth.cjs','story-files.cjs','storyboard.js','visuals.js','profile.css','theater.js','theater.css',
   'profile.cjs','music.js','recordings.js','listening.js','playlist-art.js','artists.js','shelf.js','shelf.css','wrapped.js','account.js',
   'artist-links.cjs','artist-view.js','artist-view.css','featured.json','popular.json',
   'gallery.cjs','gallery.js','gallery.css','gallery.json',
   'room.css','room.js','room-file.cjs','room-mirror.cjs','room-link.js','room-relay.js','room-view.js',
   'lastfm.cjs','scrobble.js',
-  'i18n.js','shortcuts.js','settings.js','tournaments.js','owc.json','packs.cjs',
+  'i18n.js','shortcuts.js','settings.js','tournaments.js','owc.json','packs.cjs','zip-entries.cjs',
   'main.cjs','local-api.cjs','mini-window.cjs','mini-fullscreen.cjs','preload.cjs','updates.cjs','update-install.cjs','update-worker.cjs','update-signature.cjs','update-key.pem','discord.cjs','scan.cjs','rates.cjs','collections.cjs','library.cjs','watch.cjs','taskbar.cjs',
   'launch.html','launch.js','index.html','ui.js','style.css','vinyl.js','vinyl.css','guide.js','guide.css','themes.js','surface.js','nightcore.js','icons.js',
+  'online-search.cjs','online-search.js','online-search.css',
   'map-store.cjs','map-import.cjs','plasma.cjs','plasma.qml','pill.html','pill.js','pill-preload.cjs','capsule.js',
   'assets/cursor.svg','assets/target.svg','assets/scrub.svg'
 ]

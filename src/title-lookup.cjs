@@ -8,7 +8,7 @@ function create(request=fetch){
   let next=0
   return async function lookup(track,language,target){
     const from=codes.get(language),q=safe(track?.titleUnicode||track?.title)
-    if(!from||!['ru','en','ja'].includes(target)||from===target||!q||Buffer.byteLength(q)>500)return
+    if(!from||!['ru','en','ja','zh'].includes(target)||from===target||!q||Buffer.byteLength(q)>500)return
     const params=new URLSearchParams({q,langpair:from+'|'+target}).toString()
     if(cache.has(params))return cache.get(params)
     if(Date.now()<next)return

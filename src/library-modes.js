@@ -1,10 +1,10 @@
 function bindLibraryModes(){
-  const text=(ru,en,ja)=>language()==='ru'?ru:language()==='ja'?ja:en
+  const text=(ru,en,ja,zh)=>language()==='ru'?ru:language()==='ja'?ja:language()==='zh'?zh:en
   const picker=$('modePicker'),opener=$('modeOpen'),allButton=document.querySelector('[data-filter="Все"]')
   const field=$('filterMode'),buttons=[]
   const names=['osu!','osu!taiko','osu!catch','osu!mania']
-  const allName=()=>text('Все режимы','All modes','すべてのモード')
-  const label=()=>text('Режим игры','Game mode','ゲームモード')
+  const allName=()=>text('Все режимы','All modes','すべてのモード','全部模式')
+  const label=()=>text('Режим игры','Game mode','ゲームモード','游戏模式')
   const grid=picker.querySelector('.modeGrid'),reset=picker.querySelector('[data-mode=""]')
   const girl=new Image()
   // Mode previews are media, separate from window transitions and the UI motion preference.
@@ -35,8 +35,8 @@ function bindLibraryModes(){
       motion.dataset.symbol=symbol
       motion.innerHTML=icon(symbol)
     }
-    motion.title=playing?text('Приостановить анимации режимов','Pause mode previews','モードのプレビューを一時停止'):
-      text('Запустить анимации режимов','Play mode previews','モードのプレビューを再生')
+    motion.title=playing?text('Приостановить анимации режимов','Pause mode previews','モードのプレビューを一時停止','暂停模式预览'):
+      text('Запустить анимации режимов','Play mode previews','モードのプレビューを再生','播放模式预览')
     motion.setAttribute('aria-label',motion.title)
   }
   motion.onclick=()=>{
@@ -89,7 +89,7 @@ function bindLibraryModes(){
     picker.setAttribute('aria-label',label())
     picker.querySelector('strong').textContent=label()
     reset.textContent=allName()
-    $('modeClose').title=text('Закрыть','Close','閉じる')
+    $('modeClose').title=text('Закрыть','Close','閉じる','关闭')
     opener.title=label()+' · '+(names[field.value]||allName())
     opener.setAttribute('aria-label',opener.title)
     opener.classList.toggle('chosen',!!field.value)
@@ -128,33 +128,33 @@ function bindLibraryModes(){
     status.querySelector('strong').textContent=title
     const small=status.querySelector('small')
     small.hidden=!detail;small.textContent=small.title=detail
-    retry.hidden=!failure;retry.textContent=text('Повторить','Retry','再試行')
+    retry.hidden=!failure;retry.textContent=text('Повторить','Retry','再試行','重试')
   }
-  const numbers=(maps,tracks)=>maps.toLocaleString(language())+text(' карт',' maps',' 譜面')+' · '+tracks.toLocaleString(language())+text(' треков',' tracks',' 曲')
+  const numbers=(maps,tracks)=>maps.toLocaleString(language())+text(' карт',' maps',' 譜面',' 张谱面')+' · '+tracks.toLocaleString(language())+text(' треков',' tracks',' 曲',' 首曲目')
   return {close,sync,scanning:()=>scanning,
     begin(action,count){
       scanning=true;failure=''
       status.classList.toggle('first',!count)
       if(!count&&$('list').querySelector('p'))$('list').replaceChildren()
       if(action==='auto')return
-      show(action==='cache'?text('Читаем сохранённую библиотеку','Reading saved library','保存したライブラリを読込中'):
-        action==='versions'||action==='matches'?text('Объединяем версии','Grouping versions','バージョンを整理中'):
-        text('Ищем карты','Looking for beatmaps','譜面を検索中'),count?text('Можно слушать музыку','You can keep listening','再生は続けられます'):'')
+      show(action==='cache'?text('Читаем сохранённую библиотеку','Reading saved library','保存したライブラリを読込中','正在读取已保存的曲库'):
+        action==='versions'||action==='matches'?text('Объединяем версии','Grouping versions','バージョンを整理中','正在合并版本'):
+        text('Ищем карты','Looking for beatmaps','譜面を検索中','正在查找谱面'),count?text('Можно слушать музыку','You can keep listening','再生は続けられます','可继续听歌'):'')
     },
     progress(row){
       if(!scanning)return
       const origin=row.type?'osu!'+row.type:'osu!'
-      show(text('Проверяем ','Scanning ','読込中 ')+origin+(row.sources>1?' · '+row.source+'/'+row.sources:''),numbers(row.maps,row.tracks))
+      show(text('Проверяем ','Scanning ','読込中 ','正在扫描 ')+origin+(row.sources>1?' · '+row.source+'/'+row.sources:''),numbers(row.maps,row.tracks))
     },
     group(result){
       const bad=result.sourceInfo?.find(s=>s.errors)
       failure=bad?.root||result.errors?.[0]||''
-      if(!failure)show(text('Собираем библиотеку','Organizing library','ライブラリを整理中'),numbers((result.sourceInfo||[]).reduce((n,s)=>n+(s.maps||0),0),result.tracks.length))
+      if(!failure)show(text('Собираем библиотеку','Organizing library','ライブラリを整理中','正在整理曲库'),numbers((result.sourceInfo||[]).reduce((n,s)=>n+(s.maps||0),0),result.tracks.length))
     },
     fail(message){failure=message||'osu!'},
     finish(action,count){
       scanning=false
-      if(failure)show(text('Не всё удалось прочитать','Some files could not be read','一部のファイルを読めません'),failure)
+      if(failure)show(text('Не всё удалось прочитать','Some files could not be read','一部のファイルを読めません','部分文件无法读取'),failure)
       else status.hidden=true
       if(!count&&action!=='cache'&&!$('list').hidden&&!$('list').querySelector('p'))render(true)
     }}

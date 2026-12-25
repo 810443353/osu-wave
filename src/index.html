@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' file: wss://0.peerjs.com/peerjs wss://connect.osuwave.app/api/room; img-src https://osu.ppy.sh/wiki/images/shared/news/ file: data: https://assets.ppy.sh https://a.ppy.sh; media-src blob: file: https://b.ppy.sh https://assets.ppy.sh/artists/; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
@@ -55,6 +55,8 @@
   <script defer src="tournaments.js"></script>
   <script defer src="guide.js"></script>
   <script defer src="sources.js"></script>
+  <link rel="stylesheet" href="online-search.css">
+  <script defer src="online-search.js"></script>
   <script defer src="ui.js"></script>
   <script defer src="room.js"></script>
   <script defer src="room-link.js"></script>
@@ -226,6 +228,9 @@
         <div id="originalLine" hidden></div>
         <div id="phoneTransfer" role="status" hidden></div>
         <div class="byline"><button id="artist" disabled>Выберите трек</button><span id="currentVersions"></span></div>
+        <div id="quickHitChartWrap" hidden>
+          <select id="quickHitChart" aria-label="Сложность карты"></select>
+        </div>
       </div>
       <button id="locateTrack" data-icon="locate" title="Показать в библиотеке" hidden></button>
       <button id="saveTrack" data-icon="addTrack" title="В плейлист"></button>
@@ -288,10 +293,11 @@
     </div>
     <nav>
       <button class="active" data-page="Все" data-icon="library">Библиотека</button>
+      <button data-page="discover" data-icon="compass">Обзор</button>
       <button data-page="collections" data-icon="collections">Коллекции</button>
       <button data-page="playlists" data-icon="playlists">Плейлисты</button>
       <button data-page="owc" data-icon="cup">OWC</button>
-      <button id="phoneExport" data-icon="exportPhone" title="Экспорт на телефон" aria-controls="exportDialog" aria-haspopup="dialog"><span>Экспорт</span></button>
+      <button id="phoneExport" data-icon="exportPhone" title="Экспорт" aria-controls="exportDialog" aria-haspopup="dialog"><span>Экспорт</span></button>
     </nav>
     <div id="artistPane" hidden>
       <div id="artistBanner">
@@ -354,6 +360,7 @@
       <select id="mod" aria-label="Мод"></select>
       <button id="onDisk" data-icon="check" title="Только полные треки" aria-pressed="false">На диске</button>
     </div>
+    <div id="discoverPane" hidden></div>
     <div id="landing" hidden></div>
     <div id="list"><p>Читаем карты…</p></div>
   </section>
@@ -379,6 +386,9 @@
     <label><span class="mixDial"><input type="range" min="0" max="100" id="hitDial" value="35" aria-label="Громкость хитсаундов"><output for="hitDial"></output></span>Хитсаунды</label>
   </div>
   <label class="soundRow"><input type="checkbox" id="mixHits">Хитсаунды карты</label>
+  <div id="mixChartRow" hidden>
+    <select id="mixHitChart" aria-label="Сложность карты"></select>
+  </div>
   <button id="mixSettings" data-icon="sliders">Сложность и скин</button>
   <p id="mixHint" hidden>Выберите локальный трек с картой.</p>
 </div>
@@ -462,6 +472,7 @@
       <label>Русский<input id="translationRu" lang="ru" maxlength="240" autocomplete="off"></label>
       <label>English<input id="translationEn" lang="en" maxlength="240" autocomplete="off"></label>
       <label>日本語<input id="translationJa" lang="ja" maxlength="240" autocomplete="off"></label>
+      <label>中文<input id="translationZh" lang="zh" maxlength="240" autocomplete="off"></label>
     </details>
     <p>Меняется только отображение в плеере. Файлы osu! останутся прежними.</p>
     <div class="line"><button type="button" id="clearName">Сбросить</button><button type="submit" class="pink">Сохранить</button></div>
@@ -685,7 +696,7 @@
   <p id="lastPrivacy" hidden>После подключения Last.fm можно отдельно разрешить передачу текущего трека и истории. Уходят только данные прослушивания — исполнитель, название, длительность и время начала. Превью и пути к файлам не передаются.</p>
   <h3>Discord Rich Presence</h3>
   <p>Если включить статус, Discord получит название трека, исполнителя, мод и время воспроизведения. Для карт с публичным ID также передаются ссылки на обложку и карту osu!. Локальные файлы, пути и данные профиля osu! не передаются.</p>
-  <h3>Listen Together</h3>
+  <h3 id="roomPrivacyHeading">Listen Together</h3>
   <p>Для комнат ow2 сервер osu!wave на Vercel получает IP и передаёт зашифрованные команды. В комнатах ow1 используются PeerJS, Google STUN и по выбору ваш TURN. В этом режиме собеседник может видеть ваш IP. До подтверждения собеседники видят ник и ID друг друга. После подтверждения друг видит текущую карту, активный плейлист и добавленные вручную треки. Всю очередь библиотеки можно открыть отдельно. При автозагрузке зеркало видит IP и ID набора карт. Также передаются контрольная сумма записи и команды воспроизведения. Discord получает код только при включённом приглашении.</p>
   <h3>Медиа и карты</h3>
   <p>Поиск текста отправляет название и исполнителя в LRCLIB и, по выбору, Lyrics.ovh. MyMemory получает только название и языки при включённом переводе. Сервисы видят ваш IP. Аудио, пути и вставленный текст остаются на устройстве.</p>
@@ -797,7 +808,7 @@
     </div>
   </div>
   <div id="settingMatches" hidden></div>
-  <label>Язык<select id="lang"><option value="ru">Русский</option><option value="en">English</option><option value="ja">日本語</option></select></label>
+  <label>Язык<select id="lang"><option value="ru">Русский</option><option value="en">English</option><option value="ja">日本語</option><option value="zh">简体中文</option></select></label>
   <div class="tabs"><button class="active" id="lookTab">Общие</button><button id="audioTab">Аудио</button><button id="miniTab">Мини-плеер</button><button id="capsuleTab">Капсула</button><button id="keyTab">Горячие клавиши</button><button id="updateTab">Обновления</button></div>
   <div id="capsulePane" hidden></div>
   <div id="lookPane">
@@ -867,6 +878,11 @@
     <div id="hitOptions" hidden>
       <label>Сложность карты<select id="hitChart"></select></label>
       <label>Скин хитсаундов<select id="hitSkin"><option value="">Встроенные звуки</option></select></label>
+      <div class="hitSkinActions">
+        <button id="importHitOsk" type="button">Импортировать .osk</button>
+        <button id="importHitDir" type="button">Папка скина</button>
+        <button id="removeHitSkin" type="button" hidden>Удалить скин</button>
+      </div>
       <label>Использовать только хитсаунды скина<input id="hitSkinOnly" type="checkbox"></label>
       <label>Связь с музыкой<select id="hitSync">
         <option value="off">Независимо</option>
@@ -954,8 +970,8 @@
 <dialog id="coverView"><button class="exit" data-icon="close" title="Закрыть"></button><img id="wideCover" alt="Фон карты">
   <button id="saveCover" data-icon="down" hidden>Сохранить оригинал</button><span id="coverStatus" role="status" hidden></span></dialog>
 <dialog id="exportDialog" aria-labelledby="exportTitle">
-  <div class="line"><h2 id="exportTitle">Экспорт на телефон</h2><button id="exportClose" data-icon="close" title="Закрыть"></button></div>
-  <p>Перенесите ZIP на телефон и выберите его в импорте osu!wave. Распаковывать не нужно. Если архивов несколько, импортируйте все части вместе.</p>
+  <div class="line"><h2 id="exportTitle">Экспорт</h2><button id="exportClose" data-icon="close" title="Закрыть"></button></div>
+  <p>Сохраните переносимую папку для ПК без osu! (аудио, обложки, карты, хитсаунды и скины) или ZIP для телефона.</p>
   <div id="exportPick">
     <div class="line" id="exportTabs">
       <button id="exportSongs" data-icon="library">Все треки</button>
@@ -969,6 +985,7 @@
   <div id="exportBottom" class="line">
     <div id="exportSummary" role="status"></div>
     <button id="exportCancel" hidden>Отмена</button>
+    <button id="exportPc" data-icon="library">Папка для ПК</button>
     <button id="exportSave">Сохранить ZIP</button>
     <button class="pink" id="exportSend" data-icon="phone">Отправить на телефон</button>
     <button class="pink" id="exportShow" hidden>Показать в папке</button>
@@ -1083,6 +1100,7 @@
   <p>Плейлисты, избранное, история, очередь, обложки и настройки в одном файле. Музыка, логины и пути к папкам не переносятся.</p>
   <div class="actions">
     <button id="dataExport" data-icon="down">Экспорт</button>
+    <button id="transferExportPc" data-icon="library">Папка для ПК</button>
     <button id="dataImport" data-icon="folder">Импорт</button>
     <button id="dataRestore" hidden>Предыдущая копия</button>
     <button id="dataLegacy" hidden>Копия до v2.0</button>
@@ -1159,7 +1177,7 @@
   <div id="foundSources" hidden></div>
   <p id="folderNotice" role="status" hidden></p>
   <div id="roots"></div>
-  <div class="line"><button id="add" class="pink">Добавить папку</button><button id="rescan" data-icon="refresh">Обновить вручную</button></div>
+  <div class="line"><button id="add" class="pink">Добавить папку</button><button id="rescan" data-icon="refresh">Обновить вручную</button><button id="foldersExportPc" data-icon="down">Папка для ПК</button></div>
   <h3>Язык треков</h3>
   <label>Названия треков<select id="titleMode">
     <option value="map">Из карты</option>
@@ -1169,7 +1187,7 @@
   <div id="languageRules" hidden>
     <label>Показывать<select id="translationTarget">
       <option value="">Латиница из карты</option>
-      <option value="ru">Русский</option><option value="en">English</option><option value="ja">日本語</option>
+      <option value="ru">Русский</option><option value="en">English</option><option value="ja">日本語</option><option value="zh">中文</option>
     </select></label>
     <p>Выберите исходные языки. Если перевода в локальном словаре нет, останется оригинал.</p>
     <div id="spellingLanguages"></div>

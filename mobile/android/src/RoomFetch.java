@@ -106,6 +106,7 @@ final class RoomFetch {
     }
     static void discard(File stage,String hash){
         for(String suffix:new String[]{"",".jpg",".chart",".bg.jpg",".bg.png",".bg.webp"})new File(stage,hash+suffix).delete();
+        Maps.clearHits(stage,hash);
         stage.delete();
     }
 }

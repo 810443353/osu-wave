@@ -304,6 +304,36 @@ async function run(){
     await win.loadFile(path.join(source,'index.html'))
     await until("typeof current!=='undefined'&&!busy&&audio.readyState>=1&&rows.children.length>0")
   }
+  if(process.argv.includes('--discover')){
+    const {normalizeSet}=require(path.join(source,'online-search.cjs'))
+    const items=[1,9001].map(id=>normalizeSet({id,title:'Demo',artist:'Test',creator:'Mapper',
+      ranked:1,bpm:160,beatmaps:[{mode_int:0,difficulty_rating:5,total_length:120}]}))
+    ipcMain.handle('online-search',()=>({items,amount:24,offset:0,hasMore:false}))
+    ipcMain.handle('online-download',(_,setId)=>{
+      tracks.push({...tracks[1],setId,mapId:setId,audio:tracks[1].audio.split('#')[0]+'#'+setId})
+      setTimeout(()=>wc.send('action','sync'),100)
+      return {ok:true,state:'added',setId}
+    })
+    ipcMain.handle('import-osz-direct',()=>({ok:true,results:[{setId:1}]}))
+    win.setContentSize(820,640)
+    await load()
+    await js("document.querySelector('[data-page=discover]').click()")
+    await until("document.querySelectorAll('.discoverCard').length===2")
+    for(const lang of ['ru','ja','en','zh']){
+      await js("$('lang').value='"+lang+"';$('lang').onchange()")
+      assert.ok(await js("$('discoverPane').scrollWidth<=$('discoverPane').clientWidth&&$('landing').hidden&&$('list').hidden"))
+    }
+    assert.ok(await js("document.querySelector('.discoverCard').textContent.includes('已在曲库')"))
+    await js("document.querySelector('.discoverCard:last-child .pink').click()")
+    await until("current?.setId===9001&&!audio.paused")
+    await js("document.querySelector('#discoverPane .discoverBar button:last-child').click()")
+    await until("current?.setId===1&&!audio.paused")
+    await js("document.querySelector('nav button').click()")
+    assert.ok(await js("$('discoverPane').hidden&&!$('list').hidden"))
+    assert.deepEqual(errors,[])
+    console.log('PASS discover: narrow layout, languages, sync playback, existing import and navigation')
+    return
+  }
   if(benchmark){
     await require('./performance.cjs')({app,js,win,load,delay,started,prepared,
       source:benchScan?'scan':benchCache?'cache':'demo',count:tracks.length})

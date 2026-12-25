@@ -20,6 +20,15 @@ public final class Home extends Activity {
     static final int PINK=0xffff80ab, WHITE=0xfffaf8fa, MUTED=0xffb1acbb, PANEL=0xff202024;
     private static final int FULL=-1, WRAP=-2;
     private Library app;
+    DiscoverDialog discover;
+    DiscoverDialog.State discoverState;
+    HistoryDialog history;
+    private void discover(){
+        if(discover==null)discover=new DiscoverDialog(this);
+    }
+    private void history(){
+        if(history==null)history=new HistoryDialog(this);
+    }
     WaveConnect connect;
     Appearance appearance;
     Room room;
@@ -589,10 +598,16 @@ public final class Home extends Activity {
         footer.addView(button(t(R.string.playlists),this::chooseList),stretch());
         overlay = button("",this::settings);
         footer.addView(button(t(R.string.from_pc),()->connect.open("")),stretch());
+        footer.addView(button(t(R.string.discover),this::discover),stretch());
+        footer.addView(button(t(R.string.history_title),this::history),stretch());
         footer.setPadding(0,wide?0:dp(this,5),0,0);
-        int[] navIcons={R.drawable.glyph_library,R.drawable.glyph_playlists,R.drawable.glyph_pc};
+        int[] navIcons={R.drawable.glyph_library,R.drawable.glyph_playlists,R.drawable.glyph_pc,R.drawable.wave_discover,R.drawable.wave_history};
         for(int i=0;i<navIcons.length;i++){
             TextView link=(TextView)footer.getChildAt(i);
+            link.setSingleLine(false);
+            link.setMaxLines(2);
+            link.setEllipsize(null);
+            link.setContentDescription(link.getText());
             android.graphics.drawable.Drawable icon=getDrawable(navIcons[i]).mutate();
             icon.setTint(i==0?PINK:MUTED);link.setTextColor(i==0?PINK:MUTED);icon.setBounds(0,0,dp(this,21),dp(this,21));
             link.setTextSize(11);link.setAutoSizeTextTypeUniformWithConfiguration(9,11,1,android.util.TypedValue.COMPLEX_UNIT_SP);link.setCompoundDrawables(null,icon,null,null);
@@ -602,7 +617,7 @@ public final class Home extends Activity {
                 link.setAutoSizeTextTypeUniformWithConfiguration(9,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);
                 if(config.screenWidthDp>=980){
                     icon.setBounds(0,0,dp(this,16),dp(this,16));link.setCompoundDrawables(icon,null,null,null);
-                }else link.setCompoundDrawables(null,null,null,null);
+                }else link.setCompoundDrawables(null,icon,null,null);
                 link.setPadding(dp(this,4),0,dp(this,4),0);
             }
         }
@@ -852,6 +867,7 @@ public final class Home extends Activity {
         if(app.loginMessage!=null){loginStatus(app.loginMessage);app.loginMessage=null;}
         if (app.player != null) app.player.overlay();
         refresh();
+        app.maybeRestorePlayback();
     }
     @Override protected void onResume() {
         super.onResume();
@@ -881,6 +897,8 @@ public final class Home extends Activity {
         return connect;
     }
     @Override protected void onDestroy() {
+        if(discover!=null)discover.dialog.dismiss();
+        if(history!=null)history.dialog.dismiss();
         if(mapBrowser!=null)mapBrowser.dismiss();
         if(tablet!=null)tablet.destroy();
         if(gallery!=null)gallery.dismiss();
@@ -901,6 +919,7 @@ public final class Home extends Activity {
         super.onDestroy();
     }
     @Override protected void onStop() {
+        if(discover!=null)discover.stopSample();
 
         accountRequest++;clock.removeCallbacks(checkAccount);
         if(connect!=null)connect.visible(false);
@@ -911,7 +930,10 @@ public final class Home extends Activity {
             app.visible = false;
             if (room!=null) room.visibility(false);
             app.home = null;
-            if (app.player != null) app.player.overlay();
+            if (app.player != null) {
+                app.player.savePlaybackState();
+                app.player.overlay();
+            }
         }
         super.onStop();
     }
@@ -1165,12 +1187,21 @@ public final class Home extends Activity {
     void imports() {
         if(app.busy)return;
         resetFilters();
-        WaveUI.options(this,t(R.string.copy_music),Arrays.asList(t(R.string.import_files),t(R.string.import_dir),t(R.string.osz_site)),
-            i->{if(i==2)officialMap(0);else pickMaps(i==1);},0,-1,
-            new int[]{R.drawable.glyph_import,R.drawable.glyph_folder,R.drawable.glyph_library});
+        WaveUI.options(this,t(R.string.copy_music),Arrays.asList(t(R.string.import_files),t(R.string.import_dir),t(R.string.osz_site),t(R.string.discover_search)),
+            i->{if(i==3)discover();else if(i==2)officialMap(0);else pickMaps(i==1);},0,-1,
+            new int[]{R.drawable.glyph_import,R.drawable.glyph_folder,R.drawable.glyph_library,R.drawable.wave_discover});
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
+        if(request==DiscoverDialog.PICK){
+            if(discover!=null)discover.picked(result==RESULT_OK&&data!=null?data.getData():null);
+            return;
+        }
+        if(request==HitDialog.PICK){
+            if(result==RESULT_OK&&data!=null&&data.getData()!=null)HitDialog.install(this,data.getData());
+            else HitDialog.show(this);
+            return;
+        }
         if(request==76){
             String key=pendingBackground;pendingBackground=null;
             if(result!=RESULT_OK||data==null||data.getData()==null)return;

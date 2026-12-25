@@ -40,7 +40,7 @@ function createTransfer(music,shortcuts,sound,capsule){
       try{key=JSON.parse(raw)}catch{return []}
       if(!Array.isArray(key)||!/^set:\d+$|^artist:\d+$/.test(key[0]))return []
       const translations={}
-      for(const code of ['ru','en','ja']){
+      for(const code of ['ru','en','ja','zh']){
         const text=safe(value.translations?.[code],240)
         if(text)translations[code]=text
       }

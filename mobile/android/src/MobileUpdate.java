@@ -24,10 +24,10 @@ final class MobileUpdate {
         return build > current ? new MobileUpdate(build,m.group(1),tag) : null;
     }
 
-    String url() { return "https://github.com/tohrumeow/osu-wave/releases/download/"+tag+"/"+name; }
+    String url() { return "https://github.com/810443353/osu-wave/releases/download/"+tag+"/"+name; }
 
     static MobileUpdate check(int current) throws Exception {
-        URL url = new URL("https://api.github.com/repos/tohrumeow/osu-wave/releases?per_page=20");
+        URL url = new URL("https://api.github.com/repos/810443353/osu-wave/releases?per_page=20");
         HttpURLConnection conn = (HttpURLConnection)url.openConnection();
         conn.setConnectTimeout(6000);
         conn.setReadTimeout(8000);

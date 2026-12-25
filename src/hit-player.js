@@ -1,11 +1,28 @@
 // An independent, optional percussion bus following the transport's source time.
 function createHitPlayer(audio,effects,setMusicLevel){
   const enabled=$('hits'),volume=$('hitVolume'),chart=$('hitChart')
+  const quickChart=$('quickHitChart'),quickWrap=$('quickHitChartWrap')
+  const mixChart=$('mixHitChart'),mixChartRow=$('mixChartRow')
+  const chartMirrors=[quickChart,mixChart].filter(Boolean)
+  function syncChartMirrors(show){
+    for(const mirror of chartMirrors){
+      mirror.replaceChildren()
+      for(const option of chart.options)mirror.add(new Option(option.text,option.value))
+      mirror.selectedIndex=chart.selectedIndex
+      mirror.title=chart.title
+      mirror.disabled=chart.disabled
+    }
+    if(quickWrap)quickWrap.hidden=!show
+    if(mixChartRow)mixChartRow.hidden=!show
+  }
   const voices=sound.percussion()
   const fallback=new Map()
   let choices=new Map()
   try{choices=new Map(JSON.parse(localStorage.waveHitChoices||'[]').slice(-1500))}catch{}
   const skin=$('hitSkin'),only=$('hitSkinOnly'),link=$('hitSync')
+  const importOsk=$('importHitOsk'),importDir=$('importHitDir'),removeSkin=$('removeHitSkin')
+  const actions=[importOsk,importDir,removeSkin]
+  for(const button of actions)button.disabled=!player.manageHitSkin
   only.checked=localStorage.waveHitSkinOnly==='on'
   link.value=['linked','relative'].includes(localStorage.waveHitSync)?localStorage.waveHitSync:'off'
   let offset=Number(localStorage.waveHitOffset)
@@ -36,8 +53,16 @@ function createHitPlayer(audio,effects,setMusicLevel){
       const updated=charts.findIndex(c=>c.mapId>0&&c.mapId===saved.mapId&&c.mode===saved.mode)
       if(updated>=0)return updated
     }
-    const requested=song.ref?.mapId||song.mapId
-    return Math.max(0,charts.findIndex(c=>c.mapId>0&&c.mapId===requested))
+    if(song.ref?.mapId>0){
+      const pinned=charts.findIndex(c=>c.mapId>0&&c.mapId===song.ref.mapId)
+      if(pinned>=0)return pinned
+    }
+    let best=-1,bestStars=0
+    charts.forEach((c,i)=>{
+      if(Number.isFinite(c.stars)&&c.stars>bestStars){bestStars=c.stars;best=i}
+    })
+    if(best>=0)return best
+    return Math.max(0,charts.findIndex(c=>c.mapId>0&&c.mapId===song.mapId))
   }
   let skins,catalogRevision=0
   async function loadSkins(){
@@ -45,8 +70,10 @@ function createHitPlayer(audio,effects,setMusicLevel){
     const names=await player.hitSkins().catch(()=>[])
     if(token!==catalogRevision)return
     skin.options.length=1
-    for(const name of names)skin.add(new Option(name.startsWith('lazer · ')?name:'stable · '+name,name))
-    if(names.includes(localStorage.waveHitSkin))skin.value=localStorage.waveHitSkin
+    for(const name of names)skin.add(new Option(/^(?:lazer|osu!|imported) · /.test(name)?name:'stable · '+name,name))
+    const saved=localStorage.getItem('waveHitSkin'),legacy='osu! · Classic (Legacy)'
+    skin.value=saved!==null&&names.includes(saved)?saved:saved===null&&names.includes(legacy)?legacy:''
+    removeSkin.hidden=!skin.value.startsWith('imported · ')
     skin.disabled=!names.length
   }
   enabled.checked=localStorage.waveHits==='on'
@@ -162,7 +189,7 @@ function createHitPlayer(audio,effects,setMusicLevel){
     data=null
     loaded=false
     $('hitOptions').hidden=!enabled.checked
-    if(!enabled.checked)return
+    if(!enabled.checked){syncChartMirrors(false);return}
     chart.replaceChildren()
     const charts=song?.map&&song.audio?.startsWith('file:')?song.charts||[]:[]
     const modes=['osu!','taiko','catch','mania']
@@ -178,10 +205,11 @@ function createHitPlayer(audio,effects,setMusicLevel){
     $('mixHint').hidden=!!charts.length
     const info=$('hitInfo')
     info.textContent=charts.length?'…':tr('Выберите локальный трек с картой.')
-    if(!charts.length)return
+    skins??=loadSkins()
+    if(!charts.length){syncChartMirrors(false);return skins}
     chart.selectedIndex=selectedChart(charts)
     chart.title=chart.selectedOptions[0].text
-    skins??=loadSkins()
+    syncChartMirrors(true)
     await skins
     if(id!==revision)return
     const result=await player.hits(song.audio,chart.selectedIndex,skin.value,only.checked,charts[chart.selectedIndex].file).catch(()=>null)
@@ -194,9 +222,33 @@ function createHitPlayer(audio,effects,setMusicLevel){
     sync()
   }
   skin.onchange=()=>{
+    removeSkin.hidden=!skin.value.startsWith('imported · ')
     localStorage.waveHitSkin=skin.value
     refresh()
   }
+  async function manage(action){
+    const remove=action==='remove',info=$('hitInfo')
+    if(!player.manageHitSkin||remove&&!skin.value.startsWith('imported · '))return
+    for(const button of actions)button.disabled=true
+    try{
+      const res=await player.manageHitSkin(action,remove?skin.value:undefined).catch(()=>null)
+      if(res?.canceled)return
+      if(!res?.ok){
+        info.textContent=tr(remove?'Не удалось удалить скин.':res?.error==='empty'?
+          'В скине не найдены хитсаунды.':'Не удалось импортировать скин.')
+        return
+      }
+      if(remove)localStorage.removeItem('waveHitSkin')
+      else localStorage.waveHitSkin=res.name
+      skins=null
+      catalogRevision++
+      await refresh()
+      if(!remove&&!song?.audio)info.textContent=tr('Скин хитсаундов импортирован.')
+    }finally{for(const button of actions)button.disabled=false}
+  }
+  importOsk.onclick=()=>manage('import-osk')
+  importDir.onclick=()=>manage('import-dir')
+  removeSkin.onclick=()=>manage('remove')
   only.onchange=()=>{
     localStorage.waveHitSkinOnly=only.checked?'on':'off'
     refresh()
@@ -210,6 +262,11 @@ function createHitPlayer(audio,effects,setMusicLevel){
     if(choices.size>1500)choices.delete(choices.keys().next().value)
     try{localStorage.waveHitChoices=JSON.stringify([...choices])}catch{}
     refresh()
+  }
+  for(const mirror of chartMirrors)mirror.onchange=()=>{
+    if(mirror.selectedIndex<0||mirror.selectedIndex>=chart.options.length)return
+    chart.selectedIndex=mirror.selectedIndex
+    chart.onchange()
   }
   volume.oninput=()=>{
     if(link.value==='linked')return setMusicLevel(+volume.value)

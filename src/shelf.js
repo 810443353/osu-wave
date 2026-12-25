@@ -7,7 +7,7 @@ const shelf=(()=>{
   let selected,adding,editing,snapshot,confirmDelete=false,localOnly=false,scroll=0
   let collections=[],collectionSearch='',collectionsLoaded=false
   let art,replacing,artistView
-  const group=()=>['owc','profile','playlists','collections','artist'].includes(filter)?filter:'Все'
+  const group=()=>['discover','owc','profile','playlists','collections','artist'].includes(filter)?filter:'Все'
   const personal=()=>filter==='playlists'&&!!selected&&!selected.mix
   const mixes=[
     ['frequent','Часто слушаю','headphones','После первых прослушиваний'],
@@ -374,13 +374,15 @@ const shelf=(()=>{
     $('albumEdition').hidden=true
     $('profileMenu').classList.toggle('active',page==='profile')
     for(const b of document.querySelectorAll('#sources [data-filter]'))b.classList.toggle('active',b.dataset.filter===filter)
-    $('landing').hidden=!landing
+    const discover=page==='discover'
+    $('discoverPane').hidden=!discover
+    $('landing').hidden=discover||!landing
     $('list').hidden=landing
     // Alternate animations on navigation only. Filtering, scrolling and
     // background library updates must not replay the transition.
     const key=[filter,!!selected,selected?.tab,!!selected?.record].join('/')
     if(key!==pageKey){
-      const panel=$(landing?'landing':'list')
+      const panel=$(discover?'discoverPane':landing?'landing':'list')
       panel.dataset.slide=panel.dataset.slide==='a'?'b':'a'
       pageKey=key
     }
@@ -415,6 +417,10 @@ const shelf=(()=>{
     else if(selected)heading=personal()||page==='artist'?selected.name:tr(selected.name)
     $('libraryTitle').textContent=heading
     $('libraryTitle').title=$('libraryTitle').textContent
+    if(discover){
+      onlineSearch.show()
+      return true
+    }
     if(landing){
       const root=$('landing')
       const y=preserve?root.scrollTop:0

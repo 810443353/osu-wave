@@ -354,7 +354,8 @@ function deviceRule(s,ip,interfaces){
   if(offset<=0||offset>=2**(32-Number(bits))-1)return
   return 'rule family="ipv4" source address="'+ip+'/32" destination address="'+s.host+'/32" port port="'+s.port+'" protocol="tcp" accept'
 }
-async function rememberLan(s,current,store,ru){
+async function rememberLan(s,current,store,lang){
+  const ru=lang==='ru',zh=lang==='zh'
   const remove=!!s.grant
   const ip=s.grant?.ip||s.device
   const zone=s.grant?.zone||s.zone
@@ -367,11 +368,12 @@ async function rememberLan(s,current,store,ru){
   try{
     const {response}=await require('electron').dialog.showMessageBox({
       type:'question',title:'osu!wave Connect',defaultId:0,cancelId:0,
-      buttons:ru?['Отмена',remove?'Удалить':'Разрешить']:['Cancel',remove?'Remove':'Allow'],
-      message:remove?(ru?'Удалить постоянное правило?':'Remove the permanent rule?'):
-        (ru?'Разрешить повторное подключение с этого IP?':'Allow future connections from this IP?'),
+      buttons:zh?['取消',remove?'删除':'允许']:ru?['Отмена',remove?'Удалить':'Разрешить']:['Cancel',remove?'Remove':'Allow'],
+      message:remove?(zh?'删除永久规则？':ru?'Удалить постоянное правило?':'Remove the permanent rule?'):
+        (zh?'今后允许此 IP 地址再次连接？':ru?'Разрешить повторное подключение с этого IP?':'Allow future connections from this IP?'),
       detail:ip+'/32 → '+s.host+':'+s.port+' (TCP, '+zone+')\n\n'+
-        (ru?'Правило firewalld действует до удаления, даже после выхода или удаления привязки. Адрес может перейти другому устройству. Для доступа к музыке нужен ключ. Удалите правило здесь перед отвязкой.':
+        (zh?'即使退出播放器或取消配对，此 firewalld 规则也会持续生效，直到手动删除。该 IP 地址可能会分配给其他设备。访问音乐仍需密钥。请在取消配对前在此删除规则。':
+        ru?'Правило firewalld действует до удаления, даже после выхода или удаления привязки. Адрес может перейти другому устройству. Для доступа к музыке нужен ключ. Удалите правило здесь перед отвязкой.':
         'This firewalld rule persists even after quitting or unpairing. The IP may be reassigned. Music still requires authentication. Remove the rule here before unpairing.')
     })
     if(response!==1||!valid())return
@@ -421,7 +423,8 @@ async function lanState(s,plan){
   s.home=runtime&&permanent?'saved':runtime||permanent?'partial':'off'
   return {runtime,permanent}
 }
-async function allowLan(s,current,ru,remove){
+async function allowLan(s,current,lang,remove){
+  const ru=lang==='ru',zh=lang==='zh'
   const plan=lanPermit(s)
   if(!plan||s.asking||!current())return
   s.asking=true
@@ -430,10 +433,11 @@ async function allowLan(s,current,ru,remove){
     const target=plan.subnet+' → '+s.host+':'+s.port+' (TCP, '+s.zone+')'
     const {response}=await require('electron').dialog.showMessageBox({
       type:'question',title:'osu!wave Connect',defaultId:0,cancelId:0,
-      buttons:ru?['Отмена',remove?'Удалить':'Разрешить постоянно']:['Cancel',remove?'Remove':'Always allow'],
-      message:remove?(ru?'Удалить правило домашней сети?':'Remove home network rule?'):
-        (ru?'Разрешить Connect в домашней сети?':'Allow Connect on your home network?'),
-      detail:target+'\n\n'+(remove?(ru?'Это не удалит ключ привязки.':'Your saved pairing will remain.'):
+      buttons:zh?['取消',remove?'删除':'始终允许']:ru?['Отмена',remove?'Удалить':'Разрешить постоянно']:['Cancel',remove?'Remove':'Always allow'],
+      message:remove?(zh?'删除家庭网络规则？':ru?'Удалить правило домашней сети?':'Remove home network rule?'):
+        (zh?'允许在家庭网络中使用 Connect？':ru?'Разрешить Connect в домашней сети?':'Allow Connect on your home network?'),
+      detail:target+'\n\n'+(remove?(zh?'已保存的配对信息将保留。':ru?'Это не удалит ключ привязки.':'Your saved pairing will remain.'):
+        zh?'此子网内的任何设备都能访问该端口。重启或取消配对后，规则仍然有效，也适用于地址和防火墙区域相同的其他网络。仅在受信任的网络上允许此操作。访问音乐需要密钥或配对码。':
         ru?'Любое устройство в этой подсети сможет обратиться к порту. Правило сохранится после перезагрузки и отвязки, включая сети с теми же адресами и зоной. Разрешайте только в доверенной сети. Для музыки нужен ключ или код.':
         'Any device in this subnet can reach the port. The rule survives restart and unpairing, including other networks with the same addresses and zone. Use only on trusted networks. Music requires a key or code.')
     })
@@ -601,12 +605,12 @@ function desktop(snapshot,mute,store,profile=async()=>0,presence,platform=proces
     }
     if(action==='rememberLan'){
       if(process.platform==='linux'&&s.lanStarted&&s.subnet)
-        await rememberLan(s,()=>active===s&&app.server.listening,store,p?.language==='ru')
+        await rememberLan(s,()=>active===s&&app.server.listening,store,p?.language)
       return {}
     }
     if(action==='allowLan'){
       if(process.platform!=='linux'||!s.lanStarted||!s.subnet)return {}
-      await allowLan(s,()=>active===s&&app.server.listening,p?.language==='ru',p?.remove===true)
+      await allowLan(s,()=>active===s&&app.server.listening,p?.language,p?.remove===true)
       return {}
     }
     if(action==='phoneCovers')return app.device.covers(p.version,p.ids)

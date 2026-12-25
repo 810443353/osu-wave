@@ -6,6 +6,17 @@ module.exports=function buildVorbis(tmp,run,sdk){
   const installed=ndks&&fs.existsSync(ndks)?fs.readdirSync(ndks).filter(n=>/^\d+\./.test(n)).sort((a,b)=>b.localeCompare(a,'en',{numeric:true})): []
   const ndk=root||(fs.existsSync(local)?local:installed.length?path.join(ndks,installed[0]):null)
   if(!ndk){
+    const prebuilt=path.resolve('../../.mobile-tools/vorbis-prebuilt')
+    if(fs.existsSync(path.join(prebuilt,'lib'))){
+      fs.cpSync(path.join(prebuilt,'lib'),path.join(tmp,'lib'),{recursive:true})
+      const licenseSrc=path.join(prebuilt,'assets','licenses')
+      if(fs.existsSync(licenseSrc))fs.cpSync(licenseSrc,path.join(tmp,'assets','licenses'),{recursive:true})
+      const args=['uf',tmp+'/app.apk','-C',tmp,'lib']
+      if(fs.existsSync(path.join(tmp,'assets','licenses')))args.push('-C',tmp,'assets/licenses')
+      run('jar',...args)
+      console.log('Bundled prebuilt libwavevorbis.so from .mobile-tools/vorbis-prebuilt')
+      return
+    }
     console.warn('Android NDK not found. Only system playback will be available for Vorbis.')
     return
   }

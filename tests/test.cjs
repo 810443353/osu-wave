@@ -296,6 +296,10 @@ test('updates: detect new same-tag portable builds, ignore identical uploads and
 test('updates: localize, limit and strip links from release summaries',()=>{
   const body="## What's new\n- **New** [playlists](https://example.com)\n- Second\n- Third\n- Fourth\n- Fifth\n## Что нового\n- Коллекции\n## 更新内容\n- 更新\n## Download\nIgnore"
   assert.deepEqual(notes(body),{en:['New playlists','Second','Third','Fourth'],ru:['Коллекции'],ja:['更新']})
+  for(const heading of ['更新内容','简体中文','zh']){
+    assert.deepEqual(notes('## '+heading+'\n- 新增曲库筛选\n## 下载\nZIP'),{zh:['新增曲库筛选']})
+  }
+  assert.deepEqual(notes('## 更新内容\n- 修正しました\n## 简体中文\n- 已修复'),{ja:['修正しました'],zh:['已修复']})
   assert.deepEqual(notes(null),{})
   assert.deepEqual(notes('<!-- test -->\n<img src=x>'),{})
   assert.ok(notes('x'.repeat(400)).default[0].length<=154)
@@ -373,6 +377,28 @@ test('Windows finds stable with redirected environment, moved installation and c
   assert.deepEqual(detected,[{type:'stable',root:music}])
   fs.writeFileSync(cfg,'BeatmapDirectory = '+path.parse(game).root)
   assert.deepEqual(discover({...options,installations:[game]},[normal]),[])
+})
+
+test('lazer storage.ini FullPath redirection resolves moved library and ignores unsafe targets',t=>{
+  const home=fs.mkdtempSync(path.join(os.tmpdir(),'wave-lazer-storage-'))
+  t.after(()=>fs.rmSync(home,{recursive:true,force:true}))
+  const appData=path.join(home,'AppData'),lazerDefault=path.join(appData,'osu')
+  const filesDir=path.join(lazerDefault,'files'),moved=path.join(home,'MovedLazer')
+  const emptyDir=path.join(home,'EmptyTarget'),imports=path.join(home,'OWC')
+  for(const p of [filesDir,moved,emptyDir])fs.mkdirSync(p,{recursive:true})
+  fs.writeFileSync(path.join(moved,'client.realm'),'')
+  const ini=path.join(lazerDefault,'storage.ini')
+  fs.writeFileSync(ini,'FullPath = "'+moved+'"\r\n')
+  const params={appData,home,env:{},platform:'win32'}
+  assert.deepEqual(discover(params),[{root:moved,type:'lazer'}])
+  assert.deepEqual(discover(params,[moved]),[])
+  assert.deepEqual(distinctRoots([lazerDefault,filesDir],imports),[moved])
+  fs.writeFileSync(ini,'FullPath = '+emptyDir+'\r\n')
+  assert.deepEqual(discover(params),[])
+  assert.deepEqual(distinctRoots([lazerDefault,filesDir],imports),[lazerDefault,filesDir])
+  fs.writeFileSync(ini,'FullPath = \\\\server\\share\\osu\r\n')
+  assert.deepEqual(discover(params),[])
+  assert.deepEqual(distinctRoots([lazerDefault],imports),[lazerDefault])
 })
 
 function writeCollections(root,rows){
@@ -795,7 +821,7 @@ test('typing keys can be kept local while Page Up works in the background',()=>{
 })
 test('library and tray can switch languages while retaining original track names',()=>{
   const {tr,setLanguage}=require('../src/i18n.js')
-  for(const [code,expected] of [['ja','ライブラリ'],['en','Library'],['invalid','Библиотека']]){
+  for(const [code,expected] of [['ja','ライブラリ'],['en','Library'],['zh','曲库'],['invalid','Библиотека']]){
     setLanguage(code)
     assert.equal(tr('Библиотека'),expected)
     assert.equal(tr('A Capriccio in Blue'),'A Capriccio in Blue')
@@ -947,7 +973,8 @@ test('skin sounds fill gaps in all four modes while mapped samples keep preceden
     assert.equal((await load(song,0,new Map(),true)).sounds.some(s=>s.url),false)
     assert.equal((await load(song,0)).sounds.filter(s=>s.url).length,1)
   }
-  fs.rmSync(skin,{recursive:true})
+  // Node 24.13 on Windows can abort in rmSync on a non-ASCII directory.
+  await fs.promises.rm(skin,{recursive:true})
   assert.equal((await load(song,0,choice)).sounds.filter(s=>s.url).length,1)
 })
 test('only the selected indexed difficulty and its safe sample files are playable',async t=>{
@@ -1220,6 +1247,12 @@ test('title translation sends only a safe original name and a valid language pai
   for(let i=0;i<2;i++)assert.equal(await translate(row,'日本語','ru'),'тест')
   assert.equal(calls.length,1)
   assert.deepEqual(Object.fromEntries(calls[0].searchParams),{q:row.titleUnicode,langpair:'ja|ru'})
+  const zh=require('../src/title-lookup.cjs').create(async url=>{
+    assert.deepEqual(Object.fromEntries(new URL(url).searchParams),{q:row.titleUnicode,langpair:'ja|zh'})
+    return Response.json({responseStatus:200,responseData:{translatedText:'测试'}})
+  })
+  assert.equal(await zh(row,'中文','zh'),undefined)
+  assert.equal(await zh(row,'日本語','zh'),'测试')
 })
 test('system cursor retains hotspot, bottom-up pixel alpha mask and rejects invisible images',()=>{
   const {resource}=require('../src/system-cursor.cjs')
@@ -1435,6 +1468,8 @@ test('local title translations honour language filters, custom edits, original m
   const edits=new Map()
   const use=(target,languages=['日本語'])=>music.setNames('languages',false,{target,languages,edits,alternate:true})
   try{
+    use('zh')
+    assert.equal(music.title(t),'星之海')
     use('en')
     assert.equal(music.title(t),'Sea of Stars')
     assert.equal(music.subtitle(t),'星の海')
@@ -1446,14 +1481,14 @@ test('local title translations honour language filters, custom edits, original m
     use('ru',['English'])
     assert.equal(music.title(t),'星の海')
     use('en')
-    edits.set(music.nameKey(t),{translations:{en:'My sea',ru:'Моё море',ja:'file:///private'}})
+    edits.set(music.nameKey(t),{translations:{en:'My sea',ru:'Моё море',zh:'星海',ja:'file:///private'}})
     assert.equal(music.title(t),'My sea')
     assert.ok(music.matches(t,'моё море'))
     assert.equal(music.ref(t).title,'Hoshi no Umi')
     const transfer=require('../src/transfer.js')(music,require('../src/shortcuts.js'),require('../src/sound.js'),require('../src/capsule.js'))
     const packed=transfer.pack({waveNames:JSON.stringify({mode:'languages',target:'en',edits:[...edits]})},[])
     assert.equal(packed.settings.waveNames.target,'en')
-    assert.deepEqual(packed.settings.waveNames.edits[0][1].translations,{ru:'Моё море',en:'My sea'})
+    assert.deepEqual(packed.settings.waveNames.edits[0][1].translations,{ru:'Моё море',en:'My sea',zh:'星海'})
     assert.ok(!JSON.stringify(packed).includes('file:///'))
     edits.get(music.nameKey(t)).title='Fixed'
     assert.equal(music.title(t),'Fixed')

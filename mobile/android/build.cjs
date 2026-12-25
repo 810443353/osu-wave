@@ -61,9 +61,22 @@ try {
   run('javac','--release','8','-encoding','UTF-8','-classpath',platform+path.delimiter+zxing,'-d',tmp+'/classes',...files,tmp+'/com/tohrumeow/osuwave/preview/R.java')
   run('javac','--release','8','-encoding','UTF-8','-classpath',tmp+'/classes','-d',tmp+'/test','test/MapsTest.java')
   run('java','-ea','-cp',tmp+'/classes'+path.delimiter+tmp+'/test','com.tohrumeow.osuwave.preview.MapsTest')
+  run('javac','--release','8','-encoding','UTF-8','-classpath',tmp+'/classes'+path.delimiter+platform,'-d',tmp+'/test','test/HitsoundsTest.java')
+  run('java','-ea','-cp',tmp+'/classes'+path.delimiter+tmp+'/test'+path.delimiter+platform,'com.tohrumeow.osuwave.preview.HitsoundsTest')
+  run('javac','--release','8','-encoding','UTF-8','-classpath',tmp+'/classes'+path.delimiter+tmp+'/test'+path.delimiter+platform,'-d',tmp+'/test','test/OnlineSearchTest.java')
+  run('java','-ea','-cp',tmp+'/classes'+path.delimiter+tmp+'/test'+path.delimiter+platform,'com.tohrumeow.osuwave.preview.OnlineSearchTest')
   run('jar','cf',tmp+'/classes.jar','-C',tmp+'/classes','.')
   run('java','-cp',jar('d8'),'com.android.tools.r8.D8','--min-api','26','--release','--lib',platform,'--output',tmp,tmp+'/classes.jar',zxing)
   run('jar','uf',tmp+'/app.apk','-C',tmp,'classes.dex')
+  const classic=path.resolve('../../.mobile-tools/classic-legacy')
+  if(fs.existsSync(classic)){
+    const hitRoot=path.join(tmp,'classic-assets')
+    const hitDir=path.join(hitRoot,'assets','hit-skins','classic-legacy')
+    fs.mkdirSync(hitDir,{recursive:true})
+    for(const name of fs.readdirSync(classic))if(/\.wav$/i.test(name))fs.copyFileSync(path.join(classic,name),path.join(hitDir,name))
+    // Use jar (not Windows aapt2 -A) so nested asset paths keep POSIX forward slashes.
+    run('jar','uf',tmp+'/app.apk','-C',hitRoot,'assets')
+  }
   require(path.resolve('vorbis.cjs'))(tmp,run,sdk)
   run(tool('zipalign'),'-f','4',tmp+'/app.apk',tmp+'/aligned.apk')
   if(!fs.existsSync(key))run('keytool','-genkeypair','-keystore',key,'-storepass','android','-keypass','android','-alias','preview','-keyalg','RSA','-validity','3650','-dname','CN=Local Preview')

@@ -310,11 +310,22 @@ final class MapArt {
                 map=stored;version=in.readUTF();bpm=in.readUTF();
             }
         }catch(Exception ignored){}
+        File hits=new File(c.getDir("music",0),t.file+".hits");
+        if(!t.remote&&hits.isFile())try{
+            List<Hitsounds.Chart> local=Hitsounds.readMeta(hits);
+            int selected=HitPlayer.selected(local,c.getSharedPreferences("wave",0),t.file);
+            if(selected>=0){
+                Hitsounds.Chart chart=local.get(selected);
+                map=chart.mapId;version=chart.version;
+                if(chart.setId>0)set=chart.setId;
+                if(chart.stars>0)stars=String.format(Locale.getDefault(),"★ %.2f",chart.stars);
+            }
+        }catch(IOException ignored){}
         if(set>0&&map>0&&c.getSharedPreferences("wave",0).getBoolean("onlineArt",true))try{
             File cache=new File(c.getCacheDir(),"osu-meta-"+set);
             JSONArray charts;
             if(cache.exists()&&cache.length()<MB&&System.currentTimeMillis()-cache.lastModified()<7*86400000L)
-                charts=new JSONArray(new String(java.nio.file.Files.readAllBytes(cache.toPath()),"UTF-8"));
+                charts=new JSONArray(Maps.text(()->new FileInputStream(cache),MB));
             else{
                 String html=new String(get("https://osu.ppy.sh/beatmapsets/"+set,2*MB),"UTF-8");
                 int tag=html.indexOf("id=\"json-beatmapset\"");
@@ -324,6 +335,29 @@ final class MapArt {
                 if(data.getInt("id")!=set)throw new IOException();
                 charts=data.getJSONArray("beatmaps");
                 try(FileOutputStream file=new FileOutputStream(cache)){file.write(charts.toString().getBytes("UTF-8"));}
+            }
+            if(!t.remote&&hits.isFile()){
+                Map<Integer,Float> ratings=new HashMap<>();
+                for(int i=0;i<charts.length();i++){
+                    JSONObject row=charts.optJSONObject(i);
+                    if(row==null)continue;
+                    double sr=row.optDouble("difficulty_rating");
+                    if(sr>0&&sr<100)ratings.put(row.optInt("id"),(float)sr);
+                }
+                if(Maps.updateRatings(hits,ratings)){
+                    List<Hitsounds.Chart> local=Hitsounds.readMeta(hits);
+                    int selected=HitPlayer.selected(local,c.getSharedPreferences("wave",0),t.file);
+                    if(selected>=0){
+                        Hitsounds.Chart chart=local.get(selected);
+                        if(map!=chart.mapId&&c instanceof Library){
+                            Library app=(Library)c;
+                            new android.os.Handler(c.getMainLooper()).post(()->{
+                                if(app.player!=null&&app.player.track==t)app.player.refreshHits();
+                            });
+                        }
+                        map=chart.mapId;version=chart.version;
+                    }
+                }
             }
             for(int i=0;i<charts.length();i++){
                 JSONObject m=charts.getJSONObject(i);

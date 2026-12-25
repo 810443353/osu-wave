@@ -164,11 +164,13 @@ final class Maps {
     // Only the referenced audio is copied. Archive paths never become device paths.
     static List<Track> charts(Map<String,Source> files, File dir, ColorReader colors, ImportReport report) throws IOException {
         Map<String, Track> found = new LinkedHashMap<>();
+        Map<String,List<ChartSource>> grouped=new LinkedHashMap<>();
         Set<String> attempted = new HashSet<>();
         for (Map.Entry<String,Source> entry : files.entrySet()) {
             String path = entry.getKey();
             if (!path.endsWith(".osu")) continue;
-            Map<String,String> data = metadata(entry.getValue());
+            Map<String,String> data;
+            try{data=metadata(entry.getValue());}catch(IOException|RuntimeException bad){continue;}
             String name = key(data.getOrDefault("AudioFilename","").replaceAll("^\"|\"$",""));
             if (!name.matches(".+\\.(mp3|ogg|wav|m4a|flac|opus|aac)")) continue;
             String prefix = path.substring(0, path.lastIndexOf('/')+1);
@@ -176,10 +178,13 @@ final class Maps {
             Source source = files.get(audio);
             if (source == null) continue;
             int set = number(data.get("BeatmapSetID")), map = number(data.get("BeatmapID"));
+            if (report.expectedSetId>0 && set!=report.expectedSetId) continue;
             if ("1".equals(data.get("WaveCompact")) && report.existing != null && set>0 && map>0) {
                 Track local = report.existing.lookup.get(set+"/"+map);
                 if (local!=null && new File(dir,local.file).isFile()) {
                     report.alreadyLocal = true;
+                    if (!new File(dir,local.file+".hits").isFile() || report.starRatings != null)
+                        grouped.computeIfAbsent(local.file,k->new ArrayList<>()).add(new ChartSource(entry.getValue(),prefix,audio));
                     continue;
                 }
             }
@@ -201,8 +206,130 @@ final class Maps {
             if(mode.length()==1&&"0123".contains(mode))track.modes|=1<<(mode.charAt(0)-'0');
             chartData(dir,track.file,data);
             track.add(set,map);
+            grouped.computeIfAbsent(track.file,k->new ArrayList<>()).add(new ChartSource(entry.getValue(),prefix,audio));
         }
+        grouped.forEach((hash,items)->saveHits(dir,hash,items,files,report.starRatings));
         return new ArrayList<>(found.values());
+    }
+
+    private static final class ChartSource {
+        final Source source;
+        final String prefix,audio;
+        ChartSource(Source source,String prefix,String audio){
+            this.source=source;this.prefix=prefix;this.audio=audio;
+        }
+    }
+
+    private static String chartKey(Hitsounds.Chart chart){
+        return chart.mapId>0?"id:"+chart.mapId:chart.setId+"/"+chart.mode+"/"+chart.version;
+    }
+    private static boolean applyRatings(List<Hitsounds.Chart> charts,Map<Integer,Float> ratings){
+        boolean changed=false;
+        if(ratings!=null)for(Hitsounds.Chart c:charts){
+            Float value=ratings.get(c.mapId);
+            if(c.mapId>0&&value!=null&&Float.isFinite(value)&&value>0&&value!=c.stars){
+                c.stars=value;changed=true;
+            }
+        }
+        return changed;
+    }
+    static synchronized boolean updateRatings(File file,Map<Integer,Float> ratings)throws IOException{
+        if(!file.isFile())return false;
+        List<Hitsounds.Chart> charts=Hitsounds.readMeta(file);
+        if(!applyRatings(charts,ratings))return false;
+        Hitsounds.write(file,charts);
+        return true;
+    }
+
+    private static synchronized void saveHits(File dir,String hash,List<ChartSource> sources,
+                                 Map<String,Source> files,Map<Integer,Float> ratings){
+        List<File> parts=new ArrayList<>();
+        try{collectHits(dir,hash,sources,files,ratings,parts);}
+        catch(IOException|RuntimeException ignored){}
+        finally{for(File part:parts)part.delete();}
+    }
+    private static void collectHits(File dir,String hash,List<ChartSource> sources,
+                                    Map<String,Source> files,Map<Integer,Float> ratings,List<File> parts)throws IOException{
+        File dest=new File(dir,hash+".hits"),samples=new File(dir,hash+".samples");
+        List<Hitsounds.Chart> charts=new ArrayList<>();
+        Map<String,Source> wanted=new LinkedHashMap<>();
+        Set<String> seen=new HashSet<>();
+        int events=0,batchStart=0;
+        for(ChartSource item:sources){
+            if(charts.size()>=4096)break;
+            if(events>=100000||charts.size()-batchStart>=64){
+                File part=File.createTempFile("hits-batch-", ".tmp",dir);
+                parts.add(part);
+                List<Hitsounds.Chart> batch=charts.subList(batchStart,charts.size());
+                Hitsounds.write(part,batch);
+                batch.clear();
+                charts.addAll(Hitsounds.readMeta(part));
+                batchStart=charts.size();events=0;
+            }
+            Hitsounds.Chart c;
+            try{c=Hitsounds.parse(text(item.source,8*MB));}
+            catch(IOException|RuntimeException ignored){continue;}
+            if(c.events.isEmpty())continue;
+            if(!seen.add(chartKey(c))&&c.mapId>0)continue;
+            events+=c.events.size();
+            charts.add(c);
+            for(Hitsounds.Sound sound:c.sounds){
+                if(!sound.filename.isEmpty())want(wanted,files,item,sound.filename);
+                if(sound.index>0){
+                    String stem=sound.stem()+(sound.index>1?String.valueOf(sound.index):"");
+                    for(String ext:new String[]{".wav",".ogg",".mp3"})
+                        if(want(wanted,files,item,stem+ext))break;
+                }
+            }
+        }
+        if(charts.isEmpty())return;
+        try{
+            Map<Integer,Float> stars=new HashMap<>();
+            if(dest.isFile())try{
+                List<Hitsounds.Chart> previous=Hitsounds.readMeta(dest);
+                for(int i=0;i<previous.size();i++){
+                    Hitsounds.Chart old=previous.get(i);
+                    if(old.mapId>0&&old.stars>0)stars.put(old.mapId,old.stars);
+                    if(!seen.add(chartKey(old))||charts.size()>=4096)continue;
+                    charts.add(old);
+                }
+            }catch(IOException ignored){}
+            applyRatings(charts,stars);
+            applyRatings(charts,ratings);
+            Hitsounds.write(dest,charts);
+            if(wanted.isEmpty())return;
+            samples.mkdirs();
+            long left=32L*MB;
+            File[] existing=samples.listFiles();
+            if(existing!=null)for(File f:existing)left-=f.length();
+            for(Map.Entry<String,Source> e:wanted.entrySet()){
+                File file=new File(samples,e.getKey());
+                if(file.exists()||left<=0)continue;
+                File tmp=File.createTempFile("sample-", ".tmp",samples);
+                try{
+                    long size;
+                    try(InputStream in=e.getValue().open();OutputStream out=new FileOutputStream(tmp)){
+                        size=copy(in,out,(int)left,dir.getUsableSpace());
+                    }
+                    if(size>0){Files.move(tmp.toPath(),file.toPath());left-=size;}
+                }catch(IOException ignored){}finally{tmp.delete();}
+            }
+        }catch(IOException|RuntimeException ignored){}
+    }
+    private static boolean want(Map<String,Source> wanted,Map<String,Source> files,ChartSource item,String name){
+        String path=item.prefix+name;
+        if(path.equals(item.audio)||!files.containsKey(path)||!Hitsounds.SAMPLE.matcher(name).matches())return false;
+        wanted.putIfAbsent(name,files.get(path));
+        return true;
+    }
+
+    static void clearHits(File dir,String hash){
+        if(hash==null||!hash.matches("[a-f0-9]{64}"))return;
+        new File(dir,hash+".hits").delete();
+        File samples=new File(dir,hash+".samples");
+        File[] files=samples.listFiles();
+        if(files!=null)for(File f:files)f.delete();
+        samples.delete();
     }
 
     private static void chartData(File dir,String file,Map<String,String> m){
@@ -220,6 +347,9 @@ final class Maps {
     }
     // Accept only the verified chart's background, decoded and scaled by the app.
     static String restore(File archive,File dir,int set,int map,String hash,ColorReader colors)throws IOException{
+        return restore(archive,dir,set,map,hash,colors,null);
+    }
+    static String restore(File archive,File dir,int set,int map,String hash,ColorReader colors,Map<Integer,Float> ratings)throws IOException{
         if(set<=0||!hash.matches("[a-f0-9]{64}"))throw new IOException();
         try(ZipFile zip=new ZipFile(archive)){
             if(zip.size()>4096)throw new IOException();
@@ -235,7 +365,8 @@ final class Maps {
             Set<String> tried=new HashSet<>();
             for(Map.Entry<String,ZipEntry> item:entries.entrySet()){
                 if(!item.getKey().endsWith(".osu"))continue;
-                Map<String,String> m=metadata(()->zip.getInputStream(item.getValue()));
+                Map<String,String> m;
+                try{m=metadata(()->zip.getInputStream(item.getValue()));}catch(IOException|RuntimeException bad){continue;}
                 if(number(m.get("BeatmapSetID"))!=set||map>0&&number(m.get("BeatmapID"))!=map)continue;
                 String name=key(m.getOrDefault("AudioFilename","").replaceAll("^\"|\"$",""));
                 if(!name.matches(".+\\.(mp3|ogg|wav|m4a|flac|opus|aac)"))continue;
@@ -250,6 +381,21 @@ final class Maps {
                         if(cover!=null&&cover.getSize()>0&&cover.getSize()<=12*MB)
                             colors.original(()->zip.getInputStream(cover),new File(dir,match+".jpg"));
                     }
+                    Map<String,Source> files=new LinkedHashMap<>();
+                    entries.forEach((path,entry)->files.put(path,()->zip.getInputStream(entry)));
+                    List<ChartSource> charts=new ArrayList<>();
+                    for(Map.Entry<String,Source> row:files.entrySet()){
+                        String path=row.getKey();
+                        if(!path.endsWith(".osu"))continue;
+                        try{
+                            Map<String,String> fields=metadata(row.getValue());
+                            String prefix=path.substring(0,path.lastIndexOf('/')+1);
+                            String ref=key(fields.getOrDefault("AudioFilename","").replaceAll("^\"|\"$",""));
+                            if(audio.equals(prefix+ref)&&!"1".equals(fields.get("WaveCompact")))
+                                charts.add(new ChartSource(row.getValue(),prefix,audio));
+                        }catch(IOException|RuntimeException ignored){}
+                    }
+                    saveHits(dir,match,charts,files,ratings);
                     return match;
                 }
             }
@@ -287,6 +433,8 @@ final class Maps {
         return archive(source,cache,dir,colors,new ImportReport());
     }
     static final class ImportReport {
+        int expectedSetId;
+        Map<Integer,Float> starRatings;
         Index existing;
         boolean alreadyLocal;
         // Only explicitly selected ZIP bundles may carry playlists, never beatmaps.

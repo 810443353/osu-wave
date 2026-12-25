@@ -18,6 +18,24 @@ import static com.tohrumeow.osuwave.preview.Maps.Track;
 public final class Player extends Service {
     private Library app;
     private MediaPlayer audio;
+    private HitMixPlayer mix;
+    HitPlayer hits;
+    void refreshHits(){
+        if(mix!=null)mix.reloadHits();
+        else if(hits!=null)hits.refresh();
+    }
+    void setHitsVolume(float vol){
+        if(mix!=null)mix.setHitsVolume(vol);
+        if(hits!=null)hits.volume(vol);
+    }
+    void setHitsOffset(int ms){
+        if(mix!=null)mix.setOffsetMs(ms);
+        if(hits!=null)hits.offsetMs(ms);
+    }
+    boolean hasHitsData(){
+        return track!=null&&!track.remote&&track.mirrorHash==null&&track.file!=null
+            &&track.file.matches("[a-f0-9]{64}")&&new File(getDir("music",0),track.file+".hits").isFile();
+    }
     WaveConnect.Audio source;
     private SongStream mirror;
     private File decodedAudio;
@@ -89,8 +107,8 @@ public final class Player extends Service {
     float gain=1f,speed=1f;
     WaveTone tone;
     void volume(float value){
-        gain=value;
-        tone.volume(value);
+        gain=Math.max(0f,Math.min(1f,value));
+        if(mix!=null){mix.setMusicVolume(gain);tone.volume(1f);}else tone.volume(gain);
         getSharedPreferences("wave",0).edit().putFloat("gain",gain).apply();
     }
     boolean preserve=true;
@@ -104,12 +122,16 @@ public final class Player extends Service {
         preserve=keepPitch;
         if(guest!=null){guest.requestRate();return;}
         if(inRoom())app.activeRoom.rememberRate(this);
-        if(playing&&ready&&audio!=null)applyRate();
+        if(playing&&ready&&(audio!=null||mix!=null))applyRate();
     }
     private void applyRate(){
-        try{audio.setPlaybackParams(audio.getPlaybackParams().setSpeed(speed).setPitch(preserve?1f:speed));}
+        try{
+            if(mix!=null)mix.setPlaybackParams(speed,preserve);
+            else audio.setPlaybackParams(audio.getPlaybackParams().setSpeed(speed).setPitch(preserve?1f:speed));
+        }
         catch(IllegalStateException|IllegalArgumentException ex){speed=1f;preserve=true;
             Toast.makeText(this,t(R.string.audio_failed),Toast.LENGTH_SHORT).show();}
+        if(mix==null)refreshHits();
         playbackState();
     }
     void showQueue(Home home){
@@ -151,6 +173,59 @@ public final class Player extends Service {
         return new org.json.JSONObject().put("start",start).put("total",total).put("items",items);
     }
     private int length,publishedLength;
+    private int pendingStartPosMs;
+    private boolean recordedPlay;
+    private final Handler saveClock=new Handler(Looper.getMainLooper());
+    private final Runnable periodicSave=new Runnable(){
+        public void run(){
+            if(playing&&ready){
+                savePlaybackState();
+                saveClock.postDelayed(this,5000);
+            }
+        }
+    };
+    void savePlaybackState(){
+        savePlaybackState(ready?position():Math.max(0,pendingStartPosMs));
+    }
+    private void savePlaybackState(int posMs){
+        if(guest!=null||track==null||track.remote||track.mirrorHash!=null||track.file==null||track.file.isEmpty())return;
+        StringBuilder q=new StringBuilder();
+        if(queue!=null&&!queue.isEmpty()){
+            int max=200;
+            int from=0,to=queue.size();
+            if(to>max){
+                from=Math.max(0,Math.min(to-max,index-max/2));
+                to=from+max;
+            }
+            boolean hasCurrent=false;
+            for(int i=from;i<to;i++){
+                Track item=queue.get(i);
+                if(item==null||item.remote||item.mirrorHash!=null||item.file==null||item.file.isEmpty())continue;
+                if(item.file.equals(track.file))hasCurrent=true;
+                if(q.length()>0)q.append('\n');
+                q.append(item.file);
+            }
+            if(!hasCurrent){
+                if(q.length()>0)q.append('\n');
+                q.append(track.file);
+            }
+        }else{
+            q.append(track.file);
+        }
+        int clampedPos=length>0?Math.max(0,Math.min(length,posMs)):Math.max(0,posMs);
+        getSharedPreferences("wave",0).edit()
+            .putString("lastTrackFile",track.file)
+            .putInt("lastTrackPosMs",clampedPos)
+            .putString("lastQueueFiles",q.toString())
+            .apply();
+    }
+    private void recordPlayIfNeeded(){
+        if(recordedPlay||track==null||track.file==null||track.file.isEmpty())return;
+        recordedPlay=true;
+        android.content.SharedPreferences plays=getSharedPreferences("plays",0);
+        plays.edit().putInt(track.file,plays.getInt(track.file,0)+1).putInt("ms/"+track.file,length).apply();
+        PlayHistory.record(this,track);
+    }
     private Track published;
     private Track artTrack;
     private android.graphics.Bitmap artwork;
@@ -239,6 +314,12 @@ public final class Player extends Service {
             queue = app.queue;
             index = app.start;
             load();
+        } else if ("restore".equals(cmd) && !app.queue.isEmpty() && guest==null) {
+            queue = app.queue;
+            index = Math.max(0,Math.min(app.start,queue.size()-1));
+            int pos = app.restorePosMs;
+            app.restorePosMs = 0;
+            load(false,pos);
         } else if (track == null || "stop".equals(cmd)) stopSelf();
         else if ("next".equals(cmd)) move(1);
         else if ("prev".equals(cmd)) move(-1);
@@ -249,6 +330,9 @@ public final class Player extends Service {
     private Thread converting;
     private void release() {
         if(converting!=null){converting.interrupt();converting=null;}
+        if(hits!=null){hits.stop();hits=null;}
+        HitMixPlayer oldMix=mix;mix=null;
+        if(oldMix!=null)oldMix.release();
         tone.release();
         ready = playing = false;
         length = 0;
@@ -318,7 +402,9 @@ public final class Player extends Service {
         },"vorbis-audio");
         converting.start();
     }
-    private void load() {
+    private void load() { load(true,0); }
+    private void load(boolean autoPlay,int startPosMs) {
+        saveClock.removeCallbacks(periodicSave);
         release();
         track = queue.get(index);
         if(inRoom()&&guest==null)app.activeRoom.beforeTrack(this);
@@ -326,11 +412,77 @@ public final class Player extends Service {
             Track fresh=app.playable(track);
             if(fresh!=null)track=fresh;
         }
-        playing = true;
+        playing = autoPlay;
+        pendingStartPosMs = Math.max(0,startPosMs);
+        recordedPlay = false;
         update();
         prepare(null);
     }
     private void prepare(File decoded){
+        boolean localHash=!track.remote&&track.mirrorHash==null&&track.file!=null&&track.file.matches("[a-f0-9]{64}");
+        File hitsSidecar=localHash?new File(getDir("music",0),track.file+".hits"):null;
+        if(localHash&&hitsSidecar.isFile()){
+            File audioSource=decoded!=null?decoded:new File(getDir("music",0),track.file);
+            HitMixPlayer[] holder=new HitMixPlayer[1];
+            HitMixPlayer unified=new HitMixPlayer(this,audioSource,track.file,attributes,new HitMixPlayer.Callbacks(){
+                public void onPrepared(int durationMs){
+                    if(mix!=holder[0])return;
+                    length=Math.max(0,durationMs);
+                    ready=true;
+                    mix.setMusicVolume(gain);
+                    tone.attach(mix.audioTrack(),1f);
+                    if(pendingStartPosMs>0){
+                        int target=Math.min(length,pendingStartPosMs);
+                        pendingStartPosMs=0;
+                        mix.seekTo(target);
+                    }
+                    if(playing){
+                        recordPlayIfNeeded();
+                        resumeAudio();
+                    }else{
+                        update();
+                    }
+                    if(app.connectedPC!=null)app.connectedPC.refreshBackground();
+                }
+                public void onSeekComplete(){
+                    if(mix!=holder[0])return;
+                    savePlaybackState();
+                    playbackState();
+                    if(app.home!=null)app.home.syncPosition();
+                }
+                public void onCompletion(){
+                    if(mix!=holder[0])return;
+                    if(repeatOne)load();
+                    else if(repeatAll||shuffle||index+1<queue.size())move(1);
+                    else stopSelf();
+                }
+                public void onError(){
+                    if(mix!=holder[0])return;
+                    if(decoded==null){
+                        File src=new File(getDir("music",0),track.file);
+                        try(DataInputStream d=new DataInputStream(new FileInputStream(src))){
+                            if(d.readInt()==0x4f676753){
+                                release();
+                                playing=true;
+                                localFailure(null,false);
+                                return;
+                            }
+                        }catch(IOException ignored){}
+                    }
+                    release();
+                    playing=true;
+                    prepareLegacy(decoded);
+                }
+            });
+            holder[0]=mix=unified;
+            unified.prepareAsync();
+            return;
+        }
+        prepareLegacy(decoded);
+    }
+    private void prepareLegacy(File decoded){
+        if(!track.remote&&track.mirrorHash==null&&track.file!=null&&track.file.matches("[a-f0-9]{64}"))
+            hits=new HitPlayer(this,track.file);
         audio = new MediaPlayer();
         audio.setAudioAttributes(attributes);
         audio.setWakeMode(this,PowerManager.PARTIAL_WAKE_LOCK);
@@ -340,14 +492,24 @@ public final class Player extends Service {
             length = Math.max(0,p.getDuration());
             ready = true;
             tone.attach(p,gain);
-            android.content.SharedPreferences plays=getSharedPreferences("plays",0);
-            plays.edit().putInt(track.file,plays.getInt(track.file,0)+1).putInt("ms/"+track.file,length).apply();
-            if (playing) resumeAudio(); else update();
+            if(pendingStartPosMs>0){
+                int target=Math.min(length,pendingStartPosMs);
+                pendingStartPosMs=0;
+                p.seekTo(target);
+            }
+            if (playing) {
+                recordPlayIfNeeded();
+                resumeAudio();
+            } else {
+                update();
+            }
             if(app.connectedPC!=null)app.connectedPC.refreshBackground();
         });
         audio.setOnSeekCompleteListener(p -> {
             if (audio != p) return;
+            savePlaybackState();
             playbackState();
+            if(mix==null)refreshHits();
             if(app.home!=null)app.home.syncPosition();
         });
         audio.setOnCompletionListener(p -> {
@@ -405,25 +567,58 @@ public final class Player extends Service {
     void pause() {
         if(guest!=null){guest.background();return;}
         if (!playing) return;
+        saveClock.removeCallbacks(periodicSave);
+        savePlaybackState();
         playing = false;
-        if (ready) audio.pause();
+        if(hits!=null)hits.stop();
+        if (ready) {
+            if(mix!=null)mix.pause();
+            else if(audio!=null)audio.pause();
+        }
         manager.abandonAudioFocusRequest(focus);
         update();
     }
     private void resumeAudio() {
         if(guest!=null){if(guest.paused())guest.togglePause();return;}
-        if (audio == null) return;
+        if (audio == null && mix == null) return;
         playing = true;
         if (ready) {
             if (manager.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
                 playing = false;
-            } else {audio.start();applyRate();}
+            } else {
+                recordPlayIfNeeded();
+                if(mix!=null)mix.start();
+                else audio.start();
+                applyRate();
+                saveClock.removeCallbacks(periodicSave);
+                saveClock.postDelayed(periodicSave,5000);
+                savePlaybackState();
+            }
         }
         update();
     }
     int duration() { return length; }
-    int position() { return guest!=null ? Math.max(0,guest.position()) : ready ? audio.getCurrentPosition() : 0; }
-    void seek(int ms) { if (guest==null && ready) audio.seekTo(Math.min(duration(),Math.max(0,ms))); }
+    int position() {
+        if(guest!=null)return Math.max(0,guest.position());
+        if(!ready)return 0;
+        if(mix!=null)return mix.getCurrentPosition();
+        return audio!=null?audio.getCurrentPosition():0;
+    }
+    MediaTimestamp mediaTimestamp(){
+        if(guest!=null||!ready||audio==null)return null;
+        try{return audio.getTimestamp();}catch(IllegalStateException e){return null;}
+    }
+    void seek(int ms) {
+        if(guest==null&&ready){
+            int target=Math.min(duration(),Math.max(0,ms));
+            if(mix!=null)mix.seekTo(target);
+            else if(audio!=null){
+                if(hits!=null)hits.stop();
+                audio.seekTo(target);
+            }
+            savePlaybackState(target);
+        }
+    }
 
     private PendingIntent open() {
         return PendingIntent.getActivity(this,inRoom()?1:0,new Intent(this,Home.class)
@@ -454,7 +649,7 @@ public final class Player extends Service {
                 (guest==null?PlaybackState.ACTION_SEEK_TO:0) | PlaybackState.ACTION_STOP)
             .setState(state,position(),playing && ready ? speed : 0f).build());
     }
-    Object mediaToken(){return audio;}
+    Object mediaToken(){return mix!=null?mix:audio;}
     private void update() {
         app.listening.wake();
         boolean redraw=published!=track||publishedPlaying!=playing||publishedLength!=length;
@@ -566,7 +761,13 @@ public final class Player extends Service {
         super.onConfigurationChanged(config);
         overlay();
     }
+    @Override public void onTaskRemoved(Intent rootIntent) {
+        savePlaybackState();
+        super.onTaskRemoved(rootIntent);
+    }
     @Override public void onDestroy() {
+        saveClock.removeCallbacks(periodicSave);
+        savePlaybackState();
         Room room=guest;
         guest=null;
         if(room!=null&&app.activeRoom==room){app.activeRoom=null;room.end();}

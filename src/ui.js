@@ -425,7 +425,7 @@ function versionButton(t){
   if(!n||n<2)return
   const b=tag('button','','versionSwitch')
   const ending=n%100>=11&&n%100<=14?'версий':n%10===1?'версия':[2,3,4].includes(n%10)?'версии':'версий'
-  const unit=language()==='ja'?'種類':language()==='ru'?' '+ending:' versions'
+  const unit=language()==='ja'?'種類':language()==='zh'?' 个版本':language()==='ru'?' '+ending:' versions'
   b.append(String(n),tag('span',unit))
   b.insertAdjacentHTML('beforeend',icon('chevron'))
   b.title=tr('Версии трека')+' · '+music.title(t)+' · '+n+unit
@@ -596,6 +596,7 @@ async function load(action){
       localStorage.previewLikes=JSON.stringify(previewLikes)
     }
     const refreshed=t=>{
+      if(t.discoverPreview&&t===current)return t
       const preferred=action==='versions'&&alias.get(t.audio)
       const found=t.ref?resolve(t.ref):preferred||byPath.get(t.audio)||alias.get(t.audio)||resolve(music.ref(t))
       if(!found||journal.hidden(found)||found.source==='превью'&&t.source!=='превью')return
@@ -635,6 +636,7 @@ async function load(action){
       toast(tr('Новых треков в библиотеке')+' · '+incoming.length)
     }
     loaded=true
+    onlineSearch.onLibrarySync(all)
     if(!unchanged)window.dispatchEvent(new Event('connect-library'))
   }catch(e){libraryUI.fail(e.message);sourcesPanel.message(e.message);render(true)}
   finally{
@@ -1195,6 +1197,8 @@ player.listen((id,value)=>{
   else if(id==='lastfm')scrobbler.update(value)
   else if(id==='libraryProgress')libraryUI.progress(value)
   else if(id==='mapProgress')mapStatus(value)
+  else if(id==='onlineProgress')onlineSearch.onProgress(value)
+  else if(id==='playImportedOsz')onlineSearch.handleImported(value)
   else if(id==='sync')load('auto')
   else if(id==='plasmaStarting')toast(tr('Подключение капсулы к панели KDE…'))
   else if(id==='plasmaSetup')toast(tr('Добавьте виджет osu!wave на панель KDE в режиме редактирования'))
@@ -1246,6 +1250,7 @@ document.onkeydown=e=>{
   }
 }
 const guide=createGuide()
+onlineSearch.init()
 shelf.init()
 visuals.init()
 theater.init()

@@ -167,5 +167,6 @@ final class ArchiveAudio {
         check();
         String key=Maps.restore(zip,work,set,map,hash);
         try(InputStream in=new FileInputStream(new File(work,key))){sink.audio(in);}
+        finally{Maps.clearHits(work,key);}
     }
 }

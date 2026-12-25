@@ -147,7 +147,14 @@ const themes=(()=>{
     get('choices').scrollTop=scroll
     preview()
   }
+  function lookName(name){
+    return language()==='zh'?({Desktop:'桌面',Classic:tr('Классика'),Vinyl:tr('Винил')})[name]:name
+  }
   function translate(){
+    for(const card of get('playerLooks').children)card.lastChild.textContent=lookName(card.dataset.look)
+    for(const button of document.querySelectorAll('[data-finish]')){
+      if(button.dataset.finish&&button.dataset.finish!=='auto')button.textContent=lookName(button.dataset.finish)
+    }
     for(const side of sides){
       const select=get(side)
       select.replaceChildren()
@@ -268,7 +275,7 @@ const themes=(()=>{
     const card=document.createElement('button')
     card.dataset.look=name
     card.innerHTML='<span class="lookScene"><i></i><img alt=""><b></b></span><strong></strong>'
-    card.lastChild.textContent=name
+    card.lastChild.textContent=lookName(name)
     card.onclick=()=>{editing.look=name;refreshMain()}
     get('playerLooks').append(card)
   }

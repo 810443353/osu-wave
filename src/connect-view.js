@@ -82,7 +82,7 @@
     if(!$('phoneNetwork').value)return 'network'
     return 'setup'
   }
-  const lanText=(ru,en,ja)=>language()==='ru'?ru:language()==='ja'?ja:en
+  const lanText=(ru,en,ja,zh)=>language()==='ru'?ru:language()==='ja'?ja:language()==='zh'?zh:en
   $('lanAllow').onclick=async()=>{
     $('lanAllow').disabled=true
     try{await api(['unchecked','unknown'].includes(lastState.lan?.home)?'inspectLan':'allowLan',{language:language(),remove:lastState.lan?.home==='saved'})}
@@ -99,9 +99,9 @@
     $('lanResult').hidden=remember.hidden||!lan?.grantError
     if(!remember.hidden){
       remember.disabled=!!lan.asking
-      remember.textContent=(lan.grant?lanText('Удалить правило','Remove firewall rule','ルールを削除'):
-        lanText('Разрешать всегда','Always allow','常に許可'))+' · '+lan.device
-      $('lanResult').textContent=lanText('Проверьте правила firewalld. Изменения могли примениться частично.','Check firewalld. Changes may be incomplete.','firewalld の設定を確認してください。')
+      remember.textContent=(lan.grant?lanText('Удалить правило','Remove firewall rule','ルールを削除','删除防火墙规则'):
+        lanText('Разрешать всегда','Always allow','常に許可','始终允许'))+' · '+lan.device
+      $('lanResult').textContent=lanText('Проверьте правила firewalld. Изменения могли примениться частично.','Check firewalld. Changes may be incomplete.','firewalld の設定を確認してください。','请检查 firewalld 规则，更改可能只生效了一部分。')
     }
     const show=lan?.subnet&&step!=='approve'&&!!lan.home
     $('lanAccess').hidden=!show
@@ -109,15 +109,15 @@
       const on=lan.home==='saved'
       $('lanAllow').disabled=!!lan.asking
       $('lanAllow').classList.toggle('connectPrimary',!on)
-      $('lanAllow').textContent=lan.asking?lanText('Ожидание подтверждения…','Waiting for approval…','承認待ち…'):
-        ['unchecked','unknown'].includes(lan.home)?lanText('Проверить firewalld','Check firewalld','firewalld を確認'):
-        on?lanText('Удалить правило сети','Remove network rule','ネットワークルールを削除'):
-        lanText('Разрешить в домашней сети','Allow on home network','ホームネットワークで許可')
-      $('lanStatus').textContent=(on?lanText('Постоянный доступ','Always allowed','常に許可'):
-        lan.home==='unchecked'?lanText('Только если нет связи · система может запросить пароль','Only if connection fails · Linux may request your password','接続できない場合のみ · パスワードを求められることがあります'):
-        lan.home==='partial'?lanText('Правило сохранено частично. Повторите настройку','Incomplete rule. Retry setup','設定を再試行'):
-        lan.home==='unknown'||lan.failed?lanText('Проверьте firewalld','Check firewalld','firewalld を確認'):
-        lanText('Для всех устройств домашней сети','For all devices on your trusted LAN','信頼できるネットワーク内の全端末'))+' · '+lan.subnet+' · TCP '+port
+      $('lanAllow').textContent=lan.asking?lanText('Ожидание подтверждения…','Waiting for approval…','承認待ち…','正在等待确认…'):
+        ['unchecked','unknown'].includes(lan.home)?lanText('Проверить firewalld','Check firewalld','firewalld を確認','检查 firewalld'):
+        on?lanText('Удалить правило сети','Remove network rule','ネットワークルールを削除','删除网络规则'):
+        lanText('Разрешить в домашней сети','Allow on home network','ホームネットワークで許可','允许在家庭网络中访问')
+      $('lanStatus').textContent=(on?lanText('Постоянный доступ','Always allowed','常に許可','始终允许'):
+        lan.home==='unchecked'?lanText('Только если нет связи · система может запросить пароль','Only if connection fails · Linux may request your password','接続できない場合のみ · パスワードを求められることがあります','仅在无法连接时使用 · Linux 可能会要求输入密码'):
+        lan.home==='partial'?lanText('Правило сохранено частично. Повторите настройку','Incomplete rule. Retry setup','設定を再試行','规则保存不完整，请重新设置'):
+        lan.home==='unknown'||lan.failed?lanText('Проверьте firewalld','Check firewalld','firewalld を確認','请检查 firewalld'):
+        lanText('Для всех устройств домашней сети','For all devices on your trusted LAN','信頼できるネットワーク内の全端末','适用于受信任局域网中的所有设备'))+' · '+lan.subnet+' · TCP '+port
     }
     const box=$('lanHelp')
     box.hidden=!lan||!['invite','paired','idle','expired'].includes(step)
@@ -125,9 +125,9 @@
     const key=[host,port,lan.zone,language()].join('/')
     if(box.dataset.key!==key){
       box.dataset.key=key
-      $('lanNote').textContent=host+':'+port+' · '+lanText('Проверьте, что оба устройства в одной сети и файрвол разрешает подключение с телефона.','Check that both devices share a network and the firewall allows the phone.','同じネットワークに接続し、ファイアウォールでスマホからの接続を許可してください。')
+      $('lanNote').textContent=host+':'+port+' · '+lanText('Проверьте, что оба устройства в одной сети и файрвол разрешает подключение с телефона.','Check that both devices share a network and the firewall allows the phone.','同じネットワークに接続し、ファイアウォールでスマホからの接続を許可してください。','请确认两台设备连接到同一网络，并且防火墙允许手机连接。')
     }
-    $('lanTitle').textContent='TCP '+port+' · '+(lan.waiting?lanText('Нет входящих подключений','No incoming connections','接続がありません'):lanText('Помощь с подключением','Connection help','接続ヘルプ'))
+    $('lanTitle').textContent='TCP '+port+' · '+(lan.waiting?lanText('Нет входящих подключений','No incoming connections','接続がありません','没有传入连接'):lanText('Помощь с подключением','Connection help','接続ヘルプ','连接帮助'))
   }
   function draw(state){
     lastState=state

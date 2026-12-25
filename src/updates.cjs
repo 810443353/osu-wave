@@ -19,7 +19,8 @@ function buildLabel({version,preview}){
 // Only return a short, plain-text summary. Release links never become actions.
 function notes(body){
   if(typeof body!=='string')return {}
-  const sections={default:[],en:[],ru:[],ja:[]}
+  const sections={default:[],en:[],ru:[],ja:[],zh:[]}
+  const shared=[]
   let key='default',localized=false
   for(const raw of body.slice(0,32000).replace(/<!--[\s\S]*?-->/g,'').split(/\r?\n/)){
     const line=raw.trim()
@@ -28,16 +29,26 @@ function notes(body){
       const heading=line.replace(/^#+\s*/,'').toLowerCase()
       const lang=/^what['’]s new|^changes|^english$|^en$/.test(heading)?'en'
         :/^что нового|^изменения|^русский$|^ru$/.test(heading)?'ru'
-        :/^更新内容|^変更点|^日本語$|^ja$/.test(heading)?'ja':''
+        :/^简体中文|^中文|^zh$|^更新内容.*(?:中文|zh)/.test(heading)?'zh'
+        :/^更新内容.*(?:日本語|ja)|^変更点|^日本語$|^ja$/.test(heading)?'ja'
+        :/^更新内容/.test(heading)?'shared':''
       if(lang){key=lang;localized=true}
-      else if(localized||/^download|^скачать|^ダウンロード/.test(heading))key=null
+      else if(localized||/^download|^скачать|^ダウンロード|^下载/.test(heading))key=null
       continue
     }
-    if(!key||sections[key].length>=4)continue
+    const lines=key==='shared'?shared:sections[key]
+    if(!lines||lines.length>=4)continue
     const text=line.replace(/^([-*+•]|\d+[.)])\s+/,'').replace(/!\[.*?\]\(.*?\)/g,'')
       .replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/<[^>]*>|https?:\/\/\S+|\*\*|__|\x60/g,'')
       .replace(/[\u202a-\u202e\u2066-\u2069]/g,'').trim()
-    if(text)sections[key].push(text.length>154?text.slice(0,151)+'…':text)
+    if(text)lines.push(text.length>154?text.slice(0,151)+'…':text)
+  }
+  // 更新内容 is also the Japanese heading in the original EN/RU/JA release template.
+  if(shared.length){
+    const japanese=/[ぁ-んァ-ン]/.test(shared.join(''))||
+      (sections.en.length&&sections.ru.length&&!sections.ja.length)
+    const target=japanese?'ja':'zh'
+    sections[target]=sections[target].concat(shared).slice(0,4)
   }
   return Object.fromEntries(Object.entries(sections).filter(([,lines])=>lines.length))
 }

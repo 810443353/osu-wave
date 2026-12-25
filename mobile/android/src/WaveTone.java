@@ -1,6 +1,7 @@
 package com.tohrumeow.osuwave.preview;
 
 import android.content.SharedPreferences;
+import android.media.AudioTrack;
 import android.media.MediaPlayer;
 import android.media.audiofx.Equalizer;
 
@@ -15,6 +16,7 @@ final class WaveTone {
     private final SharedPreferences prefs;
     private Equalizer eq;
     private MediaPlayer output;
+    private AudioTrack trackOutput;
     private float volume,headroom=1;
     int preset,min,max;
     int[] hz={},levels={};
@@ -28,15 +30,23 @@ final class WaveTone {
         volume(gain);
         if(preset!=0)open();
     }
+    void attach(AudioTrack deck,float gain){
+        release();
+        trackOutput=deck;
+        volume(gain);
+        if(preset!=0)open();
+    }
     void volume(float gain){
         volume=gain;
-        if(output!=null)output.setVolume(volume*headroom,volume*headroom);
+        float level=volume*headroom;
+        if(output!=null)output.setVolume(level,level);
+        if(trackOutput!=null)trackOutput.setVolume(level);
     }
     boolean open(){
         if(eq!=null)return true;
-        if(output==null)return false;
+        if(output==null&&trackOutput==null)return false;
         try{
-            int session=output.getAudioSessionId();
+            int session=output!=null?output.getAudioSessionId():trackOutput.getAudioSessionId();
             if(session<=0)return false;
             eq=new Equalizer(0,session);
             int count=eq.getNumberOfBands();
@@ -93,6 +103,7 @@ final class WaveTone {
     }
     void release(){
         output=null;
+        trackOutput=null;
         if(eq!=null)eq.release();
         eq=null;headroom=1;
     }

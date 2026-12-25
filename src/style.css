@@ -635,7 +635,7 @@ option{background:#24232a;color:#eee}
 .poolRow .origin{font-size:11px;letter-spacing:0;text-transform:none}
 nav{gap:0;justify-content:space-between}
 nav button{white-space:nowrap;gap:5px}
-:lang(ja) h2,:lang(ja) #title{letter-spacing:0}
+:lang(ja) h2,:lang(ja) #title,:lang(zh) h2,:lang(zh) #title{letter-spacing:0}
 @media(max-width:1260px){
   header button{padding:0 7px;gap:6px}
   .modes button,#mini{font-size:12px;padding:0 8px}

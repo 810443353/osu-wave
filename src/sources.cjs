@@ -8,9 +8,30 @@ function folder(p){
 
 // Selecting the stable installation and selecting Songs refer to one library.
 // In lazer, files contains hashed assets. The database lives one level above.
+function lazerDirectory(dir){
+  if(fs.existsSync(join(dir,'client.realm')))return dir
+  try{
+    const file=join(dir,'storage.ini')
+    const stat=fs.lstatSync(file,{throwIfNoEntry:false})
+    if(stat?.isFile()&&stat.size<=1024*1024){
+      const line=fs.readFileSync(file,'utf8').match(/^FullPath[ \t]*=[ \t]*(.+)$/mi)
+      const target=line?.[1].trim().replace(/^"(.*)"$/,'$1')
+      if(target&&!/^[/\\]{2}/.test(target)){
+        const path=resolve(dir,target)
+        if(path!==dirname(path)&&folder(path)&&fs.existsSync(join(path,'client.realm')))return path
+      }
+    }
+  }catch{ /* Keep the original location when storage.ini is unavailable. */ }
+  return dir
+}
 function selectedRoot(input){
   const root=resolve(input)
-  if(basename(root).toLowerCase()==='files'&&fs.existsSync(join(dirname(root),'client.realm')))return dirname(root)
+  if(basename(root).toLowerCase()==='files'){
+    const parent=dirname(root),lazer=lazerDirectory(parent)
+    if(fs.existsSync(join(lazer,'client.realm')))return lazer
+  }
+  const lazer=lazerDirectory(root)
+  if(lazer!==root)return lazer
   if(!fs.existsSync(join(root,'client.realm'))&&folder(join(root,'Songs')))return join(root,'Songs')
   return root
 }
@@ -64,10 +85,11 @@ function discover({appData,home,platform=process.platform,env=process.env,instal
   }
   const seen=new Set(connected.map(p=>key(p,platform))),found=[]
   for(const {root,type} of candidates){
-    if(seen.has(key(root,platform))||!folder(root))continue
-    if(type==='lazer'&&!fs.existsSync(join(root,'client.realm')))continue
-    seen.add(key(root,platform))
-    found.push({root,type})
+    const actual=type==='lazer'?lazerDirectory(root):root
+    if(seen.has(key(actual,platform))||!folder(actual))continue
+    if(type==='lazer'&&!fs.existsSync(join(actual,'client.realm')))continue
+    seen.add(key(actual,platform))
+    found.push({root:actual,type})
   }
   return found
 }

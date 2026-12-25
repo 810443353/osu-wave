@@ -3,6 +3,17 @@
 roomSession=(()=>{
   const dialog=$('room'),status=$('roomStatus')
   let session,mode='',host=false,code='',live=false,held=false,guest,guestTone=0
+  const roomName=()=>language()==='zh'?tr('Слушаете вместе'):'Listen Together'
+  const roomLabel=()=>language()==='zh'?'一起听房间':'Listening Room'
+  function translateRoom(){
+    $('openRoom').title=$('roomHeading').textContent=$('roomPrivacyHeading').textContent=roomName()
+    if(!live){
+      $('roomBadge').textContent=roomLabel()
+      $('roomBadge').title=roomName()
+    }
+  }
+  $('lang').addEventListener('change',()=>queueMicrotask(translateRoom))
+  translateRoom()
   let frame,received=0,local,lookup,library,sequence=0,cache,reading=false
   const hosting=()=>!!session&&host&&live
   const following=()=>!!session&&!host&&live
@@ -39,7 +50,7 @@ roomSession=(()=>{
     const tag=$('roomBadge')
     const info=[tr(host?'Ведущий комнаты':'Гость комнаты'),partner,song?.title,
       !host&&canChoose?tr('Можно выбирать треки'):''].filter(Boolean).join(' · ')
-    const text=live?tr('Слушаете вместе')+'  ·  '+info:'Listening Room'
+    const text=live?tr('Слушаете вместе')+'  ·  '+info:roomLabel()
     if(tag.textContent!==text)tag.textContent=text
     tag.title=text
     tag.classList.toggle('live',live)
@@ -439,7 +450,7 @@ roomSession=(()=>{
       shared=[]
       drawQueue()
     }
-    $('roomBadge').title='Listen Together · '+tr(live?'Слушаете вместе':labels[next]||'В комнате')
+    $('roomBadge').title=roomName()+' · '+tr(live?'Слушаете вместе':labels[next]||'В комнате')
     hide('roomInvite',!host||mode!=='waiting')
     hide('roomVerify',!['request','pending'].includes(mode))
     const visible=member&&(live||mode==='request'||mode==='pending')

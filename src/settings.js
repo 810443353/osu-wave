@@ -221,6 +221,7 @@
     drawSound()
     account.updateMenu()
     themes.translate()
+    onlineSearch?.translate?.()
     updateMini()
     tournaments.options()
     sortLibrary()
@@ -466,7 +467,7 @@
   $('supportAuthor').onclick=()=>player.window('support-'+language())
   const places={
     look:[
-      ['lang','Язык','english русский 日本語'],
+      ['lang','Язык','english русский 日本語 简体中文'],
       ['helpOpen','Справка','обучение подсказки помощь guide tour help getting started 使い方 チュートリアル'],
       ['librarySettings','Папки и названия треков','stable lazer maps songs источники карты библиотека метаданные оригинал sources metadata library ライブラリ'],
       ['discord','Показывать трек в Discord','presence activity активность дискорд подключения connections 連携'],
@@ -637,7 +638,7 @@
     $('releaseDetails').hidden=!release
     if(!release)return
     const n=release.notes
-    const lines=n[language()]||n.en||n.default||n.ru||n.ja||[tr('Подробности на странице релиза.')]
+    const lines=n[language()]||n.en||n.default||n.ru||n.ja||n.zh||[tr('Подробности на странице релиза.')]
     $('updateNotes').replaceChildren(...lines.map(line=>tag('li',line)))
   }
   function schedule(ms){

@@ -263,7 +263,7 @@ final class MobileDesign {
         String version="";
         try{version=h.getPackageManager().getPackageInfo(h.getPackageName(),0).versionName.replace("-preview"," Preview ");}catch(Exception ignored){}
         entry(system,t(R.string.wave_updates),()->h.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
-            android.net.Uri.parse("https://github.com/tohrumeow/osu-wave/releases"))),"updates",R.drawable.glyph_refresh,version);
+            android.net.Uri.parse("https://github.com/810443353/osu-wave/releases"))),"updates",R.drawable.glyph_refresh,version);
         entry(system,t(R.string.wave_help),this::guide,"guide",R.drawable.glyph_help,"");
         return system;
     }
@@ -334,6 +334,7 @@ final class MobileDesign {
         LinearLayout player=group(left,R.string.wave_player);
         entry(player,t(R.string.wave_library),importFiles,"files",R.drawable.glyph_library,"");
         entry(player,t(R.string.wave_sound),this::sound,"sound",R.drawable.glyph_sliders,"");
+        entry(player,t(R.string.hits_title),()->HitDialog.show(h),"hitsounds",R.drawable.wave_disc,"");
         entry(player,t(R.string.design),h.appearance::show,"themes",R.drawable.glyph_palette,desktop()?"Desktop":vinyl()?"Vinyl":"Classic");
         entry(player,t(R.string.capsule),h::settings,"capsule",R.drawable.glyph_bars,"");
         entry(player,t(R.string.download_sources),()->h.chooseMirrors(null),"download-sources",R.drawable.glyph_import,"hinai / Mino");

@@ -3,7 +3,7 @@ function bindNameSettings(){
   const languages=['日本語','Русский','한국어','中文','English','Deutsch','Español','Français','Italiano',
     'Polski','Português','Українська','ไทย','Bahasa Indonesia','Suomi','Svenska','Türkçe','Tiếng Việt']
   const dialog=$('nameDialog'),lang=$('trackLanguage'),input=$('customTitle')
-  const target=$('translationTarget'),fields={ru:$('translationRu'),en:$('translationEn'),ja:$('translationJa')}
+  const target=$('translationTarget'),fields={ru:$('translationRu'),en:$('translationEn'),ja:$('translationJa'),zh:$('translationZh')}
   let edits=new Map(),settings={}
   try{
     settings=JSON.parse(localStorage.waveNames)||{}
@@ -27,7 +27,7 @@ function bindNameSettings(){
     const t=current,key=music.nameKey(t),to=target.value,edit=edits.get(key)
     const from=edit?.language||music.detected(t)
     if(!rules.has(from)||edit?.title||edit?.translations?.[to]||music.translations(t)?.[to]||
-      ({ru:'Русский',en:'English',ja:'日本語'})[to]===from)return
+      ({ru:'Русский',en:'English',ja:'日本語',zh:'中文'})[to]===from)return
     timer=setTimeout(async()=>{
       if(dialog.open||audio.paused||current!==t||id!==generation)return
       notice.textContent='MyMemory…'

@@ -1,4 +1,4 @@
-const {contextBridge,ipcRenderer:ipc}=require('electron')
+const {contextBridge,ipcRenderer:ipc,webUtils}=require('electron')
 if(process.isMainFrame&&location.protocol==='file:'&&process.argv.includes('--wave-persist')){
   const copy=ipc.sendSync('player-settings')
   if(copy){
@@ -67,6 +67,7 @@ contextBridge.exposeInMainWorld('player',{
   saveCover:(audio,cover)=>ipc.invoke('save-cover',audio,cover),
   startup:(enabled,view)=>ipc.invoke('startup',enabled,view),
   hitSkins:()=>ipc.invoke('hit-skins'),
+  manageHitSkin:(action,name)=>ipc.invoke('hit-skin-manage',action,name),
   previewWave:id=>ipc.invoke('preview-wave',id),
   hits:(audio,index,skin,skinOnly,file)=>ipc.invoke('hit-objects',audio,index,skin,skinOnly,file),
   saveWrapped:png=>ipc.invoke('save-wrapped',png),
@@ -80,6 +81,11 @@ contextBridge.exposeInMainWorld('player',{
   story:(audio,load)=>ipc.invoke('story',audio,load),
   map:(action,id)=>ipc.invoke('map',action,id),
   mapStore:(action,id)=>ipc.invoke('map-store',action,id),
+  onlineSearch:params=>ipc.invoke('online-search',params),
+  onlineDownload:(setId,opts)=>ipc.invoke('online-download',setId,opts),
+  onlineCancel:setId=>ipc.invoke('online-cancel',setId),
+  importOszDirect:paths=>ipc.invoke('import-osz-direct',paths),
+  pathForFile:file=>webUtils.getPathForFile(file),
   preview:id=>ipc.invoke('preview',id),
   wallpaper:target=>ipc.invoke('wallpaper',target),
   listCursors:()=>ipc.invoke('list-cursors'),

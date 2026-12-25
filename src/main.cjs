@@ -21,6 +21,7 @@ const keys=require('./shortcuts.js')
 const {tr,setLanguage,language}=require('./i18n.js')
 const downloads=join(app.getPath('userData'),'OWC')
 const mapRoot=join(app.getPath('userData'),'Beatmaps')
+const skinRoot=join(app.getPath('userData'),'Skins')
 let importReady=false
 // Snapshot before the first library scan or migration writes to disk.
 const freshProfile=![config,cache,downloads,...['profile.bin','before-v2.json','mini-position.json']
@@ -110,26 +111,47 @@ ipcMain.on('local-status',(event,state)=>{
 })
 app.on('before-quit',()=>localApi?.stop())
 const phoneExport=require('./phone-export.cjs').controller()
+const pcExport=require('./pc-export.cjs').controller()
+let activeExport=phoneExport
 ipcMain.handle('phone-export',async(event,action,data)=>{
   if(!trusted(event))return
-  if(action==='status')return phoneExport.status()
-  if(deferredIndex&&(action==='send'||action==='save'))await ensureIndex()
-  if(action==='cancel')return phoneExport.cancel()
+  if(action==='status')return activeExport.status()
+  if(action==='cancel')return activeExport.cancel()
+  if(action==='show'){
+    if(activeExport.result())shell.showItemInFolder(activeExport.result())
+    return
+  }
+  if(!['send','save','save-pc'].includes(action))return
+  if(phoneExport.status().running||pcExport.status().running)return {error:'busy'}
+  if(deferredIndex)await ensureIndex()
   if(action==='send'){
     const deliver=phoneBridge?.receiver()
     if(!deliver)return {error:'offline'}
+    activeExport=phoneExport
     return phoneExport.save(indexedLibrary,data,()=>app.getPath('temp'),deliver)
   }
-  if(action==='show'){
-    if(phoneExport.result())shell.showItemInFolder(phoneExport.result())
-    return
+  if(action==='save'){
+    activeExport=phoneExport
+    return phoneExport.save(indexedLibrary,data,async()=>{
+      const result=await dialog.showOpenDialog(win,{title:tr('Экспорт на телефон'),properties:['openDirectory','createDirectory']})
+      if(!result.canceled&&trusted(event))return result.filePaths[0]
+    })
   }
-  if(action==='save')return phoneExport.save(indexedLibrary,data,async()=>{
-    const result=await dialog.showOpenDialog(win,{title:tr('Экспорт на телефон'),properties:['openDirectory','createDirectory']})
-    if(!result.canceled&&trusted(event))return result.filePaths[0]
-  })
+  if(action==='save-pc'){
+    activeExport=pcExport
+    const current=roots
+    return pcExport.save(indexedLibrary,data,async()=>{
+      const result=await dialog.showOpenDialog(win,{title:tr('Папка для ПК'),properties:['openDirectory','createDirectory']})
+      if(!result.canceled&&trusted(event))return result.filePaths[0]
+    },async()=>{
+      const helper=require('./hit-skins.cjs')
+      await helper.syncOfficialLazerSkins(skinRoot).catch(()=>{})
+      const managed=await helper.discoverManagedSkins(skinRoot)
+      return require('./hitsounds.cjs').installed(current,library.skins(),managed)
+    })
+  }
 })
-app.on('before-quit',()=>phoneExport.cancel())
+app.on('before-quit',()=>{phoneExport.cancel();pcExport.cancel()})
 const buildOptions=require('../package.json')
 const cloudEnabled=!!(buildOptions.cloudLibrary||buildOptions.connectPreview)||(!app.isPackaged&&process.argv.includes('--connect-preview'))
 ipcMain.handle('wave-connect',async(event,action,payload)=>{
@@ -378,10 +400,32 @@ let hitSkins=new Map()
 ipcMain.handle('hit-skins',async event=>{
   if(!trusted(event))return []
   const current=roots
-  const found=await require('./hitsounds.cjs').installed(current,library.skins())
+  const helper=require('./hit-skins.cjs')
+  await helper.syncOfficialLazerSkins(skinRoot).catch(()=>{})
+  const managed=await helper.discoverManagedSkins(skinRoot)
+  const found=await require('./hitsounds.cjs').installed(current,library.skins(),managed)
   if(current!==roots)return []
   hitSkins=found
-  return Array.from(hitSkins.keys()).sort((a,b)=>a.localeCompare(b))
+  const rank=name=>name==='osu! · Classic (Legacy)'?0:name.startsWith('osu! · ')?1:
+    name.startsWith('imported · ')?2:3
+  return [...hitSkins.keys()].sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b))
+})
+ipcMain.handle('hit-skin-manage',async(event,action,name)=>{
+  if(!trusted(event))return {ok:false}
+  const helper=require('./hit-skins.cjs')
+  try{
+    let res
+    if(action==='remove')res=await helper.removeHitSkin(name,skinRoot)
+    else if(action==='import-osk'||action==='import-dir'){
+      const result=await dialog.showOpenDialog(win,action==='import-osk'?
+        {title:tr('Импортировать .osk'),properties:['openFile'],filters:[{name:'osu! skin',extensions:['osk']}]}:
+        {title:tr('Папка скина'),properties:['openDirectory']})
+      if(result.canceled||!result.filePaths[0])return {ok:false,canceled:true}
+      res=await helper.importHitSkin(result.filePaths[0],skinRoot)
+    }else return {ok:false}
+    if(res.ok)hitSkins.clear()
+    return res
+  }catch{return {ok:false}}
 })
 ipcMain.handle('hit-objects',async(event,audio,index,skin,skinOnly,file)=>{
   if(!trusted(event)||!libraryIndex.has(audio))return
@@ -426,16 +470,56 @@ ipcMain.handle('artist-data',async(event,action,name,entry)=>{
     return true
   }catch{return false}
 })
+const oszFilters=[{name:'osu! (.osz)',extensions:['osz']}]
+function hasInstalledSet(id){
+  for(const t of libraryIndex.values())if(t.setId===id||t.charts?.some(c=>c.setId===id))return true
+  return false
+}
+function refreshImports(){
+  importReady=true
+  send('sync')
+}
+const online=require('./online-search.cjs').createService({
+  mapRoot,hasSet:hasInstalledSet,refresh:refreshImports,
+  openDialog:()=>dialog.showOpenDialog(win,{filters:oszFilters,properties:['openFile','multiSelections']}),
+  saveDialog:id=>dialog.showSaveDialog(win,{filters:oszFilters,defaultPath:id+'.osz',properties:['showOverwriteConfirmation']})
+})
+ipcMain.handle('online-search',async(event,params)=>{
+  if(!trusted(event))return
+  try{return await online.search(params)}catch(e){return {error:e.code||'network'}}
+})
+ipcMain.handle('online-download',async(event,id,opts)=>{
+  if(!trusted(event))return
+  // Only a native dialog may choose a destination. Never accept a renderer path.
+  const options={mirror:opts?.mirror,noVideo:opts?.noVideo,saveOnly:opts?.saveOnly===true}
+  try{return await online.downloadAndImport(id,options,p=>send('onlineProgress',p))}
+  catch(e){return {ok:false,error:e.code||'unavailable'}}
+})
+ipcMain.handle('online-cancel',(event,id)=>trusted(event)&&online.cancel(id))
+ipcMain.handle('import-osz-direct',(event,paths)=>trusted(event)&&online.importLocalOsz(paths))
+
+let rendererReady=false
+const incomingOsz=new Set()
+function receiveOsz(args){
+  for(const file of args)if(typeof file==='string'&&/\.osz$/i.test(file)&&path.isAbsolute(file)&&fs.existsSync(file))incomingOsz.add(file)
+  if(!rendererReady||!incomingOsz.size)return
+  const files=[...incomingOsz]
+  incomingOsz.clear()
+  online.importLocalOsz(files).then(result=>send('playImportedOsz',result),
+    ()=>send('playImportedOsz',{errors:files}))
+}
+receiveOsz(process.argv)
+app.on('open-file',(event,file)=>{
+  if(/\.osz$/i.test(file)){event.preventDefault();receiveOsz([file])}
+})
+app.on('second-instance',(_,args)=>{
+  if(win&&!win.isDestroyed()&&!args.includes('--wave-login'))mode('full')
+  receiveOsz(args)
+})
 let mapStore
 ipcMain.handle('map-store',async(event,action,id)=>{
   if(!trusted(event))return
-  mapStore??=require('./map-store.cjs').create(win,mapRoot,id=>{
-    for(const t of libraryIndex.values())if(t.setId===id||t.charts?.some(c=>c.setId===id))return true
-    return false
-  },progress=>send('mapProgress',progress),()=>{
-    importReady=true
-    send('sync')
-  })
+  mapStore??=require('./map-store.cjs').create(win,mapRoot,hasInstalledSet,progress=>send('mapProgress',progress),refreshImports)
   return mapStore(action,id)
 })
 ipcMain.handle('catalogue',()=>require('./owc.json').rows)
@@ -953,9 +1037,9 @@ ipcMain.handle('preview',async(_,id)=>{
 })
 ipcMain.on('status',status)
 ipcMain.on('window',(event,cmd)=>{
-  if(['support-en','support-ru','support-ja'].includes(cmd)&&trusted(event)){
+  if(['support-en','support-ru','support-ja','support-zh'].includes(cmd)&&trusted(event)){
     const locale=cmd.slice(8)
-    const url='https://tohrumeow.github.io/osu-wave/'+(locale==='en'?'':locale+'/')+'support/'
+    const url='https://tohrumeow.github.io/osu-wave/'+(locale==='en'||locale==='zh'?'':locale+'/')+'support/'
     shell.openExternal(url).catch(()=>dialog.showErrorBox('osu!wave',url))
     return
   }
@@ -1032,7 +1116,8 @@ else app.whenReady().then(()=>{
   }catch{roots=[];autoDiscover=true}
   const initialView=startup.atLogin()
   win=new BrowserWindow({width:1160,height:760,minWidth:820,minHeight:550,frame:false,icon,show:!initialView&&!firstOpen,
-    backgroundColor:'#141416',webPreferences:{preload:join(__dirname,'preload.cjs'),additionalArguments:hasTaskbar?['--wave-persist']:plasma?['--wave-plasma']:[],sandbox:true,backgroundThrottling:false}})
+    backgroundColor:'#141416',webPreferences:{preload:join(__dirname,'preload.cjs'),additionalArguments:hasTaskbar?['--wave-persist']:plasma?['--wave-plasma']:[],
+      sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}})
   miniLayout=miniWindow.layout(win,screen,join(app.getPath('userData'),'mini-position.json'),wayland)
   if(hasTaskbar){
     fullscreenMonitor=require('./mini-fullscreen.cjs').monitor(win,screen)
@@ -1089,7 +1174,8 @@ else app.whenReady().then(()=>{
   updateAlerts=createUpdateAlerts({platform:process.platform,tray,Notification:require('electron').Notification,icon,tr,open:()=>{mode('full');send('reviewUpdate')}})
   tray.on('click',()=>mode(win.isVisible() && view==='full'?'mini':'full'))
   updateTray()
-  app.on('second-instance',(_,args)=>{if(!args.includes('--wave-login'))mode('full')})
+  win.webContents.on('did-start-loading',()=>{rendererReady=false})
+  win.webContents.on('did-finish-load',()=>{rendererReady=true;receiveOsz([])})
   if(initialView)win.webContents.once('did-finish-load',()=>{
     if(win.isVisible())return
     // Keep an empty/new library reachable for setup and never call play on login.

@@ -3,21 +3,21 @@ const music=(()=>{
   let titles='map',artists=false,languages=new Set(),edits=new Map(),alternate=false,target=''
   // Exact title translations only. Never replace fragments, names or remix tags.
   const dictionary=new Map()
-  for(const [ja,en,ru] of [
-    ['星の海','Sea of Stars','Море звёзд'],['君の知らない物語','A Story You Never Knew','История, о которой ты не знаешь'],
-    ['さようなら','Goodbye','До свидания'],['夢地図','Map of Dreams','Карта снов'],
-    ['ゴーストルール','Ghost Rule','Призрачное правило'],['アストロノート','Astronaut','Космонавт'],
-    ['狐の嫁入り',"The Fox’s Wedding",'Лисья свадьба'],['シルエット','Silhouette','Силуэт'],
-    ['冬に咲く華','A Flower Blooming in Winter','Цветок, распустившийся зимой'],
-    ['神っぽいな','God-ish','Прямо как бог'],['リモコン','Remote Control','Пульт управления'],
-    ['ヴァンパイア','Vampire','Вампир'],['嘘の火花','Sparks of Lies','Искры лжи'],
-    ['夢のつぼみ','Buds of Dreams','Бутоны мечты'],['雨音ノイズ','Rain Noise','Шум дождя'],
-    ['春待ちクローバー','Clover Waiting for Spring','Клевер в ожидании весны'],
-    ['もういいかい？','Are You Ready Yet?','Уже можно?'],['流れ星','Shooting Star','Падающая звезда'],
-    ['新時代','New Era','Новая эра'],['夜に駆ける','Racing into the Night','Бег навстречу ночи'],
-    ['星','Star','Звезда'],['花火','Fireworks','Фейерверк'],['花','Flower','Цветок']
+  for(const [ja,en,ru,zh] of [
+    ['星の海','Sea of Stars','Море звёзд','星之海'],['君の知らない物語','A Story You Never Knew','История, о которой ты не знаешь','你所不知道的故事'],
+    ['さようなら','Goodbye','До свидания','再见'],['夢地図','Map of Dreams','Карта снов','梦想地图'],
+    ['ゴーストルール','Ghost Rule','Призрачное правило','幽灵法则'],['アストロノート','Astronaut','Космонавт','宇航员'],
+    ['狐の嫁入り',"The Fox’s Wedding",'Лисья свадьба','狐狸出嫁'],['シルエット','Silhouette','Силуэт','剪影'],
+    ['冬に咲く華','A Flower Blooming in Winter','Цветок, распустившийся зимой','冬日绽放的花'],
+    ['神っぽいな','God-ish','Прямо как бог','像神一样呐'],['リモコン','Remote Control','Пульт управления','遥控器'],
+    ['ヴァンパイア','Vampire','Вампир','吸血鬼'],['嘘の火花','Sparks of Lies','Искры лжи','谎言的火花'],
+    ['夢のつぼみ','Buds of Dreams','Бутоны мечты','梦的花蕾'],['雨音ノイズ','Rain Noise','Шум дождя','雨声噪音'],
+    ['春待ちクローバー','Clover Waiting for Spring','Клевер в ожидании весны','等待春天的三叶草'],
+    ['もういいかい？','Are You Ready Yet?','Уже можно?','好了吗？'],['流れ星','Shooting Star','Падающая звезда','流星'],
+    ['新時代','New Era','Новая эра','新时代'],['夜に駆ける','Racing into the Night','Бег навстречу ночи','向夜晚奔去'],
+    ['星','Star','Звезда','星'],['花火','Fireworks','Фейерверк','烟花'],['花','Flower','Цветок','花']
   ]){
-    const row={ja,en,ru}
+    const row={ja,en,ru,zh}
     for(const text of Object.values(row))dictionary.set(text.normalize('NFKC').toLowerCase(),row)
   }
   const translations=t=>dictionary.get((t.titleUnicode||t.title||'').normalize('NFKC').trim().toLowerCase())
@@ -27,7 +27,7 @@ const music=(()=>{
     languages=new Set(options.languages||[])
     edits=options.edits||new Map()
     alternate=!!options.alternate
-    target=['ru','en','ja'].includes(options.target)?options.target:''
+    target=['ru','en','ja','zh'].includes(options.target)?options.target:''
   }
   // An override belongs to a recording, not all songs that share a mapset.
   const nameKey=t=>JSON.stringify([key(t),t?.artist,t?.title])

@@ -9,6 +9,6 @@ const messages={
   "pt": "Preparando o aplicativo…",
   "zh": "正在准备启动…"
 }
-const locale=localStorage.lang || navigator.language.split('-')[0]
+const locale=localStorage.lang || 'zh'
 document.documentElement.lang=Object.hasOwn(messages,locale)?locale:'en'
 document.querySelector('[role=status]').textContent=messages[document.documentElement.lang]
