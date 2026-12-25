@@ -57,7 +57,34 @@ test('osz keeps playable same-folder samples and skips invalid optional files',a
   assert.deepEqual((await fs.readdir(target)).sort(),['0.osu','custom.wav','media-0.mp3','normal-hitnormal.wav','soft-hitclap2.ogg'])
   const url=name=>pathToFileURL(join(target,name)).href
   const {sounds}=await hits.load({map:url('0.osu'),audio:url('media-0.mp3'),charts:[{}]},0)
-  assert.deepEqual(sounds.filter(s=>s.url).map(s=>s.url),['normal-hitnormal.wav','soft-hitclap2.ogg','custom.wav'].map(url))
+  assert.deepEqual([...new Set(sounds.filter(s=>s.url).map(s=>s.url))],['normal-hitnormal.wav','soft-hitclap2.ogg','custom.wav'].map(url))
+})
+test('osz imports subfolder and extensionless custom samples while blocking unsafe relative paths',async t=>{
+  const dir=await temp(t),file=join(dir,'sub.osz'),root=join(dir,'maps')
+  await archive(file,{
+    'set/map.osu':chart+
+      '0,0,100,1,0,1:0:0:80:hs\\kick.wav\n'+
+      '0,0,200,1,0,1:0:0:80:snare\n'+
+      '0,0,300,1,0,1:0:0:80:hs/snare\n'+
+      '0,0,400,1,0,1:0:0:80:hs/../evil.wav\n'+
+      '0,0,500,1,0,1:0:0:80:CON/a.wav\n',
+    'set/song.mp3':'music',
+    'set/HS/Kick.WAV':'k',
+    'set/snare.ogg':'s1',
+    'set/hs/snare.mp3':'s2',
+    'set/hs/unused.wav':'u',
+    'set/CON/a.wav':'bad'
+  })
+  const result=await importSetDetailed(file,root,()=>false)
+  assert.equal(result.state,'added')
+  assert.deepEqual((await fs.readdir(result.dir)).sort(),['0.osu','hs','media-0.mp3','snare.ogg'])
+  assert.deepEqual((await fs.readdir(join(result.dir,'hs'))).sort(),['kick.wav','snare.mp3'])
+  const url=name=>pathToFileURL(join(result.dir,name)).href
+  const loaded=await hits.load({map:url('0.osu'),audio:url('media-0.mp3'),charts:[{}]},0)
+  assert.equal(loaded.mapSampleCount,3)
+  assert.ok(loaded.sounds.find(s=>s.filename==='hs/kick.wav').url.endsWith('/hs/kick.wav'))
+  assert.ok(loaded.sounds.find(s=>s.filename==='snare').url.endsWith('/snare.ogg'))
+  assert.ok(loaded.sounds.find(s=>s.filename==='hs/snare').url.endsWith('/hs/snare.mp3'))
 })
 test('optional sample count stays bounded even when chart parsing hits its limit',async t=>{
   const dir=await temp(t),file=join(dir,'set.osz')
@@ -285,7 +312,7 @@ test('quick and mixer difficulty selectors stay synced with hitChart and persist
   const ui={
     hits:{checked:false},hitVolume:{value:'35'},hitChart:select(),quickHitChart:select(),mixHitChart:select(),
     quickHitChartWrap:{hidden:true},mixChartRow:{hidden:true},
-    hitSkin:select(),hitSkinOnly:{},hitSync:{},hitOptions:{hidden:true},hitInfo:{textContent:''},mixHint:{hidden:true},
+    hitSkin:select(),hitPreferMap:{checked:true},hitMapStatus:{hidden:true,textContent:'',classList:{toggle(){}}},hitSync:{},hitOptions:{hidden:true},hitInfo:{textContent:''},mixHint:{hidden:true},
     importHitOsk:{},importHitDir:{},removeHitSkin:{hidden:true}
   }
   const data=new Map(),storage={
@@ -354,4 +381,141 @@ test('quick and mixer difficulty selectors stay synced with hitChart and persist
   ui.hits.onchange()
   assert.equal(ui.quickHitChartWrap.hidden,true)
   assert.equal(ui.mixChartRow.hidden,true)
+})
+test('hitPreferMap toggle maps waveHitSkinOnly, translates status, preserves silent WAVs and falls back skin then synth',async()=>{
+  const select=()=>{
+    const options=[],el={
+      options,hidden:false,disabled:false,title:'',
+      replaceChildren(){options.length=0;this._i=-1},
+      add(option){options.push(option);if(this._i<0)this._i=0},
+      get selectedIndex(){return this._i??-1},
+      set selectedIndex(i){this._i=i},
+      get selectedOptions(){return this._i>=0&&options[this._i]?[options[this._i]]:[]}
+    }
+    return el
+  }
+  const active=new Set()
+  const ui={
+    hits:{checked:true},hitVolume:{value:'50'},hitChart:select(),quickHitChart:select(),mixHitChart:select(),
+    quickHitChartWrap:{hidden:true},mixChartRow:{hidden:true},hitSkin:select(),
+    hitPreferMap:{checked:false},
+    hitMapStatus:{hidden:true,textContent:'',classList:{toggle(name,on){if(on)active.add(name);else active.delete(name)}}},
+    hitSync:{},hitOptions:{hidden:false},hitInfo:{textContent:''},mixHint:{hidden:true},
+    importHitOsk:{},importHitDir:{},removeHitSkin:{hidden:true}
+  }
+  const store={
+    waveHits:'on',waveHitSkinOnly:'on',
+    getItem(k){return Object.prototype.hasOwnProperty.call(this,k)?this[k]:null},
+    setItem(k,v){this[k]=String(v)},
+    removeItem(k){delete this[k]}
+  }
+  const skinOnlyCalls=[]
+  let currentPayload={
+    mapSampleCount:3,
+    events:[[0,100,[0,1,2]]],
+    sounds:[
+      {bank:'normal',kind:'normal',url:'file:///silent.wav',fallbackUrl:'file:///skin-a.wav'},
+      {bank:'soft',kind:'clap',url:'file:///corrupt.wav',fallbackUrl:'file:///skin-b.wav'},
+      {bank:'drum',kind:'whistle',url:'file:///broken-map.wav',fallbackUrl:'file:///broken-skin.wav'}
+    ]
+  }
+  const toArrayBuffer=buf=>buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.byteLength)
+  const silentWav=Buffer.alloc(44)
+  silentWav.write('RIFF',0,'ascii')
+  silentWav.writeUInt32LE(36,4)
+  silentWav.write('WAVE',8,'ascii')
+  silentWav.write('fmt ',12,'ascii')
+  silentWav.writeUInt32LE(16,16)
+  silentWav.writeUInt16LE(1,20)
+  silentWav.writeUInt16LE(1,22)
+  silentWav.writeUInt32LE(44100,24)
+  silentWav.writeUInt32LE(88200,28)
+  silentWav.writeUInt16LE(2,32)
+  silentWav.writeUInt16LE(16,34)
+  silentWav.write('data',36,'ascii')
+  silentWav.writeUInt32LE(0,40)
+  const files={
+    'file:///silent.wav':toArrayBuffer(silentWav),
+    'file:///skin-a.wav':toArrayBuffer(Buffer.from('SKNA')),
+    'file:///corrupt.wav':toArrayBuffer(Buffer.from('BAD!')),
+    'file:///skin-b.wav':toArrayBuffer(Buffer.from('SKNB')),
+    'file:///broken-map.wav':toArrayBuffer(Buffer.from('BAD!')),
+    'file:///broken-skin.wav':toArrayBuffer(Buffer.from('BAD!'))
+  }
+  const started=[]
+  let timers=[]
+  const ctx={
+    sampleRate:44100,currentTime:0,
+    resume:async()=>{},
+    createGain:()=>({gain:{value:1},connect(){},disconnect(){}}),
+    createBuffer:(ch,len)=>({duration:len/44100,numberOfChannels:ch,length:len,tag:'synth',getChannelData:()=>new Float32Array(len)}),
+    createBufferSource:()=>({buffer:null,connect(){}}),
+    decodeAudioData:async raw=>{
+      const tag=Buffer.from(raw).toString('ascii')
+      if(tag==='BAD!')throw Error('bad')
+      return {duration:.1,numberOfChannels:1,length:4410,tag}
+    }
+  }
+  let lang='ru'
+  const dict={
+    ru:{},
+    zh:{
+      'В этом треке найдены хитсаунды карты':'当前曲目已读取到谱面自带音效',
+      'В этом треке нет хитсаундов карты — используется глобальный скин':'当前曲目无谱面自带音效，使用全局打击音效'
+    }
+  }
+  const player={
+    hitSkins:async()=>[],
+    hits:async(a,i,s,skinOnly)=>{skinOnlyCalls.push(skinOnly);return structuredClone(currentPayload)}
+  }
+  const audio={
+    addEventListener(){},paused:false,seeking:false,readyState:4,muted:false,volume:1,
+    currentTime:0,playbackRate:1,src:'file:///song.mp3',effectTarget:()=>({})
+  }
+  const create=require('node:vm').runInNewContext(await fs.readFile(join(__dirname,'../src/hit-player.js'),'utf8')+'\ncreateHitPlayer',{
+    $:id=>ui[id],player,window:{addEventListener(){}},
+    fetch:async url=>({ok:!!files[url],headers:{get:()=>null},arrayBuffer:async()=>files[url]}),
+    setInterval:fn=>{timers.push(fn);return timers.length},
+    clearInterval:()=>{},
+    AbortController,DataView,Symbol,
+    localStorage:store,tr:s=>dict[lang][s]||s,language:()=>lang,
+    sound:{percussion:()=>({start(src){started.push(src.buffer.tag)},stop(){}}),hitTime:()=>0},
+    Option:class{constructor(text,value){this.text=text;this.value=value}}
+  })
+  const controller=create(audio,()=>ctx,()=>{})
+  const flush=async()=>{for(let i=0;i<6;i++)await new Promise(r=>setImmediate(r))}
+  // Legacy waveHitSkinOnly='on' starts with preferMap unchecked
+  assert.equal(ui.hitPreferMap.checked,false)
+  controller.track({audio:'file:///song.mp3',map:'file:///a.osu',charts:[{name:'Normal',mode:0,file:'a.osu'}]})
+  await flush()
+  assert.equal(skinOnlyCalls.at(-1),true)
+  assert.equal(ui.hitMapStatus.hidden,false)
+  assert.equal(ui.hitMapStatus.textContent,'В этом треке найдены хитсаунды карты · 3')
+  assert.equal(active.has('active'),false)
+
+  // Toggle positive switch ON -> waveHitSkinOnly='off', skinOnly=false, status active
+  started.length=0
+  ui.hitPreferMap.checked=true
+  ui.hitPreferMap.onchange()
+  await flush()
+  assert.equal(store.waveHitSkinOnly,'off')
+  assert.equal(skinOnlyCalls.at(-1),false)
+  assert.equal(active.has('active'),true)
+  // After decode finishes, re-sync so schedule emits decoded buffers (silent WAV skipped, corrupt->skin-b, broken->synth)
+  started.length=0
+  controller.sync()
+  assert.deepEqual(started,['SKNB','synth'])
+
+  // Language switch re-translates status dynamically
+  lang='zh'
+  controller.translate()
+  assert.equal(ui.hitMapStatus.textContent,'当前曲目已读取到谱面自带音效 · 3')
+
+  // No map samples shows fallback notice and clears active class
+  currentPayload={mapSampleCount:0,events:[[0,100,[0]]],sounds:[{bank:'normal',kind:'normal',skin:true}]}
+  controller.track({audio:'file:///song2.mp3',map:'file:///b.osu',charts:[{name:'Normal',mode:0,file:'b.osu'}]})
+  audio.src='file:///song2.mp3'
+  await flush()
+  assert.equal(ui.hitMapStatus.textContent,'当前曲目无谱面自带音效，使用全局打击音效')
+  assert.equal(active.has('active'),false)
 })

@@ -1004,6 +1004,100 @@ test('only the selected indexed difficulty and its safe sample files are playabl
   assert.equal(await load(song,-1),undefined)
   assert.equal(await load({...song,charts:[{file:'../b.osu'}]},0),undefined)
 })
+test('hitsounds prefer beatmap samples at index 0, fall back to unindexed then skin, and resolve subfolder/extensionless refs',async t=>{
+  const {pathToFileURL:url}=require('node:url')
+  const {load,parse,normalizeSampleRef}=require('../src/hitsounds.cjs')
+  const {pack}=require('../src/media-index.cjs')
+  assert.equal(normalizeSampleRef('  .\\HS\\Kick.WAV '),'hs/kick.wav')
+  assert.equal(normalizeSampleRef('hs/snare'),'hs/snare')
+  assert.equal(normalizeSampleRef('../evil.wav'),'')
+  assert.equal(normalizeSampleRef('a/b/c/d/e.wav'),'')
+  assert.equal(normalizeSampleRef('.hidden.wav'),'')
+
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'wave-hs-parity-'))
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
+  const dir=path.join(root,'Songs','map'),sub=path.join(dir,'HS'),skinDir=path.join(root,'Skins','Global')
+  fs.mkdirSync(sub,{recursive:true})
+  fs.mkdirSync(skinDir,{recursive:true})
+  const outside=path.join(root,'outside.wav')
+  fs.writeFileSync(outside,'secret')
+  fs.writeFileSync(path.join(dir,'audio.mp3'),'music')
+  fs.writeFileSync(path.join(dir,'normal-hitnormal.wav'),'map-normal')
+  fs.writeFileSync(path.join(dir,'soft-hitclap.wav'),'map-clap')
+  fs.writeFileSync(path.join(dir,'snare.ogg'),'map-snare')
+  fs.writeFileSync(path.join(sub,'Kick.WAV'),'map-kick')
+  fs.writeFileSync(path.join(sub,'Snare.mp3'),'map-sub-snare')
+  fs.symlinkSync(outside,path.join(sub,'link.wav'))
+  const skin=new Map([
+    ['normal-hitnormal.wav',path.join(skinDir,'normal-hitnormal.wav')],
+    ['soft-hitclap.wav',path.join(skinDir,'soft-hitclap.wav')],
+    ['drum-hitwhistle.wav',path.join(skinDir,'drum-hitwhistle.wav')]
+  ])
+  for(const p of skin.values())fs.writeFileSync(p,'skin')
+  const osu='\ufeffosu file format v14\r\n[General]\r\nAudioFilename: audio.mp3\r\nMode: 0\r\n'+
+    '[TimingPoints]\r\n0,500,4,1,0,100,1,0\r\n'+
+    '[HitObjects]\r\n'+
+    '0,0,100,1,0,1:1:0:0:\r\n'+
+    '0,0,200,1,8,2:2:3:0:\r\n'+
+    '0,0,300,1,2,3:3:0:0:snare\r\n'+
+    '0,0,400,1,0,1:1:0:0:hs\\kick.wav\r\n'+
+    '0,0,500,1,0,1:1:0:0:hs/snare\r\n'+
+    '0,0,600,1,0,1:1:0:0:hs/link.wav\r\n'
+  const parsed=parse(osu)
+  assert.equal(parsed.events.length,6)
+  fs.writeFileSync(path.join(dir,'chart.osu'),osu)
+  const song={source:'stable',audio:url(path.join(dir,'audio.mp3')).href,map:url(path.join(dir,'chart.osu')).href,charts:[{file:'chart.osu'}]}
+  const preferred=await load(song,0,skin,false)
+  assert.equal(preferred.mapSampleCount,5)
+  const byFile=f=>preferred.sounds.find(s=>s.filename===f)
+  const norm0=preferred.sounds.find(s=>s.bank==='normal'&&s.kind==='normal'&&s.index===0&&!s.filename)
+  assert.ok(norm0.url.endsWith('normal-hitnormal.wav')&&norm0.map===true&&norm0.skin===undefined)
+  assert.ok(norm0.fallbackUrl.endsWith('/Global/normal-hitnormal.wav'))
+  const clap3=preferred.sounds.find(s=>s.bank==='soft'&&s.kind==='clap'&&s.index===3)
+  assert.ok(clap3.url.endsWith('soft-hitclap.wav')&&clap3.map===true&&clap3.fallbackUrl.endsWith('/Global/soft-hitclap.wav'))
+  const whistle=preferred.sounds.find(s=>s.bank==='drum'&&s.kind==='whistle')
+  assert.ok(whistle.url.endsWith('/Global/drum-hitwhistle.wav')&&whistle.skin===true&&whistle.fallbackUrl===undefined)
+  assert.ok(byFile('snare').url.endsWith('snare.ogg'))
+  assert.ok(byFile('hs/kick.wav').url.endsWith('HS/Kick.WAV'))
+  assert.ok(byFile('hs/snare').url.endsWith('HS/Snare.mp3'))
+  assert.ok(byFile('hs/link.wav').url.endsWith('normal-hitnormal.wav'))
+
+  const skinOnly=await load(song,0,skin,true)
+  assert.equal(skinOnly.mapSampleCount,5)
+  assert.ok(skinOnly.sounds.find(s=>s.bank==='normal'&&s.kind==='normal'&&s.index===0&&!s.filename).skin===true)
+  assert.ok(skinOnly.sounds.find(s=>s.bank==='soft'&&s.kind==='clap'&&s.index===3).url.endsWith('/Global/soft-hitclap.wav'))
+
+  // Lazer sampleIndex lookup supports subfolder and extensionless custom samples too
+  const lFiles=path.join(root,'lazer','files')
+  const put=(name,content)=>{
+    const h=require('node:crypto').createHash('sha256').update(content).digest('hex')
+    const p=path.join(lFiles,h[0],h.slice(0,2),h)
+    fs.mkdirSync(path.dirname(p),{recursive:true})
+    fs.writeFileSync(p,content)
+    return [name,h]
+  }
+  const [chartName,chartHash]=put('chart.osu',osu)
+  const [,audHash]=put('audio.mp3','music')
+  const sampleIndex=pack([
+    put('normal-hitnormal.wav','ln'),
+    put('HS\\Kick.wav','lk'),
+    put('hs/snare.mp3','ls'),
+    put('snare.ogg','lo')
+  ])
+  const lSong={
+    source:'lazer',
+    audio:url(path.join(lFiles,audHash[0],audHash.slice(0,2),audHash)).href,
+    map:url(path.join(lFiles,chartHash[0],chartHash.slice(0,2),chartHash)).href,
+    sampleIndex,
+    charts:[{file:chartHash}]
+  }
+  const lRes=await load(lSong,0,skin,false)
+  assert.equal(lRes.mapSampleCount,4)
+  assert.ok(lRes.sounds.find(s=>s.filename==='hs/kick.wav').map===true)
+  assert.ok(lRes.sounds.find(s=>s.filename==='hs/snare').map===true)
+  assert.ok(lRes.sounds.find(s=>s.filename==='snare').map===true)
+  assert.ok(chartName)
+})
 test('portable backup omits local paths and account, restores the queue by id and merges twice without doubling listens',()=>{
   const transfer=require('../src/transfer.js')(music,require('../src/shortcuts.js'),require('../src/sound.js'),require('../src/capsule.js'))
   const song={setId:716,mapId:91,artist:'Artist',title:'Track',audio:'file:///home/private.mp3',source:'stable'}

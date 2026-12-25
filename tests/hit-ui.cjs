@@ -110,12 +110,12 @@ async function check({js,until,delay,source,tracks,local}){
   }
   if(!local){
     const song=JSON.stringify(visible(tracks.at(-1)))
-    await js("$('hitSkinOnly').click()")
+    await js("$('hitPreferMap').click()")
     await until("$('hitInfo').textContent.includes('отключены')")
     // Rescanning may present the same difficulties in a different order.
     await js('(()=>{const t='+song+';t.charts.reverse();hitPlayer.track(t)})()')
     await until("$('hitChart').selectedIndex===0&&$('hitChart').title.includes('mania')")
-    await js("$('hitSkinOnly').click()")
+    await js("$('hitPreferMap').click()")
   }
   await js("$('hits').click();changeVolume(window.musicBeforeTest*100)")
   assert.equal(await js('localStorage.waveHits'),'off')

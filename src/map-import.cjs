@@ -9,10 +9,22 @@ const limit=256*MB
 const audio=/\.(mp3|ogg|wav|flac|m4a|opus|aac)$/i
 const image=/\.(jpg|jpeg|png|webp)$/i
 const bank=/^(?:normal|soft|drum)-hit(?:normal|whistle|finish|clap)(?:[1-9]\d{0,3})?\.(?:wav|ogg|mp3)$/i
-function safeSample(name){
-  return /^[^\\/:*?"<>|\x00-\x1f]{1,180}\.(?:wav|ogg|mp3)$/i.test(name)&&
-    !/[ .]$/.test(name.slice(0,-4))&&!/^media-\d+\./i.test(name)&&
-    !/^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]) *\./i.test(name)
+const reserved=/^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]) *(?:\..*)?$/i
+function safeSampleRel(rel){
+  if(typeof rel!=='string'||!rel||rel.length>180||rel.startsWith('/')||rel.endsWith('/'))return false
+  if(/[\\:*?"<>|\x00-\x1f]/.test(rel)||!/\.(?:wav|ogg|mp3)$/i.test(rel))return false
+  const parts=rel.split('/')
+  if(parts.length>4)return false
+  for(let i=0;i<parts.length;i++){
+    const p=parts[i]
+    if(!p||p==='.'||p==='..'||p.startsWith('.')||/[ .]$/.test(p)||reserved.test(p))return false
+    if(i===parts.length-1){
+      const stem=p.slice(0,-4)
+      if(!stem||/[ .]$/.test(stem))return false
+      if(parts.length===1&&/^media-\d+\./i.test(p))return false
+    }
+  }
+  return true
 }
 const key=name=>name.replaceAll('\\','/').replace(/^\.\//,'').toLowerCase()
 
@@ -43,11 +55,16 @@ async function importSetDetailed(file,root,hasSet,expected){
       const sound=resolve(text.match(/^AudioFilename:[ \t]*([^\r\n]+)/mi)?.[1].trim().replace(/^"|"$/g,'')||'')
       if(!sound||!audio.test(sound.fileName))continue
       const folder=key(dir)
-      if(!samples.has(folder))samples.set(folder,new Set())
-      if(/:[^:\r\n]*:[^:\r\n]*\.(wav|ogg|mp3)$/im.test(text)){
+      if(!samples.has(folder))samples.set(folder,{exact:new Set(),stems:new Set()})
+      const bucket=samples.get(folder)
+      if(/:[^:\r\n]*:[^:\r\n]*:[^:\r\n]*:[^:\r\n,\s]/m.test(text)){
         try{
-          for(const {filename} of require('./hitsounds.cjs').parse(text).sounds)
-            if(filename&&safeSample(filename))samples.get(folder).add(filename)
+          for(const {filename} of require('./hitsounds.cjs').parse(text).sounds){
+            if(!filename)continue
+            if(/\.(?:wav|ogg|mp3)$/i.test(filename)){
+              if(safeSampleRel(filename))bucket.exact.add(filename)
+            }else if(safeSampleRel(filename+'.wav'))bucket.stems.add(filename)
+          }
         }catch{ /* Optional custom sounds may exceed the playback parser's limits. */ }
       }
       const id=Number(text.match(/^BeatmapSetID:[ \t]*(\d+)/mi)?.[1])||0
@@ -75,24 +92,33 @@ async function importSetDetailed(file,root,hasSet,expected){
       if((bytes+=e.uncompressedSize)>limit)throw Error('size')
       await fs.writeFile(path.join(stage,name),await readEntry(zip,e,image.test(name)?24*MB:128*MB),{flag:'wx'})
     }
-    const written=new Set()
+    const written=new Set(),stageRoot=path.resolve(stage)
+    const folders=[...samples.keys()].sort((a,b)=>b.length-a.length)
     let sampleBytes=0
     for(const [file,e] of entries){
       if(written.size>=512)break
-      const pos=file.lastIndexOf('/')+1,name=file.slice(pos),custom=samples.get(file.slice(0,pos))
-      if(!custom||assets.has(e)||written.has(name)||!(bank.test(name)||custom.has(name)))continue
+      const folder=folders.find(f=>file.startsWith(f))
+      if(folder===undefined||assets.has(e))continue
+      const rel=file.slice(folder.length),custom=samples.get(folder)
+      if(!custom||written.has(rel)||!safeSampleRel(rel))continue
+      const isStandard=!rel.includes('/')&&bank.test(rel)
+      const stem=rel.replace(/\.(?:wav|ogg|mp3)$/i,'')
+      if(!(isStandard||custom.exact.has(rel)||custom.stems.has(stem)))continue
       const n=e.uncompressedSize
       if(!n||n>MB||sampleBytes+n>24*MB||bytes+n>limit)continue
       bytes+=n
       sampleBytes+=n
       const buf=await readEntry(zip,e,MB).catch(()=>null)
       if(!buf)continue
-      try{await fs.writeFile(path.join(stage,name),buf,{flag:'wx'})}
+      const dest=path.join(stage,...rel.split('/'))
+      if(!path.resolve(dest).startsWith(stageRoot+path.sep))continue
+      if(rel.includes('/'))await fs.mkdir(path.dirname(dest),{recursive:true})
+      try{await fs.writeFile(dest,buf,{flag:'wx'})}
       catch(err){
         if(err.code==='EEXIST'||err.code==='ENAMETOOLONG')continue
         throw err
       }
-      written.add(name)
+      written.add(rel)
     }
     for(const [i,map] of maps.entries())await fs.writeFile(path.join(stage,i+'.osu'),map,{flag:'wx'})
     await fs.rename(stage,target)

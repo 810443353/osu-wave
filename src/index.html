@@ -877,13 +877,17 @@
     <label>Хитсаунды карты<input id="hits" type="checkbox" aria-controls="hitOptions"></label>
     <div id="hitOptions" hidden>
       <label>Сложность карты<select id="hitChart"></select></label>
+      <label id="hitPreferMapRow">
+        <span>Предпочитать хитсаунды карты<small id="hitPreferMapHint">Если у карты есть свои звуки, сначала используются они; отсутствующие дополняются глобальным скином и встроенным синтезом.</small></span>
+        <input id="hitPreferMap" type="checkbox" checked aria-describedby="hitPreferMapHint">
+      </label>
+      <p id="hitMapStatus" class="hitMapStatus" hidden></p>
       <label>Скин хитсаундов<select id="hitSkin"><option value="">Встроенные звуки</option></select></label>
       <div class="hitSkinActions">
         <button id="importHitOsk" type="button">Импортировать .osk</button>
         <button id="importHitDir" type="button">Папка скина</button>
         <button id="removeHitSkin" type="button" hidden>Удалить скин</button>
       </div>
-      <label>Использовать только хитсаунды скина<input id="hitSkinOnly" type="checkbox"></label>
       <label>Связь с музыкой<select id="hitSync">
         <option value="off">Независимо</option>
         <option value="linked">1:1</option>

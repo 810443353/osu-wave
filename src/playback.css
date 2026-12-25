@@ -8,6 +8,11 @@
 #hitOptions{border-radius:8px;padding:8px 14px 14px;background:#ffffff06}
 #hitChart,#hitSkin,#hitVolume,#hitSync{max-width:55%;min-width:120px}
 #preferences #hitOptions label{margin:10px 0;gap:12px}
+#preferences #hitPreferMapRow{gap:14px;align-items:flex-start}
+#hitPreferMapRow input{margin-top:2px;flex:none}
+#hitPreferMapHint{display:block;color:var(--muted);font-size:12px;font-weight:550;margin-top:3px;line-height:1.35}
+#audioPane #hitMapStatus{margin:-2px 0 8px;font-size:12px;line-height:1.4;color:var(--muted)}
+#audioPane #hitMapStatus.active{color:var(--pink)}
 #hitOptions select{overflow:hidden;text-overflow:ellipsis}
 .hitSkinActions{display:flex;gap:6px;flex-wrap:wrap;margin:-2px 0 8px}
 .hitSkinActions button{height:28px;padding:0 10px;font-size:12px;border:1px solid var(--line);background:#ffffff08;color:var(--muted)}

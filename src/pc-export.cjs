@@ -17,10 +17,23 @@ function sanitizeFolder(text,fallback='Track'){
     .replace(/\s+/g,' ').trim().replace(/^\.+/,'').slice(0,90).replace(/[ .]+$/,'')
   return !cleaned||reserved.test(cleaned)?fallback:cleaned
 }
-function safeSample(name){
-  if(typeof name!=='string'||!/^[^\\/:*?"<>|\x00-\x1f]{1,180}\.(?:wav|ogg|mp3)$/i.test(name))return false
-  const stem=name.slice(0,-4)
-  return !/[ .]$/.test(stem)&&!/^(?:audio|cover)\./i.test(name)&&!reserved.test(name)
+function safeSampleRel(name){
+  if(typeof name!=='string')return false
+  const rel=name.replaceAll('\\','/').replace(/^(?:\.\/)+/,'')
+  if(!rel||rel.length>180||rel.startsWith('/')||rel.endsWith('/')||/[:*?"<>|\x00-\x1f]/.test(rel))return false
+  if(!/\.(?:wav|ogg|mp3)$/i.test(rel))return false
+  const parts=rel.split('/')
+  if(parts.length>4)return false
+  for(let i=0;i<parts.length;i++){
+    const p=parts[i]
+    if(!p||p==='.'||p==='..'||p.startsWith('.')||/[ .]$/.test(p)||reserved.test(p))return false
+    if(i===parts.length-1){
+      const stem=p.slice(0,-4)
+      if(!stem||/[ .]$/.test(stem))return false
+      if(parts.length===1&&/^(?:audio|cover)\./i.test(p))return false
+    }
+  }
+  return true
 }
 function detectAudioExt(buf,fallbackExt){
   if(buf&&buf.length>=4){
@@ -119,25 +132,40 @@ async function exportTrackSamples(row,targetDir,mainAudioPath){
   if(row.source==='lazer'){
     const root=path.dirname(path.dirname(dir))
     for(const [name,h] of unpack(row.sampleIndex,row.samples)){
-      if(safeSample(name)&&hash.test(h))
-        candidates.push([name,path.join(root,h[0],h.slice(0,2),h)])
+      const rel=String(name||'').replaceAll('\\','/').replace(/^(?:\.\/)+/,'')
+      if(safeSampleRel(rel)&&hash.test(h))
+        candidates.push([rel,path.join(root,h[0],h.slice(0,2),h)])
     }
   }else{
-    const entries=await fsp.readdir(dir,{withFileTypes:true}).catch(()=>[])
-    for(const entry of entries){
-      if(entry.isFile()&&safeSample(entry.name))
-        candidates.push([entry.name,path.join(dir,entry.name)])
+    async function walk(cur,prefix,depth){
+      if(depth>4)return
+      const entries=await fsp.readdir(cur,{withFileTypes:true}).catch(()=>[])
+      for(const entry of entries){
+        if(entry.isSymbolicLink())continue
+        const rel=prefix?prefix+'/'+entry.name:entry.name
+        const full=path.join(cur,entry.name)
+        const st=await fsp.lstat(full).catch(()=>null)
+        if(!st||st.isSymbolicLink())continue
+        if(st.isDirectory())await walk(full,rel,depth+1)
+        else if(st.isFile()&&safeSampleRel(rel))candidates.push([rel,full])
+      }
     }
+    await walk(dir,'',0)
   }
   const mainResolved=path.resolve(mainAudioPath)
+  const destRoot=path.resolve(targetDir)
   for(const [rawName,src] of candidates){
     if(written.size>=512)break
-    const key=rawName.toLowerCase()
-    if(written.has(key)||path.resolve(src)===mainResolved)continue
+    const rel=rawName.replaceAll('\\','/').replace(/^(?:\.\/)+/,'')
+    const key=rel.toLowerCase()
+    if(!safeSampleRel(rel)||written.has(key)||path.resolve(src)===mainResolved)continue
+    const dest=path.join(destRoot,...rel.split('/'))
+    if(!path.resolve(dest).startsWith(destRoot+path.sep))continue
     try{
       const stat=await fsp.lstat(src)
-      if(!stat.isFile()||stat.size<1||stat.size>MB||bytes+stat.size>24*MB)continue
-      await fsp.copyFile(src,path.join(targetDir,rawName),fs.constants.COPYFILE_EXCL)
+      if(!stat.isFile()||stat.isSymbolicLink()||stat.size<1||stat.size>MB||bytes+stat.size>24*MB)continue
+      if(rel.includes('/'))await fsp.mkdir(path.dirname(dest),{recursive:true})
+      await fsp.copyFile(src,dest,fs.constants.COPYFILE_EXCL)
       written.add(key)
       bytes+=stat.size
     }catch{ /* Skip missing, unreadable or duplicate optional sample. */ }

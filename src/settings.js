@@ -222,6 +222,7 @@
     account.updateMenu()
     themes.translate()
     onlineSearch?.translate?.()
+    hitPlayer?.translate?.()
     updateMini()
     tournaments.options()
     sortLibrary()
@@ -485,7 +486,7 @@
     ],
     audio:[
       ['fadeTime','Плавный переход','cross fade кроссфейд'],['normalize','Выравнивать громкость треков','нормализация normalization'],
-      ['hits','Хитсаунды карты','hit sounds hitsounds hitsample сложность громкость скин синхронизация только скин разница 1:1 volume sync difficulty skin 音 ヒットサウンド'],
+      ['hits','Хитсаунды карты','hit sounds hitsounds hitsample сложность громкость скин синхронизация только скин разница 1:1 volume sync difficulty skin 音 ヒットサウンド предпочитать карты prefer beatmap map 优先 谱面 自带 打击音效'],
       ['toneShift','Сдвиг тона','полутоны высота звука тональность semitones pitch shift transpose 半音'],
       ['drums','Ударные в Nightcore','nc найткор'],['eqEnabled','Эквалайзер','eq bass пресет бас']
     ],

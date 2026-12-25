@@ -78,26 +78,29 @@ test('portable PC export round-trips lazer and stable tracks, stars, hitsounds a
   const lazCover=putHash(filesDir,pngBytes())
   const lazSample=putHash(filesDir,wavBytes())
   const lazMap0=putHash(filesDir,Buffer.from(chartText('Lazer Song','Artist A','Normal','song.ogg','bg.png','custom.wav',200,2001)))
-  const lazMap1=putHash(filesDir,Buffer.from(chartText('Lazer Song','Artist A','Insane','song.ogg','bg.png','custom.wav',200,2002)))
+  const lazMap1=putHash(filesDir,Buffer.from(chartText('Lazer Song','Artist A','Insane','song.ogg','bg.png','hs/kick.wav',200,2002)))
   const lazTrack={
     audio:pathToFileURL(lazAudio.path).href,
     map:pathToFileURL(lazMap0.path).href,
     cover:pathToFileURL(lazCover.path).href,
     source:'lazer',setId:200,mapId:2001,artist:'Artist A',title:'Lazer Song',
-    sampleIndex:pack([['custom.wav',lazSample.hash],['../evil.wav',lazSample.hash],['audio.wav',lazSample.hash]]),
+    sampleIndex:pack([['custom.wav',lazSample.hash],['hs\\kick.wav',lazSample.hash],['../evil.wav',lazSample.hash],['audio.wav',lazSample.hash]]),
     charts:[
       {name:'Normal',file:lazMap0.hash,mode:0,mapId:2001,stars:2.35},
       {name:'Insane',file:lazMap1.hash,mode:0,mapId:2002,stars:5.81}
     ]
   }
 
-  // Stable track (MP3 audio, same-folder hitsound)
+  // Stable track (MP3 audio, same-folder and subfolder hitsounds)
   const stAudio=path.join(stableDir,'track.mp3')
   const stMap=path.join(stableDir,'hard.osu')
   const stSample=path.join(stableDir,'normal-hitnormal.wav')
+  const stSub=path.join(stableDir,'hs')
+  fs.mkdirSync(stSub,{recursive:true})
   fs.writeFileSync(stAudio,mp3Bytes())
   fs.writeFileSync(stSample,wavBytes())
-  fs.writeFileSync(stMap,chartText('Stable Song','Artist B','Hard','track.mp3','','',300,3001))
+  fs.writeFileSync(path.join(stSub,'kick.wav'),wavBytes())
+  fs.writeFileSync(stMap,chartText('Stable Song','Artist B','Hard','track.mp3','','hs/kick.wav',300,3001))
   const stTrack={
     audio:pathToFileURL(stAudio).href,
     map:pathToFileURL(stMap).href,
@@ -126,18 +129,24 @@ test('portable PC export round-trips lazer and stable tracks, stars, hitsounds a
   assert.ok(lz.cover?.endsWith('cover.png'))
   assert.deepEqual(lz.charts.map(c=>c.stars),[2.35,5.81])
   assert.ok(fs.existsSync(path.join(path.dirname(lz.audio),'custom.wav')))
+  assert.ok(fs.existsSync(path.join(path.dirname(lz.audio),'hs','kick.wav')))
   assert.equal(fs.existsSync(path.join(path.dirname(lz.audio),'audio.wav')),false)
 
   const st=scanned.tracks.find(r=>r.setId===300)
   assert.ok(st)
   assert.ok(st.audio.endsWith('audio.mp3'))
   assert.equal(st.charts[0].stars,4.12)
+  assert.ok(fs.existsSync(path.join(path.dirname(st.audio),'hs','kick.wav')))
 
   // Verify hitsounds and bundled skin load from exported folder
   const foundSkins=await hitsounds.installed([out])
   assert.deepEqual([...foundSkins.keys()],['Classic (Legacy)'])
   const lzHits=await hitsounds.load({...lz,audio:pathToFileURL(lz.audio).href,map:pathToFileURL(lz.map).href},0,foundSkins.get('Classic (Legacy)'))
   assert.ok(lzHits.sounds.some(s=>s.url?.endsWith('custom.wav')))
+  const lzSubHits=await hitsounds.load({...lz,audio:pathToFileURL(lz.audio).href,map:pathToFileURL(lz.map).href},1,foundSkins.get('Classic (Legacy)'))
+  assert.ok(lzSubHits.sounds.some(s=>s.url?.endsWith('/hs/kick.wav')))
+  const stSubHits=await hitsounds.load({...st,audio:pathToFileURL(st.audio).href,map:pathToFileURL(st.map).href},0,foundSkins.get('Classic (Legacy)'))
+  assert.ok(stSubHits.sounds.some(s=>s.url?.endsWith('/hs/kick.wav')))
 })
 
 test('controller rejects invalid selections and cleans up on cancel',async t=>{

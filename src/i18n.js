@@ -119,6 +119,10 @@ catboy.best|catboy.best|catboy.best|catboy.best
 Комната|Room|ルーム|房间
 Убрать из любимых|Remove from favorites|お気に入りから削除|从「我喜欢的」移除
 Скин хитсаундов|Hitsound skin|ヒットサウンドのスキン|打击音效皮肤
+Предпочитать хитсаунды карты|Prefer beatmap hitsounds|マップのヒットサウンドを優先|优先使用谱面自带音效
+Если у карты есть свои звуки, сначала используются они; отсутствующие дополняются глобальным скином и встроенным синтезом.|Use the beatmap's own hitsounds first when present, falling back to your global skin and built-in synth.|マップに音源がある場合は優先して使用し、不足分はグローバルスキンと内蔵音で補います。|谱面带有音效时优先使用，缺失项再回退到全局打击音效与内置合成音。
+В этом треке найдены хитсаунды карты|Beatmap hitsounds found for this track|この曲のマップ音源を読み込み済み|当前曲目已读取到谱面自带音效
+В этом треке нет хитсаундов карты — используется глобальный скин|No beatmap hitsounds in this track — using global hitsounds|この曲にマップ音源はありません（グローバル音源を使用）|当前曲目无谱面自带音效，使用全局打击音效
 Использовать только хитсаунды скина|Use skin hitsounds only|スキンのヒットサウンドのみ使用|仅使用皮肤打击音效
 Связь с музыкой|Link to music volume|音楽の音量と連動|与音乐音量联动
 Независимо|Independent|個別|独立调节

@@ -19,11 +19,11 @@ function createHitPlayer(audio,effects,setMusicLevel){
   const fallback=new Map()
   let choices=new Map()
   try{choices=new Map(JSON.parse(localStorage.waveHitChoices||'[]').slice(-1500))}catch{}
-  const skin=$('hitSkin'),only=$('hitSkinOnly'),link=$('hitSync')
+  const skin=$('hitSkin'),prefer=$('hitPreferMap'),mapStatus=$('hitMapStatus'),link=$('hitSync')
   const importOsk=$('importHitOsk'),importDir=$('importHitDir'),removeSkin=$('removeHitSkin')
   const actions=[importOsk,importDir,removeSkin]
   for(const button of actions)button.disabled=!player.manageHitSkin
-  only.checked=localStorage.waveHitSkinOnly==='on'
+  prefer.checked=localStorage.waveHitSkinOnly!=='on'
   link.value=['linked','relative'].includes(localStorage.waveHitSync)?localStorage.waveHitSync:'off'
   let offset=Number(localStorage.waveHitOffset)
   function rememberOffset(music){
@@ -107,6 +107,26 @@ function createHitPlayer(audio,effects,setMusicLevel){
     fallback.set(key,buffer)
     return buffer
   }
+  const SILENT=Symbol('silent')
+  function isSilentWav(raw){
+    if(!raw||raw.byteLength<12)return false
+    const view=new DataView(raw)
+    const tag=pos=>String.fromCharCode(view.getUint8(pos),view.getUint8(pos+1),view.getUint8(pos+2),view.getUint8(pos+3))
+    if(tag(0)!=='RIFF'||tag(8)!=='WAVE')return false
+    let pos=12,hasFmt=false
+    while(pos+8<=view.byteLength){
+      const id=tag(pos),size=view.getUint32(pos+4,true)
+      if(id==='fmt '&&size>=16)hasFmt=true
+      else if(id==='data'){
+        const dataSize=Math.min(size,Math.max(0,view.byteLength-(pos+8)))
+        return hasFmt&&dataSize===0
+      }
+      const next=pos+8+size+(size&1)
+      if(next<=pos)break
+      pos=next
+    }
+    return false
+  }
   function schedule(){
     if(!output||!data||audio.seeking||audio.paused)return stop()
     const pos=audio.currentTime*1000,rate=audio.playbackRate
@@ -121,7 +141,9 @@ function createHitPlayer(audio,effects,setMusicLevel){
       gain.connect(output)
       const when=sound.hitTime(context,audio,at,pos)
       for(const id of keys){
-        const sample=data.sounds[id],buffer=sample.buffer||voice(sample)
+        const sample=data.sounds[id]
+        if(sample.silent)continue
+        const buffer=sample.buffer||voice(sample)
         if(!buffer)continue
         const src=context.createBufferSource()
         src.buffer=buffer
@@ -134,26 +156,40 @@ function createHitPlayer(audio,effects,setMusicLevel){
   async function decode(set,bus,signal){
     let bytes=0
     const decoded=new Map()
-    for(const sound of set.sounds){
-      if(signal.aborted||bytes>24*1024*1024)return
-      if(!sound.url)continue
-      if(decoded.has(sound.url)){
-        sound.buffer=decoded.get(sound.url)
-        continue
-      }
-      decoded.set(sound.url,null)
-      try{
-        const response=await fetch(sound.url,{signal})
-        if(!response.ok||Number(response.headers.get('content-length'))>1048576)continue
-        const raw=await response.arrayBuffer()
-        if(raw.byteLength>1048576||signal.aborted)continue
-        const buffer=await bus.decodeAudioData(raw)
-        if(buffer.duration<=4&&!signal.aborted){
-          sound.buffer=buffer
-          decoded.set(sound.url,buffer)
-          bytes+=buffer.length*buffer.numberOfChannels*4
+    for(const item of set.sounds){
+      if(signal.aborted||bytes>32*1024*1024)return
+      item.silent=false
+      item.buffer=null
+      for(const url of [item.url,item.fallbackUrl]){
+        if(!url)continue
+        if(signal.aborted||bytes>32*1024*1024)return
+        if(decoded.has(url)){
+          const cached=decoded.get(url)
+          if(cached===SILENT){item.silent=true;item.buffer=null;break}
+          if(cached){item.buffer=cached;break}
+          continue
         }
-      }catch{ /* corrupt or missing sample: keep using the built-in voice */ }
+        decoded.set(url,null)
+        try{
+          const response=await fetch(url,{signal})
+          if(!response.ok||Number(response.headers?.get?.('content-length'))>2*1024*1024)continue
+          const raw=await response.arrayBuffer()
+          if(!raw.byteLength||raw.byteLength>2*1024*1024||signal.aborted)continue
+          if(isSilentWav(raw)){
+            decoded.set(url,SILENT)
+            item.silent=true
+            item.buffer=null
+            break
+          }
+          const buffer=await bus.decodeAudioData(raw)
+          if(buffer.duration<=4&&!signal.aborted){
+            decoded.set(url,buffer)
+            item.buffer=buffer
+            bytes+=buffer.length*buffer.numberOfChannels*4
+            break
+          }
+        }catch{ /* corrupt or unsupported sample: try fallback URL, then built-in voice */ }
+      }
     }
   }
   function sync(){
@@ -182,6 +218,39 @@ function createHitPlayer(audio,effects,setMusicLevel){
     timer=setInterval(schedule,32)
     schedule()
   }
+  function renderStatus(){
+    if(!enabled.checked){
+      if(mapStatus)mapStatus.hidden=true
+      return
+    }
+    const info=$('hitInfo')
+    const charts=song?.map&&song.audio?.startsWith('file:')?song.charts||[]:[]
+    if(!charts.length){
+      info.textContent=tr('Выберите локальный трек с картой.')
+      if(mapStatus)mapStatus.hidden=true
+      return
+    }
+    if(!data){
+      info.textContent='…'
+      if(mapStatus)mapStatus.hidden=true
+      return
+    }
+    const message=!prefer.checked?'Удары по таймингам карты. Звуки карты отключены. Недостающие звуки заменяются встроенными.':
+      data.sounds.some(s=>s.skin||s.fallbackUrl)?'Удары по таймингам карты. Для недостающих звуков используется скин.':
+      'Удары по таймингам карты. Для отсутствующих звуков используется встроенный набор.'
+    info.textContent=tr(data.events.length?message:'Нет объектов для этой сложности. Попробуйте обновить библиотеку.')
+    if(mapStatus){
+      if(!data.events.length){
+        mapStatus.hidden=true
+      }else{
+        const count=Number(data.mapSampleCount)||0
+        mapStatus.hidden=false
+        mapStatus.textContent=count>0?tr('В этом треке найдены хитсаунды карты')+' · '+count:
+          tr('В этом треке нет хитсаундов карты — используется глобальный скин')
+        mapStatus.classList?.toggle?.('active',count>0&&prefer.checked)
+      }
+    }
+  }
   async function refresh(){
     stop()
     abort?.abort()
@@ -189,7 +258,11 @@ function createHitPlayer(audio,effects,setMusicLevel){
     data=null
     loaded=false
     $('hitOptions').hidden=!enabled.checked
-    if(!enabled.checked){syncChartMirrors(false);return}
+    if(!enabled.checked){
+      if(mapStatus)mapStatus.hidden=true
+      syncChartMirrors(false)
+      return
+    }
     chart.replaceChildren()
     const charts=song?.map&&song.audio?.startsWith('file:')?song.charts||[]:[]
     const modes=['osu!','taiko','catch','mania']
@@ -203,8 +276,7 @@ function createHitPlayer(audio,effects,setMusicLevel){
     chart.title=''
     chart.disabled=volume.disabled=!charts.length
     $('mixHint').hidden=!!charts.length
-    const info=$('hitInfo')
-    info.textContent=charts.length?'…':tr('Выберите локальный трек с картой.')
+    renderStatus()
     skins??=loadSkins()
     if(!charts.length){syncChartMirrors(false);return skins}
     chart.selectedIndex=selectedChart(charts)
@@ -212,13 +284,10 @@ function createHitPlayer(audio,effects,setMusicLevel){
     syncChartMirrors(true)
     await skins
     if(id!==revision)return
-    const result=await player.hits(song.audio,chart.selectedIndex,skin.value,only.checked,charts[chart.selectedIndex].file).catch(()=>null)
+    const result=await player.hits(song.audio,chart.selectedIndex,skin.value,!prefer.checked,charts[chart.selectedIndex].file).catch(()=>null)
     if(id!==revision)return
     data=result
-    const message=only.checked?'Удары по таймингам карты. Звуки карты отключены. Недостающие звуки заменяются встроенными.':
-      data?.sounds.some(s=>s.skin)?'Удары по таймингам карты. Для недостающих звуков используется скин.':
-      'Удары по таймингам карты. Для отсутствующих звуков используется встроенный набор.'
-    info.textContent=tr(data?.events.length?message:'Нет объектов для этой сложности. Попробуйте обновить библиотеку.')
+    renderStatus()
     sync()
   }
   skin.onchange=()=>{
@@ -249,8 +318,8 @@ function createHitPlayer(audio,effects,setMusicLevel){
   importOsk.onclick=()=>manage('import-osk')
   importDir.onclick=()=>manage('import-dir')
   removeSkin.onclick=()=>manage('remove')
-  only.onchange=()=>{
-    localStorage.waveHitSkinOnly=only.checked?'on':'off'
+  prefer.onchange=()=>{
+    localStorage.waveHitSkinOnly=prefer.checked?'off':'on'
     refresh()
   }
   chart.onchange=()=>{
@@ -296,7 +365,7 @@ function createHitPlayer(audio,effects,setMusicLevel){
     }
     refresh()
   })
-  return {sync,musicLevel,track(t){
+  return {sync,musicLevel,translate:renderStatus,track(t){
     if(source===t?.audio&&song?.charts===t?.charts&&song?.ref?.mapId===t?.ref?.mapId)return
     source=t?.audio
     song=t
