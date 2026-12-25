@@ -27,12 +27,13 @@ final class HitMixPlayer {
     private static final class HitsState {
         final boolean enabled;
         final Chart chart;
-        final File[] files;
+        final File[] files,skinFiles;
         final short[][] fallback;
-        HitsState(boolean enabled,Chart chart,File[] files,short[][] fallback){
+        HitsState(boolean enabled,Chart chart,File[] files,File[] skinFiles,short[][] fallback){
             this.enabled=enabled;
             this.chart=chart;
             this.files=files;
+            this.skinFiles=skinFiles;
             this.fallback=fallback;
         }
     }
@@ -860,39 +861,67 @@ final class HitMixPlayer {
 
     private HitsState loadHitsState(int rate){
         boolean enabled=prefs.getBoolean("hitsEnabled",true);
-        if(!enabled||!hitsFile.isFile())return new HitsState(false,null,null,null);
+        if(!enabled||!hitsFile.isFile())return new HitsState(false,null,null,null,null);
         try{
             int idx=HitPlayer.selected(readMeta(hitsFile),prefs,trackHash);
-            if(idx<0)return new HitsState(false,null,null,null);
+            if(idx<0)return new HitsState(false,null,null,null,null);
             Chart chart=read(hitsFile,idx).get(idx);
             boolean only=prefs.getBoolean("hitsSkinOnly",false);
             String skinId=prefs.getString("hitsSkin",HitSkins.CLASSIC);
             File skinDir=HitSkins.resolveSkinDir(context,skinId);
             int count=chart.sounds.size();
+            if(count==0)return new HitsState(false,null,null,null,null);
+            failedSamples.clear();
             File[] files=new File[count];
+            File[] skinFiles=new File[count];
             short[][] fallback=new short[count][];
             Map<String,short[]> synth=new HashMap<>();
-            boolean anyAudible=false;
             for(int i=0;i<count;i++){
                 Sound s=chart.sounds.get(i);
                 File f=HitPlayer.resolveSample(samplesDir,skinDir,only,s);
+                File mapFile=only?null:HitPlayer.resolveMapSample(samplesDir,s);
+                File sf=mapFile!=null?HitSkins.resolve(skinDir,s.bank,s.kind,s.index):null;
+                if(sf!=null&&sf.equals(f))sf=null;
                 files[i]=f;
-                if(f!=null){
-                    anyAudible=true;
-                    if(HitPlayer.getCached(f,rate)==null&&f.getName().toLowerCase(Locale.ROOT).endsWith(".wav")){
-                        try{HitPlayer.putCached(f,rate,decodeWav(f,rate).mono);}
-                        catch(Exception ignored){failedSamples.add(f);}
-                    }
+                skinFiles[i]=sf;
+                fallback[i]=synth.computeIfAbsent(s.stem(),k->HitPlayer.voice(s,rate));
+                if(f!=null&&HitPlayer.getCached(f,rate)==null&&f.getName().toLowerCase(Locale.ROOT).endsWith(".wav")){
+                    try{HitPlayer.putCached(f,rate,HitPlayer.decodeSample(context,f,rate));}
+                    catch(Exception ignored){failedSamples.add(f);}
                 }
-                if(!only){
-                    fallback[i]=synth.computeIfAbsent(s.stem(),k->HitPlayer.voice(s,rate));
-                    anyAudible=true;
+                if(sf!=null&&HitPlayer.getCached(sf,rate)==null&&sf.getName().toLowerCase(Locale.ROOT).endsWith(".wav")){
+                    try{HitPlayer.putCached(sf,rate,HitPlayer.decodeSample(context,sf,rate));}
+                    catch(Exception ignored){failedSamples.add(sf);}
                 }
             }
-            if(!anyAudible)return new HitsState(false,null,null,null);
-            return new HitsState(true,chart,files,fallback);
+            Set<File> nonWav=new LinkedHashSet<>();
+            for(Event ev:chart.events){
+                for(int key:ev.soundIndices){
+                    if(key<0||key>=count)continue;
+                    File f=files[key];
+                    if(f!=null&&!f.getName().toLowerCase(Locale.ROOT).endsWith(".wav")&&HitPlayer.getCached(f,rate)==null)
+                        nonWav.add(f);
+                }
+            }
+            for(File f:files){
+                if(f!=null&&!f.getName().toLowerCase(Locale.ROOT).endsWith(".wav")&&HitPlayer.getCached(f,rate)==null)
+                    nonWav.add(f);
+            }
+            int syncCount=0;
+            long deadline=android.os.SystemClock.elapsedRealtime()+400L;
+            for(File f:nonWav){
+                if(released)break;
+                if(syncCount<16&&android.os.SystemClock.elapsedRealtime()<deadline){
+                    try{HitPlayer.putCached(f,rate,HitPlayer.decodeSample(context,f,rate));}
+                    catch(Exception ignored){failedSamples.add(f);}
+                    syncCount++;
+                }else{
+                    lookupAsync(f,rate);
+                }
+            }
+            return new HitsState(true,chart,files,skinFiles,fallback);
         }catch(IOException|RuntimeException e){
-            return new HitsState(false,null,null,null);
+            return new HitsState(false,null,null,null,null);
         }
     }
 
@@ -904,7 +933,7 @@ final class HitMixPlayer {
         if(pool!=null&&!pool.isShutdown()&&pendingSamples.add(f)){
             pool.execute(()->{
                 short[] data=null;
-                try{data=HitPlayer.decodeSample(f,rate);}
+                try{data=HitPlayer.decodeSample(context,f,rate);}
                 catch(Exception ignored){}
                 if(data==null)failedSamples.add(f);
                 else HitPlayer.putCached(f,rate,data);
@@ -1046,7 +1075,13 @@ final class HitMixPlayer {
                     }
                     mixer.mixBlock(pcmBlock,frames,sr,playTimeMs,cur.chart.events,offsetMs,musicVolume,hitVolume,key->{
                         short[] data=lookupAsync(cur.files[key],sr);
-                        return data!=null?data:cur.fallback[key];
+                        if(data!=null)return data;
+                        if(cur.skinFiles[key]!=null){
+                            short[] sk=HitPlayer.getCached(cur.skinFiles[key],sr);
+                            if(sk!=null)return sk;
+                            lookupAsync(cur.skinFiles[key],sr);
+                        }
+                        return cur.fallback[key];
                     });
                 }else{
                     float mg=musicVolume;

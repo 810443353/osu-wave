@@ -233,7 +233,88 @@ public final class HitsoundsTest {
             }
             assert hist.size()==PlayHistory.MAX_ENTRIES&&hist.get(0).file.equals("h"+(PlayHistory.MAX_ENTRIES+14));
             assert PlayHistory.parse(PlayHistory.serialize(hist)).size()==PlayHistory.MAX_ENTRIES;
-            System.out.println("OK: HitsoundsTest - timing, difficulty, binary, PCM, import, restore, skins, compact, classic, mixer, mp3index, history");
+            // Verify 44-byte silent WAV decodes to empty PCM (not exception) and WAVE_FORMAT_EXTENSIBLE (0xfffe) decodes cleanly
+            File silentWav=new File(dir,"silent.wav");
+            ByteBuffer sbuf=ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN);
+            sbuf.putInt(0x46464952).putInt(36).putInt(0x45564157).putInt(0x20746d66).putInt(16)
+                .putShort((short)1).putShort((short)1).putInt(44100).putInt(88200).putShort((short)2).putShort((short)16)
+                .putInt(0x61746164).putInt(0);
+            Files.write(silentWav.toPath(),sbuf.array());
+            Pcm silentPcm=decodeWav(silentWav,44100);
+            assert silentPcm.mono.length==0;
+            File extWav=new File(dir,"ext.wav");
+            ByteBuffer ebuf=ByteBuffer.allocate(72).order(ByteOrder.LITTLE_ENDIAN);
+            ebuf.putInt(0x46464952).putInt(64).putInt(0x45564157).putInt(0x20746d66).putInt(40)
+                .putShort((short)0xfffe).putShort((short)1).putInt(44100).putInt(88200).putShort((short)2).putShort((short)16)
+                .putShort((short)22).putShort((short)16).putInt(4)
+                .putShort((short)1).putShort((short)0).putInt(0).putInt(0).putInt(0)
+                .putInt(0x61746164).putInt(4).putShort((short)1234).putShort((short)-1234);
+            Files.write(extWav.toPath(),ebuf.array());
+            Pcm extPcm=decodeWav(extWav,44100);
+            assert extPcm.mono.length==2&&extPcm.mono[0]==1234&&extPcm.mono[1]==-1234;
+            // Verify sampleIndex=0 map-priority extraction, subfolder & extensionless custom samples, fallback, and WaveCompact backfill
+            String mapOsu="[General]\nAudioFilename:song.mp3\nSampleSet:Soft\n[Metadata]\nVersion:MapHS\nBeatmapID:777\nBeatmapSetID:888\n"+
+                "[HitObjects]\n1,2,100,1,0,0:0:0:0:hs/Kick.WAV\n1,2,200,1,8,0:0:0:0:snare\n1,2,300,1,0,0:0:0:0:\n";
+            Chart mapChart=parse(mapOsu);
+            assert mapChart.sounds.get(0).filename.equals("hs/kick.wav");
+            assert mapChart.sounds.get(1).filename.equals("snare");
+            ByteArrayOutputStream mapZip=new ByteArrayOutputStream();
+            try(ZipOutputStream z=new ZipOutputStream(mapZip)){
+                String[][] items={
+                    {"song.mp3","main-audio"},
+                    {"map.osu",mapOsu},
+                    {"normal-hitnormal.wav","map-normal"},
+                    {"soft-hitnormal.wav","map-soft-normal"},
+                    {"soft-hitclap.wav","map-soft-clap"},
+                    {"hs/kick.wav","sub-kick"},
+                    {"snare.ogg","extless-snare"},
+                    {"unused.wav","skip-me"}
+                };
+                for(String[] it:items){
+                    z.putNextEntry(new ZipEntry(it[0]));z.write(it[1].getBytes("UTF-8"));z.closeEntry();
+                }
+            }
+            byte[] mapZipBytes=mapZip.toByteArray();
+            String mapHash=Maps.archive(()->new ByteArrayInputStream(mapZipBytes),dir,dir,null,new Maps.ImportReport()).get(0).file;
+            File mapSamples=new File(dir,mapHash+".samples");
+            assert HitPlayer.countMapSamples(mapSamples)==5:"expected 5 extracted samples, got "+HitPlayer.countMapSamples(mapSamples);
+            assert new File(mapSamples,"hs/kick.wav").isFile();
+            assert new File(mapSamples,"snare.ogg").isFile();
+            assert new File(mapSamples,"soft-hitnormal.wav").isFile();
+            assert new File(mapSamples,"soft-hitclap.wav").isFile();
+            assert !new File(mapSamples,"unused.wav").exists();
+            File globalSkin=new File(dir,"global-skin");globalSkin.mkdirs();
+            Files.write(new File(globalSkin,"soft-hitnormal.wav").toPath(),"skin-soft".getBytes("UTF-8"));
+            Files.write(new File(globalSkin,"normal-hitwhistle.wav").toPath(),"skin-whistle".getBytes("UTF-8"));
+            Sound idx0Soft=new Sound("soft","normal",0,"");
+            Sound idx0CustomSub=new Sound("soft","normal",0,"hs/kick.wav");
+            Sound idx0CustomNoExt=new Sound("soft","normal",0,"snare");
+            Sound idx0Missing=new Sound("soft","whistle",0,"");
+            assert HitPlayer.resolveSample(mapSamples,globalSkin,false,idx0Soft).equals(new File(mapSamples,"soft-hitnormal.wav"));
+            assert HitPlayer.resolveSample(mapSamples,globalSkin,true,idx0Soft).equals(new File(globalSkin,"soft-hitnormal.wav"));
+            assert HitPlayer.resolveSample(mapSamples,globalSkin,false,idx0CustomSub).equals(new File(mapSamples,"hs/kick.wav"));
+            assert HitPlayer.resolveSample(mapSamples,globalSkin,false,idx0CustomNoExt).equals(new File(mapSamples,"snare.ogg"));
+            assert HitPlayer.resolveSample(mapSamples,globalSkin,false,idx0Missing).equals(new File(globalSkin,"normal-hitwhistle.wav"));
+            // WaveCompact alreadyLocal backfill restores .samples even when .hits already exists
+            Maps.Track existingMap=new Maps.Track("T","A",mapHash);existingMap.add(888,777);
+            File mapHits=new File(dir,mapHash+".hits");
+            byte[] savedHits=Files.readAllBytes(mapHits.toPath());
+            Maps.clearHits(dir,mapHash);
+            assert !mapSamples.exists()&&!mapHits.exists();
+            Files.write(mapHits.toPath(),savedHits);
+            String compactMap=mapOsu.replace("AudioFilename:song.mp3","AudioFilename:audio.mp3\nWaveCompact:1");
+            Map<String,Maps.Source> compactMapFiles=new HashMap<>();
+            compactMapFiles.put("audio.mp3",()->new ByteArrayInputStream("main-audio".getBytes("UTF-8")));
+            compactMapFiles.put("map-0.osu",()->new ByteArrayInputStream(compactMap.getBytes("UTF-8")));
+            compactMapFiles.put("soft-hitnormal.wav",()->new ByteArrayInputStream("backfilled".getBytes("UTF-8")));
+            compactMapFiles.put("hs/kick.wav",()->new ByteArrayInputStream("backfilled-kick".getBytes("UTF-8")));
+            Maps.ImportReport sampleBackfill=new Maps.ImportReport();
+            sampleBackfill.existing=new Maps.Index(Collections.singletonMap(mapHash,existingMap));
+            Maps.charts(compactMapFiles,dir,null,sampleBackfill);
+            assert sampleBackfill.alreadyLocal&&new File(mapSamples,"soft-hitnormal.wav").isFile()&&new File(mapSamples,"hs/kick.wav").isFile();
+            Maps.clearHits(dir,mapHash);
+            assert !mapSamples.exists()&&!mapHits.exists();
+            System.out.println("OK: HitsoundsTest - timing, difficulty, binary, PCM, import, restore, skins, compact, classic, mixer, mp3index, history, map-priority, silent/ext wav, backfill");
         }finally{
             try(java.util.stream.Stream<Path> paths=Files.walk(dir.toPath())){
                 paths.sorted(Comparator.reverseOrder()).forEach(path->path.toFile().delete());

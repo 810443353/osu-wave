@@ -24,7 +24,7 @@ final class WaveConnect {
             if(length>0)return;
             JSONObject info=new JSONObject(new String(link.read("/prepare/"+id,512),"UTF-8"));
             int size=info.getInt("bytes"),n=info.getInt("length");
-            if(size<=0||size>144*MB||n<=0||n>128*MB)throw new IOException();
+            if(size<=0||size>192*MB||n<=0||n>128*MB)throw new IOException();
             if(info.optInt("wave")==Peaks.COUNT)try{
                 byte[] values=link.read("/wave/"+id,Peaks.COUNT);
                 if(values.length==Peaks.COUNT)stream.waveform=values;
@@ -38,7 +38,7 @@ final class WaveConnect {
         Item(JSONObject row)throws Exception{
             id=row.getInt("id");bytes=row.getInt("bytes");length=row.getInt("length");
             chunks=length==0;
-            if(id<1||id>999999||bytes<=0||bytes>144*MB||length<0||length>128*MB)throw new IOException();
+            if(id<1||id>999999||bytes<=0||bytes>192*MB||length<0||length>128*MB)throw new IOException();
             track=new Track(row.getString("title"),row.getString("artist"),null);
             int set=row.optInt("setId"),map=row.optInt("mapId");
             track.add(set,map);

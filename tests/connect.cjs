@@ -153,3 +153,128 @@ test('phone export preserves playlist order, deduplicates files and refuses fore
   assert.equal(ack.sent,true)
   assert.equal(fs.existsSync(staged),false)
 })
+
+test('writeZip accepts safe UTF-8 sample paths and phone export bundles only beatmap hitsounds',async t=>{
+  const {writeZip}=require('../mobile/export-audio.cjs')
+  const {plan,controller,collectBeatmapSamples}=require('../src/phone-export.cjs')
+  const {pack}=require('../src/media-index.cjs')
+  const root=fs.mkdtempSync(join(require('node:os').tmpdir(),'phone-hits-'))
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
+  const zipPath=join(root,'paths.zip')
+  writeZip(zipPath,[
+    ['000001/audio.wav',Buffer.from('a')],
+    ['000001/hs/my kick_1.wav',Buffer.from('b')],
+    ['000001/打击.wav',Buffer.from('c')]
+  ])
+  const raw=fs.readFileSync(zipPath)
+  assert.equal(raw.readUInt16LE(6),0)
+  assert.ok(raw.includes(Buffer.from('000001/hs/my kick_1.wav','utf8')))
+  assert.ok(raw.includes(Buffer.from('000001/打击.wav','utf8')))
+  // Verify UTF-8 entry sets general purpose bit 11 (0x0800)
+  const utf8Name=Buffer.from('000001/打击.wav','utf8')
+  const pos=raw.indexOf(utf8Name)
+  assert.ok(pos>=30)
+  assert.equal(raw.readUInt16LE(pos-24)&0x0800,0x0800)
+  for(const bad of ['../bad.wav','foo\\bar.wav','C:/bad.wav','/abs.wav','dir/.wav','dir/noext','dir/a:b.wav']){
+    assert.throws(()=>writeZip(join(root,'bad-'+Math.random()+'.zip'),[[bad,Buffer.from('x')]]))
+  }
+  // Stable fixture: shared folder with unrelated audio and another song
+  const stableDir=join(root,'stable')
+  fs.mkdirSync(join(stableDir,'hs'),{recursive:true})
+  const mainWav=join(stableDir,'song.wav')
+  const silentWav=Buffer.alloc(44)
+  silentWav.write('RIFF',0);silentWav.writeUInt32LE(36,4);silentWav.write('WAVEfmt ',8)
+  silentWav.writeUInt32LE(16,16);silentWav.writeUInt16LE(1,20);silentWav.writeUInt16LE(1,22)
+  silentWav.writeUInt32LE(44100,24);silentWav.writeUInt32LE(88200,28);silentWav.writeUInt16LE(2,32)
+  silentWav.writeUInt16LE(16,34);silentWav.write('data',36);silentWav.writeUInt32LE(0,40)
+  fs.writeFileSync(mainWav,Buffer.from('RIFF0000WAVEmain-track'))
+  fs.writeFileSync(join(stableDir,'normal-hitnormal.wav'),silentWav)
+  fs.writeFileSync(join(stableDir,'soft-hitclap.wav'),Buffer.from('clap-data'))
+  fs.writeFileSync(join(stableDir,'hs','Kick.WAV'),Buffer.from('kick-data'))
+  fs.writeFileSync(join(stableDir,'snare.ogg'),Buffer.from('snare-data'))
+  fs.writeFileSync(join(stableDir,'unused.wav'),Buffer.from('unrelated-wav'))
+  fs.writeFileSync(join(stableDir,'other-song.wav'),Buffer.from('other-song'))
+  const osuText=['osu file format v14','[General]','AudioFilename: song.wav','SampleSet: Normal',
+    '[Metadata]','Title: HitTest','Artist: Artist','BeatmapSetID: 99','BeatmapID: 100',
+    '[TimingPoints]','0,500,4,1,0,100,1,0',
+    '[HitObjects]','1,2,100,1,0,0:0:0:0:hs/kick.wav','1,2,200,1,8,0:0:0:0:snare','1,2,300,1,0,0:0:0:0:'].join('\r\n')
+  const mapFile=join(stableDir,'chart.osu')
+  fs.writeFileSync(mapFile,osuText)
+  const audioUrl=pathToFileURL(mainWav).href
+  const index=new Map([[audioUrl,{title:'HitTest',artist:'Artist',setId:99,mapId:100,source:'stable',
+    audio:audioUrl,map:pathToFileURL(mapFile).href,charts:[{file:'chart.osu'}]}]])
+  const outDir=join(root,'out');fs.mkdirSync(outDir)
+  const job=controller()
+  const res=await job.save(index,{songs:[audioUrl],lists:[]},()=>outDir)
+  assert.equal(res.parts,1)
+  const bundle=fs.readFileSync(job.result())
+  assert.ok(bundle.includes('000001/normal-hitnormal.wav'))
+  assert.ok(bundle.includes('000001/soft-hitclap.wav'))
+  assert.ok(bundle.includes('000001/hs/kick.wav'))
+  assert.ok(bundle.includes('000001/snare.ogg'))
+  assert.ok(!bundle.includes('unused.wav'))
+  assert.ok(!bundle.includes('other-song.wav'))
+  assert.equal(bundle.includes('RIFF0000WAVEmain-track'),true)
+  assert.equal(bundle.toString('latin1').split('RIFF0000WAVEmain-track').length-1,1)
+  // Lazer fixture: hashed files under files/<h[0]>/<h[0..1]>/<h>
+  const lazerRoot=join(root,'lazer','files')
+  function putObj(ch,data){
+    const h=ch.repeat(64)
+    const dir=join(lazerRoot,h[0],h.slice(0,2))
+    fs.mkdirSync(dir,{recursive:true})
+    fs.writeFileSync(join(dir,h),data)
+    return h
+  }
+  const hMap=putObj('1',osuText)
+  const hAudio=putObj('2','main-lazer-audio')
+  const hStd=putObj('3','lazer-normal')
+  const hSub=putObj('4','lazer-kick')
+  const hExt=putObj('5','lazer-snare')
+  const hUnused=putObj('6','lazer-unused')
+  const sampleIndex=pack([
+    ['normal-hitnormal.wav',hStd],
+    ['hs/kick.wav',hSub],
+    ['snare.ogg',hExt],
+    ['unused.wav',hUnused],
+    ['song.wav',hAudio]
+  ])
+  const collected=collectBeatmapSamples({
+    source:'lazer',
+    map:pathToFileURL(join(lazerRoot,hMap[0],hMap.slice(0,2),hMap)).href,
+    sampleIndex
+  },[osuText],join(lazerRoot,hAudio[0],hAudio.slice(0,2),hAudio),new Set(['audio.wav','map-0.osu']))
+  assert.deepEqual(collected.map(([n])=>n).sort(),['hs/kick.wav','normal-hitnormal.wav','snare.ogg'])
+})
+
+test('on-demand FFmpeg Connect worker bundles beatmap charts and hitsounds while excluding unused audio',async t=>{
+  const dir=fs.mkdtempSync(join(require('node:os').tmpdir(),'connect-hits-'))
+  const db=liveLibrary(64)
+  t.after(async()=>{await db.close();fs.rmSync(dir,{recursive:true,force:true})})
+  fs.mkdirSync(join(dir,'hs'),{recursive:true})
+  const file=join(dir,'song.wav')
+  const wave=Buffer.alloc(8044,128)
+  wave.write('RIFF',0);wave.writeUInt32LE(wave.length-8,4);wave.write('WAVEfmt ',8)
+  wave.writeUInt32LE(16,16);wave.writeUInt16LE(1,20);wave.writeUInt16LE(1,22)
+  wave.writeUInt32LE(8000,24);wave.writeUInt32LE(8000,28)
+  wave.writeUInt16LE(1,32);wave.writeUInt16LE(8,34);wave.write('data',36);wave.writeUInt32LE(wave.length-44,40)
+  fs.writeFileSync(file,wave)
+  fs.writeFileSync(join(dir,'normal-hitnormal.wav'),Buffer.from('std-hit'))
+  fs.writeFileSync(join(dir,'hs','kick.wav'),Buffer.from('sub-kick'))
+  fs.writeFileSync(join(dir,'unused.wav'),Buffer.from('skip-unused'))
+  const mapFile=join(dir,'chart.osu')
+  fs.writeFileSync(mapFile,['osu file format v14','[General]','AudioFilename: song.wav','SampleSet: Normal',
+    '[Metadata]','Title: ConnectHits','Artist: Fixture','BeatmapSetID: 123','BeatmapID: 124',
+    '[TimingPoints]','0,500,4,1,0,100,1,0',
+    '[HitObjects]','1,2,100,1,0,0:0:0:0:hs/kick.wav','1,2,200,1,0,0:0:0:0:'].join('\r\n'))
+  const audio=pathToFileURL(file).href
+  db.refresh({tracks:new Map([[audio,{artist:'Fixture',title:'ConnectHits',setId:123,mapId:124,source:'stable',
+    audio,map:pathToFileURL(mapFile).href,charts:[{file:'chart.osu',setId:123,mapId:124,mode:0}]}]]),collections:[]})
+  const rec=await db.prepare(1)
+  const data=fs.readFileSync(rec.dest)
+  assert.equal(data.subarray(rec.offset+4,rec.offset+8).toString(),'ftyp')
+  assert.ok(data.includes('map-0.osu'))
+  assert.ok(data.includes('normal-hitnormal.wav'))
+  assert.ok(data.includes('hs/kick.wav'))
+  assert.ok(!data.includes('unused.wav'))
+  await db.close()
+})

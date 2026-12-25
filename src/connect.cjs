@@ -243,7 +243,9 @@ function liveLibrary(rate,limit=512*MB){
     const dest=path.join(root,id+'.zip')
     const record=await new Promise((resolve,reject)=>{
       const job=running=new Worker(path.join(__dirname,'connect-worker.cjs'),{workerData:{
-        song:{...track(song),audio:song.audio,cover:song.cover,charts:song.charts?.map(c=>({setId:c.setId,mapId:c.mapId,mode:c.mode}))},rate,dest}})
+        song:{...track(song),audio:song.audio,cover:song.cover,map:song.map,source:song.source,
+          sampleIndex:song.sampleIndex,samples:song.samples,
+          charts:song.charts?.map(c=>({file:c.file,setId:c.setId,mapId:c.mapId,name:c.name,bpm:c.bpm,mode:c.mode}))},rate,dest}})
       const timeout=setTimeout(()=>job.terminate(),180000)
       job.once('message',result=>result?resolve(result):reject(Error('Encoding failed')))
       job.once('error',reject)

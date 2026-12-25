@@ -342,7 +342,10 @@
     <string name="hits_builtin">内蔵の合成音</string>
     <string name="hits_import">.osk スキンを読み込む</string>
     <string name="hits_delete">スキンを削除</string>
-    <string name="hits_only">スキンのヒットサウンドのみを使用</string>
+    <string name="hits_prefer_map">譜面のヒットサウンドを優先</string>
+    <string name="hits_prefer_map_hint">譜面に付属の音がある場合は優先して使用し、ない音はグローバルスキンで補います。</string>
+    <string name="hits_map_found">譜面のヒットサウンドを読み込みました</string>
+    <string name="hits_map_none">この曲に譜面音はありません（グローバルスキンを使用）</string>
     <string name="hits_missing">この曲にはヒットサウンドのデータがありません。.osz ファイルを再度読み込んでください。</string>
     <string name="hits_imported">スキンを読み込みました</string>
     <string name="hits_failed">読み込めませんでした。.osk ファイルにヒットサウンドが含まれているか確認してください。</string>

@@ -342,7 +342,10 @@
     <string name="hits_builtin">Sons intégrés</string>
     <string name="hits_import">Importer un skin .osk</string>
     <string name="hits_delete">Supprimer le skin</string>
-    <string name="hits_only">Utiliser uniquement les sons de frappe du skin</string>
+    <string name="hits_prefer_map">Privilégier les sons de la map</string>
+    <string name="hits_prefer_map_hint">Utilise les sons intégrés à la map s’ils existent ; les sons manquants utilisent le skin global.</string>
+    <string name="hits_map_found">Sons de la map chargés</string>
+    <string name="hits_map_none">Aucun son dans cette map ; skin global utilisé</string>
     <string name="hits_missing">Aucune donnée de frappe pour ce morceau. Réimportez le fichier .osz.</string>
     <string name="hits_imported">Skin importé</string>
     <string name="hits_failed">Échec de l’importation. Vérifiez que le fichier .osk contient des sons de frappe.</string>

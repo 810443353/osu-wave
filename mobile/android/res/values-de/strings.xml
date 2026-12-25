@@ -342,7 +342,10 @@
     <string name="hits_builtin">Integrierte Klänge</string>
     <string name="hits_import">.osk-Skin importieren</string>
     <string name="hits_delete">Skin löschen</string>
-    <string name="hits_only">Nur Treffergeräusche des Skins verwenden</string>
+    <string name="hits_prefer_map">Beatmap-Treffergeräusche bevorzugen</string>
+    <string name="hits_prefer_map_hint">Verwendet Beatmap-Sounds, wenn vorhanden; fehlende Sounds nutzen den globalen Skin.</string>
+    <string name="hits_map_found">Beatmap-Treffergeräusche geladen</string>
+    <string name="hits_map_none">Keine Beatmap-Sounds in diesem Titel; globaler Skin aktiv</string>
     <string name="hits_missing">Für diesen Titel fehlen die Trefferdaten. Importiere die .osz-Datei erneut.</string>
     <string name="hits_imported">Skin importiert</string>
     <string name="hits_failed">Import fehlgeschlagen. Prüfe, ob die .osk-Datei Treffergeräusche enthält.</string>

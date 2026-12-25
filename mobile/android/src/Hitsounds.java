@@ -151,6 +151,28 @@ final class Hitsounds {
             hit(t,flags,hold.substring(hold.indexOf(':')+1),"");
         }else if((type&1)!=0)hit(t,flags,col(r,5),"");
     }
+    static String normalizeSample(String raw){
+        if(raw==null)return "";
+        String s=raw.trim().replace('\\','/');
+        while(s.startsWith("./"))s=s.substring(2);
+        s=s.toLowerCase(Locale.ROOT);
+        if(s.isEmpty()||s.length()>180||s.startsWith("/")||s.endsWith("/"))return "";
+        for(int i=0;i<s.length();i++){
+            char ch=s.charAt(i);
+            if(ch<0x20||":*?\"<>|".indexOf(ch)>=0)return "";
+        }
+        String[] parts=s.split("/",-1);
+        for(String p:parts)if(p.isEmpty()||p.equals(".")||p.equals(".."))return "";
+        if(s.endsWith(".wav")||s.endsWith(".ogg")||s.endsWith(".mp3"))return s;
+        String base=parts[parts.length-1];
+        return base.indexOf('.')<0?s:"";
+    }
+    static boolean validSampleName(String s){
+        return s!=null&&!s.isEmpty()&&s.equals(normalizeSample(s));
+    }
+    static boolean validSampleFile(String s){
+        return validSampleName(s)&&(s.endsWith(".wav")||s.endsWith(".ogg")||s.endsWith(".mp3"));
+    }
     private void hit(double t,int flags,String spec,String edge)throws IOException{
         if(!(t>=0&&t<=86400000))return;
         if(chart.events.size()>=LIMIT)throw new IOException("Hit limit");
@@ -160,8 +182,7 @@ final class Hitsounds {
         int index=(int)clamp(val(s,2)==0?p.index:val(s,2),0,10000);
         int volume=(int)clamp(val(s,3)==0?p.volume:val(s,3),0,100);
         if(volume==0)return;
-        String f=col(s,4);
-        f=SAMPLE.matcher(f).matches()?f.toLowerCase(Locale.ROOT):"";
+        String f=normalizeSample(col(s,4));
         int[] keys=new int[4];int size=0;
         for(int k=0;k<4;k++){
             if(k==0?chart.mode==3&&flags!=0&&(flags&1)==0&&f.isEmpty():(flags&(1<<k))==0)continue;
@@ -243,7 +264,7 @@ final class Hitsounds {
                     for(int j=0;j<n;j++){
                         Sound s=new Sound(in.readUTF(),in.readUTF(),in.readUnsignedShort(),in.readUTF());
                         check(Arrays.asList(BANK).contains(s.bank)&&Arrays.asList(KIND).contains(s.kind)
-                            &&(s.filename.isEmpty()||SAMPLE.matcher(s.filename).matches()));
+                            &&(s.filename.isEmpty()||validSampleName(s.filename)));
                         c.sounds.add(s);
                     }
                     int length=in.readInt();check(length>=0&&length<=LIMIT);
@@ -280,20 +301,30 @@ final class Hitsounds {
     static Pcm decodeWav(File file,int target)throws IOException{
         if(target<=0)target=44100;
         try(RandomAccessFile f=new RandomAccessFile(file,"r")){
-            check(f.readInt()==0x52494646);f.skipBytes(4);check(f.readInt()==0x57415645);
+            check(f.length()>=12&&f.readInt()==0x52494646);f.skipBytes(4);check(f.readInt()==0x57415645);
             int fmt=0,channels=0,rate=0,bits=0;
             while(f.getFilePointer()+8<=f.length()){
-                int tag=f.readInt(),size=Integer.reverseBytes(f.readInt());
-                long next=f.getFilePointer()+size;
-                check(size>=0&&next<=f.length());
+                int tag=f.readInt();
+                long size=Integer.toUnsignedLong(Integer.reverseBytes(f.readInt()));
+                long chunkStart=f.getFilePointer();
+                long next=chunkStart+size;
                 if(tag==0x666d7420){
-                    check(size>=16);
-                    fmt=Short.reverseBytes(f.readShort());channels=Short.reverseBytes(f.readShort());
-                    rate=Integer.reverseBytes(f.readInt());f.skipBytes(6);bits=Short.reverseBytes(f.readShort());
+                    check(size>=16&&next<=f.length());
+                    fmt=Short.reverseBytes(f.readShort())&0xffff;
+                    channels=Short.reverseBytes(f.readShort())&0xffff;
+                    rate=Integer.reverseBytes(f.readInt());f.skipBytes(6);
+                    bits=Short.reverseBytes(f.readShort())&0xffff;
+                    if(fmt==0xfffe&&size>=40){
+                        f.seek(chunkStart+24);
+                        fmt=Short.reverseBytes(f.readShort())&0xffff;
+                    }
                 }else if(tag==0x64617461){
-                    check((channels==1||channels==2)&&rate>0&&rate<=192000&&
+                    check(channels>=1&&channels<=8&&rate>0&&rate<=192000&&
                         (fmt==1&&(bits==8||bits==16||bits==24||bits==32)||fmt==3&&bits==32));
-                    int frame=channels*bits/8,n=Math.min(rate*10,size/frame);
+                    long actual=Math.min(size,Math.max(0L,f.length()-chunkStart));
+                    int frame=channels*bits/8;
+                    int n=(int)Math.min(rate*10L,actual/frame);
+                    if(n==0)return new Pcm(new short[0],target);
                     short[] mono=new short[n];
                     byte[] block=new byte[1024*frame];
                     for(int start=0;start<n;start+=1024){
@@ -312,8 +343,12 @@ final class Hitsounds {
                         }
                     }
                     return new Pcm(resample(mono,n,rate,target),target);
+                }else if(next>f.length()){
+                    break;
                 }
-                f.seek(next+(size&1));
+                long seekTo=next+(size&1);
+                if(seekTo>f.length())break;
+                f.seek(seekTo);
             }
             throw new IOException("Missing WAV data");
         }

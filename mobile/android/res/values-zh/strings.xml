@@ -342,7 +342,10 @@
     <string name="hits_builtin">内置合成音</string>
     <string name="hits_import">导入 .osk 皮肤</string>
     <string name="hits_delete">删除皮肤</string>
-    <string name="hits_only">仅使用皮肤打击音效</string>
+    <string name="hits_prefer_map">优先使用谱面自带音效</string>
+    <string name="hits_prefer_map_hint">谱面带有音效时默认使用谱面音效，缺失或无自带音效时使用全局打击音效。</string>
+    <string name="hits_map_found">当前曲目已读取到谱面自带音效</string>
+    <string name="hits_map_none">当前曲目无谱面自带音效，使用全局打击音效</string>
     <string name="hits_missing">此歌曲暂无打击音效数据，请重新导入 .osz 文件。</string>
     <string name="hits_imported">皮肤导入成功</string>
     <string name="hits_failed">导入失败，请检查 .osk 文件是否包含打击音效。</string>

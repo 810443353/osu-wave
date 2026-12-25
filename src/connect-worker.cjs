@@ -56,9 +56,23 @@ async function encode({song,rate,dest}){
       if(jpg.length<=MB){image=jpg;break}
     }
   }catch{}
-  const entries=charts(song,!!image)
-  entries.push(['audio.m4a',audio])
-  if(image)entries.push(['cover.jpg',image])
+  let entries
+  if(dest&&typeof song.map==='string'&&song.map.startsWith('file:///')){
+    const {mapEntriesWithText,collectBeatmapSamples}=require('./phone-export.cjs')
+    const built=mapEntriesWithText({meta:song,...song},'audio.m4a',image?'cover.jpg':null)
+    entries=built.entries
+    entries.push(['audio.m4a',audio])
+    if(image)entries.push(['cover.jpg',image])
+    const reserved=new Set(entries.map(([name])=>name.toLowerCase()))
+    reserved.add('catalog.waveindex')
+    const baseBytes=entries.reduce((sum,[,data])=>sum+data.length,0)
+    const sampleBudget=Math.min(24*MB,Math.max(0,140*MB-baseBytes))
+    entries.push(...collectBeatmapSamples(song,built.rawTexts,fileURLToPath(song.audio),reserved,sampleBudget))
+  }else{
+    entries=charts(song,!!image)
+    entries.push(['audio.m4a',audio])
+    if(image)entries.push(['cover.jpg',image])
+  }
   if(!dest)return parentPort.postMessage(entries)
   const positions={}
   const offset=writeZip(dest,entries,positions)

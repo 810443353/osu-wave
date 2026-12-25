@@ -137,8 +137,9 @@ git diff --check
    - `WaveTone.java`：兼容 `AudioTrack` 与 `MediaPlayer`。
    - `HitDialog.java`：手机更多菜单、平板工具栏与设置页入口；支持 **按单曲独立记忆** 的 `±500 ms` 同步偏移（`hitsOffsetMs/<trackHash>`，默认 `0 ms`）、测试打击音效、难度/皮肤切换；**默认自动选中最高星级难度，无星级时按难度分选最难谱面**。
    - **独立音量混音（音乐 + 打击乐比例调节）**：`Sleeve.java`（底部混音面板 `mixerSheet`）、`TabletPlayer.java`、`HitDialog.java` 均支持音乐音量 **0–100%** 与打击音效音量 **0–200%**（超过 100% 经 `softClip` 平滑限幅不破音）。
-   - **桌面导出 `Phone-*.zip` 兼容**：`Maps.java` 解析 `WaveCompact:1` `.osu` 并在 `alreadyLocal` 重导时自动补写 `.hits`；`src/phone-export.cjs` 导出时保留 `SampleSet:`。
-   - `test/HitsoundsTest.java`：JVM 单元测试（覆盖时序、难度排序、二进制读写、PCM、皮肤、精简谱面、Classic、混音器）。
+   - **桌面导出 `Phone-*.zip` / Connect 打包与兼容**：`src/phone-export.cjs` 保留 `SampleSet:` 并按谱面收集标准 `normal/soft/drum-hit*`（含 44 字节静音 WAV）与 `[HitObjects]` 引用的自定义/子目录/无后缀采样；`src/connect.cjs` + `src/connect-worker.cjs` 同步打包完整谱面与谱面音效（控制在 140 MB 内以兼容旧版客户端，`WaveConnect.java` 上限提至 192 MB）；`mobile/export-audio.cjs` 支持安全相对路径与 UTF-8 文件名；`Maps.java` 解析 `WaveCompact:1` `.osu`，支持 `alreadyLocal` 重导补写 `.hits` 与 `.samples`，单包限制提高至 `32768` 条目 / `1024 MB`。
+   - **谱面音效优先与解码修复**：默认开启正向开关「优先使用谱面自带音效」（`HitDialog.java`，替代原「仅使用皮肤打击音效」，8 语言同步至 Android 385 键 / iOS 209 键），即使 `sampleIndex == 0` 也优先匹配谱面包内同名音效，缺失再回退全局皮肤与内置合成音；修复 44 字节静音 WAV（返回 `short[0]` 不回退）、`WAVE_FORMAT_EXTENSIBLE (0xfffe)` WAV、`PCM_FLOAT` 压缩音频、Vorbis Ogg 兜底，并在 `HitMixPlayer` 同步预解码 `.wav` 及前 16 个非 WAV 采样（400 ms 预算）；`Library.storeImport` 修复重导时 `HitMixPlayer` 未刷新问题。
+   - `test/HitsoundsTest.java`：JVM 单元测试（覆盖时序、难度排序、二进制读写、PCM、皮肤、精简谱面、Classic、混音器、`sampleIndex=0` 谱面优先、子目录/无后缀采样、静音/扩展 WAV 与回填）。
 2. **「发现」页三源在线搜谱、防卡死与 5 镜像下载 `.osz`**：
    - `OnlineSearch.java`：
      - 支持 **SayoBot**（`api.sayobot.cn` 热门/最新/筛选/`beatmapinfo`、`dl.sayobot.cn` 下载、`cdn.sayobot.cn:25225` 封面/试听）、**osu.direct** 与 **catboy.best** 三源自动回退（选 `sayobot` 时顺序为 `sayobot -> osudirect -> catboy`；默认保持 `osudirect -> catboy -> sayobot`）。
@@ -153,12 +154,13 @@ git diff --check
 3. **播放历史页与上次播放暂停恢复**：
    - `PlayHistory.java` / `HistoryDialog.java`：底部导航新增第 5 个「历史」页（`wave_history.xml`），持久化最近 200 条播放记录（去重、置顶、时间戳与播放次数），支持搜索、点击续播队列与确认清空。
    - **重开 App 恢复上次曲目与位置（暂停状态）**：`Player.java` 在播放启动、定期（5 秒）、暂停、拖动、`onStop`、`onTaskRemoved`、`onDestroy` 保存 `lastTrackFile` / `lastTrackPosMs` / `lastQueueFiles`；`Library.maybeRestorePlayback()` 在启动完成后自动以 `action="restore"` 加载到暂停状态，不增加播放次数或刷写历史时间。
-4. **8 语言资源校验**：`mobile/android/res/values*/strings.xml` 已全部同步（Android **382** 键 / iOS **209** 键），`node mobile/check-languages.cjs` 校验通过。
+4. **8 语言资源校验**：`mobile/android/res/values*/strings.xml` 已全部同步（Android **385** 键 / iOS **209** 键），`node mobile/check-languages.cjs` 校验通过。
 5. **免 Gradle 编译、复用 Vorbis 库与资源打包踩坑**：
    - `mobile/android/vorbis.cjs` 在无 NDK 时会自动复用 `.mobile-tools/vorbis-prebuilt/` 中的 4 架构 `libwavevorbis.so`。
    - **Windows `aapt2 -A` 反斜杠踩坑**：嵌套资源目录用 `aapt2 -A` 打包会写入 `\` 分隔符导致 Android `AssetManager` 找不到文件；`mobile/android/build.cjs` 已改用 `jar uf` 写入 `assets/hit-skins/classic-legacy/*.wav`，确保 APK 内路径全为 POSIX `/`（当前校验：`backslash_entries=0`、`classic_wav_count=12`、`vorbis_so_count=4`）。
    - 构建工具链位于 `.mobile-tools/`（已 gitignore）：Microsoft OpenJDK 17 + Android SDK 35（`build-tools;35.0.0` + `platforms;android-35`）。
-   - 签名与覆盖安装约定：始终保持 `package="com.tohrumeow.osuwave.preview"`、`versionCode="161"`、`versionName="2.22"` 及原 `mobile/android/out/preview.keystore`。
+   - 云端发布工作流 `.github/workflows/android-release.yml` 已自动从固定提交 `ppy/osu-resources@1559a7073c54fefd127cd12a730562ac0ad851f0` 拉取并校验全部 12 个 Classic (Legacy) `.wav`、4 架构 `libwavevorbis.so` 与 `0` 反斜杠路径。
+   - 签名与覆盖安装约定：始终保持 `package="com.tohrumeow.osuwave.preview"` 与原 `preview.keystore`（当前 `versionCode="163"`、`versionName="2.22.2"`）。
 
 ```powershell
 # 8 语言资源校验
@@ -170,7 +172,7 @@ $env:JAVA_HOME = $jdk
 $env:ANDROID_HOME = (Resolve-Path ".mobile-tools\android-sdk").Path
 $env:PATH = "$jdk\bin;$env:PATH"
 node mobile/android/build.cjs
-# 产物：mobile/android/out/osu-wave-android-v2.22-161.apk
+# 产物：mobile/android/out/osu-wave-android-v2.22.2-163.apk
 ```
 
 ---
@@ -186,6 +188,7 @@ node mobile/android/build.cjs
 6. **双端「发现」页默认筛选与切页状态保留**：桌面端与安卓端默认筛选统一设为 **模式 `osu!`、状态 `Ranked`、排序 `ranked_date:desc`（最新发布 / 最新 Ranked）**，筛选偏好分别持久化到 `localStorage.discoverPrefs` 与 `SharedPreferences`；安卓端通过 `Home.discoverState` 在切回其他页面后再打开「发现」页时保留筛选、关键词、结果列表与滚动位置。
 7. **安卓端拖动进度条后打击音效不对位修复**：在 `HitMixPlayer.java` 新增纯 Java `Mp3Index` / `Mp3Source`（跳过 ID3v2 与 Xing/Info/VBRI 元数据帧，逐帧建立精确偏移与采样索引，拖动时提前 8 帧预卷解码并按 `presentationTimeUs` 精确裁剪），同步升级 `CodecSource` 为 250 ms PTS 预卷定位，修复 `AudioTrack` 暂停 `flush` 后 `anchorHead` 归零假设与 `getCurrentPosition()` 重复乘 `speed` 的问题；`HitsoundsTest` 已新增 `Mp3Index` CBR/VBR 单元测试。
 8. **安卓端暂停恢复、播放历史页与单曲独立偏移**：重开 App 自动恢复上次曲目、队列与播放位置并保持暂停状态；底部导航新增「历史」页（`PlayHistory.java` + `HistoryDialog.java`，最多 200 条，支持搜索、播放次数与清空）；打击音效同步偏移改为按歌曲哈希独立记忆（`hitsOffsetMs/<trackHash>`，默认 `0 ms`）；8 语言同步至 Android 382 键 / iOS 209 键。
+9. **全链路谱面自带打击音效与「优先使用谱面自带音效」开关（v2.22.2 / 163）**：打通桌面 `Phone-*.zip` 导出（含发送到手机）、Wi-Fi Connect 单曲下载与安卓 `.zip`/`.osz` 直接导入，支持标准同名音效（含 `sampleIndex=0` 强制优先与 `alreadyLocal` 回填）、子目录/无后缀自定义采样、44 字节静音 WAV / 扩展 WAV / `PCM_FLOAT` / Vorbis Ogg 解码与谱面 -> 全局皮肤 -> 合成音回退链；「打击音效」页替换为正向开关「优先使用谱面自带音效」（默认开）并显示当前曲目谱面音效状态；8 语言同步至 Android 385 键 / iOS 209 键；`.github/workflows/android-release.yml` 自动拉取并校验 12 个 Classic (Legacy) `.wav`（`ppy/osu-resources@1559a7073c54fefd127cd12a730562ac0ad851f0`）、4 架构 `libwavevorbis.so` 及 0 反斜杠路径。
 
 ### 新开对话快速接手提示词
 上下文窗口满时，可直接使用 `/compact` 压缩当前对话，或新开对话并粘贴下面这段话：

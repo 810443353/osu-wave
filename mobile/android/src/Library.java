@@ -830,8 +830,9 @@ public final class Library extends Application {
     }
 
     private void storeImport(List<Track> songs, ImportReport report) throws LowSpace {
-        if(!songs.isEmpty())main.post(()->{
-            if(player==null||player.hits==null||player.track==null)return;
+        if(!songs.isEmpty()||report.alreadyLocal)main.post(()->{
+            if(player==null||player.track==null)return;
+            if(report.alreadyLocal){player.refreshHits();return;}
             for(Track song:songs)if(song.file.equals(player.track.file)){
                 player.refreshHits();break;
             }

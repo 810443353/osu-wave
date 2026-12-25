@@ -342,7 +342,10 @@
     <string name="hits_builtin">Sonidos integrados</string>
     <string name="hits_import">Importar skin .osk</string>
     <string name="hits_delete">Eliminar skin</string>
-    <string name="hits_only">Usar solo los sonidos de golpe de la skin</string>
+    <string name="hits_prefer_map">Preferir sonidos del mapa</string>
+    <string name="hits_prefer_map_hint">Usa los sonidos del mapa cuando estén disponibles; los que falten usan la skin global.</string>
+    <string name="hits_map_found">Sonidos del mapa cargados</string>
+    <string name="hits_map_none">Esta canción no tiene sonidos del mapa; usando skin global</string>
     <string name="hits_missing">Esta canción no tiene datos de golpes. Vuelve a importar el archivo .osz.</string>
     <string name="hits_imported">Skin importada</string>
     <string name="hits_failed">Error al importar la skin. Comprueba que el archivo .osk contenga sonidos de golpe.</string>

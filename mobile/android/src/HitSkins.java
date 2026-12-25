@@ -18,7 +18,7 @@ final class HitSkins {
         "soft-hitnormal.wav","soft-hitwhistle.wav","soft-hitfinish.wav","soft-hitclap.wav",
         "drum-hitnormal.wav","drum-hitwhistle.wav","drum-hitfinish.wav","drum-hitclap.wav"
     };
-    private static final Pattern HIT=Pattern.compile("(normal|soft|drum)-hit(normal|whistle|finish|clap)\\d*\\.(wav|ogg|mp3)",Pattern.CASE_INSENSITIVE);
+    static final Pattern HIT=Pattern.compile("(normal|soft|drum)-hit(normal|whistle|finish|clap)\\d*\\.(wav|ogg|mp3)",Pattern.CASE_INSENSITIVE);
     static File root(Context c){return new File(c.getFilesDir(),"hit-skins");}
     static synchronized File ensureClassic(Context c){
         File dir=new File(root(c),CLASSIC);

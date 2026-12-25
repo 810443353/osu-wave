@@ -342,7 +342,10 @@
     <string name="hits_builtin">Встроенные звуки</string>
     <string name="hits_import">Импортировать скин .osk</string>
     <string name="hits_delete">Удалить скин</string>
-    <string name="hits_only">Только звуки ударов из скина</string>
+    <string name="hits_prefer_map">Предпочитать звуки карты</string>
+    <string name="hits_prefer_map_hint">Если у карты есть свои хитсаунды, использовать их; недостающие берутся из глобального скина.</string>
+    <string name="hits_map_found">Загружены звуки карты</string>
+    <string name="hits_map_none">У этого трека нет звуков карты; используется глобальный скин</string>
     <string name="hits_missing">Для этой песни нет данных об ударах. Импортируйте файл .osz ещё раз.</string>
     <string name="hits_imported">Скин импортирован</string>
     <string name="hits_failed">Не удалось импортировать скин. Проверьте наличие звуков ударов в файле .osk.</string>

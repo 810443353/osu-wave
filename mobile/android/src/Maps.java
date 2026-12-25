@@ -2,7 +2,7 @@ package com.tohrumeow.osuwave.preview;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
+import java.nio.file.*;
 import java.security.*;
 import java.util.*;
 import java.util.zip.*;
@@ -183,7 +183,8 @@ final class Maps {
                 Track local = report.existing.lookup.get(set+"/"+map);
                 if (local!=null && new File(dir,local.file).isFile()) {
                     report.alreadyLocal = true;
-                    if (!new File(dir,local.file+".hits").isFile() || report.starRatings != null)
+                    if (!new File(dir,local.file+".hits").isFile() || report.starRatings != null
+                            || hasCandidateSamples(files,prefix,audio))
                         grouped.computeIfAbsent(local.file,k->new ArrayList<>()).add(new ChartSource(entry.getValue(),prefix,audio));
                     continue;
                 }
@@ -274,12 +275,22 @@ final class Maps {
             events+=c.events.size();
             charts.add(c);
             for(Hitsounds.Sound sound:c.sounds){
-                if(!sound.filename.isEmpty())want(wanted,files,item,sound.filename);
-                if(sound.index>0){
-                    String stem=sound.stem()+(sound.index>1?String.valueOf(sound.index):"");
+                if(!sound.filename.isEmpty()){
+                    if(Hitsounds.validSampleFile(sound.filename))want(wanted,files,item,sound.filename);
+                    else for(String ext:new String[]{".wav",".ogg",".mp3"})
+                        if(want(wanted,files,item,sound.filename+ext))break;
+                }
+                if(sound.index>1){
+                    String stem=sound.stem()+sound.index;
                     for(String ext:new String[]{".wav",".ogg",".mp3"})
                         if(want(wanted,files,item,stem+ext))break;
                 }
+            }
+            for(String path:files.keySet()){
+                if(!path.startsWith(item.prefix)||path.equals(item.audio))continue;
+                String rel=path.substring(item.prefix.length());
+                if(rel.indexOf('/')<0&&HitSkins.HIT.matcher(rel).matches())
+                    want(wanted,files,item,rel);
             }
         }
         if(charts.isEmpty())return;
@@ -299,26 +310,67 @@ final class Maps {
             Hitsounds.write(dest,charts);
             if(wanted.isEmpty())return;
             samples.mkdirs();
-            long left=32L*MB;
-            File[] existing=samples.listFiles();
-            if(existing!=null)for(File f:existing)left-=f.length();
+            Path samplesRoot=samples.toPath().toAbsolutePath().normalize();
+            long left=32L*MB-dirSize(samples,0);
+            int sampleCount=countFiles(samples,0);
             for(Map.Entry<String,Source> e:wanted.entrySet()){
-                File file=new File(samples,e.getKey());
-                if(file.exists()||left<=0)continue;
-                File tmp=File.createTempFile("sample-", ".tmp",samples);
+                if(sampleCount>=512||left<=0)break;
+                Path target=samplesRoot.resolve(e.getKey()).normalize();
+                if(!target.startsWith(samplesRoot)||target.equals(samplesRoot))continue;
+                File file=target.toFile();
+                if(file.isFile()&&file.length()>0)continue;
+                File parent=file.getParentFile();
+                if(parent!=null&&!parent.isDirectory()&&!parent.mkdirs())continue;
+                File tmp=File.createTempFile("sample-", ".tmp",parent);
                 try{
                     long size;
                     try(InputStream in=e.getValue().open();OutputStream out=new FileOutputStream(tmp)){
-                        size=copy(in,out,(int)left,dir.getUsableSpace());
+                        size=copy(in,out,(int)Math.min(2L*MB,left),dir.getUsableSpace());
                     }
-                    if(size>0){Files.move(tmp.toPath(),file.toPath());left-=size;}
+                    if(size>0){
+                        Files.move(tmp.toPath(),file.toPath(),StandardCopyOption.REPLACE_EXISTING);
+                        left-=size;sampleCount++;
+                    }
                 }catch(IOException ignored){}finally{tmp.delete();}
             }
         }catch(IOException|RuntimeException ignored){}
     }
+    private static boolean hasCandidateSamples(Map<String,Source> files,String prefix,String audio){
+        for(String path:files.keySet()){
+            if(!path.startsWith(prefix)||path.equals(audio))continue;
+            if(path.endsWith(".wav")||path.endsWith(".ogg")||path.endsWith(".mp3"))return true;
+        }
+        return false;
+    }
+    private static long dirSize(File f,int depth){
+        if(f==null||!f.exists()||depth>4)return 0;
+        if(f.isFile())return f.length();
+        File[] list=f.listFiles();
+        if(list==null)return 0;
+        long total=0;
+        for(File child:list)total+=dirSize(child,depth+1);
+        return total;
+    }
+    private static int countFiles(File f,int depth){
+        if(f==null||!f.exists()||depth>4)return 0;
+        if(f.isFile())return 1;
+        File[] list=f.listFiles();
+        if(list==null)return 0;
+        int total=0;
+        for(File child:list)total+=countFiles(child,depth+1);
+        return total;
+    }
+    private static void deleteTree(File f){
+        if(f==null||!f.exists())return;
+        if(f.isDirectory()){
+            File[] files=f.listFiles();
+            if(files!=null)for(File child:files)deleteTree(child);
+        }
+        f.delete();
+    }
     private static boolean want(Map<String,Source> wanted,Map<String,Source> files,ChartSource item,String name){
         String path=item.prefix+name;
-        if(path.equals(item.audio)||!files.containsKey(path)||!Hitsounds.SAMPLE.matcher(name).matches())return false;
+        if(path.equals(item.audio)||!files.containsKey(path)||!Hitsounds.validSampleFile(name))return false;
         wanted.putIfAbsent(name,files.get(path));
         return true;
     }
@@ -326,10 +378,7 @@ final class Maps {
     static void clearHits(File dir,String hash){
         if(hash==null||!hash.matches("[a-f0-9]{64}"))return;
         new File(dir,hash+".hits").delete();
-        File samples=new File(dir,hash+".samples");
-        File[] files=samples.listFiles();
-        if(files!=null)for(File f:files)f.delete();
-        samples.delete();
+        deleteTree(new File(dir,hash+".samples"));
     }
 
     private static void chartData(File dir,String file,Map<String,String> m){
@@ -352,10 +401,10 @@ final class Maps {
     static String restore(File archive,File dir,int set,int map,String hash,ColorReader colors,Map<Integer,Float> ratings)throws IOException{
         if(set<=0||!hash.matches("[a-f0-9]{64}"))throw new IOException();
         try(ZipFile zip=new ZipFile(archive)){
-            if(zip.size()>4096)throw new IOException();
+            if(zip.size()>32768)throw new IOException();
             Map<String,ZipEntry> entries=new LinkedHashMap<>();
             Enumeration<? extends ZipEntry> list=zip.entries();
-            long remaining=384L*MB;
+            long remaining=1024L*MB;
             while(list.hasMoreElements()){
                 ZipEntry e=list.nextElement();
                 if(e.isDirectory())continue;
@@ -446,7 +495,7 @@ final class Maps {
         java.util.function.LongConsumer estimate;
         boolean lowSpace;
         int skipped;
-        long remaining = 384L*MB;
+        long remaining = 1024L*MB;
     }
     static List<Track> archive(Source source, File cache, File dir, ColorReader colors, ImportReport report) throws IOException {
         return archive(source,cache,dir,colors,report,true);
@@ -458,7 +507,7 @@ final class Maps {
                 copy(in,out,256*MB,cache.getUsableSpace());
             }
             try (ZipFile zip = new ZipFile(tmp)) {
-                if (zip.size() > 4096) throw new IOException("Entry count");
+                if (zip.size() > 32768) throw new IOException("Entry count");
                 Map<String,Source> entries = new LinkedHashMap<>();
                 long remaining = report.remaining, nestedBytes = 0, audioBytes = 0, largestMap = 0;
                 int playlistBytes = 0, playlistCount = 0;

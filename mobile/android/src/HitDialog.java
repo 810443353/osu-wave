@@ -80,8 +80,12 @@ final class HitDialog {
             }
         });
         body.addView(bar,-1,dp(h,48));
-        TextView test=h.button(t(R.string.hits_test),()->HitPlayer.playPreviewTap(h,
-            prefs.getString("hitsSkin",HitSkins.CLASSIC),prefs.getFloat("hitsVolume",.5f)));
+        TextView test=h.button(t(R.string.hits_test),()->{
+            Player cur=app.player;
+            File mapSamples=cur!=null&&cur.hasHitsData()?new File(h.getDir("music",0),cur.track.file+".samples"):null;
+            boolean preferMap=!prefs.getBoolean("hitsSkinOnly",false);
+            HitPlayer.playPreviewTap(h,prefs.getString("hitsSkin",HitSkins.CLASSIC),mapSamples,preferMap,prefs.getFloat("hitsVolume",.5f));
+        });
         test.setBackground(bg(h,0x25ff80ab,12));test.setTextColor(PINK);
         body.addView(test,-1,-2);
         Player p=app.player;
@@ -167,6 +171,24 @@ final class HitDialog {
         label(R.string.hits_missing);
     }
     private void skins(){
+        boolean preferMap=!prefs.getBoolean("hitsSkinOnly",false);
+        Switch prefer=new Switch(h);prefer.setText(t(R.string.hits_prefer_map));prefer.setTypeface(face(h,true));prefer.setTextColor(WHITE);
+        prefer.setMinHeight(dp(h,54));prefer.setSwitchPadding(dp(h,12));
+        prefer.setChecked(preferMap);
+        prefer.setOnCheckedChangeListener((button,value)->{
+            prefs.edit().putBoolean("hitsSkinOnly",!value).apply();rebuild();
+        });
+        body.addView(prefer,-1,-2);
+        TextView hint=text(h,t(R.string.hits_prefer_map_hint),12,MUTED);
+        hint.setSingleLine(false);hint.setPadding(0,0,0,dp(h,6));
+        body.addView(hint,-1,-2);
+        Player cur=app.player;
+        if(cur!=null&&cur.hasHitsData()){
+            int count=HitPlayer.countMapSamples(new File(h.getDir("music",0),cur.track.file+".samples"));
+            TextView status=text(h,count>0?t(R.string.hits_map_found)+" · "+count:t(R.string.hits_map_none),12,count>0&&preferMap?PINK:MUTED);
+            status.setSingleLine(false);status.setPadding(0,0,0,dp(h,8));
+            body.addView(status,-1,-2);
+        }
         Map<String,String> skins=new LinkedHashMap<>();
         skins.put(HitSkins.CLASSIC,t(R.string.hits_classic));
         skins.put(HitSkins.SYNTH,t(R.string.hits_builtin));
@@ -189,8 +211,7 @@ final class HitDialog {
             new AlertDialog.Builder(h).setTitle(t(R.string.hits_delete)).setMessage(skins.get(selected))
                 .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,i)->{
                     HitSkins.delete(h,selected);
-                    prefs.edit().putString("hitsSkin",HitSkins.CLASSIC).putBoolean("hitsSkinOnly",false).apply();rebuild();
+                    prefs.edit().putString("hitsSkin",HitSkins.CLASSIC).apply();rebuild();
                 }).show()),-1,-2);
-        toggle(R.string.hits_only,"hitsSkinOnly",false);
     }
 }

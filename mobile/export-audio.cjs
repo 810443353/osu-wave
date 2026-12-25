@@ -10,7 +10,15 @@ const MB = 1024*1024
 const rates = [64,96,128]
 const formats = 'mp3,ogg,wav,flac,aac,mov,mp4,m4a,3gp,3g2,mj2,aiff'
 
-// Classic ZIP, stored entries only. Names are generated locally, never taken from metadata.
+function safeZipPath(name) {
+  if (typeof name !== 'string' || !name || Buffer.byteLength(name, 'utf8') > 240) return false
+  if (/[\\:*?"<>|\x00-\x1f]/.test(name) || name.startsWith('/')) return false
+  const parts = name.split('/')
+  if (parts.some(p => !p || p === '.' || p === '..')) return false
+  return /^[^.].*\.[a-z0-9]+$/i.test(parts[parts.length - 1])
+}
+
+// Classic ZIP, stored entries only. Names are generated locally or validated safe relative paths.
 function writeZip(filename, entries, offsets = {}) {
   assert(entries.length<=4096)
   const headers = []
@@ -18,22 +26,25 @@ function writeZip(filename, entries, offsets = {}) {
   const fd = fs.openSync(filename,'wx',0o600)
   try {
     for (const [name,data] of entries) {
-      assert(/^(?:[0-9]{6}\/)?[a-z0-9-]+\.[a-z0-9]+$/.test(name))
-      const local = Buffer.alloc(30+name.length)
+      assert(safeZipPath(name))
+      const nameBuf = Buffer.from(name,'utf8')
+      const utf8 = nameBuf.length !== name.length
+      const local = Buffer.alloc(30+nameBuf.length)
       local.writeUInt32LE(0x04034b50)
       local.writeUInt16LE(20,4)
+      if (utf8) local.writeUInt16LE(0x0800,6)
       local.writeUInt16LE(33,12) // 1980-01-01
       local.writeUInt32LE(crc32(data),14)
       local.writeUInt32LE(data.length,18)
       local.writeUInt32LE(data.length,22)
-      local.writeUInt16LE(name.length,26)
-      local.write(name,30)
-      const header = Buffer.alloc(46+name.length)
+      local.writeUInt16LE(nameBuf.length,26)
+      nameBuf.copy(local,30)
+      const header = Buffer.alloc(46+nameBuf.length)
       header.writeUInt32LE(0x02014b50)
       header.writeUInt16LE(20,4)
       local.copy(header,6,4,30)
       header.writeUInt32LE(offset,42)
-      header.write(name,46)
+      nameBuf.copy(header,46)
       headers.push(header)
       fs.writeFileSync(fd,local)
       if(name==='audio.m4a') offsets.audio=offset+local.length

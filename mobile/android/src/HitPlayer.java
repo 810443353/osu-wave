@@ -206,7 +206,7 @@ final class HitPlayer {
         final Map<String,short[]> builtins=new HashMap<>();
         final Mixer mixer=new Mixer();
         Chart chart;
-        File[] files;
+        File[] files,skinFiles;
         short[][] fallback;
         final Set<File> pending=new HashSet<>(),failed=new HashSet<>();
         synchronized short[] lookup(File f){
@@ -215,7 +215,7 @@ final class HitPlayer {
             if(data==null&&pending.add(f)&&current==this){
                 decoder.execute(()->{
                     short[] decoded=null;
-                    try{decoded=decodeSample(f,RATE);}
+                    try{decoded=decodeSample(player,f,RATE);}
                     catch(Exception ignored){}
                     synchronized(Session.this){
                         if(decoded==null)failed.add(f);
@@ -236,22 +236,27 @@ final class HitPlayer {
                 if(index<0||current!=this)return;
                 chart=read(file,index).get(index);
                 int count=chart.sounds.size();
-                files=new File[count];fallback=new short[count][];
-                boolean audible=false;
+                if(count==0)return;
+                files=new File[count];skinFiles=new File[count];fallback=new short[count][];
                 for(int i=0;i<count;i++){
                     if(current!=this)return;
                     Sound s=chart.sounds.get(i);
                     files[i]=resolve(s);
-                    if(files[i]!=null){
-                        audible=true;
-                        if(getCached(files[i],RATE)==null&&files[i].getName().toLowerCase(Locale.ROOT).endsWith(".wav")){
-                            try{putCached(files[i],RATE,decodeWav(files[i],RATE).mono);}
-                            catch(Exception ignored){failed.add(files[i]);}
-                        }
+                    File mapFile=only?null:resolveMapSample(samples,s);
+                    if(mapFile!=null){
+                        File sf=HitSkins.resolve(skin,s.bank,s.kind,s.index);
+                        skinFiles[i]=sf!=null&&!sf.equals(files[i])?sf:null;
                     }
-                    if(!only)fallback[i]=builtins.computeIfAbsent(s.stem(),k->voice(s,RATE));
+                    if(files[i]!=null&&getCached(files[i],RATE)==null&&files[i].getName().toLowerCase(Locale.ROOT).endsWith(".wav")){
+                        try{putCached(files[i],RATE,decodeSample(player,files[i],RATE));}
+                        catch(Exception ignored){failed.add(files[i]);}
+                    }
+                    if(skinFiles[i]!=null&&getCached(skinFiles[i],RATE)==null&&skinFiles[i].getName().toLowerCase(Locale.ROOT).endsWith(".wav")){
+                        try{putCached(skinFiles[i],RATE,decodeSample(player,skinFiles[i],RATE));}
+                        catch(Exception ignored){failed.add(skinFiles[i]);}
+                    }
+                    fallback[i]=builtins.computeIfAbsent(s.stem(),k->voice(s,RATE));
                 }
-                if(only&&!audible)return;
                 if(current!=this)return;
                 int channels=AudioFormat.CHANNEL_OUT_STEREO,pcm=AudioFormat.ENCODING_PCM_16BIT;
                 int bufBytes=Math.max(BLOCK*16,AudioTrack.getMinBufferSize(RATE,channels,pcm));
@@ -312,7 +317,12 @@ final class HitPlayer {
                 Arrays.fill(buffer,(short)0);
                 mixer.mixBlock(buffer,BLOCK,(int)Math.round(RATE/Math.max(.25,c.speed)),start,chart.events,0,volume,key->{
                     short[] data=lookup(files[key]);
-                    return data!=null?data:fallback[key];
+                    if(data!=null)return data;
+                    if(skinFiles[key]!=null){
+                        short[] sk=lookup(skinFiles[key]);
+                        if(sk!=null)return sk;
+                    }
+                    return fallback[key];
                 });
                 for(int off=0;off<buffer.length&&current==this;){
                     int n=out.write(buffer,off,buffer.length-off,AudioTrack.WRITE_BLOCKING);
@@ -324,18 +334,54 @@ final class HitPlayer {
         }
     }
 
+    private static File resolveCustomSample(File mapSamples,String filename){
+        if(!Hitsounds.validSampleName(filename))return null;
+        java.nio.file.Path root=mapSamples.toPath().toAbsolutePath().normalize();
+        boolean hasExt=filename.endsWith(".wav")||filename.endsWith(".ogg")||filename.endsWith(".mp3");
+        String[] candidates=hasExt?new String[]{filename}:new String[]{filename+".wav",filename+".ogg",filename+".mp3"};
+        for(String name:candidates){
+            java.nio.file.Path target=root.resolve(name).normalize();
+            if(!target.startsWith(root)||target.equals(root))continue;
+            File f=target.toFile();
+            if(f.isFile())return f;
+        }
+        return null;
+    }
+    static File resolveMapSample(File mapSamples,Sound s){
+        if(mapSamples==null||!mapSamples.isDirectory())return null;
+        if(!s.filename.isEmpty()){
+            File custom=resolveCustomSample(mapSamples,s.filename);
+            if(custom!=null)return custom;
+        }
+        if(s.index>1){
+            File indexed=HitSkins.sample(mapSamples,s.stem()+s.index);
+            if(indexed!=null)return indexed;
+        }
+        return HitSkins.sample(mapSamples,s.stem());
+    }
     static File resolveSample(File mapSamples,File skinDir,boolean skinOnly,Sound s){
         if(!skinOnly){
-            if(!s.filename.isEmpty()){
-                File custom=new File(mapSamples,s.filename);
-                if(custom.isFile())return custom;
-            }
-            if(s.index>0){
-                File map=HitSkins.sample(mapSamples,s.stem()+(s.index>1?String.valueOf(s.index):""));
-                if(map!=null)return map;
-            }
+            File map=resolveMapSample(mapSamples,s);
+            if(map!=null)return map;
         }
         return HitSkins.resolve(skinDir,s.bank,s.kind,s.index);
+    }
+    static int countMapSamples(File mapSamples){
+        return countMapSamples(mapSamples,0);
+    }
+    private static int countMapSamples(File dir,int depth){
+        if(dir==null||!dir.isDirectory()||depth>4)return 0;
+        File[] list=dir.listFiles();
+        if(list==null)return 0;
+        int total=0;
+        for(File f:list){
+            if(f.isDirectory())total+=countMapSamples(f,depth+1);
+            else if(f.isFile()){
+                String n=f.getName().toLowerCase(Locale.ROOT);
+                if(n.endsWith(".wav")||n.endsWith(".ogg")||n.endsWith(".mp3"))total++;
+            }
+        }
+        return total;
     }
 
     private static final Cache CACHE=new Cache();
@@ -349,15 +395,41 @@ final class HitPlayer {
             while(bytes>24*Maps.MB)bytes-=2*map.remove(map.keySet().iterator().next()).length;
         }
     }
+    private static String cacheKey(File file,int rate){
+        return file.getPath()+"@"+rate+":"+file.length()+":"+file.lastModified();
+    }
     static short[] getCached(File file,int rate){
-        return file==null?null:CACHE.get(file.getPath()+"@"+rate);
+        return file==null?null:CACHE.get(cacheKey(file,rate));
     }
     static void putCached(File file,int rate,short[] data){
-        if(file!=null&&data!=null)CACHE.put(file.getPath()+"@"+rate,data);
+        if(file!=null&&data!=null)CACHE.put(cacheKey(file,rate),data);
     }
     static short[] decodeSample(File f,int targetRate)throws IOException{
-        return f.getName().toLowerCase(Locale.ROOT).endsWith(".wav")
-            ?decodeWav(f,targetRate).mono:compressed(f,targetRate);
+        return decodeSample(null,f,targetRate);
+    }
+    static short[] decodeSample(Context ctx,File f,int targetRate)throws IOException{
+        if(f.getName().toLowerCase(Locale.ROOT).endsWith(".wav")){
+            try{return decodeWav(f,targetRate).mono;}
+            catch(IOException fallback){return decodeCompressedOrVorbis(ctx,f,targetRate);}
+        }
+        return decodeCompressedOrVorbis(ctx,f,targetRate);
+    }
+    private static boolean isOgg(File f){
+        try(DataInputStream in=new DataInputStream(new FileInputStream(f))){
+            return in.readInt()==0x4f676753;
+        }catch(IOException e){return false;}
+    }
+    private static short[] decodeCompressedOrVorbis(Context ctx,File f,int targetRate)throws IOException{
+        try{return compressed(f,targetRate);}
+        catch(IOException|RuntimeException err){
+            if(!isOgg(f))throw err instanceof IOException?(IOException)err:new IOException(err);
+            File cacheDir=ctx!=null?ctx.getCacheDir():f.getAbsoluteFile().getParentFile();
+            File tmp=File.createTempFile("hit-vorbis-",".wav",cacheDir);
+            try{
+                VorbisAudio.decode(f,tmp);
+                return decodeWav(tmp,targetRate).mono;
+            }finally{tmp.delete();}
+        }
     }
     static short[] voice(Sound s){return voice(s,RATE);}
     static short[] voice(Sound s,int rate){
@@ -376,19 +448,30 @@ final class HitPlayer {
         return data;
     }
     static void playPreviewTap(Context c,String skinId,float vol){
+        playPreviewTap(c,skinId,null,false,vol);
+    }
+    static void playPreviewTap(Context c,String skinId,File mapSamples,boolean preferMap,float vol){
         final float gain=Math.max(0,Math.min(2f,vol));
         new Thread(()->{
             AudioTrack out=null;
             try{
                 short[] mono=null;
-                File skin=HitSkins.resolveSkinDir(c,skinId);
-                File f=HitSkins.resolve(skin,"normal","normal",0);
+                File f=preferMap?resolveMapSample(mapSamples,new Sound("normal","normal",1,"")):null;
                 if(f!=null){
-                    try{mono=decodeSample(f,RATE);}
+                    try{mono=decodeSample(c,f,RATE);}
                     catch(Exception ignored){}
+                }
+                if(mono==null){
+                    File skin=HitSkins.resolveSkinDir(c,skinId);
+                    File sf=HitSkins.resolve(skin,"normal","normal",0);
+                    if(sf!=null){
+                        try{mono=decodeSample(c,sf,RATE);}
+                        catch(Exception ignored){}
+                    }
                 }
                 if(mono==null)mono=voice(new Sound("normal","normal",0,""),RATE);
                 int len=Math.min(mono.length,RATE);
+                if(len<=0)return;
                 short[] stereo=new short[len*2];
                 for(int i=0;i<len;i++){
                     short s=Mixer.softClip(mono[i]*gain);
@@ -427,8 +510,8 @@ final class HitPlayer {
             if(codec==null)throw new IOException();
             codec.configure(format,null,null,0);codec.start();
             MediaCodec.BufferInfo info=new MediaCodec.BufferInfo();
-            boolean eos=false;
-            int rate=0,channels=0,n=0;
+            boolean eos=false,outputEos=false,formatKnown=false;
+            int rate=0,channels=0,pcmEncoding=AudioFormat.ENCODING_PCM_16BIT,n=0;
             short[] data=null;
             long deadline=SystemClock.elapsedRealtime()+5000;
             while(!Thread.currentThread().isInterrupted()&&SystemClock.elapsedRealtime()<deadline){
@@ -444,29 +527,57 @@ final class HitPlayer {
                     }
                 }
                 int output=codec.dequeueOutputBuffer(info,5000);
+                if(output==MediaCodec.INFO_OUTPUT_FORMAT_CHANGED){
+                    MediaFormat f=codec.getOutputFormat();
+                    rate=f.getInteger(MediaFormat.KEY_SAMPLE_RATE);
+                    channels=f.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
+                    pcmEncoding=f.containsKey(MediaFormat.KEY_PCM_ENCODING)
+                        ?f.getInteger(MediaFormat.KEY_PCM_ENCODING):AudioFormat.ENCODING_PCM_16BIT;
+                    if(rate<=0||rate>192000||channels<1||channels>8||
+                        (pcmEncoding!=AudioFormat.ENCODING_PCM_16BIT&&pcmEncoding!=AudioFormat.ENCODING_PCM_FLOAT))
+                        throw new IOException();
+                    formatKnown=true;
+                    data=new short[rate*10];
+                    continue;
+                }
                 if(output<0)continue;
                 if(info.size>0){
-                    if(data==null){
+                    if(!formatKnown){
                         MediaFormat f=codec.getOutputFormat();
                         rate=f.getInteger(MediaFormat.KEY_SAMPLE_RATE);
                         channels=f.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
+                        pcmEncoding=f.containsKey(MediaFormat.KEY_PCM_ENCODING)
+                            ?f.getInteger(MediaFormat.KEY_PCM_ENCODING):AudioFormat.ENCODING_PCM_16BIT;
                         if(rate<=0||rate>192000||channels<1||channels>8||
-                            f.containsKey(MediaFormat.KEY_PCM_ENCODING)&&f.getInteger(MediaFormat.KEY_PCM_ENCODING)!=AudioFormat.ENCODING_PCM_16BIT)
+                            (pcmEncoding!=AudioFormat.ENCODING_PCM_16BIT&&pcmEncoding!=AudioFormat.ENCODING_PCM_FLOAT))
                             throw new IOException();
+                        formatKnown=true;
                         data=new short[rate*10];
                     }
+                    int width=pcmEncoding==AudioFormat.ENCODING_PCM_FLOAT?4:2;
                     ByteBuffer buf=codec.getOutputBuffer(output).order(ByteOrder.nativeOrder());
                     buf.position(info.offset);buf.limit(info.offset+info.size);
-                    while(buf.remaining()>=channels*2&&n<data.length){
-                        int sum=0;
-                        for(int j=0;j<channels;j++)sum+=buf.getShort();
-                        data[n++]=(short)(sum/channels);
+                    while(buf.remaining()>=channels*width&&n<data.length){
+                        double sum=0;
+                        for(int j=0;j<channels;j++){
+                            if(pcmEncoding==AudioFormat.ENCODING_PCM_FLOAT){
+                                float sample=buf.getFloat();
+                                sum+=Math.max(-1f,Math.min(1f,Float.isFinite(sample)?sample:0f))*32767.0;
+                            }else{
+                                sum+=buf.getShort();
+                            }
+                        }
+                        data[n++]=(short)Math.round(Math.max(-32768.0,Math.min(32767.0,sum/channels)));
                     }
                 }
                 codec.releaseOutputBuffer(output,false);
-                if((info.flags&MediaCodec.BUFFER_FLAG_END_OF_STREAM)!=0||data!=null&&n==data.length)break;
+                if((info.flags&MediaCodec.BUFFER_FLAG_END_OF_STREAM)!=0){outputEos=true;break;}
+                if(data!=null&&n==data.length)break;
             }
-            if(n==0)throw new IOException();
+            if(n==0){
+                if(formatKnown&&outputEos)return new short[0];
+                throw new IOException();
+            }
             return resample(data,n,rate,targetRate);
         }finally{
             try{if(codec!=null)codec.release();}finally{extractor.release();}

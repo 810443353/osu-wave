@@ -342,7 +342,10 @@
     <string name="hits_builtin">Built-in sounds</string>
     <string name="hits_import">Import .osk skin</string>
     <string name="hits_delete">Delete skin</string>
-    <string name="hits_only">Use skin hitsounds only</string>
+    <string name="hits_prefer_map">Prefer beatmap hitsounds</string>
+    <string name="hits_prefer_map_hint">Use beatmap hitsounds when available; missing sounds fall back to the global skin.</string>
+    <string name="hits_map_found">Beatmap hitsounds loaded</string>
+    <string name="hits_map_none">No beatmap hitsounds in this track; using global skin</string>
     <string name="hits_missing">No hitsound data for this song. Reimport the .osz file.</string>
     <string name="hits_imported">Skin imported</string>
     <string name="hits_failed">Could not import skin. Check the .osk file and its hitsounds.</string>
