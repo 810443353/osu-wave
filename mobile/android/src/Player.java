@@ -92,17 +92,42 @@ public final class Player extends Service {
     private AudioFocusRequest focus;
     private WindowManager windows;
     View overlay;
+    static final String PREF_PLAYBACK_MODE="playbackMode";
+    static final String MODE_NONE="none",MODE_SHUFFLE="shuffle",MODE_REPEAT_ALL="repeatAll",MODE_REPEAT_ONE="repeatOne";
+    static String readPlaybackMode(SharedPreferences prefs){
+        if(prefs==null)return MODE_NONE;
+        String mode=prefs.getString(PREF_PLAYBACK_MODE,MODE_NONE);
+        if(MODE_SHUFFLE.equals(mode)||MODE_REPEAT_ALL.equals(mode)||MODE_REPEAT_ONE.equals(mode))return mode;
+        return MODE_NONE;
+    }
+    static void writePlaybackMode(SharedPreferences prefs,boolean shuffle,boolean repeatAll,boolean repeatOne){
+        if(prefs==null)return;
+        String mode=shuffle?MODE_SHUFFLE:repeatOne?MODE_REPEAT_ONE:repeatAll?MODE_REPEAT_ALL:MODE_NONE;
+        prefs.edit().putString(PREF_PLAYBACK_MODE,mode).apply();
+    }
+    private void loadPlaybackMode(SharedPreferences prefs){
+        String mode=readPlaybackMode(prefs);
+        shuffle=MODE_SHUFFLE.equals(mode);
+        repeatAll=MODE_REPEAT_ALL.equals(mode);
+        repeatOne=MODE_REPEAT_ONE.equals(mode);
+    }
+    private void persistPlaybackMode(){
+        writePlaybackMode(getSharedPreferences("wave",0),shuffle,repeatAll,repeatOne);
+    }
     boolean shuffle,repeatOne,repeatAll;
     void cycleRepeat(){
         if(guest!=null)return;
         if(repeatAll){repeatAll=false;repeatOne=true;}
         else if(repeatOne)repeatOne=false;
         else{repeatAll=true;shuffle=false;}
+        persistPlaybackMode();
         Toast.makeText(this,t(repeatAll?R.string.repeat_all:repeatOne?R.string.wave_repeat:R.string.repeat_off),Toast.LENGTH_SHORT).show();
     }
     void toggleShuffle(){
+        if(guest!=null)return;
         shuffle=!shuffle;
         if(shuffle)repeatOne=repeatAll=false;
+        persistPlaybackMode();
     }
     float gain=1f,speed=1f;
     WaveTone tone;
@@ -275,8 +300,10 @@ public final class Player extends Service {
 
     @Override public void onCreate() {
         app = (Library)getApplication();
-        app.player = this;gain=getSharedPreferences("wave",0).getFloat("gain",1);
-        tone=new WaveTone(getSharedPreferences("wave",0));
+        SharedPreferences prefs=getSharedPreferences("wave",0);
+        app.player = this;gain=prefs.getFloat("gain",1);
+        loadPlaybackMode(prefs);
+        tone=new WaveTone(prefs);
         windows = getSystemService(WindowManager.class);
         manager = getSystemService(AudioManager.class);
         focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)

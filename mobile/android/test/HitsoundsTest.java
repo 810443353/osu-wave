@@ -314,7 +314,49 @@ public final class HitsoundsTest {
             assert sampleBackfill.alreadyLocal&&new File(mapSamples,"soft-hitnormal.wav").isFile()&&new File(mapSamples,"hs/kick.wav").isFile();
             Maps.clearHits(dir,mapHash);
             assert !mapSamples.exists()&&!mapHits.exists();
-            System.out.println("OK: HitsoundsTest - timing, difficulty, binary, PCM, import, restore, skins, compact, classic, mixer, mp3index, history, map-priority, silent/ext wav, backfill");
+            // Verify playback mode persistence helpers (shuffle / repeatAll / repeatOne / none, null safety, unknown values, precedence)
+            assert Player.readPlaybackMode(null).equals(Player.MODE_NONE);
+            Player.writePlaybackMode(null,true,false,false);
+            Map<String,String> modeStore=new HashMap<>();
+            android.content.SharedPreferences.Editor[] editorRef=new android.content.SharedPreferences.Editor[1];
+            editorRef[0]=(android.content.SharedPreferences.Editor)java.lang.reflect.Proxy.newProxyInstance(
+                android.content.SharedPreferences.Editor.class.getClassLoader(),
+                new Class<?>[]{android.content.SharedPreferences.Editor.class},
+                (proxy,method,argv)->{
+                    String name=method.getName();
+                    if("putString".equals(name)){modeStore.put((String)argv[0],(String)argv[1]);return editorRef[0];}
+                    if("apply".equals(name))return null;
+                    if("commit".equals(name))return Boolean.TRUE;
+                    throw new UnsupportedOperationException(name);
+                });
+            android.content.SharedPreferences modePrefs=(android.content.SharedPreferences)java.lang.reflect.Proxy.newProxyInstance(
+                android.content.SharedPreferences.class.getClassLoader(),
+                new Class<?>[]{android.content.SharedPreferences.class},
+                (proxy,method,argv)->{
+                    String name=method.getName();
+                    if("getString".equals(name)){
+                        String key=(String)argv[0],def=(String)argv[1];
+                        return modeStore.containsKey(key)?modeStore.get(key):def;
+                    }
+                    if("edit".equals(name))return editorRef[0];
+                    throw new UnsupportedOperationException(name);
+                });
+            assert Player.readPlaybackMode(modePrefs).equals(Player.MODE_NONE);
+            modeStore.put(Player.PREF_PLAYBACK_MODE,"corrupt");
+            assert Player.readPlaybackMode(modePrefs).equals(Player.MODE_NONE);
+            Player.writePlaybackMode(modePrefs,true,false,false);
+            assert Player.readPlaybackMode(modePrefs).equals(Player.MODE_SHUFFLE);
+            Player.writePlaybackMode(modePrefs,false,true,false);
+            assert Player.readPlaybackMode(modePrefs).equals(Player.MODE_REPEAT_ALL);
+            Player.writePlaybackMode(modePrefs,false,false,true);
+            assert Player.readPlaybackMode(modePrefs).equals(Player.MODE_REPEAT_ONE);
+            Player.writePlaybackMode(modePrefs,false,false,false);
+            assert Player.readPlaybackMode(modePrefs).equals(Player.MODE_NONE);
+            Player.writePlaybackMode(modePrefs,true,true,true);
+            assert Player.readPlaybackMode(modePrefs).equals(Player.MODE_SHUFFLE);
+            Player.writePlaybackMode(modePrefs,false,true,true);
+            assert Player.readPlaybackMode(modePrefs).equals(Player.MODE_REPEAT_ONE);
+            System.out.println("OK: HitsoundsTest - timing, difficulty, binary, PCM, import, restore, skins, compact, classic, mixer, mp3index, history, map-priority, silent/ext wav, backfill, playback-mode");
         }finally{
             try(java.util.stream.Stream<Path> paths=Files.walk(dir.toPath())){
                 paths.sorted(Comparator.reverseOrder()).forEach(path->path.toFile().delete());

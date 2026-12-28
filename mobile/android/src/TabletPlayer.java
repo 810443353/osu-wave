@@ -224,7 +224,13 @@ final class TabletPlayer extends FrameLayout {
         play.setContentDescription(t(playing?R.string.pause:R.string.play));
         like.setImageResource(liked?R.drawable.glyph_liked:R.drawable.glyph_heart);like.setColorFilter(liked?PINK:MUTED);
         like.setEnabled(p!=null);like.setOnClickListener(v->app.toggleHeart(song));like.setContentDescription(t(liked?R.string.unlike:R.string.like));
-        repeat.setColorFilter(p!=null&&p.repeatOne?WHITE:p!=null&&p.repeatAll?PINK:MUTED);shuffle.setColorFilter(p!=null&&p.shuffle?PINK:MUTED);
+        String savedMode=p==null?Player.readPlaybackMode(app.getSharedPreferences("wave",0)):null;
+        boolean shuf=p!=null?p.shuffle:Player.MODE_SHUFFLE.equals(savedMode);
+        boolean repOne=p!=null?p.repeatOne:Player.MODE_REPEAT_ONE.equals(savedMode);
+        boolean repAll=p!=null?p.repeatAll:Player.MODE_REPEAT_ALL.equals(savedMode);
+        repeat.setColorFilter(repOne?WHITE:repAll?PINK:MUTED);
+        repeat.setContentDescription(t(repAll?R.string.repeat_all:repOne?R.string.wave_repeat:R.string.repeat_off));
+        shuffle.setColorFilter(shuf?PINK:MUTED);
         repeat.setEnabled(allowed);shuffle.setEnabled(allowed);volume.setEnabled(p!=null);wave.setEnabled(allowed);
         volume.setProgress(p==null?100:Math.round(100*p.gain));
         for(int i=0;i<rates.getChildCount();i++){

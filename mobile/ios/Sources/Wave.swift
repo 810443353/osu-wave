@@ -112,8 +112,12 @@ final class Player: NSObject, ObservableObject {
         ]
     }
     private var audio: GuestDeck?
-    @Published var shuffled = false
-    @Published var repeatOne = false
+    @Published var shuffled = UserDefaults.standard.bool(forKey: "playbackShuffle") {
+        didSet { UserDefaults.standard.set(shuffled, forKey: "playbackShuffle") }
+    }
+    @Published var repeatOne = UserDefaults.standard.bool(forKey: "playbackRepeatOne") {
+        didSet { UserDefaults.standard.set(repeatOne, forKey: "playbackRepeatOne") }
+    }
     private(set) var lengths = UserDefaults.standard.dictionary(forKey: "localSongLengths") as? [String:Int] ?? [:]
     private(set) var plays = UserDefaults.standard.dictionary(forKey: "localPlayCounts") as? [String:Int] ?? [:]
     func restoreCounts(_ counts: [String:Int]) {
