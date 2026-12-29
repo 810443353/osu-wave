@@ -362,6 +362,7 @@
     <string name="ds_genre">"Жанр"</string>
     <string name="ds_all">"Все"</string>
     <string name="ds_stars">"Звёзды"</string>
+    <string name="ds_max_star">"Макс."</string>
     <string name="ds_local">"В библиотеке"</string>
     <string name="ds_preview">"Фрагмент"</string>
     <string name="ds_import">"Импорт и запуск"</string>

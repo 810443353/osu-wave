@@ -209,7 +209,7 @@ final class OnlineSearch {
         final List<BeatmapSet> items=new ArrayList<>();
         String mirrorUsed;
         boolean fallback,hasMore;
-        int offset;
+        int offset,nextOffset;
     }
     interface Http { Object get(String url) throws IOException; }
     interface Transport {
@@ -534,7 +534,9 @@ final class OnlineSearch {
         result.mirrorUsed="sayobot";
         result.fallback=!"sayobot".equals(preferred);
         result.offset=offset;
-        result.hasMore=rows.size()>=amount;
+        int endId=integer(obj.get("endid"),-1);
+        result.nextOffset=endId>offset?endId:offset+rows.size();
+        result.hasMore=(endId>offset||endId<0)&&rows.size()>=amount;
         int reqMode=integer(p.mode,-1),reqRank=integer(p.status,-3);
         for(Object row:rows){
             BeatmapSet s=normalizeSayoSet(map(row));
@@ -592,6 +594,7 @@ final class OnlineSearch {
         result.mirrorUsed=used;
         result.fallback=!used.equals(preferred);
         result.offset=offset;
+        result.nextOffset=offset+rows.size();
         result.hasMore=rows.size()>=amount;
         for(Object row:rows){
             BeatmapSet s=normalizeSet(map(row));
@@ -651,10 +654,10 @@ final class OnlineSearch {
         return list;
     }
 
-    private static HttpURLConnection openDownload(String startUrl,AtomicBoolean cancelled)throws IOException{
+    private static HttpURLConnection openDownload(String startUrl,SearchCancel cancel)throws IOException{
         String current=startUrl;
         for(int hop=0;hop<=5;hop++){
-            if(cancelled!=null&&cancelled.get()||Thread.currentThread().isInterrupted())throw new InterruptedIOException("cancelled");
+            if(cancel!=null&&cancel.isCancelled()||Thread.currentThread().isInterrupted())throw new InterruptedIOException("cancelled");
             URL u=new URL(current);
             if(!"https".equalsIgnoreCase(u.getProtocol())||u.getUserInfo()!=null||!allowedDownloadHost(u.getHost()))
                 throw new IOException("blocked host: "+u.getHost());
@@ -664,10 +667,19 @@ final class OnlineSearch {
             c.setRequestProperty("User-Agent","osu!wave/2.22");
             c.setConnectTimeout(10000);
             c.setReadTimeout(25000);
-            int code=c.getResponseCode();
+            if(cancel!=null)cancel.attach(c);
+            int code;
+            try{
+                code=c.getResponseCode();
+            }catch(IOException err){
+                if(cancel!=null)cancel.detach(c);
+                try{c.disconnect();}catch(Throwable ignored){}
+                throw err;
+            }
             if(code==301||code==302||code==303||code==307||code==308){
                 String loc=c.getHeaderField("Location");
-                c.disconnect();
+                if(cancel!=null)cancel.detach(c);
+                try{c.disconnect();}catch(Throwable ignored){}
                 if(loc==null||loc.isEmpty())throw new IOException("empty redirect");
                 URL next=new URL(u,loc);
                 if(!"https".equalsIgnoreCase(next.getProtocol())||next.getUserInfo()!=null||!allowedDownloadHost(next.getHost()))
@@ -676,12 +688,14 @@ final class OnlineSearch {
                 continue;
             }
             if(code!=200){
-                c.disconnect();
+                if(cancel!=null)cancel.detach(c);
+                try{c.disconnect();}catch(Throwable ignored){}
                 throw new IOException("HTTP "+code);
             }
             long len=c.getContentLengthLong();
             if(len>MAX_DOWNLOAD_BYTES){
-                c.disconnect();
+                if(cancel!=null)cancel.detach(c);
+                try{c.disconnect();}catch(Throwable ignored){}
                 throw new IOException("size limit");
             }
             return c;
@@ -691,21 +705,34 @@ final class OnlineSearch {
 
     static String downloadOsz(int setId,boolean noVideo,String preferredMirror,File tempFile,
                               ProgressListener listener,AtomicBoolean cancelled)throws IOException{
+        SearchCancel cancel=null;
+        if(cancelled!=null){
+            cancel=new SearchCancel();
+            if(cancelled.get())cancel.cancel();
+        }
+        return downloadOsz(setId,noVideo,preferredMirror,tempFile,listener,cancel);
+    }
+
+    static String downloadOsz(int setId,boolean noVideo,String preferredMirror,File tempFile,
+                              ProgressListener listener,SearchCancel cancel)throws IOException{
         if(setId<=0)throw new IOException("invalid setId");
         IOException last=null;
         for(String[] entry:buildMirrorUrls(setId,noVideo,preferredMirror)){
-            if(cancelled!=null&&cancelled.get()||Thread.currentThread().isInterrupted())throw new InterruptedIOException("cancelled");
+            if(cancel!=null&&cancel.isCancelled()||Thread.currentThread().isInterrupted()){
+                tempFile.delete();
+                throw new InterruptedIOException("cancelled");
+            }
             String name=entry[0],url=entry[1];
             HttpURLConnection conn=null;
             try{
-                conn=openDownload(url,cancelled);
+                conn=openDownload(url,cancel);
                 long total=Math.max(0,conn.getContentLengthLong());
                 long written=0,lastTick=0;
                 if(listener!=null)listener.onProgress(0,total,name);
                 try(InputStream in=conn.getInputStream();OutputStream out=new FileOutputStream(tempFile)){
                     byte[] buf=new byte[32768];
                     for(int n;(n=in.read(buf))!=-1;){
-                        if(cancelled!=null&&cancelled.get()||Thread.currentThread().isInterrupted())throw new InterruptedIOException("cancelled");
+                        if(cancel!=null&&cancel.isCancelled()||Thread.currentThread().isInterrupted())throw new InterruptedIOException("cancelled");
                         written+=n;
                         if(written>MAX_DOWNLOAD_BYTES)throw new IOException("size limit");
                         out.write(buf,0,n);
@@ -716,6 +743,10 @@ final class OnlineSearch {
                         }
                     }
                 }
+                if(cancel!=null&&cancel.isCancelled()||Thread.currentThread().isInterrupted()){
+                    tempFile.delete();
+                    throw new InterruptedIOException("cancelled");
+                }
                 if(written<22)throw new IOException("empty archive");
                 if(listener!=null)listener.onProgress(written,total>0?total:written,name);
                 return name;
@@ -724,9 +755,11 @@ final class OnlineSearch {
                 throw stop;
             }catch(IOException err){
                 tempFile.delete();
+                if(cancel!=null&&cancel.isCancelled()||Thread.currentThread().isInterrupted())throw new InterruptedIOException("cancelled");
                 last=err;
             }finally{
-                if(conn!=null)conn.disconnect();
+                if(cancel!=null)cancel.detach(conn);
+                if(conn!=null)try{conn.disconnect();}catch(Throwable ignored){}
             }
         }
         throw last!=null?last:new IOException("all mirrors failed");

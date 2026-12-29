@@ -362,6 +362,7 @@
     <string name="ds_genre">"Genre"</string>
     <string name="ds_all">"Alle"</string>
     <string name="ds_stars">"Sterne"</string>
+    <string name="ds_max_star">"Max."</string>
     <string name="ds_local">"In der Mediathek"</string>
     <string name="ds_preview">"Anhören"</string>
     <string name="ds_import">"Import &amp; Wiedergabe"</string>

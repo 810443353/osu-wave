@@ -30,7 +30,7 @@ final class Maps {
 
     static void cleanParts(File folder, boolean cache) {
         File[] parts = folder.listFiles((dir,name) -> name.matches(cache
-            ? "wave-[0-9]+[.]zip" : "(wave|cover)-[0-9]+[.]part"));
+            ? "(?:wave-[0-9]+[.]zip|discover-[0-9]+-[0-9-]+[.]osz)" : "(wave|cover)-[0-9]+[.]part"));
         if (parts != null) for (File part : parts) if (part.isFile()) part.delete();
     }
     interface Source { InputStream open() throws IOException; }

@@ -14,7 +14,6 @@ import java.io.*;
 import java.net.*;
 import java.util.*;
 import java.util.concurrent.*;
-import java.util.concurrent.atomic.AtomicBoolean;
 import static com.tohrumeow.osuwave.preview.Home.*;
 import static com.tohrumeow.osuwave.preview.OnlineSearch.*;
 import static com.tohrumeow.osuwave.preview.Words.t;
@@ -39,12 +38,22 @@ final class DiscoverDialog {
     private final ExecutorService downloads=Executors.newSingleThreadExecutor();
     private final ThreadPoolExecutor images=new ThreadPoolExecutor(2,2,0,TimeUnit.SECONDS,
         new ArrayBlockingQueue<Runnable>(32),new ThreadPoolExecutor.DiscardOldestPolicy());
+    private final ThreadPoolExecutor metaPool=new ThreadPoolExecutor(3,3,0,TimeUnit.SECONDS,
+        new ArrayBlockingQueue<Runnable>(40),r->{
+            Thread t=new Thread(r,"discover-meta");
+            t.setDaemon(true);
+            return t;
+        },new ThreadPoolExecutor.DiscardOldestPolicy());
+    private final Map<Integer,BeatmapSet> metaCache=new ConcurrentHashMap<>();
+    private final Set<Integer> metaTried=Collections.synchronizedSet(new HashSet<>());
     private final LruCache<String,Bitmap> cache=new LruCache<String,Bitmap>(4*1024*1024){
         protected int sizeOf(String key,Bitmap bitmap){return bitmap.getByteCount();}
     };
+    private static final int PAGE_SIZE=20;
     static final class State {
         Params params;
         final List<BeatmapSet> rows=new ArrayList<>();
+        final Map<Integer,BeatmapSet> metaCache=new HashMap<>();
         boolean loaded,hasMore,fallback;
         String mirrorUsed="",noticeText="";
         int listIndex,listTop;
@@ -53,14 +62,15 @@ final class DiscoverDialog {
     private OnlineSearch.SearchCancel activeSearch;
     private Runnable watchdog;
     private int generation;
-    private boolean loaded,hasMore,fallback;
+    private boolean loaded,hasMore,fallback,loading,loadFailed;
     private String mirrorUsed="";
     private BeatmapSet selected;
     private boolean autoplay;
     private boolean noVideo;
-    private int downloadingId;
+    private int downloadingId,downloadGeneration;
     private String downloadStatus="";
-    private AtomicBoolean downloadCancelled;
+    private OnlineSearch.SearchCancel downloadCancel;
+    private volatile File activeDownloadFile;
     private MediaPlayer sample;
     private int sampling;
     private final String defaultMirror="zh".equals(Words.locale().getLanguage())?"sayobot":"osudirect";
@@ -167,17 +177,28 @@ final class DiscoverDialog {
         footer.setSingleLine(false);
         list.addFooterView(footer,null,false);
         list.setAdapter(adapter);
+        list.setOnScrollListener(new AbsListView.OnScrollListener(){
+            public void onScrollStateChanged(AbsListView view,int scrollState){}
+            public void onScroll(AbsListView view,int firstVisibleItem,int visibleItemCount,int totalItemCount){
+                if(loaded&&hasMore&&!loading&&!loadFailed&&!rows.isEmpty()
+                        &&visibleItemCount>0&&firstVisibleItem+visibleItemCount>=totalItemCount-1){
+                    request();
+                }
+            }
+        });
         root.addView(list,new LinearLayout.LayoutParams(-1,0,1));
         dialog.setContentView(root);
         dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN|WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         dialog.setOnDismissListener(d->{
             generation++;
             cancelSearch();
+            cancelDownload();
             params.query=query.getText().toString().trim();
             savePrefs();
             State snap=new State();
             snap.params=params.copy();
             snap.rows.addAll(rows);
+            snap.metaCache.putAll(metaCache);
             snap.loaded=loaded;
             snap.hasMore=hasMore;
             snap.fallback=fallback;
@@ -186,10 +207,10 @@ final class DiscoverDialog {
             snap.listIndex=list.getFirstVisiblePosition();
             snap.listTop=list.getChildCount()>0?list.getChildAt(0).getTop():0;
             h.discoverState=snap;
-            if(downloadCancelled!=null)downloadCancelled.set(true);
             searches.shutdownNow();
             downloads.shutdownNow();
             images.shutdownNow();
+            metaPool.shutdownNow();
             stopSample();
             cache.evictAll();
             h.discover=null;
@@ -197,8 +218,15 @@ final class DiscoverDialog {
         dialog.show();
         query.setText(params.query);
         if(saved!=null&&saved.loaded){
+            metaCache.putAll(saved.metaCache);
             renderChips();
-            for(BeatmapSet s:saved.rows)if(ids.add(s.setId))rows.add(s);
+            for(BeatmapSet s:saved.rows){
+                if(s.starsMax<=0){
+                    BeatmapSet cached=metaCache.get(s.setId);
+                    if(cached!=null)applyMeta(s,cached);
+                }
+                if(ids.add(s.setId))rows.add(s);
+            }
             loaded=true;
             hasMore=saved.hasMore;
             fallback=saved.fallback;
@@ -290,7 +318,10 @@ final class DiscoverDialog {
         ((InputMethodManager)h.getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(query.getWindowToken(),0);
         params.query=query.getText().toString().trim();
         params.offset=0;
+        params.amount=PAGE_SIZE;
         loaded=false;
+        loading=false;
+        loadFailed=false;
         hasMore=false;
         fallback=false;
         mirrorUsed="";
@@ -304,16 +335,23 @@ final class DiscoverDialog {
         request();
     }
     private void request(){
+        if(loading)return;
         cancelSearch();
         int token=++generation;
         Params p=params.copy();
+        p.amount=PAGE_SIZE;
+        Set<Integer> existing=new HashSet<>(ids);
         OnlineSearch.SearchCancel cancel=new OnlineSearch.SearchCancel();
         activeSearch=cancel;
+        loading=true;
+        loadFailed=false;
         footer.setText(t(R.string.loading)+" · "+mirrorLabel(p.mirror));
         footer.setEnabled(false);
         Runnable wd=()->{
             if(token!=generation||!dialog.isShowing())return;
             cancelSearch();
+            loading=false;
+            loadFailed=true;
             notice.setVisibility(View.VISIBLE);
             notice.setText(mirrorLabel(p.mirror)+": timeout");
             footer.setEnabled(true);
@@ -324,21 +362,49 @@ final class DiscoverDialog {
         list.postDelayed(wd,22000);
         searches.execute(()->{
             try{
-                ResultSet result=search(p,cancel);
+                List<BeatmapSet> collected=new ArrayList<>();
+                boolean lastHasMore=false,anyFallback=false;
+                String lastMirror=p.mirror;
+                int finalOffset=p.offset;
+                for(int attempt=0;attempt<4&&collected.size()<PAGE_SIZE;attempt++){
+                    if(cancel.isCancelled()||Thread.currentThread().isInterrupted())throw new InterruptedIOException("cancelled");
+                    p.amount=attempt==0?PAGE_SIZE:PAGE_SIZE-collected.size();
+                    int prevOffset=p.offset;
+                    ResultSet result=search(p,cancel);
+                    lastMirror=result.mirrorUsed;
+                    anyFallback|=result.fallback;
+                    lastHasMore=result.hasMore;
+                    for(BeatmapSet s:result.items){
+                        if(existing.add(s.setId))collected.add(s);
+                    }
+                    finalOffset=result.nextOffset;
+                    p.offset=finalOffset;
+                    if(!lastHasMore||finalOffset<=prevOffset)break;
+                }
+                final boolean resHasMore=lastHasMore,resFallback=anyFallback;
+                final String resMirror=lastMirror;
+                final int resOffset=finalOffset;
                 h.runOnUiThread(()->{
                     if(token!=generation||!dialog.isShowing())return;
                     if(watchdog!=null){list.removeCallbacks(watchdog);watchdog=null;}
                     activeSearch=null;
+                    loading=false;
                     loaded=true;
-                    hasMore=result.hasMore;
-                    fallback=result.fallback;
-                    mirrorUsed=result.mirrorUsed;
-                    notice.setVisibility(result.fallback?View.VISIBLE:View.GONE);
-                    notice.setText(t(R.string.ds_fallback)+" · "+mirrorLabel(result.mirrorUsed));
-                    for(BeatmapSet s:result.items)if(ids.add(s.setId))rows.add(s);
-                    params.offset=result.offset+p.amount;
-                    footer.setEnabled(result.hasMore);
-                    footer.setText((rows.isEmpty()?t(R.string.ds_empty)+"   ":"")+(result.hasMore?t(R.string.ds_more):""));
+                    hasMore=resHasMore;
+                    fallback=resFallback;
+                    mirrorUsed=resMirror;
+                    notice.setVisibility(resFallback?View.VISIBLE:View.GONE);
+                    notice.setText(t(R.string.ds_fallback)+" · "+mirrorLabel(resMirror));
+                    for(BeatmapSet s:collected){
+                        if(s.starsMax<=0){
+                            BeatmapSet cached=metaCache.get(s.setId);
+                            if(cached!=null)applyMeta(s,cached);
+                        }
+                        if(ids.add(s.setId))rows.add(s);
+                    }
+                    params.offset=resOffset;
+                    footer.setEnabled(resHasMore);
+                    footer.setText((rows.isEmpty()?t(R.string.ds_empty)+"   ":"")+(resHasMore?t(R.string.ds_more):""));
                     footer.setOnClickListener(v->request());
                     adapter.notifyDataSetChanged();
                 });
@@ -349,6 +415,8 @@ final class DiscoverDialog {
                     if(token!=generation||!dialog.isShowing())return;
                     if(watchdog!=null){list.removeCallbacks(watchdog);watchdog=null;}
                     activeSearch=null;
+                    loading=false;
+                    loadFailed=true;
                     notice.setVisibility(View.VISIBLE);
                     notice.setText(detail);
                     footer.setEnabled(true);
@@ -473,9 +541,46 @@ final class DiscoverDialog {
             }catch(IOException|RuntimeException ignored){}
         });
     }
+    private static void applyMeta(BeatmapSet target,BeatmapSet meta){
+        if(meta==null)return;
+        if(meta.starsMax>0){
+            target.starsMin=meta.starsMin;
+            target.starsMax=meta.starsMax;
+            if(!meta.beatmapStars.isEmpty()){
+                target.beatmapStars.clear();
+                target.beatmapStars.putAll(meta.beatmapStars);
+                target.difficultyModes.clear();
+                target.difficultyModes.putAll(meta.difficultyModes);
+            }
+        }
+        if(target.bpm<=0&&meta.bpm>0)target.bpm=meta.bpm;
+        if(target.lengthSeconds<=0&&meta.lengthSeconds>0)target.lengthSeconds=meta.lengthSeconds;
+    }
+    private void ensureMeta(BeatmapSet s){
+        if(s.starsMax>0)return;
+        BeatmapSet cached=metaCache.get(s.setId);
+        if(cached!=null){
+            applyMeta(s,cached);
+            return;
+        }
+        if(metaPool.isShutdown()||!metaTried.add(s.setId))return;
+        String mirrorPref=params.mirror;
+        metaPool.execute(()->{
+            BeatmapSet meta=OnlineSearch.lookupSetMeta(s.setId,mirrorPref);
+            if(meta!=null&&meta.starsMax>0){
+                metaCache.put(s.setId,meta);
+                h.runOnUiThread(()->{
+                    applyMeta(s,meta);
+                    if(dialog.isShowing())adapter.notifyDataSetChanged();
+                });
+            }
+        });
+    }
     private final class Card {
         final LinearLayout box=line(h,true);
+        final FrameLayout coverBox=new FrameLayout(h);
         final ImageView image=new ImageView(h);
+        final ImageView coverBadge=new ImageView(h);
         final TextView title=text(h,"",16,WHITE),artist=text(h,"",13,MUTED);
         final TextView badges=text(h,"",12,PINK),stats=text(h,"",12,WHITE);
         final LinearLayout buttons=line(h,false);
@@ -485,10 +590,19 @@ final class DiscoverDialog {
             int gap=dp(h,12);
             box.setPadding(gap,gap,gap,0);
             LinearLayout top=line(h,false),info=line(h,true);
+            coverBox.setBackground(bg(h,0x18ffffff,10));
+            coverBox.setClipToOutline(true);
             image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            image.setBackground(bg(h,0x18ffffff,10));
-            image.setClipToOutline(true);
-            top.addView(image,dp(h,72),dp(h,72));
+            coverBox.addView(image,new FrameLayout.LayoutParams(-1,-1));
+            int badgePad=dp(h,5);
+            coverBadge.setPadding(badgePad,badgePad,badgePad,badgePad);
+            coverBadge.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            coverBadge.setBackground(bg(h,0x99000000,13));
+            FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(dp(h,26),dp(h,26),Gravity.BOTTOM|Gravity.END);
+            int margin=dp(h,4);
+            bp.setMargins(margin,margin,margin,margin);
+            coverBox.addView(coverBadge,bp);
+            top.addView(coverBox,dp(h,72),dp(h,72));
             info.setPadding(gap,0,0,0);
             title.setTypeface(face(h,true));
             info.addView(title);
@@ -507,7 +621,22 @@ final class DiscoverDialog {
         }
         void bind(BeatmapSet s){
             Track track=app.findBySetId(s.setId);
+            ensureMeta(s);
             cover(image,s);
+            boolean canPreview=track!=null||!s.previewUrl.isEmpty();
+            boolean isSampling=sampling==s.setId;
+            if(canPreview){
+                coverBox.setOnClickListener(v->preview(track,s));
+                coverBox.setContentDescription(t(isSampling?R.string.stop:R.string.ds_preview));
+                coverBadge.setVisibility(View.VISIBLE);
+                coverBadge.setImageResource(isSampling?R.drawable.glyph_pause:R.drawable.glyph_play);
+                coverBadge.setColorFilter(isSampling?PINK:WHITE);
+            }else{
+                coverBox.setOnClickListener(null);
+                coverBox.setClickable(false);
+                coverBox.setContentDescription(null);
+                coverBadge.setVisibility(View.GONE);
+            }
             title.setText(s.titleUnicode.isEmpty()?s.title:s.titleUnicode);
             artist.setText((s.artistUnicode.isEmpty()?s.artist:s.artistUnicode)+" · "+s.creator);
             StringBuilder tags=new StringBuilder(track==null?"":t(R.string.ds_local)+"  ·  ");
@@ -515,7 +644,7 @@ final class DiscoverDialog {
             for(int i=0;i<4;i++)if((s.modes&(1<<i))!=0)tags.append("  ").append(modes[i+1]);
             badges.setText(tags);
             StringBuilder statLine=new StringBuilder();
-            if(!s.beatmapStars.isEmpty())statLine.append(String.format(Words.locale(),"★ %.2f–%.2f   ",s.starsMin,s.starsMax));
+            if(s.starsMax>0)statLine.append(String.format(Words.locale(),"%s ★ %.2f   ",t(R.string.ds_max_star),s.starsMax));
             if(s.bpm>0)statLine.append(String.format(Words.locale(),"%.1f BPM   ",s.bpm));
             if(s.lengthSeconds>0)statLine.append(String.format(Words.locale(),"%d:%02d   ",s.lengthSeconds/60,s.lengthSeconds%60));
             statLine.append(String.format(Words.locale(),"▶ %,d   ♥ %,d",s.playCount,s.favouriteCount));
@@ -524,9 +653,7 @@ final class DiscoverDialog {
             boolean isDownloading=downloadingId==s.setId;
             TextView main;
             if(isDownloading){
-                main=action(downloadStatus+" · "+t(R.string.cancel),()->{
-                    if(downloadCancelled!=null)downloadCancelled.set(true);
-                });
+                main=action(t(R.string.cancel)+(downloadStatus.isEmpty()?"":" · "+downloadStatus),DiscoverDialog.this::cancelDownload);
             }else if(track!=null){
                 main=action(t(R.string.play),()->{
                     stopSample();
@@ -538,8 +665,8 @@ final class DiscoverDialog {
             main.setBackground(bg(h,0x25ff80ab,12));
             main.setTextColor(PINK);
             buttons.addView(main);
-            if(track!=null||!s.previewUrl.isEmpty()){
-                buttons.addView(action(t(sampling==s.setId?R.string.stop:R.string.ds_preview),()->preview(track,s)));
+            if(canPreview){
+                buttons.addView(action(t(isSampling?R.string.stop:R.string.ds_preview),()->preview(track,s)));
             }
             if(track==null&&!isDownloading){
                 buttons.addView(action(t(R.string.ds_download_only),()->download(s,false)));
@@ -564,7 +691,7 @@ final class DiscoverDialog {
     private void play(Track track){
         if(!dialog.isShowing()||h.isDestroyed())return;
         stopSample();
-        dialog.dismiss();
+        adapter.notifyDataSetChanged();
         h.playTracks(Collections.singletonList(track),0);
     }
     private void pick(BeatmapSet s,boolean play){
@@ -595,14 +722,33 @@ final class DiscoverDialog {
         sampling=0;
         adapter.notifyDataSetChanged();
     }
+    private void cancelDownload(){
+        downloadGeneration++;
+        OnlineSearch.SearchCancel prev=downloadCancel;
+        downloadCancel=null;
+        File partial=activeDownloadFile;
+        activeDownloadFile=null;
+        downloadingId=0;
+        downloadStatus="";
+        if(dialog.isShowing())adapter.notifyDataSetChanged();
+        if(prev!=null||partial!=null){
+            Thread killer=new Thread(()->{
+                if(prev!=null)prev.cancel();
+                if(partial!=null)partial.delete();
+            },"discover-dl-cancel");
+            killer.setDaemon(true);
+            killer.start();
+        }
+    }
     private void download(BeatmapSet s,boolean startAfter){
         if(app.busy||downloadingId!=0){h.toast(t(R.string.loading));return;}
         if(s.downloadDisabled){h.toast(t(R.string.ds_failed));return;}
         stopSample();
         downloadingId=s.setId;
         downloadStatus="0%";
-        AtomicBoolean cancelled=new AtomicBoolean(false);
-        downloadCancelled=cancelled;
+        OnlineSearch.SearchCancel cancel=new OnlineSearch.SearchCancel();
+        downloadCancel=cancel;
+        int dlGen=++downloadGeneration;
         String mirrorPref=params.mirror;
         boolean nv=noVideo;
         adapter.notifyDataSetChanged();
@@ -610,28 +756,35 @@ final class DiscoverDialog {
         try{
             temp=File.createTempFile("discover-"+s.setId+"-",".osz",h.getCacheDir());
         }catch(IOException e){
-            downloadingId=0;downloadCancelled=null;adapter.notifyDataSetChanged();
+            downloadingId=0;downloadCancel=null;downloadStatus="";adapter.notifyDataSetChanged();
             h.toast(t(R.string.ds_failed));
             return;
         }
+        activeDownloadFile=temp;
         downloads.execute(()->{
             try{
                 downloadOsz(s.setId,nv,mirrorPref,temp,(bytes,total,mirror)->{
                     String label=total>0?Math.min(100,(int)(100L*bytes/total))+"%":Words.size(bytes,true);
                     h.runOnUiThread(()->{
-                        if(downloadingId==s.setId&&dialog.isShowing()){
+                        if(dlGen==downloadGeneration&&downloadingId==s.setId&&!cancel.isCancelled()&&dialog.isShowing()){
                             downloadStatus=label;
                             adapter.notifyDataSetChanged();
                         }
                     });
-                },cancelled);
+                },cancel);
                 h.runOnUiThread(()->{
-                    if(!dialog.isShowing()){temp.delete();return;}
+                    if(dlGen!=downloadGeneration||cancel.isCancelled()||!dialog.isShowing()){
+                        temp.delete();
+                        return;
+                    }
+                    activeDownloadFile=null;
                     downloadStatus=t(R.string.loading);
                     adapter.notifyDataSetChanged();
                     app.importDownloadedOsz(temp,s.setId,s.beatmapStars,track->{
+                        if(dlGen!=downloadGeneration)return;
                         downloadingId=0;
-                        downloadCancelled=null;
+                        downloadCancel=null;
+                        downloadStatus="";
                         if(!dialog.isShowing())return;
                         adapter.notifyDataSetChanged();
                         if(track==null)h.toast(t(R.string.ds_failed));
@@ -642,13 +795,17 @@ final class DiscoverDialog {
             }catch(InterruptedIOException stop){
                 temp.delete();
                 h.runOnUiThread(()->{
-                    downloadingId=0;downloadCancelled=null;
+                    if(dlGen!=downloadGeneration)return;
+                    activeDownloadFile=null;
+                    downloadingId=0;downloadCancel=null;downloadStatus="";
                     if(dialog.isShowing())adapter.notifyDataSetChanged();
                 });
             }catch(IOException|RuntimeException err){
                 temp.delete();
                 h.runOnUiThread(()->{
-                    downloadingId=0;downloadCancelled=null;
+                    if(dlGen!=downloadGeneration||cancel.isCancelled())return;
+                    activeDownloadFile=null;
+                    downloadingId=0;downloadCancel=null;downloadStatus="";
                     if(dialog.isShowing()){
                         adapter.notifyDataSetChanged();
                         h.toast(t(R.string.ds_failed));

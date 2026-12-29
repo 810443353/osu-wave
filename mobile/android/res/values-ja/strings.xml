@@ -362,6 +362,7 @@
     <string name="ds_genre">"ジャンル"</string>
     <string name="ds_all">"すべて"</string>
     <string name="ds_stars">"星数"</string>
+    <string name="ds_max_star">"最高"</string>
     <string name="ds_local">"追加済み"</string>
     <string name="ds_preview">"試聴"</string>
     <string name="ds_import">"取り込んで再生"</string>

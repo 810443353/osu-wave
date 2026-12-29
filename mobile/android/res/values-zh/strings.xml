@@ -362,6 +362,7 @@
     <string name="ds_genre">"流派"</string>
     <string name="ds_all">"全部"</string>
     <string name="ds_stars">"星级"</string>
+    <string name="ds_max_star">"至高"</string>
     <string name="ds_local">"已在曲库"</string>
     <string name="ds_preview">"试听"</string>
     <string name="ds_import">"导入并播放"</string>

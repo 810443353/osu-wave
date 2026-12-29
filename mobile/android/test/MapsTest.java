@@ -375,12 +375,14 @@ public final class MapsTest {
             assert stopped.lowSpace && stopped.skipped==0 && dir.list().length==2;
             File stale = File.createTempFile("wave-", ".part", dir);
             File cached = File.createTempFile("wave-", ".zip", dir);
+            File discoverTmp = new File(dir,"discover-42-12345.osz");
+            assert discoverTmp.createNewFile();
             File other = new File(dir,"wave-other.part");
             assert other.createNewFile();
             cleanParts(dir,false);
-            assert !stale.exists() && cached.exists();
+            assert !stale.exists() && cached.exists() && discoverTmp.exists();
             cleanParts(dir,true);
-            assert !cached.exists() && other.exists() && dir.list().length==3;
+            assert !cached.exists() && !discoverTmp.exists() && other.exists() && dir.list().length==3;
             System.out.println("OK: 4 modes, 2 recordings, deduplication, Unicode, ambiguous and missing IDs, paths, limits, corrupt archive");
         } finally {
             for (File file : dir.listFiles()) file.delete();

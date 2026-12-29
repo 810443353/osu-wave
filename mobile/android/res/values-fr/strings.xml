@@ -362,6 +362,7 @@
     <string name="ds_genre">"Genre"</string>
     <string name="ds_all">"Tous"</string>
     <string name="ds_stars">"Étoiles"</string>
+    <string name="ds_max_star">"Max."</string>
     <string name="ds_local">"En bibliothèque"</string>
     <string name="ds_preview">"Extrait"</string>
     <string name="ds_import">"Importer et lire"</string>

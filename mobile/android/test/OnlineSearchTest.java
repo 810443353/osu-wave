@@ -40,6 +40,18 @@ public final class OnlineSearchTest {
         p.mode=p.status="";p.bpmFrom=null;p.sort="ranked_date:desc";
         assert buildSayoPostBody(p,5,0).contains("\"type\":\"new\"");
         search(p,url->{assert url.endsWith("&2=2");return fields("data",rows);});
+        ResultSet withEnd=search(p,url->fields("data",rows,"endid",90));
+        assert withEnd.hasMore&&withEnd.nextOffset==90;
+        ResultSet endZero=search(p,url->fields("data",rows,"endid",0));
+        assert !endZero.hasMore&&endZero.nextOffset==5;
+        SearchCancel cancelled=new SearchCancel();
+        cancelled.cancel();
+        File tmp=File.createTempFile("discover-cancel-test-",".osz");
+        try{
+            downloadOsz(39804,true,"sayobot",tmp,null,cancelled);
+            throw new AssertionError("Expected InterruptedIOException");
+        }catch(InterruptedIOException stop){}
+        assert !tmp.exists();
     }
 
     public static void main(String[] args)throws Exception{
