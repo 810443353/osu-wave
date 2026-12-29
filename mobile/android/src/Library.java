@@ -481,6 +481,33 @@ public final class Library extends Application {
             return selected;
         });
     }
+    void deleteTrack(Track song) {
+        if (busy || song == null || song.remote || song.file == null || !song.file.matches("[a-f0-9]{64}")) return;
+        final String hash = song.file;
+        if (player != null) player.removeTrack(hash);
+        if (hearts.remove(hash)) saveHearts();
+        PlayHistory.remove(this, hash);
+        getSharedPreferences("plays", 0).edit().remove(hash).remove("ms/" + hash).apply();
+        android.content.SharedPreferences wave = getSharedPreferences("wave", 0);
+        android.content.SharedPreferences.Editor editor = wave.edit().remove("hitsOffsetMs/" + hash);
+        if (hash.equals(wave.getString("lastTrackFile", ""))) {
+            editor.remove("lastTrackFile").remove("lastTrackPosMs");
+        }
+        editor.apply();
+        work(() -> {
+            db.beginTransaction();
+            try {
+                for (String table : new String[]{"tracks", "track_modes", "colors", "ids", "track_search", "track_added", "songs"}) {
+                    db.execSQL("DELETE FROM " + table + " WHERE file=?", new Object[]{hash});
+                }
+                db.setTransactionSuccessful();
+            } finally {
+                db.endTransaction();
+            }
+            Maps.deleteTrackFiles(dir, getCacheDir(), hash);
+            return selected;
+        });
+    }
     void deleteList() {
         work(() -> {
             db.beginTransaction();

@@ -33,6 +33,9 @@
     <string name="delete_list">"Excluir playlist?"</string>
     <string name="music_stays">"As músicas ficarão na biblioteca."</string>
     <string name="delete_action">"Excluir"</string>
+    <string name="delete_song">"Excluir música?"</string>
+    <string name="delete_song_help">"O áudio, a capa e os hitsounds serão removidos deste dispositivo."</string>
+    <string name="delete_song_action">"Excluir da biblioteca…"</string>
     <string name="add_list">"＋ Nova playlist"</string>
     <string name="remove_current">"Remover da playlist"</string>
     <string name="add_to">"Adicionar à playlist"</string>

@@ -33,6 +33,9 @@
     <string name="delete_list">"Удалить плейлист?"</string>
     <string name="music_stays">"Музыка останется в библиотеке."</string>
     <string name="delete_action">"Удалить"</string>
+    <string name="delete_song">"Удалить песню?"</string>
+    <string name="delete_song_help">"Аудио, обложка и хитсаунды будут удалены с этого устройства."</string>
+    <string name="delete_song_action">"Удалить из медиатеки…"</string>
     <string name="add_list">"＋  Новый плейлист"</string>
     <string name="remove_current">"Убрать из текущего"</string>
     <string name="add_to">"Добавить в плейлист"</string>

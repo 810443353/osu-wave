@@ -33,6 +33,9 @@
     <string name="delete_list">"¿Eliminar lista?"</string>
     <string name="music_stays">"Las canciones seguirán en tu biblioteca."</string>
     <string name="delete_action">"Eliminar"</string>
+    <string name="delete_song">"¿Eliminar canción?"</string>
+    <string name="delete_song_help">"Se eliminarán el audio, la portada y los hitsounds de este dispositivo."</string>
+    <string name="delete_song_action">"Eliminar de la biblioteca…"</string>
     <string name="add_list">"＋ Nueva lista"</string>
     <string name="remove_current">"Quitar de la lista"</string>
     <string name="add_to">"Añadir a lista"</string>

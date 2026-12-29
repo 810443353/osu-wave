@@ -383,6 +383,28 @@ public final class MapsTest {
             assert !stale.exists() && cached.exists() && discoverTmp.exists();
             cleanParts(dir,true);
             assert !cached.exists() && !discoverTmp.exists() && other.exists() && dir.list().length==3;
+            File delDir = Files.createTempDirectory("wave-del").toFile();
+            File delCache = Files.createTempDirectory("wave-del-cache").toFile();
+            try {
+                String delHash = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+                for (String suffix : new String[]{"",".jpg",".chart",".hits",".bg.png"})
+                    assert new File(delDir, delHash + suffix).createNewFile();
+                File sampleSub = new File(delDir, delHash + ".samples/sub");
+                assert sampleSub.mkdirs() && new File(sampleSub, "a.wav").createNewFile();
+                File peaks = new File(delCache, "peaks2-" + delHash);
+                assert peaks.createNewFile();
+                File keep = new File(delDir, "keep-me");
+                assert keep.createNewFile();
+                deleteTrackFiles(delDir, delCache, "../bad");
+                assert keep.exists() && new File(delDir, delHash).exists();
+                deleteTrackFiles(delDir, delCache, delHash);
+                assert keep.exists() && delDir.list().length == 1 && !peaks.exists();
+            } finally {
+                for (File f : delDir.listFiles()) f.delete();
+                delDir.delete();
+                for (File f : delCache.listFiles()) f.delete();
+                delCache.delete();
+            }
             System.out.println("OK: 4 modes, 2 recordings, deduplication, Unicode, ambiguous and missing IDs, paths, limits, corrupt archive");
         } finally {
             for (File file : dir.listFiles()) file.delete();

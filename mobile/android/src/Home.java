@@ -734,7 +734,11 @@ public final class Home extends Activity {
         songs.setOnItemClickListener((v,item,pos,id) -> play(pos));
         songs.setOnItemLongClickListener((v,item,pos,id) -> {
             if (pos < 0 || pos >= shown.size()) return false;
-            edit(shown.get(pos));
+            Track row = shown.get(pos);
+            Track song = app.playable(row);
+            if (app.selected <= 0 && !pcOnly && !cacheOnly && song != null && !song.remote && song.file != null)
+                confirmDeleteSong(song);
+            else edit(row);
             return true;
         });
         LinearLayout.LayoutParams listParams=new LinearLayout.LayoutParams(FULL,0,1);
@@ -1384,13 +1388,27 @@ public final class Home extends Activity {
             });
         }else editList(row,song);
     }
+    private void confirmDeleteSong(Track song){
+        if(app.busy){toast(t(R.string.loading));return;}
+        if(song==null||song.remote||song.file==null)return;
+        new AlertDialog.Builder(this)
+            .setTitle(t(R.string.delete_song))
+            .setMessage(song.title+" · "+song.artist+"\n\n"+t(R.string.delete_song_help))
+            .setNegativeButton(t(R.string.cancel),null)
+            .setPositiveButton(t(R.string.delete_action),(d,w)->app.deleteTrack(song))
+            .show();
+    }
     void editList(Track row,Track song){
         List<Long> ids = new ArrayList<>(app.lists.keySet());
         List<String> options = app.listNames();
         options.add(0,t(R.string.add_list));
-        if (app.selected>0&&app.rows.contains(row)) options.add(t(R.string.remove_current));
+        int removeIndex = (app.selected>0&&app.rows.contains(row)) ? options.size() : -1;
+        if (removeIndex>=0) options.add(t(R.string.remove_current));
+        int deleteIndex = (song!=null&&!song.remote&&song.file!=null) ? options.size() : -1;
+        if (deleteIndex>=0) options.add(t(R.string.delete_song_action));
         WaveUI.choices(this,t(R.string.add_to),options,i -> {
-            if (i>ids.size()) app.remove(app.rows.indexOf(row));
+            if (i==deleteIndex) confirmDeleteSong(song);
+            else if (i==removeIndex) app.remove(app.rows.indexOf(row));
             else if (song==null) toast(t(R.string.import_first));
             else if (i!=0) app.add(ids.get(i-1),"",song);
             else {

@@ -33,6 +33,9 @@
     <string name="delete_list">"删除歌单？"</string>
     <string name="music_stays">"歌曲仍保留在曲库中。"</string>
     <string name="delete_action">"删除"</string>
+    <string name="delete_song">"删除歌曲？"</string>
+    <string name="delete_song_help">"将从本机移除这首歌的音频、封面和打击音效。"</string>
+    <string name="delete_song_action">"从音乐库删除…"</string>
     <string name="add_list">"＋ 新建歌单"</string>
     <string name="remove_current">"从歌单移除"</string>
     <string name="add_to">"添加到歌单"</string>

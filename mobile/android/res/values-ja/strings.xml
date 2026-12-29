@@ -33,6 +33,9 @@
     <string name="delete_list">"リストを削除しますか？"</string>
     <string name="music_stays">"曲はライブラリに残ります。"</string>
     <string name="delete_action">"削除"</string>
+    <string name="delete_song">"曲を削除しますか？"</string>
+    <string name="delete_song_help">"この端末から音声・カバー・ヒットサウンドを削除します。"</string>
+    <string name="delete_song_action">"ライブラリから削除…"</string>
     <string name="add_list">"＋ 新規プレイリスト"</string>
     <string name="remove_current">"このリストから削除"</string>
     <string name="add_to">"リストに追加"</string>

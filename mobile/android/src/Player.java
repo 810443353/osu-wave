@@ -60,6 +60,36 @@ public final class Player extends Service {
             if(keep.contains(track)){index=keep.indexOf(track);queue=app.queue=keep;}
         }
     }
+    void removeTrack(String hash){
+        if(hash==null||hash.isEmpty()||guest!=null)return;
+        boolean current=track!=null&&!track.remote&&hash.equals(track.file);
+        if(queue!=null&&!queue.isEmpty()){
+            List<Track> keep=new ArrayList<>();
+            int nextIndex=index;
+            for(int i=0;i<queue.size();i++){
+                Track row=queue.get(i);
+                if(row!=null&&!row.remote&&hash.equals(row.file)){
+                    if(i<index)nextIndex--;
+                    continue;
+                }
+                keep.add(row);
+            }
+            if(keep.isEmpty()){
+                resumeOnFocusGain=false;
+                release();track=null;queue=app.queue=new ArrayList<>();index=0;stopSelf();
+                if(app.home!=null)app.home.now();
+                return;
+            }
+            queue=app.queue=keep;
+            index=Math.max(0,Math.min(nextIndex,keep.size()-1));
+            if(current)load();
+            else if(app.home!=null)app.home.now();
+        }else if(current){
+            resumeOnFocusGain=false;
+            release();track=null;stopSelf();
+            if(app.home!=null)app.home.now();
+        }
+    }
     private void playMirror(){
         SongStream channel=mirror=new SongStream(musicCache(this),track.mirrorHash,track.mirrorSet,track.mirrorMap,track.mirrorSize,
             ()->cacheLimit(this));
@@ -298,6 +328,37 @@ public final class Player extends Service {
 
     @Override public IBinder onBind(Intent intent) { return null; }
 
+    static final int FOCUS_IGNORE=0,FOCUS_PAUSE_TRANSIENT=1,FOCUS_PAUSE_PERMANENT=2,FOCUS_RESUME=3;
+    static int audioFocusAction(int change,boolean isPlaying,boolean pendingResume){
+        if(change==AudioManager.AUDIOFOCUS_GAIN)return !isPlaying&&pendingResume?FOCUS_RESUME:FOCUS_IGNORE;
+        if(change==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT||change==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK)
+            return isPlaying?FOCUS_PAUSE_TRANSIENT:FOCUS_IGNORE;
+        if(change==AudioManager.AUDIOFOCUS_LOSS)return isPlaying?FOCUS_PAUSE_PERMANENT:FOCUS_IGNORE;
+        return FOCUS_IGNORE;
+    }
+    private boolean resumeOnFocusGain;
+    private void onAudioFocusChange(int change){
+        if(guest!=null)return;
+        int action=audioFocusAction(change,playing,resumeOnFocusGain);
+        if(change==AudioManager.AUDIOFOCUS_LOSS)resumeOnFocusGain=false;
+        switch(action){
+            case FOCUS_PAUSE_TRANSIENT:
+                resumeOnFocusGain=true;
+                pauseInternal(false);
+                break;
+            case FOCUS_PAUSE_PERMANENT:
+                resumeOnFocusGain=false;
+                pauseInternal(true);
+                break;
+            case FOCUS_RESUME:
+                resumeOnFocusGain=false;
+                if(audio!=null||mix!=null)resumeAudio(true);
+                break;
+            default:
+                break;
+        }
+    }
+
     @Override public void onCreate() {
         app = (Library)getApplication();
         SharedPreferences prefs=getSharedPreferences("wave",0);
@@ -307,8 +368,8 @@ public final class Player extends Service {
         windows = getSystemService(WindowManager.class);
         manager = getSystemService(AudioManager.class);
         focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-            .setAudioAttributes(attributes).setWillPauseWhenDucked(true)
-            .setOnAudioFocusChangeListener(change -> { if (change < 0) pause(); }).build();
+            .setAudioAttributes(attributes).setWillPauseWhenDucked(true).setAcceptsDelayedFocusGain(true)
+            .setOnAudioFocusChangeListener(this::onAudioFocusChange,saveClock).build();
         IntentFilter filter = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(unplug,filter,RECEIVER_EXPORTED);
         else registerReceiver(unplug,filter);
@@ -432,6 +493,7 @@ public final class Player extends Service {
     private void load() { load(true,0); }
     private void load(boolean autoPlay,int startPosMs) {
         saveClock.removeCallbacks(periodicSave);
+        resumeOnFocusGain = false;
         release();
         track = queue.get(index);
         if(inRoom()&&guest==null)app.activeRoom.beforeTrack(this);
@@ -593,6 +655,15 @@ public final class Player extends Service {
     void toggle() { if(guest!=null)guest.togglePause();else if (playing) pause(); else resumeAudio(); }
     void pause() {
         if(guest!=null){guest.background();return;}
+        boolean wasWaiting=resumeOnFocusGain;
+        resumeOnFocusGain=false;
+        if(!playing){
+            if(wasWaiting)manager.abandonAudioFocusRequest(focus);
+            return;
+        }
+        pauseInternal(true);
+    }
+    private void pauseInternal(boolean abandonFocus) {
         if (!playing) return;
         saveClock.removeCallbacks(periodicSave);
         savePlaybackState();
@@ -602,25 +673,37 @@ public final class Player extends Service {
             if(mix!=null)mix.pause();
             else if(audio!=null)audio.pause();
         }
-        manager.abandonAudioFocusRequest(focus);
+        if(abandonFocus)manager.abandonAudioFocusRequest(focus);
         update();
     }
-    private void resumeAudio() {
+    private void resumeAudio() { resumeAudio(false); }
+    private void resumeAudio(boolean alreadyHasFocus) {
         if(guest!=null){if(guest.paused())guest.togglePause();return;}
+        resumeOnFocusGain = false;
         if (audio == null && mix == null) return;
         playing = true;
         if (ready) {
-            if (manager.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-                playing = false;
-            } else {
-                recordPlayIfNeeded();
-                if(mix!=null)mix.start();
-                else audio.start();
-                applyRate();
-                saveClock.removeCallbacks(periodicSave);
-                saveClock.postDelayed(periodicSave,5000);
-                savePlaybackState();
+            if (!alreadyHasFocus) {
+                int result = manager.requestAudioFocus(focus);
+                if (result == AudioManager.AUDIOFOCUS_REQUEST_DELAYED) {
+                    playing = false;
+                    resumeOnFocusGain = true;
+                    update();
+                    return;
+                }
+                if (result != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                    playing = false;
+                    update();
+                    return;
+                }
             }
+            recordPlayIfNeeded();
+            if(mix!=null)mix.start();
+            else audio.start();
+            applyRate();
+            saveClock.removeCallbacks(periodicSave);
+            saveClock.postDelayed(periodicSave,5000);
+            savePlaybackState();
         }
         update();
     }
@@ -794,6 +877,7 @@ public final class Player extends Service {
     }
     @Override public void onDestroy() {
         saveClock.removeCallbacks(periodicSave);
+        resumeOnFocusGain=false;
         savePlaybackState();
         Room room=guest;
         guest=null;

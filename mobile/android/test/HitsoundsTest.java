@@ -228,6 +228,9 @@ public final class HitsoundsTest {
             List<PlayHistory.Entry> parsed=PlayHistory.parse(PlayHistory.serialize(hist));
             assert parsed.size()==2&&parsed.get(0).file.equals("f1")&&parsed.get(0).title.equals("Title 1 New")
                 &&parsed.get(1).file.equals("f2")&&parsed.get(1).artist.equals("Artist B");
+            List<PlayHistory.Entry> removed=PlayHistory.remove(parsed,"f1");
+            assert removed.size()==1&&removed.get(0).file.equals("f2");
+            assert PlayHistory.remove(parsed,"missing").size()==2;
             for(int i=0;i<PlayHistory.MAX_ENTRIES+15;i++){
                 hist=PlayHistory.insert(hist,"h"+i,"T"+i,"A"+i,10000L+i);
             }
@@ -356,7 +359,13 @@ public final class HitsoundsTest {
             assert Player.readPlaybackMode(modePrefs).equals(Player.MODE_SHUFFLE);
             Player.writePlaybackMode(modePrefs,false,true,true);
             assert Player.readPlaybackMode(modePrefs).equals(Player.MODE_REPEAT_ONE);
-            System.out.println("OK: HitsoundsTest - timing, difficulty, binary, PCM, import, restore, skins, compact, classic, mixer, mp3index, history, map-priority, silent/ext wav, backfill, playback-mode");
+            assert Player.audioFocusAction(android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,true,false)==Player.FOCUS_PAUSE_TRANSIENT;
+            assert Player.audioFocusAction(android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK,true,false)==Player.FOCUS_PAUSE_TRANSIENT;
+            assert Player.audioFocusAction(android.media.AudioManager.AUDIOFOCUS_GAIN,false,true)==Player.FOCUS_RESUME;
+            assert Player.audioFocusAction(android.media.AudioManager.AUDIOFOCUS_GAIN,false,false)==Player.FOCUS_IGNORE;
+            assert Player.audioFocusAction(android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,false,false)==Player.FOCUS_IGNORE;
+            assert Player.audioFocusAction(android.media.AudioManager.AUDIOFOCUS_LOSS,true,false)==Player.FOCUS_PAUSE_PERMANENT;
+            System.out.println("OK: HitsoundsTest - timing, difficulty, binary, PCM, import, restore, skins, compact, classic, mixer, mp3index, history, map-priority, silent/ext wav, backfill, playback-mode, audio-focus");
         }finally{
             try(java.util.stream.Stream<Path> paths=Files.walk(dir.toPath())){
                 paths.sorted(Comparator.reverseOrder()).forEach(path->path.toFile().delete());

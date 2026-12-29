@@ -399,6 +399,14 @@ final class Maps {
         deleteTree(new File(dir,hash+".samples"));
     }
 
+    static void deleteTrackFiles(File dir,File cache,String hash){
+        if(hash==null||!hash.matches("[a-f0-9]{64}"))return;
+        clearHits(dir,hash);
+        for(String suffix:new String[]{"",".jpg",".chart",".bg.jpg",".bg.png",".bg.webp"})
+            new File(dir,hash+suffix).delete();
+        if(cache!=null)new File(cache,"peaks2-"+hash).delete();
+    }
+
     private static void chartData(File dir,String file,Map<String,String> m){
         if(!m.containsKey("Version")&&!m.containsKey("BPM"))return;
         File dest=new File(dir,file+".chart");

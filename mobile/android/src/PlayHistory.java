@@ -84,6 +84,23 @@ final class PlayHistory {
         p.edit().putString(KEY,serialize(updated)).apply();
     }
 
+    static List<Entry> remove(List<Entry> existing,String file){
+        List<Entry> next=new ArrayList<>();
+        if(existing==null)return next;
+        for(Entry e:existing){
+            if(e==null||e.file==null||e.file.isEmpty()||e.file.equals(file))continue;
+            next.add(e);
+        }
+        return next;
+    }
+
+    static void remove(Context c,String file){
+        if(file==null||file.isEmpty())return;
+        SharedPreferences p=c.getSharedPreferences(PREFS,0);
+        List<Entry> updated=remove(parse(p.getString(KEY,"")),file);
+        p.edit().putString(KEY,serialize(updated)).apply();
+    }
+
     static void clear(Context c){
         c.getSharedPreferences(PREFS,0).edit().remove(KEY).apply();
     }

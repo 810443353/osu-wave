@@ -33,6 +33,9 @@
     <string name="delete_list">"Playlist löschen?"</string>
     <string name="music_stays">"Die Titel bleiben in der Bibliothek."</string>
     <string name="delete_action">"Löschen"</string>
+    <string name="delete_song">"Song löschen?"</string>
+    <string name="delete_song_help">"Audio, Cover und Hitsounds werden von diesem Gerät entfernt."</string>
+    <string name="delete_song_action">"Aus Bibliothek löschen…"</string>
     <string name="add_list">"＋ Neue Playlist"</string>
     <string name="remove_current">"Aus Playlist entfernen"</string>
     <string name="add_to">"Zur Playlist hinzufügen"</string>
