@@ -243,6 +243,8 @@
     <string name="qr_unavailable">"相机不可用。请粘贴电脑上的邀请。"</string>
     <string name="wave_refresh">"刷新"</string>
     <string name="wave_order">"排序"</string>
+    <string name="sort_added_desc">"添加时间 · 最新优先"</string>
+    <string name="sort_added_asc">"添加时间 · 最早优先"</string>
     <string name="wave_data">"在线加载封面"</string>
     <string name="wave_charts">"谱面"</string>
     <string name="wave_connected">已连接</string>

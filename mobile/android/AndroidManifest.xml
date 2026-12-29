@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tohrumeow.osuwave.preview" android:versionCode="164" android:versionName="2.22.3">
+    package="com.tohrumeow.osuwave.preview" android:versionCode="165" android:versionName="2.22.4">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>

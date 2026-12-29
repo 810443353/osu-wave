@@ -122,19 +122,23 @@ public final class Home extends Activity {
     private boolean wide;
     TabletPlayer tablet;
     private void sortSongs(){
-        WaveUI.options(this,t(R.string.wave_order),Arrays.asList(t(R.string.wave_all),"A → Z","Z → A",t(R.string.cloud_top)),i->{order=i;filter();},0,order,
-            new int[]{R.drawable.glyph_library,R.drawable.glyph_sort,R.drawable.glyph_sort,R.drawable.glyph_bars});
+        WaveUI.options(this,t(R.string.wave_order),Arrays.asList(t(R.string.wave_all),"A → Z","Z → A",t(R.string.cloud_top),
+            t(R.string.sort_added_desc),t(R.string.sort_added_asc)),i->{
+                order=i;
+                getSharedPreferences("wave",0).edit().putInt("libraryOrder",order).apply();
+                filter();
+            },0,order,
+            new int[]{R.drawable.glyph_library,R.drawable.glyph_sort,R.drawable.glyph_sort,R.drawable.glyph_bars,R.drawable.wave_history,R.drawable.wave_history});
     }
     @Override public void onBackPressed(){
         if(design.skip())return;
         if(room!=null&&room.connected()&&moveTaskToBack(true))return;
         super.onBackPressed();
     }
-    void resetFilters(){accountList=-1;mode=0;modesOpen=false;order=0;pcOnly=frequent=downloaded=cacheOnly=false;missingList=0;search.setText("");}
+    void resetFilters(){accountList=-1;mode=0;modesOpen=false;pcOnly=frequent=downloaded=cacheOnly=false;missingList=0;search.setText("");}
     private void library(int tab){
         accountList=-1;cacheOnly=tab==5;pcOnly=tab==4;frequent=tab==3;downloaded=tab==2;
         if(!search.getText().toString().isEmpty()&&app.selected>0)search.setText("");
-        if(tab==0)order=0;
         if(tab!=0){modesOpen=false;mode=0;}
         app.select(tab==1?-1:0);
     }
@@ -423,6 +427,7 @@ public final class Home extends Activity {
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);Words.init(this);WaveUI.edge(getWindow());
         app = (Library)getApplication();
+        if(saved==null)order=Math.max(0,Math.min(5,getSharedPreferences("wave",0).getInt("libraryOrder",0)));
         pendingBackground=saved==null?null:saved.getString("pendingBackground");
         returnFromSite=saved!=null&&saved.getBoolean("returnFromSite");
         requesting = saved != null && saved.getBoolean("request");
@@ -1057,7 +1062,11 @@ public final class Home extends Activity {
         filter();
         now();
     }
+    boolean hasSearchQuery(){return search!=null&&!search.getText().toString().trim().isEmpty();}
+    void refreshSearch(){if(app.home==this&&!isDestroyed()&&!isFinishing())filter();}
+
     private void filter() {
+        heading.setCompoundDrawables(null,null,WaveUI.glyph(this,R.drawable.glyph_sort,21,order==0?MUTED:PINK),null);
         String q = search.getText().toString().trim().toLowerCase(Locale.ROOT);
         shown.clear();
         if (missingList != app.selected) missingList = 0;
@@ -1090,7 +1099,7 @@ public final class Home extends Activity {
             }
             if(app.selected==-1&&!app.liked(match==null||Library.roomRef(row)?row:match)&&(accountPC==null||!accountPC.liked(row)))continue;
             if(match==null&&!stored)missing++;
-            if(!q.isEmpty()&&!(row.title+" "+row.artist).toLowerCase(Locale.ROOT).contains(q))continue;
+            if(!q.isEmpty()&&!TrackSearch.matches(row,match,q))continue;
             if(match!=null||stored)available++;
             if(missingList==0||match==null)shown.add(row);
         }
@@ -1108,6 +1117,17 @@ public final class Home extends Activity {
             shown.sort((a,b)->Integer.compare(b.file==null?0:plays.getInt(b.file,0),a.file==null?0:plays.getInt(a.file,0)));
         }
         if(!pcOnly&&!frequent&&(order==1||order==2))shown.sort((a,b)->(order==1?1:-1)*a.title.compareToIgnoreCase(b.title));
+        if(!pcOnly&&!frequent&&(order==4||order==5)){
+            if(app.selected>0)shown.sort((a,b)->{
+                int cmp=Long.compare(a.addedOrder,b.addedOrder);
+                return cmp==0?a.title.compareToIgnoreCase(b.title):order==4?-cmp:cmp;
+            });
+            else shown.sort((a,b)->{
+                Track ea=a.addedAt>0?a:app.playable(a);
+                Track eb=b.addedAt>0?b:app.playable(b);
+                return Maps.compareByAdded(ea==null?a:ea,eb==null?b:eb,order==4);
+            });
+        }
         showModes();loadingState();
         tabs.setVisibility(app.selected<=0?View.VISIBLE:View.GONE);
         summary.setVisibility(app.busy||app.selected>0||app.restoring||!app.status.isEmpty()?View.VISIBLE:View.GONE);
@@ -1342,7 +1362,7 @@ public final class Home extends Activity {
         gallery=new PlaylistGrid(this,app,id->{
             if(id<=-2&&(accountPC==null||snapshot!=accountPC)){chooseList();return;}
             accountList=id<=-2?(int)(-2-id):-1;
-            pcOnly=frequent=downloaded=cacheOnly=false;order=mode=0;search.setText("");app.select(id<=-2?0:id);
+            pcOnly=frequent=downloaded=cacheOnly=false;mode=0;search.setText("");app.select(id<=-2?0:id);
         },this::imports);
         gallery.setOnDismissListener(d->gallery=null);
         gallery.show();

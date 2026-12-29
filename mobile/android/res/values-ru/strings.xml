@@ -243,6 +243,8 @@
     <string name="qr_unavailable">"Камера недоступна. Вставь приглашение с ПК."</string>
     <string name="wave_refresh">"Обновить"</string>
     <string name="wave_order">"Сортировка"</string>
+    <string name="sort_added_desc">"Сначала новые"</string>
+    <string name="sort_added_asc">"Сначала старые"</string>
     <string name="wave_data">"Загружать обложки по сети"</string>
     <string name="wave_charts">"Карты"</string>
     <string name="wave_connected">Подключено</string>

@@ -11,7 +11,39 @@ public final class OnlineSearchTest {
         for(int i=0;i<pairs.length;i+=2)result.put((String)pairs[i],pairs[i+1]);
         return result;
     }
+    private static void sayoSorts()throws IOException{
+        Params p=new Params();
+        p.mirror="sayobot";p.mode="0";p.status="1";p.amount=5;
+        List<?> rows=Arrays.asList(
+            fields("sid",2,"modes",3,"approved",1,"play_count",20,"favourite_count",2,"lastupdate",100,"bpm",180),
+            fields("sid",3,"modes",1,"approved",1,"play_count",10,"favourite_count",3,"lastupdate",90,"bpm",120),
+            fields("sid",1,"modes",1,"approved",1,"play_count",30,"favourite_count",2,"lastupdate",80,"bpm",0),
+            fields("sid",4,"modes",8,"approved",1),fields("sid",5,"modes",1,"approved",2));
+        int[][] expected={{1,2,3},{3,1,2},{2,3,1},{3,2,1},{2,3,1},{3,2,1}};
+        for(int i=0;i<SORT.length;i++){
+            p.sort=SORT[i];
+            boolean hot=i<2;
+            String body=buildSayoPostBody(p,5,0);
+            if(hot)assert body.contains("\"type\":\"hot\"")&&!body.contains("\"mode\"")&&!body.contains("\"class\"");
+            else assert body.contains("\"type\":\"search\"")&&body.contains("\"mode\":1")&&body.contains("\"class\":1");
+            ResultSet result=search(p,url->{
+                assert hot?url.endsWith("&2=1"):url.endsWith("&2=4&3=&4=1&5=1");
+                return fields("data",rows);
+            });
+            assert result.hasMore&&result.items.size()==3;
+            for(int j=0;j<3;j++)assert result.items.get(j).setId==expected[i][j]:p.sort;
+        }
+        p.mode="3";p.sort="play_count:desc";
+        assert buildSayoPostBody(p,5,0).contains("\"type\":\"search\"");
+        p.mode="0";p.bpmFrom=120f;
+        assert buildSayoPostBody(p,5,0).contains("\"type\":\"search\"");
+        p.mode=p.status="";p.bpmFrom=null;p.sort="ranked_date:desc";
+        assert buildSayoPostBody(p,5,0).contains("\"type\":\"new\"");
+        search(p,url->{assert url.endsWith("&2=2");return fields("data",rows);});
+    }
+
     public static void main(String[] args)throws Exception{
+        sayoSorts();
         for(String s:new String[]{"39804"," #39804 ","https://osu.ppy.sh/beatmapsets/39804",
             "https://osu.ppy.sh/beatmapsets/39804#osu/129891","https://osu.ppy.sh/s/39804"})assert parseSetId(s)==39804;
         for(String s:new String[]{null,"","0","-1","##2","1.0","4294967296","https://evil.org/s/1",

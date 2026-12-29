@@ -102,7 +102,7 @@ final class HistoryDialog {
         String q=query.getText().toString().trim().toLowerCase(Locale.ROOT);
         shown.clear();
         for(PlayHistory.Entry e:all){
-            if(q.isEmpty()||(e.title+" "+e.artist).toLowerCase(Locale.ROOT).contains(q))shown.add(e);
+            if(q.isEmpty()||TrackSearch.matches(new Track(e.title,e.artist,e.file),app.tracks.get(e.file),q))shown.add(e);
         }
         empty.setVisibility(shown.isEmpty()?View.VISIBLE:View.GONE);
         list.setVisibility(shown.isEmpty()?View.GONE:View.VISIBLE);

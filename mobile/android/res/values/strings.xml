@@ -244,6 +244,8 @@
     <string name="qr_unavailable">"Camera unavailable. Paste the invitation from your PC."</string>
     <string name="wave_refresh">"Refresh"</string>
     <string name="wave_order">"Sort"</string>
+    <string name="sort_added_desc">"Recently added"</string>
+    <string name="sort_added_asc">"Oldest added"</string>
     <string name="wave_data">"Load artwork online"</string>
     <string name="wave_charts">"Beatmaps"</string>
     <string name="wave_connected">Connected</string>

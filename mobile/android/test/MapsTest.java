@@ -16,7 +16,33 @@ public final class MapsTest {
         zip.write(text.getBytes("UTF-8"));
         zip.closeEntry();
     }
+    private static void searchAndOrder(){
+        Track local=new Track("夜に駆ける","ヨアソビ","audio");
+        local.titleRoman="Yoru ni Kakeru";
+        local.artistRoman="YOASOBI";
+        Track row=new Track("Playlist title","Artist",null);
+        for(String q:new String[]{" ","夜に","Yoru ni Kakeru","yorunikakeru","YOru yoasobi","playlist Kakeru"})
+            assert TrackSearch.matches(row,local,q):q;
+        assert !TrackSearch.matches(row,local,"yoru missing");
+        assert TrackSearch.matches(new Track("Senbonzakura","",null),null,"senbon-zakura");
+        for(String[] pair:new String[][]{{"アイドル","aidoru"},{"うっせぇわ","usseewa"},{"しんじゅく","shinjuku"},
+                {"スーパー","suupaa"},{"東京シャツ","東京shatsu"}}){
+            assert TrackSearch.kanaToRomaji(pair[0]).equals(pair[1]);
+            assert TrackSearch.matches(new Track(pair[0],"",null),null,pair[1]);
+        }
+        assert TrackSearch.matches(new Track("しんじゅく","",null),null,"sinzyuku");
+        assert TrackSearch.matches(new Track("Shinjuku","",null),null,"sinzyuku");
+        assert TrackSearch.foldRomaji("SHA chu jo shi chi tsu fu ji ou oo uu nn").equals("sya tyu zyo si ti tu hu zi o o u n");
+        row.addedAt=20;local.addedAt=10;
+        assert compareByAdded(row,local,true)<0&&compareByAdded(row,local,false)>0;
+        row.addedAt=10;row.addedOrder=1;local.addedOrder=2;
+        assert compareByAdded(row,local,true)>0&&compareByAdded(row,local,false)<0;
+        row.addedOrder=2;
+        assert compareByAdded(row,local,true)<0&&compareByAdded(row,local,false)<0;
+    }
+
     public static void main(String[] args) throws Exception {
+        searchAndOrder();
         {
             Track remote=new Track("Sky","xi","pc-42-11");
             remote.remote=true;remote.add(42,11);remote.add(42,12);
@@ -308,6 +334,7 @@ public final class MapsTest {
             assert "second".equals(covers.get(tracks.get(1).file+".jpg"));
             assert tracks.get(0).ids.get(42).size()==3;
             assert tracks.get(0).title.equals("空");
+            assert tracks.get(0).titleRoman.equals("Sky")&&tracks.get(0).artistRoman.equals("xi");
             assert tracks.get(0).file.equals(save(() -> new ByteArrayInputStream("one".getBytes()),dir));
             Map<String,Track> all = new HashMap<>();
             for (Track t : tracks) all.put(t.file,t);
@@ -318,6 +345,7 @@ public final class MapsTest {
             sources.put("audio.m4a",()->{ throw new AssertionError("Duplicate recording copied"); });
             sources.put("map.osu",()->new ByteArrayInputStream((chart(0,"audio.m4a")+"\nWaveCompact:1").getBytes("UTF-8")));
             assert charts(sources,dir,(img,dest)->0,compact).isEmpty() && compact.alreadyLocal;
+            assert Arrays.equals(compact.romanUpdates.get(tracks.get(0).file),new String[]{"Sky","xi"});
             Track row = new Track("空","xi",null);
             assert index.match(row)==null;
             row.add(42,0);

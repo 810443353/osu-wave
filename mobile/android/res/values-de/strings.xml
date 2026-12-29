@@ -243,6 +243,8 @@
     <string name="qr_unavailable">"Kamera nicht verfügbar. Füge die Einladung vom PC ein."</string>
     <string name="wave_refresh">"Aktualisieren"</string>
     <string name="wave_order">"Sortieren"</string>
+    <string name="sort_added_desc">"Zuletzt hinzugefügt"</string>
+    <string name="sort_added_asc">"Älteste zuerst"</string>
     <string name="wave_data">"Cover online laden"</string>
     <string name="wave_charts">"Beatmaps"</string>
     <string name="wave_connected">Verbunden</string>

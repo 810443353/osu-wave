@@ -243,6 +243,8 @@
     <string name="qr_unavailable">"Caméra indisponible. Colle l’invitation du PC."</string>
     <string name="wave_refresh">"Actualiser"</string>
     <string name="wave_order">"Trier"</string>
+    <string name="sort_added_desc">"Ajoutées récemment"</string>
+    <string name="sort_added_asc">"Plus anciennes d'abord"</string>
     <string name="wave_data">"Charger les pochettes en ligne"</string>
     <string name="wave_charts">"Beatmaps"</string>
     <string name="wave_connected">Connecté</string>

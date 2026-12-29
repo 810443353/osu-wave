@@ -243,6 +243,8 @@
     <string name="qr_unavailable">"Câmera indisponível. Cole o convite do PC."</string>
     <string name="wave_refresh">"Atualizar"</string>
     <string name="wave_order">"Ordenar"</string>
+    <string name="sort_added_desc">"Adicionadas recentemente"</string>
+    <string name="sort_added_asc">"Mais antigas primeiro"</string>
     <string name="wave_data">"Baixar capas"</string>
     <string name="wave_charts">"Mapas"</string>
     <string name="wave_connected">Conectado</string>

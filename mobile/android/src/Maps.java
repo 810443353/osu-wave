@@ -44,8 +44,17 @@ final class Maps {
     static String officialPage(int set){
         return "https://osu.ppy.sh/beatmapsets"+(set>0?"/"+set:"");
     }
+    static int compareByAdded(Track a, Track b, boolean newestFirst) {
+        int cmp = Long.compare(a.addedAt, b.addedAt);
+        if (cmp == 0) cmp = Long.compare(a.addedOrder, b.addedOrder);
+        if (cmp != 0) return newestFirst ? -cmp : cmp;
+        return a.title.compareToIgnoreCase(b.title);
+    }
+
     static final class Track {
         String title, artist, file;
+        String titleRoman = "", artistRoman = "";
+        long addedAt, addedOrder;
         // A catalog entry has a stable preference key but never a local audio file.
         boolean remote;
         String mirrorHash;
@@ -179,10 +188,17 @@ final class Maps {
             if (source == null) continue;
             int set = number(data.get("BeatmapSetID")), map = number(data.get("BeatmapID"));
             if (report.expectedSetId>0 && set!=report.expectedSetId) continue;
+            String titleRoman = data.getOrDefault("Title","").trim();
+            String artistRoman = data.getOrDefault("Artist","").trim();
             if ("1".equals(data.get("WaveCompact")) && report.existing != null && set>0 && map>0) {
                 Track local = report.existing.lookup.get(set+"/"+map);
                 if (local!=null && new File(dir,local.file).isFile()) {
                     report.alreadyLocal = true;
+                    if (!titleRoman.isEmpty() || !artistRoman.isEmpty()) {
+                        String[] names = report.romanUpdates.computeIfAbsent(local.file,k->new String[]{"",""});
+                        if (names[0].isEmpty()) names[0]=titleRoman;
+                        if (names[1].isEmpty()) names[1]=artistRoman;
+                    }
                     if (!new File(dir,local.file+".hits").isFile() || report.starRatings != null
                             || hasCandidateSamples(files,prefix,audio))
                         grouped.computeIfAbsent(local.file,k->new ArrayList<>()).add(new ChartSource(entry.getValue(),prefix,audio));
@@ -197,6 +213,8 @@ final class Maps {
                 track = new Track(label(data,"Title"), label(data,"Artist"), stored);
                 found.put(audio, track);
             }
+            if (track.titleRoman.isEmpty()) track.titleRoman=titleRoman;
+            if (track.artistRoman.isEmpty()) track.artistRoman=artistRoman;
             String image = data.get("cover");
             if (image != null && !image.isEmpty() && files.containsKey(prefix+image) && attempted.add(track.file)) {
                 File dest=new File(dir,track.file+".jpg");
@@ -486,6 +504,7 @@ final class Maps {
         Map<Integer,Float> starRatings;
         Index existing;
         boolean alreadyLocal;
+        final Map<String,String[]> romanUpdates = new LinkedHashMap<>();
         // Only explicitly selected ZIP bundles may carry playlists, never beatmaps.
         boolean includePlaylists;
         byte[] catalog;

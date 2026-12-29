@@ -76,7 +76,7 @@ final class OnlineSearch {
     }
     static final class BeatmapSet {
         int setId,lengthSeconds,modes,genre,language;
-        long playCount,favouriteCount;
+        long playCount,favouriteCount,lastUpdate;
         float bpm,starsMin,starsMax;
         String title,titleUnicode,artist,artistUnicode,creator,status,coverUrl,previewUrl,rankedDate,submittedDate,tags;
         boolean downloadDisabled;
@@ -330,17 +330,28 @@ final class OnlineSearch {
         if("-2".equals(status))return 16;
         return 0;
     }
-    static String buildSayoPostBody(Params p,int amount,int offset){
+    private static boolean hasExtraFilters(Params p){
+        return category(p.genre)||category(p.language)||valid(p.bpmFrom)||valid(p.bpmTo)||valid(p.starsFrom)||valid(p.starsTo);
+    }
+    private static int sayoType(Params p,String kw,boolean hasMode,boolean hasStatus){
         String sort=Arrays.asList(SORT).contains(p.sort)?p.sort:SORT[0];
+        boolean noKw=kw.isEmpty()&&!hasExtraFilters(p);
+        boolean hotCompatible=noKw&&(p.mode==null||p.mode.isEmpty()||"0".equals(p.mode))
+            &&(p.status==null||p.status.isEmpty()||"1".equals(p.status)||"2".equals(p.status));
+        if(hotCompatible&&("play_count:desc".equals(sort)||"favourite_count:desc".equals(sort)))return 1;
+        if(noKw&&!hasMode&&!hasStatus&&("ranked_date:desc".equals(sort)||"submitted_date:desc".equals(sort)))return 2;
+        return 4;
+    }
+    static String buildSayoPostBody(Params p,int amount,int offset){
         int id=parseSetId(p.query);
         String kw=id>0?String.valueOf(id):keyword(p);
         boolean hasMode=p.mode!=null&&p.mode.matches("[0-3]");
         boolean hasStatus=p.status!=null&&p.status.matches("-[12]|[0-4]");
         StringBuilder sb=new StringBuilder();
         sb.append("{\"cmd\":\"beatmaplist\",\"limit\":").append(amount).append(",\"offset\":").append(offset);
-        if(kw.isEmpty()&&!hasMode&&!hasStatus){
-            String type=("ranked_date:desc".equals(sort)||"submitted_date:desc".equals(sort))?"new":"hot";
-            sb.append(",\"type\":\"").append(type).append("\"");
+        int type=sayoType(p,kw,hasMode,hasStatus);
+        if(type!=4){
+            sb.append(",\"type\":\"").append(type==1?"hot":"new").append("\"");
         }else{
             sb.append(",\"type\":\"search\",\"keyword\":").append(jsonString(kw));
             if(hasMode)sb.append(",\"mode\":").append(1<<Integer.parseInt(p.mode));
@@ -352,13 +363,12 @@ final class OnlineSearch {
         return sb.append("}").toString();
     }
     private static String buildSayoGetUrl(Params p,int amount,int offset)throws UnsupportedEncodingException{
-        String sort=Arrays.asList(SORT).contains(p.sort)?p.sort:SORT[0];
         int id=parseSetId(p.query);
         String kw=id>0?String.valueOf(id):keyword(p);
         boolean hasMode=p.mode!=null&&p.mode.matches("[0-3]");
         boolean hasStatus=p.status!=null&&p.status.matches("-[12]|[0-4]");
-        if(kw.isEmpty()&&!hasMode&&!hasStatus){
-            int type=("ranked_date:desc".equals(sort)||"submitted_date:desc".equals(sort))?2:1;
+        int type=sayoType(p,kw,hasMode,hasStatus);
+        if(type!=4){
             return "https://api.sayobot.cn/beatmaplist?0="+amount+"&1="+offset+"&2="+type;
         }
         StringBuilder url=new StringBuilder("https://api.sayobot.cn/beatmaplist?0=").append(amount)
@@ -384,6 +394,7 @@ final class OnlineSearch {
         s.submittedDate="";
         int approved=integer(r.get("approved"),-3);
         s.status=approved>=-2&&approved<=4?STATUS[approved+2]:"";
+        s.lastUpdate=count(r.get("lastupdate"));
         s.modes=integer(r.get("modes"),0)&15;
         s.bpm=decimal(r.get("bpm"),0);
         s.playCount=count(r.get("play_count"));
@@ -391,6 +402,23 @@ final class OnlineSearch {
         s.coverUrl="https://cdn.sayobot.cn:25225/beatmaps/"+s.setId+"/covers/cover.jpg";
         s.previewUrl="https://cdn.sayobot.cn:25225/preview/"+s.setId+".mp3";
         return s;
+    }
+    static BeatmapSet lookupSetMeta(int setId,String preferredMirror){
+        if(setId<=0)return null;
+        boolean sayo="sayobot".equals(preferredMirror);
+        for(int i=0;i<2;i++,sayo=!sayo){
+            try{
+                if(i>0)Thread.sleep(150);
+                String url=(sayo?"https://api.sayobot.cn/v2/beatmapinfo?K=":"https://osu.direct/api/v2/s/")+setId;
+                Map<?,?> obj=map(parseJson(fetch(url,4*1024*1024,null)));
+                BeatmapSet meta=sayo?normalizeSayoInfo(map(obj.get("data"))):normalizeSet(obj);
+                if(meta!=null&&meta.setId==setId&&(!meta.title.isEmpty()||!meta.artist.isEmpty()))return meta;
+            }catch(InterruptedException ignored){
+                Thread.currentThread().interrupt();
+                return null;
+            }catch(IOException|RuntimeException ignored){}
+        }
+        return null;
     }
     static BeatmapSet normalizeSayoInfo(Map<?,?> data){
         BeatmapSet s=normalizeSayoSet(data);
@@ -507,10 +535,38 @@ final class OnlineSearch {
         result.fallback=!"sayobot".equals(preferred);
         result.offset=offset;
         result.hasMore=rows.size()>=amount;
+        int reqMode=integer(p.mode,-1),reqRank=integer(p.status,-3);
         for(Object row:rows){
             BeatmapSet s=normalizeSayoSet(map(row));
-            if(s!=null&&(id<=0||s.setId==id))result.items.add(s);
+            if(s==null||id>0&&s.setId!=id)continue;
+            if(reqMode>=0&&reqMode<4&&(s.modes&(1<<reqMode))==0)continue;
+            if(reqRank>=-2&&reqRank<=4&&!STATUS[reqRank+2].equals(s.status))continue;
+            result.items.add(s);
         }
+        String sort=Arrays.asList(SORT).contains(p.sort)?p.sort:SORT[0];
+        result.items.sort((a,b)->{
+            int cmp;
+            switch(sort){
+                case "favourite_count:desc":
+                    cmp=Long.compare(b.favouriteCount,a.favouriteCount);
+                    break;
+                case "ranked_date:desc":
+                    cmp=Long.compare(b.lastUpdate,a.lastUpdate);
+                    return cmp!=0?cmp:Integer.compare(b.setId,a.setId);
+                case "submitted_date:desc":return Integer.compare(b.setId,a.setId);
+                case "bpm:asc":
+                    if((a.bpm>0)!=(b.bpm>0))return a.bpm>0?-1:1;
+                    cmp=Float.compare(a.bpm,b.bpm);
+                    break;
+                case "bpm:desc":
+                    cmp=Float.compare(b.bpm,a.bpm);
+                    break;
+                default:
+                    cmp=Long.compare(b.playCount,a.playCount);
+                    return cmp!=0?cmp:Integer.compare(b.setId,a.setId);
+            }
+            return cmp!=0?cmp:Long.compare(b.playCount,a.playCount);
+        });
         return result;
     }
     private static ResultSet page(Params p,Transport transport,SearchCancel cancel,boolean cat,String preferred)throws IOException{

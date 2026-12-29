@@ -243,6 +243,8 @@
     <string name="qr_unavailable">"カメラを使用できません。PCの招待を貼り付けてください。"</string>
     <string name="wave_refresh">"更新"</string>
     <string name="wave_order">"並べ替え"</string>
+    <string name="sort_added_desc">"追加日（新しい順）"</string>
+    <string name="sort_added_asc">"追加日（古い順）"</string>
     <string name="wave_data">"カバーをオンラインで取得"</string>
     <string name="wave_charts">"ビートマップ"</string>
     <string name="wave_connected">接続済み</string>

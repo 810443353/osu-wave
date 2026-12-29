@@ -20,6 +20,7 @@ import static com.tohrumeow.osuwave.preview.Maps.*;
 
 public final class Library extends Application {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final java.util.concurrent.atomic.AtomicBoolean romajiBackfillStarted = new java.util.concurrent.atomic.AtomicBoolean(false);
     private final Handler main = new Handler(Looper.getMainLooper());
     private SQLiteDatabase db;
     private File dir;
@@ -201,6 +202,8 @@ public final class Library extends Application {
             cleanParts(dir,false);
             cleanParts(getCacheDir(),true);
             db = openOrCreateDatabase("wave.db",MODE_PRIVATE,null);
+            db.execSQL("CREATE TABLE IF NOT EXISTS track_search(file TEXT PRIMARY KEY,title_roman TEXT,artist_roman TEXT)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS track_added(file TEXT PRIMARY KEY,added_at INTEGER)");
             db.execSQL("CREATE TABLE IF NOT EXISTS tracks(file TEXT PRIMARY KEY,title TEXT,artist TEXT)");
             db.execSQL("CREATE TABLE IF NOT EXISTS track_modes(file TEXT PRIMARY KEY,mask INTEGER)");
             db.execSQL("CREATE TABLE IF NOT EXISTS colors(file TEXT PRIMARY KEY,tint INTEGER)");
@@ -297,8 +300,39 @@ public final class Library extends Application {
         Map<String,Track> all = new LinkedHashMap<>();
         Map<Long,String> names = new LinkedHashMap<>();
         List<Track> current = new ArrayList<>();
-        try (Cursor c = db.rawQuery("SELECT * FROM tracks ORDER BY title COLLATE NOCASE",null)) {
-            while (c.moveToNext()) all.put(c.getString(0),new Track(c.getString(1),c.getString(2),c.getString(0)));
+        try (Cursor c = db.rawQuery("SELECT rowid,file,title,artist FROM tracks ORDER BY title COLLATE NOCASE",null)) {
+            while (c.moveToNext()) {
+                Track row=new Track(c.getString(2),c.getString(3),c.getString(1));
+                row.addedOrder=c.getLong(0);
+                all.put(row.file,row);
+            }
+        }
+        try (Cursor c = db.rawQuery("SELECT file,title_roman,artist_roman FROM track_search",null)) {
+            while(c.moveToNext()){
+                Track row=all.get(c.getString(0));
+                if(row==null)continue;
+                row.titleRoman=c.isNull(1)?"":c.getString(1);
+                row.artistRoman=c.isNull(2)?"":c.getString(2);
+            }
+        }
+        try (Cursor c = db.rawQuery("SELECT file,added_at FROM track_added",null)) {
+            while(c.moveToNext()){
+                Track row=all.get(c.getString(0));
+                if(row!=null&&!c.isNull(1))row.addedAt=c.getLong(1);
+            }
+        }
+        List<Track> undated=new ArrayList<>();
+        for(Track row:all.values())if(row.addedAt<=0){
+            long mtime=new File(dir,row.file).lastModified();
+            row.addedAt=mtime>0?mtime:row.addedOrder;
+            undated.add(row);
+        }
+        if(!undated.isEmpty()){
+            db.beginTransaction();
+            try{
+                for(Track row:undated)db.execSQL("INSERT OR IGNORE INTO track_added VALUES(?,?)",new Object[]{row.file,row.addedAt});
+                db.setTransactionSuccessful();
+            }finally{db.endTransaction();}
         }
         try (Cursor c = db.rawQuery("SELECT file,mask FROM track_modes",null)) {
             while(c.moveToNext()){
@@ -336,10 +370,11 @@ public final class Library extends Application {
         }
         long id = target==-1 || names.containsKey(target) ? target : 0;
         if (id <= 0) current.addAll(all.values());
-        else try (Cursor c = db.rawQuery("SELECT * FROM songs WHERE list=? ORDER BY rowid",new String[]{""+id})) {
+        else try (Cursor c = db.rawQuery("SELECT rowid,list,title,artist,sid,mid,file FROM songs WHERE list=? ORDER BY rowid",new String[]{""+id})) {
             while (c.moveToNext()) {
-                Track row = new Track(c.getString(1),c.getString(2),c.getString(5));
-                row.add(c.getInt(3),c.getInt(4));
+                Track row = new Track(c.getString(2),c.getString(3),c.getString(6));
+                row.addedOrder=c.getLong(0);
+                row.add(c.getInt(4),c.getInt(5));
                 current.add(row);
             }
         }
@@ -368,6 +403,7 @@ public final class Library extends Application {
             desktopLists = importedLists;
             rows = current;
             index = lookup;
+            backfillRomaji();
             boolean migrated=roomLikes.values().removeIf(ref->{
                 Track saved=localRoomTrack(ref);
                 if(saved==ref)return false;
@@ -561,11 +597,58 @@ public final class Library extends Application {
         }
     }
 
+    private void saveRoman(String file,String titleRoman,String artistRoman){
+        db.execSQL("INSERT OR REPLACE INTO track_search VALUES(?,"
+            +"COALESCE(NULLIF(?,''),(SELECT title_roman FROM track_search WHERE file=?),''),"
+            +"COALESCE(NULLIF(?,''),(SELECT artist_roman FROM track_search WHERE file=?),''))",
+            new Object[]{file,titleRoman==null?"":titleRoman,file,artistRoman==null?"":artistRoman,file});
+    }
+
+    private void backfillRomaji(){
+        if(!romajiBackfillStarted.compareAndSet(false,true))return;
+        Map<String,Track> snapshot=tracks;
+        String preferred=getSharedPreferences("wave",0).getString("discoverMirror",
+            "zh".equals(Words.locale().getLanguage())?"sayobot":"osudirect");
+        Thread thread=new Thread(()->{
+            int attempts=0;
+            for(Track t:snapshot.values()){
+                if(attempts>=80)break;
+                if(t.remote||t.file==null||!t.titleRoman.isEmpty()||!t.artistRoman.isEmpty()
+                        ||!(TrackSearch.hasNonAscii(t.title)||TrackSearch.hasNonAscii(t.artist)))continue;
+                int setId=0;
+                for(int id:t.ids.keySet())if(id>0){setId=id;break;}
+                if(setId<=0)continue;
+                if(attempts++>0)try{Thread.sleep(150);}catch(InterruptedException ignored){return;}
+                OnlineSearch.BeatmapSet meta=OnlineSearch.lookupSetMeta(setId,preferred);
+                if(meta==null||meta.title.isEmpty()&&meta.artist.isEmpty())continue;
+                worker.execute(()->{
+                    // A re-import while the lookup was running takes precedence.
+                    db.execSQL("INSERT OR REPLACE INTO track_search SELECT ?,?,? WHERE NOT EXISTS "
+                        +"(SELECT 1 FROM track_search WHERE file=? AND (COALESCE(title_roman,'')<>'' OR COALESCE(artist_roman,'')<>''))",
+                        new Object[]{t.file,meta.title,meta.artist,t.file});
+                    main.post(()->{
+                        Track current=tracks.get(t.file);
+                        if(current==null||!current.titleRoman.isEmpty()||!current.artistRoman.isEmpty())return;
+                        current.titleRoman=meta.title;
+                        current.artistRoman=meta.artist;
+                        if(home!=null&&home.hasSearchQuery())home.refreshSearch();
+                    });
+                });
+            }
+        },"Romaji backfill");
+        thread.setDaemon(true);
+        thread.setPriority(Thread.MIN_PRIORITY);
+        thread.start();
+    }
+
     void store(List<Track> songs) {
         if (songs.isEmpty()) { skipped++; return; }
         db.beginTransaction();
         try {
+            long now=System.currentTimeMillis();
             for (Track t : songs) {
+                db.execSQL("INSERT OR IGNORE INTO track_added VALUES(?,?)",new Object[]{t.file,now++});
+                if(!t.titleRoman.isEmpty()||!t.artistRoman.isEmpty())saveRoman(t.file,t.titleRoman,t.artistRoman);
                 db.execSQL("INSERT OR IGNORE INTO tracks VALUES(?,?,?)",new Object[]{t.file,t.title,t.artist});
                 if(t.modes!=0)db.execSQL("INSERT OR REPLACE INTO track_modes VALUES(?,? | COALESCE((SELECT mask FROM track_modes WHERE file=?),0))",new Object[]{t.file,t.modes,t.file});
                 if (t.tint != 0) db.execSQL("INSERT OR REPLACE INTO colors VALUES(?,?)",new Object[]{t.file,t.tint});
@@ -837,6 +920,13 @@ public final class Library extends Application {
                 player.refreshHits();break;
             }
         });
+        if(!report.romanUpdates.isEmpty()){
+            db.beginTransaction();
+            try{
+                report.romanUpdates.forEach((file,names)->saveRoman(file,names[0],names[1]));
+                db.setTransactionSuccessful();
+            }finally{db.endTransaction();}
+        }
         skipped += report.skipped;
         if (!songs.isEmpty() || (!report.alreadyLocal && !report.lowSpace && report.skipped==0 && report.playlists.isEmpty())) store(songs);
         if (report.lowSpace) throw new LowSpace();
