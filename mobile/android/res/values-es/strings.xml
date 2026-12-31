@@ -390,4 +390,5 @@
     <string name="history_title">"Historial"</string>
     <string name="history_empty">"Aún no hay historial de reproducción"</string>
     <string name="history_clear">"Borrar"</string>
+    <string name="shuffle_play">"Reproducir al azar"</string>
 </resources>

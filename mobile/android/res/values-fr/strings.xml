@@ -390,4 +390,5 @@
     <string name="history_title">"Historique"</string>
     <string name="history_empty">"Aucun historique de lecture"</string>
     <string name="history_clear">"Effacer"</string>
+    <string name="shuffle_play">"Lecture aléatoire"</string>
 </resources>

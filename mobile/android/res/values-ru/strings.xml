@@ -390,4 +390,5 @@
     <string name="history_title">"История"</string>
     <string name="history_empty">"История воспроизведения пуста"</string>
     <string name="history_clear">"Очистить"</string>
+    <string name="shuffle_play">"Играть случайно"</string>
 </resources>

@@ -390,4 +390,5 @@
     <string name="history_title">"履歴"</string>
     <string name="history_empty">"再生履歴はまだありません"</string>
     <string name="history_clear">"クリア"</string>
+    <string name="shuffle_play">"シャッフル再生"</string>
 </resources>

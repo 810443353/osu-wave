@@ -365,7 +365,39 @@ public final class HitsoundsTest {
             assert Player.audioFocusAction(android.media.AudioManager.AUDIOFOCUS_GAIN,false,false)==Player.FOCUS_IGNORE;
             assert Player.audioFocusAction(android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,false,false)==Player.FOCUS_IGNORE;
             assert Player.audioFocusAction(android.media.AudioManager.AUDIOFOCUS_LOSS,true,false)==Player.FOCUS_PAUSE_PERMANENT;
-            System.out.println("OK: HitsoundsTest - timing, difficulty, binary, PCM, import, restore, skins, compact, classic, mixer, mp3index, history, map-priority, silent/ext wav, backfill, playback-mode, audio-focus");
+            List<Maps.Track> deck=new ArrayList<>();
+            for(int i=0;i<6;i++)deck.add(new Maps.Track("Song "+i,"Artist "+i,"f"+i));
+            List<Maps.Track> shuffled=Player.buildShuffleQueue(deck,2,new Random(42));
+            assert shuffled.size()==deck.size()&&shuffled.get(0)==deck.get(2);
+            assert new HashSet<>(shuffled).size()==deck.size();
+            assert shuffled.containsAll(deck)&&!shuffled.equals(Arrays.asList(deck.get(2),deck.get(0),deck.get(1),deck.get(3),deck.get(4),deck.get(5)));
+            int pos=0;
+            Maps.Track first=shuffled.get(pos);
+            pos=(pos+shuffled.size()+1)%shuffled.size();
+            Maps.Track second=shuffled.get(pos);
+            pos=(pos+shuffled.size()-1)%shuffled.size();
+            assert second!=first&&shuffled.get(pos)==first;
+            Maps.Track lastSong=shuffled.get(shuffled.size()-1);
+            for(int seed=0;seed<20;seed++){
+                List<Maps.Track> nextRound=Player.reshuffleNextRound(deck,lastSong,new Random(seed));
+                assert nextRound.size()==deck.size()&&nextRound.containsAll(deck)&&nextRound.get(0)!=lastSong;
+                List<Maps.Track> byHash=Player.reshuffleNextRound(deck,new Maps.Track("Copy","Copy",lastSong.file),new Random(seed));
+                assert byHash.size()==deck.size()&&byHash.containsAll(deck)&&!byHash.get(0).file.equals(lastSong.file);
+            }
+            List<Maps.Track> dupes=Arrays.asList(new Maps.Track("A","X","same"),new Maps.Track("B","Y","same"));
+            List<Maps.Track> duped=Player.reshuffleNextRound(dupes,new Maps.Track("C","Z","same"),new Random(1));
+            assert duped.size()==2&&duped.containsAll(dupes);
+            Set<Maps.Track> firsts=new HashSet<>();
+            for(int seed=0;seed<20;seed++){
+                List<Maps.Track> open=Player.reshuffleNextRound(deck,null,new Random(seed));
+                assert open.size()==deck.size()&&open.containsAll(deck);
+                firsts.add(open.get(0));
+            }
+            assert firsts.size()>1;
+            List<Maps.Track> solo=Collections.singletonList(deck.get(0));
+            assert Player.buildShuffleQueue(solo,0,new Random(1)).equals(solo);
+            assert Player.reshuffleNextRound(solo,deck.get(0),new Random(1)).equals(solo);
+            System.out.println("OK: HitsoundsTest - timing, difficulty, binary, PCM, import, restore, skins, compact, classic, mixer, mp3index, history, map-priority, silent/ext wav, backfill, playback-mode, audio-focus, shuffle-queue");
         }finally{
             try(java.util.stream.Stream<Path> paths=Files.walk(dir.toPath())){
                 paths.sorted(Comparator.reverseOrder()).forEach(path->path.toFile().delete());

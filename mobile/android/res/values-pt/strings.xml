@@ -390,4 +390,5 @@
     <string name="history_title">"Histórico"</string>
     <string name="history_empty">"Nenhum histórico de reprodução"</string>
     <string name="history_clear">"Limpar"</string>
+    <string name="shuffle_play">"Tocar aleatoriamente"</string>
 </resources>

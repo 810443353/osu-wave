@@ -55,6 +55,7 @@ public final class Player extends Service {
     void stopMirror(){
         if(mirror!=null){release();stopSelf();}
         else if(queue!=null&&track!=null&&guest==null){
+            if(originalQueue!=null)originalQueue.removeIf(row->row!=null&&row.mirrorHash!=null);
             List<Track> keep=new ArrayList<>();
             for(Track row:queue)if(row.mirrorHash==null)keep.add(row);
             if(keep.contains(track)){index=keep.indexOf(track);queue=app.queue=keep;}
@@ -63,6 +64,7 @@ public final class Player extends Service {
     void removeTrack(String hash){
         if(hash==null||hash.isEmpty()||guest!=null)return;
         boolean current=track!=null&&!track.remote&&hash.equals(track.file);
+        if(originalQueue!=null)originalQueue.removeIf(row->row!=null&&!row.remote&&hash.equals(row.file));
         if(queue!=null&&!queue.isEmpty()){
             List<Track> keep=new ArrayList<>();
             int nextIndex=index;
@@ -76,6 +78,7 @@ public final class Player extends Service {
             }
             if(keep.isEmpty()){
                 resumeOnFocusGain=false;
+                originalQueue=null;
                 release();track=null;queue=app.queue=new ArrayList<>();index=0;stopSelf();
                 if(app.home!=null)app.home.now();
                 return;
@@ -86,6 +89,7 @@ public final class Player extends Service {
             else if(app.home!=null)app.home.now();
         }else if(current){
             resumeOnFocusGain=false;
+            originalQueue=null;
             release();track=null;stopSelf();
             if(app.home!=null)app.home.now();
         }
@@ -144,20 +148,72 @@ public final class Player extends Service {
     private void persistPlaybackMode(){
         writePlaybackMode(getSharedPreferences("wave",0),shuffle,repeatAll,repeatOne);
     }
+    static List<Track> buildShuffleQueue(List<Track> source,int currentIndex,Random rng){
+        List<Track> out=new ArrayList<>();
+        if(source==null||source.isEmpty())return out;
+        int cur=Math.max(0,Math.min(currentIndex,source.size()-1));
+        out.add(source.get(cur));
+        List<Track> rest=new ArrayList<>(source.size()-1);
+        for(int i=0;i<source.size();i++)if(i!=cur)rest.add(source.get(i));
+        Collections.shuffle(rest,rng);
+        out.addAll(rest);
+        return out;
+    }
+    private static boolean sameTrack(Track a,Track b){
+        if(a==b)return true;
+        if(a==null||b==null)return false;
+        return a.file!=null&&a.file.equals(b.file);
+    }
+    static List<Track> reshuffleNextRound(List<Track> source,Track avoidFirst,Random rng){
+        List<Track> out=source==null?new ArrayList<>():new ArrayList<>(source);
+        if(out.size()<=1)return out;
+        Collections.shuffle(out,rng);
+        if(avoidFirst!=null&&sameTrack(out.get(0),avoidFirst)){
+            List<Integer> candidates=new ArrayList<>();
+            for(int i=1;i<out.size();i++)if(!sameTrack(out.get(i),avoidFirst))candidates.add(i);
+            if(!candidates.isEmpty()){
+                int swap=candidates.get(rng.nextInt(candidates.size()));
+                Collections.swap(out,0,swap);
+            }
+        }
+        return out;
+    }
+    private void applyQueueOrder(boolean enableShuffle){
+        if(queue==null||queue.isEmpty())return;
+        Track cur=(index>=0&&index<queue.size())?queue.get(index):track;
+        if(originalQueue==null||originalQueue.isEmpty())originalQueue=new ArrayList<>(queue);
+        if(enableShuffle){
+            int origIdx=cur!=null?originalQueue.indexOf(cur):index;
+            if(origIdx<0)origIdx=0;
+            queue=app.queue=buildShuffleQueue(originalQueue,origIdx,java.util.concurrent.ThreadLocalRandom.current());
+            index=0;
+        }else{
+            queue=app.queue=new ArrayList<>(originalQueue);
+            int origIdx=cur!=null?queue.indexOf(cur):0;
+            index=origIdx>=0?origIdx:0;
+        }
+    }
     boolean shuffle,repeatOne,repeatAll;
     void cycleRepeat(){
         if(guest!=null)return;
         if(repeatAll){repeatAll=false;repeatOne=true;}
         else if(repeatOne)repeatOne=false;
-        else{repeatAll=true;shuffle=false;}
+        else{
+            boolean wasShuffle=shuffle;
+            repeatAll=true;shuffle=false;
+            if(wasShuffle)applyQueueOrder(false);
+        }
         persistPlaybackMode();
+        if(track!=null)update();
         Toast.makeText(this,t(repeatAll?R.string.repeat_all:repeatOne?R.string.wave_repeat:R.string.repeat_off),Toast.LENGTH_SHORT).show();
     }
     void toggleShuffle(){
         if(guest!=null)return;
         shuffle=!shuffle;
         if(shuffle)repeatOne=repeatAll=false;
+        applyQueueOrder(shuffle);
         persistPlaybackMode();
+        if(track!=null)update();
     }
     float gain=1f,speed=1f;
     WaveTone tone;
@@ -199,7 +255,7 @@ public final class Player extends Service {
             index=n;load();
         });
     }
-    private List<Track> queue;
+    private List<Track> queue,originalQueue;
     private int index;
     // Keep guest pagination independent from the host UI. Never share file paths.
     org.json.JSONObject upcoming(int page)throws org.json.JSONException{
@@ -395,16 +451,41 @@ public final class Player extends Service {
             if(playing)pause();
             release();
             queue=null;
+            originalQueue=null;
             guest=app.activeRoom;
             track=null;
             guestState(guest);
         } else if ("play".equals(cmd) && !app.queue.isEmpty() && guest==null) {
-            queue = app.queue;
-            index = app.start;
+            originalQueue = new ArrayList<>(app.queue);
+            int startIdx = Math.max(0,Math.min(app.start,originalQueue.size()-1));
+            if(shuffle){
+                queue = app.queue = buildShuffleQueue(originalQueue,startIdx,java.util.concurrent.ThreadLocalRandom.current());
+                index = 0;
+            }else{
+                queue = app.queue = new ArrayList<>(originalQueue);
+                index = startIdx;
+            }
+            load();
+        } else if ("shuffle".equals(cmd) && !app.queue.isEmpty() && guest==null) {
+            Track avoid = track;
+            shuffle = true;
+            repeatOne = false;
+            repeatAll = false;
+            persistPlaybackMode();
+            originalQueue = new ArrayList<>(app.queue);
+            queue = app.queue = reshuffleNextRound(originalQueue, avoid, java.util.concurrent.ThreadLocalRandom.current());
+            index = 0;
             load();
         } else if ("restore".equals(cmd) && !app.queue.isEmpty() && guest==null) {
-            queue = app.queue;
-            index = Math.max(0,Math.min(app.start,queue.size()-1));
+            originalQueue = new ArrayList<>(app.queue);
+            int startIdx = Math.max(0,Math.min(app.start,originalQueue.size()-1));
+            if(shuffle){
+                queue = app.queue = buildShuffleQueue(originalQueue,startIdx,java.util.concurrent.ThreadLocalRandom.current());
+                index = 0;
+            }else{
+                queue = app.queue = new ArrayList<>(originalQueue);
+                index = startIdx;
+            }
             int pos = app.restorePosMs;
             app.restorePosMs = 0;
             load(false,pos);
@@ -438,6 +519,7 @@ public final class Player extends Service {
     void pcClosed(){
         if(guest!=null||queue==null||track==null)return;
         if(track.remote&&track.mirrorHash==null){release();stopSelf();return;}
+        if(originalQueue!=null)originalQueue.removeIf(row->row!=null&&row.remote&&row.mirrorHash==null);
         List<Track> local=new ArrayList<>();
         int selected=index;
         for(int i=0;i<queue.size();i++){
@@ -541,9 +623,7 @@ public final class Player extends Service {
                 }
                 public void onCompletion(){
                     if(mix!=holder[0])return;
-                    if(repeatOne)load();
-                    else if(repeatAll||shuffle||index+1<queue.size())move(1);
-                    else stopSelf();
+                    advanceOnCompletion();
                 }
                 public void onError(){
                     if(mix!=holder[0])return;
@@ -603,9 +683,7 @@ public final class Player extends Service {
         });
         audio.setOnCompletionListener(p -> {
             if (audio != p) return;
-            if(repeatOne)load();
-            else if (repeatAll||shuffle||index+1 < queue.size()) move(1);
-            else stopSelf();
+            advanceOnCompletion();
         });
         if(track.mirrorHash!=null){playMirror();return;}
         if(track.remote){
@@ -641,14 +719,27 @@ public final class Player extends Service {
         } catch (IOException | RuntimeException e) { localFailure(audio,decoded!=null); }
     }
 
+    private void advanceOnCompletion(){
+        if(repeatOne)load();
+        else if(shuffle&&queue!=null&&!queue.isEmpty()){
+            if(index+1<queue.size())move(1);
+            else if(queue.size()>1){
+                Track finished=queue.get(index);
+                List<Track> base=originalQueue!=null&&!originalQueue.isEmpty()?originalQueue:queue;
+                queue=app.queue=reshuffleNextRound(base,finished,java.util.concurrent.ThreadLocalRandom.current());
+                index=0;
+                load();
+            }else load();
+        }else if(repeatAll||(queue!=null&&index+1<queue.size()))move(1);
+        else stopSelf();
+    }
     Track nearby(int delta){
-        if(guest!=null||queue==null||queue.size()<2||shuffle)return null;
+        if(guest!=null||queue==null||queue.size()<2)return null;
         return queue.get((index+queue.size()+delta)%queue.size());
     }
     void move(int delta) {
         if(guest!=null){guest.skip(delta);return;}
-        if (queue == null) return;
-        if(shuffle&&delta==1&&queue.size()>1)delta=java.util.concurrent.ThreadLocalRandom.current().nextInt(1,queue.size());
+        if (queue == null || queue.isEmpty()) return;
         index = (index + queue.size() + delta) % queue.size();
         load();
     }
@@ -891,6 +982,7 @@ public final class Player extends Service {
         app.player = null;
         app.listening.wake();
         app.queue = new ArrayList<>();
+        originalQueue = null;
         if (app.home != null) app.home.now();
         stopForeground(STOP_FOREGROUND_REMOVE);
         super.onDestroy();

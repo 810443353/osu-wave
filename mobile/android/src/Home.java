@@ -342,6 +342,8 @@ public final class Home extends Activity {
     private boolean openOnStart;
     private TextView heading, count, empty, overlay;
     private TextView missingFilter;
+    private LinearLayout shuffleBar;
+    private TextView shuffleLabel;
     private long missingList = 0;
     private EditText search;
     private ListView songs;
@@ -715,6 +717,27 @@ public final class Home extends Activity {
         missingFilter.setPadding(dp(this,8),0,dp(this,8),0);
         summary.addView(missingFilter,WRAP,FULL);
         content.addView(summary,FULL,dp(this,36));
+        shuffleBar = line(this,false);
+        shuffleBar.setGravity(Gravity.CENTER);
+        shuffleBar.setClickable(true);
+        shuffleBar.setFocusable(true);
+        shuffleBar.setTag("shufflePlay");
+        shuffleBar.setContentDescription(t(R.string.shuffle_play));
+        shuffleBar.setOnClickListener(v -> shufflePlay());
+        WaveUI.rounded(shuffleBar, new android.graphics.drawable.RippleDrawable(
+            ColorStateList.valueOf(0x28ff80ab),
+            WaveUI.graphite(this,12,0xff1d141d,0x44ff80ab), null));
+        shuffleLabel = text(this,t(R.string.shuffle_play),14,WHITE);
+        shuffleLabel.setTypeface(face(this,true));
+        shuffleLabel.setGravity(Gravity.CENTER_VERTICAL);
+        shuffleLabel.setCompoundDrawables(WaveUI.glyph(this,R.drawable.glyph_shuffle,17,PINK),null,null,null);
+        shuffleLabel.setCompoundDrawablePadding(dp(this,8));
+        shuffleBar.addView(shuffleLabel,WRAP,WRAP);
+        shuffleBar.setVisibility(View.GONE);
+        LinearLayout.LayoutParams shuffleParams = new LinearLayout.LayoutParams(FULL,dp(this,wide?42:40));
+        shuffleParams.topMargin = dp(this,4);
+        shuffleParams.bottomMargin = dp(this,6);
+        content.addView(shuffleBar,shuffleParams);
         empty = text(this,"",16,MUTED);
         empty.setSingleLine(false);
         empty.setGravity(Gravity.CENTER);
@@ -1007,6 +1030,7 @@ public final class Home extends Activity {
         Player p = app.player;
         Capsule style = new Capsule(this);
         roomBanner.setVisibility(app.activeRoom!=null?View.VISIBLE:View.GONE);
+        if (shuffleBar != null && app.activeRoom != null && app.activeRoom.guest()) shuffleBar.setVisibility(View.GONE);
         if(!wide){
             boolean wall=design.wallpaper();
             android.graphics.drawable.GradientDrawable dock=bg(this,wall?0xe51b1922:0x10000000,17);
@@ -1131,6 +1155,18 @@ public final class Home extends Activity {
                 Track eb=b.addedAt>0?b:app.playable(b);
                 return Maps.compareByAdded(ea==null?a:ea,eb==null?b:eb,order==4);
             });
+        }
+        int playableCount = 0;
+        for (Track row : shown) if (app.playable(row) != null) playableCount++;
+        boolean showShuffle = !app.busy && playableCount > 0 && (app.activeRoom == null || !app.activeRoom.guest());
+        shuffleBar.setVisibility(showShuffle ? View.VISIBLE : View.GONE);
+        if (showShuffle) {
+            String labelText = t(R.string.shuffle_play);
+            String suffix = "  ·  " + String.format(Words.locale(), "%,d", playableCount);
+            SpannableString span = new SpannableString(labelText + suffix);
+            span.setSpan(new android.text.style.RelativeSizeSpan(.88f), labelText.length(), span.length(), 0);
+            span.setSpan(new android.text.style.ForegroundColorSpan(MUTED), labelText.length(), span.length(), 0);
+            shuffleLabel.setText(span);
         }
         showModes();loadingState();
         tabs.setVisibility(app.selected<=0?View.VISIBLE:View.GONE);
@@ -1284,6 +1320,21 @@ public final class Home extends Activity {
     void playFirst(){
         for(int i=0;i<shown.size();i++)if(app.playable(shown.get(i))!=null){play(i);return;}
         imports();
+    }
+    void shufflePlay() {
+        if (app.home != this || app.busy) return;
+        if (app.activeRoom != null && app.activeRoom.guest()) return;
+        List<Track> playable = new ArrayList<>();
+        for (Track row : shown) {
+            Track match = app.playable(row);
+            if (match != null) playable.add(match);
+        }
+        if (playable.isEmpty()) return;
+        if (app.stream != null) app.stream.endPlayback();
+        app.restoredPlayback = true;
+        app.queue = playable;
+        app.start = 0;
+        startForegroundService(new Intent(this, Player.class).setAction("shuffle"));
     }
     private void play(int pos) {
         if (app.home != this || pos < 0 || pos >= shown.size()) return;
